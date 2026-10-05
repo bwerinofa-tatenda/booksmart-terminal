@@ -91,16 +91,12 @@ const EPOCH_FIELDS = ['ts', 'timestamp'] as const;
 /**
  * ISO-8601 date-time → epoch SECONDS, assuming UTC for a tz-LESS date-time.
  *
- * The signal serializers deliberately STRIP the `+00:00` suffix (serializers.py —
- * SIGNAL_CREATED :375-376, `normalize_signal_full` :478-479), so a signal `timestamp`
- * arrives as a tz-LESS ISO date-time that MEANS UTC. `Date.parse` reads a no-offset
- * date-TIME as LOCAL, skewing the epoch by the machine's UTC offset (board ages +
- * chart pins). We append `Z` when the date-time carries NO tz designator so the epoch
- * is tz-INDEPENDENT. A string that already carries `Z`/`±HH:MM` is parsed untouched —
- * every OTHER wire field keeps its offset (the DB columns are `TIMESTAMPTZ`, so both
- * the live serializers and history `_iso` emit `isoformat()` WITH `+00:00`), so this
- * rule is UNIVERSAL-safe: a no-op on zoned strings, a correction only on the tz-less
- * (signal) ones. A non-date-time / unparseable string returns null.
+ * A serializer that strips the `+00:00` suffix sends a tz-LESS ISO date-time that MEANS
+ * UTC. `Date.parse` reads a no-offset date-TIME as LOCAL, skewing the epoch by the
+ * machine's UTC offset. We append `Z` when the date-time carries NO tz designator, so
+ * the epoch is tz-INDEPENDENT. A string that already carries `Z`/`±HH:MM` is parsed
+ * untouched, so the rule is a no-op on zoned strings and a correction only on the
+ * tz-less ones. A non-date-time / unparseable string returns null.
  */
 export function isoToEpochSeconds(v: string): number | null {
   // Only a date-TIME (`T`) with no trailing tz designator is assumed UTC; a

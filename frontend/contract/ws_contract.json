@@ -1,6 +1,10 @@
 {
   "ws_contract": 2,
   "_comment": "Frontend v2 WS contract (plan §4.8). Field lists are the REQUIRED data-field names each serializer emits (eventType is implicit, excluded). Conditional/optional fields (e.g. LIQUIDITY_KEY_LEVEL bucket_start/bucket_end, PRICE_TICK BBO extras) are intentionally omitted from the required list. Asserted by tests/websocket/test_frontend_contract.py (Python) and the vitest fixture suite (P2+). ENVELOPE MARKER, deliberately NOT in any required list: `restored_from` (epoch seconds) is stamped by the server on every frame replayed from the persisted state file on boot, across ALL event types. It is absent on live frames, so listing it as required would fail the contract test. The client reads it via `restoredFrom`/`restoredDataEpoch` in services/ws/protocol.ts to render the NOT LIVE badge; `restoredDataEpoch` takes the OLDER of the marker and the frame's own ts/timestamp, because the marker is the state file's save time and overstates freshness.",
+  "terminal_unused": {
+    "events": ["SIGNAL_CREATED", "SIGNAL_UPDATED"],
+    "history": ["signal_events", "signal_attempts"]
+  },
   "events": {
     "HELLO": ["product", "server"],
     "TRADE": ["instrument", "exchange_timestamp", "price", "volume", "side", "trade_id"],

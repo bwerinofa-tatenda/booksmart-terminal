@@ -11,7 +11,6 @@ import type { ContractEventType } from '../../../types/events';
 import { CONTRACT_EVENT_TYPES } from '../../../types/events';
 import type { ProductFacts } from '../../../types/hello';
 import { pick, randFloat, randInt, roundTo, roundToTick, type Rng } from '../prng';
-import { MOCK_SIGNAL_COUNT, mockSignalCode } from '../signalIds';
 
 /* -- product facts (HELLO) ------------------------------------------------- */
 
@@ -31,7 +30,6 @@ const RETENTION_DAYS = {
   hedging: 365,
   uoa: 365,
   level_reactions: 730,
-  signal_events: 730,
   options_strikes: 90,
 } as const;
 
@@ -404,34 +402,6 @@ function buildHedgingPressure(product: ProductId, rng: Rng): Record<string, unkn
     put_wall_strike: roundToTick(basePrice(product, rng) - 20, f.tick_size),
     narrative: 'Dealers positioned for range',
     timestamp: Math.floor(Date.now() / 1000),
-  };
-}
-
-function buildSignalCreated(product: ProductId, rng: Rng): Record<string, unknown> {
-  // The SIGNAL_CREATED wire contract (ws_contract.json / SignalCreatedEvent) is the
-  // MINIMAL shape; the exhaustive card fields + chart-pin price come from the
-  // sessions→signals `get_signal` load, not this frame (parseSignalCard reads the full
-  // set defensively when a full-branch backend does send it).
-  return {
-    eventType: 'SIGNAL_CREATED',
-    signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
-    instrument: instrumentOf(product),
-    signal_type: pick(rng, ['LONG', 'SHORT'] as const),
-    timestamp: Math.floor(Date.now() / 1000),
-  };
-}
-
-function buildSignalUpdated(product: ProductId, rng: Rng): Record<string, unknown> {
-  // Target a loaded pool signal with the REAL lifecycle vocabulary (SignalUpdated
-  // update_type ∈ CONFIRMATION/INVALIDATION/TARGET_HIT/STOP_HIT/REVERSED) so the
-  // SignalBoard reducer actually transitions a card live (the pinned §5 P9 gate).
-  // REVERSED is emitted by the backend on an opposing signal (ai/orchestrator.py
-  // _invalidate_opposite_active) and is terminal → INVALIDATED.
-  return {
-    eventType: 'SIGNAL_UPDATED',
-    signal_id: mockSignalCode(product, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1)),
-    update_type: pick(rng, ['CONFIRMATION', 'TARGET_HIT', 'INVALIDATION', 'STOP_HIT', 'REVERSED'] as const),
-    target_index: randInt(rng, 0, 2),
   };
 }
 
@@ -1165,8 +1135,6 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   LIQUIDITY_KEY_LEVEL: buildLiquidityKeyLevel,
   ECONOMIC_CALENDAR: buildEconomicCalendar,
   HEDGING_PRESSURE: buildHedgingPressure,
-  SIGNAL_CREATED: buildSignalCreated,
-  SIGNAL_UPDATED: buildSignalUpdated,
   MARKET_BRIEF: buildMarketBrief,
   MARKET_HOLIDAY: buildMarketHoliday,
   UOA: buildUoa,

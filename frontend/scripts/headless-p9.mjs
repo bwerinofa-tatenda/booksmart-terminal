@@ -1,7 +1,6 @@
-// P9 headless gate (§5 P9): boot the app in mock mode on /gc/intel, let briefs +
-// signals hydrate + stream, then verify the BriefsReader (list + parsed sections +
-// lazy-load + raw-markdown fallback), the SignalBoard (3 lifecycle columns + cards +
-// reasoning toggle + timeline), the INTEL strip chips, and live lifecycle updates.
+// P9 headless gate (§5 P9): boot the app in mock mode on /gc/intel, let briefs
+// hydrate + stream, then verify the BriefsReader (list + parsed sections +
+// lazy-load + raw-markdown fallback) and the INTEL strip chips.
 // Zero console errors / pageerrors is a HARD gate.
 /* global document -- page.evaluate callbacks run in the browser context */
 import { spawn } from 'node:child_process';
@@ -59,12 +58,12 @@ try {
 
   await page.goto(`${base}/gc/intel`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.grid .mod', { timeout: 15_000 });
-  await page.waitForTimeout(4_000); // briefs list + sessions→signals load + live events
+  await page.waitForTimeout(4_000); // briefs list + live events
 
   // ---- strip ----
   check('strip title INTEL', (await page.locator('.strip .title').innerText()).includes('INTEL'));
   const chipKeys = await page.locator('.strip .chip .k').allInnerTexts();
-  for (const k of ['LATEST BRIEF', 'ACTIVE', 'LAST OUTCOME', 'KZ']) {
+  for (const k of ['LATEST BRIEF', 'KZ']) {
     check(`strip chip "${k}" present`, chipKeys.includes(k));
   }
 
@@ -91,33 +90,6 @@ try {
   check('a brief parses into canonical section cards (parseBrief happy path)', sawSections);
   check('a header-less brief falls back to raw markdown (parseBrief fallback)', sawRawFallback);
 
-  // ---- SignalBoard (#m-signals) ----
-  check('signals module present', (await page.locator('#m-signals').count()) === 1);
-  check('board has 3 lifecycle columns', (await page.locator('#m-signals .sig-col').count()) === 3);
-  const cardCount = await page.locator('#m-signals .sig-card').count();
-  check('signal cards render', cardCount > 0);
-  const boardText = await page.locator('#m-signals').innerText();
-  check('column labels present', /ACTIVE|WAITING/.test(boardText) && boardText.includes('HIT') && boardText.includes('INVALIDATED'));
-  check('cards show entry/conviction fields', boardText.includes('ENTRY'));
-
-  // reasoning toggle expands (when a card carries bias_reasoning)
-  const toggles = page.locator('#m-signals .sig-reason-toggle');
-  if ((await toggles.count()) > 0) {
-    await toggles.first().click();
-    await page.waitForTimeout(150);
-    check('reasoning expands on toggle', (await page.locator('#m-signals .sig-reason').count()) >= 1);
-  } else {
-    check('reasoning toggle present on at least one card', false);
-  }
-  // per-signal timeline present on at least one card
-  check('per-signal timeline rows render', (await page.locator('#m-signals .sig-tl-row').count()) > 0);
-
-  // ---- live lifecycle updates (mock streams SIGNAL_CREATED/UPDATED/MARKET_BRIEF) ----
-  const t0 = await page.locator('.dash').innerText();
-  await page.waitForTimeout(4_000);
-  const t1 = await page.locator('.dash').innerText();
-  check('dashboard updates live', t0 !== t1);
-
   // ---- screenshots (both themes) ----
   for (const theme of ['dark', 'light']) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
@@ -143,4 +115,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
 }
 if (failed) process.exit(1);
-console.log('\nP9 HEADLESS OK — briefs list+parse+lazy-load+fallback, signal board 3 columns+cards+reasoning+timeline, INTEL strip, live updates; zero console errors; screenshots in .artifacts/');
+console.log('\nP9 HEADLESS OK — briefs list+parse+lazy-load+fallback, INTEL strip; zero console errors; screenshots in .artifacts/');

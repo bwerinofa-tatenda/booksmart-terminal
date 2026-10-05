@@ -9,7 +9,6 @@
 
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
-import { buildMockDecision } from './emissionDecision';
 import {
   EPISODE_SHAPES,
   episodeFields,
@@ -19,7 +18,6 @@ import {
   regimeTransitionFields,
 } from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
-import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
 /** Fixed anchor (epoch s) so pages are deterministic regardless of wall clock. */
 const HISTORY_ANCHOR_S = 1_780_000_000;
@@ -53,9 +51,6 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   staging_market_briefs: 'generated_at',
   // P12-1 mech-directive domain shares the per-cycle `generated_at` cursor.
   mech_directives: 'generated_at',
-  // P13-0 emission-decision domain: the wire cursor is `created_at` (history_api
-  // `normalize_signal_attempt_history` → `_iso(row.created_at)`).
-  signal_attempts: 'created_at',
   // P14-0 regime-transitions domain: the wire cursor is `created_at` (history_api
   // `normalize_regime_transition_history` → `_iso(row.created_at)`).
   regime_transitions: 'created_at',
@@ -95,9 +90,7 @@ function cursorField(domain: ContractHistoryDomain): string {
  *
  * P9 additions (intel): `market_briefs` (cursor `created_at`; real
  * `normalize_market_brief_summary` → `_iso(row.generated_at)` — DB `generated_at`,
- * wire `created_at`) feeds the BriefsReader list AGE; `signal_events` (cursor
- * `timestamp`; real `normalize_signal_event_history` → `_iso(row.ts)` — DB `ts`, wire
- * `timestamp`) feeds the SignalBoard per-signal timeline. Both consumers coerce the
+ * wire `created_at`) feeds the BriefsReader list AGE. The consumer coerces the
  * ISO cursor back via `lib/historyRow`; left numeric the real-backend ISO reads as NaN.
  *
  * P12 additions (intel specialists): `specialist_findings` / `fusion_panels` /
@@ -108,11 +101,6 @@ function cursorField(domain: ContractHistoryDomain): string {
  * P12-1 addition: `mech_directives` (cursor `generated_at`; real
  * `normalize_mech_directive_history` → `_iso(row.generated_at)`) feeds the timeline's
  * MECH row; `useSpecialistCycles` coerces it via `lib/historyRow` like the P12-0 trio.
- *
- * P13-0 addition: `signal_attempts` (cursor `created_at`; real
- * `normalize_signal_attempt_history` → `_iso(row.created_at)`) feeds the #m-gated blocked-
- * attempts list; `useGatedAttempts` coerces it back via `lib/historyRow`. Left numeric the
- * real-backend ISO `created_at` reads as NaN and every gated row drops.
  *
  * P14-0 addition: `regime_transitions` (cursor `created_at`; real
  * `normalize_regime_transition_history` → `_iso(row.created_at)`) feeds the
@@ -141,12 +129,10 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'uoa',
   'options_snapshots',
   'market_briefs',
-  'signal_events',
   'specialist_findings',
   'fusion_panels',
   'staging_market_briefs',
   'mech_directives',
-  'signal_attempts',
   'regime_transitions',
   'pattern_episodes',
 ]);
@@ -173,8 +159,6 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   // The mech directive shares the hourly cycle anchor/step so it lands on the same
   // cursor (⇒ same cycle_id) as that cycle's findings/fusion/brief.
   mech_directives: 3_600,
-  // Signal attempts fire per signal-loop tick — spaced ~15m so ~240 rows span ~2.5 days.
-  signal_attempts: 900,
   regime_transitions: REGIME_STEP,
   pattern_episodes: EPISODE_STEP,
 };
@@ -562,17 +546,6 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       details: `${optionType} @ ${strike} | DTE: ${dte} | Moneyness: ${moneyness}`,
     };
   },
-  signal_events: (p, rng, ts) => ({
-    timestamp: ts,
-    // Draw from the shared per-product signal-code pool so the events match the signals
-    // loaded via list_signals/get_signal (the per-signal timeline actually renders).
-    signal_id: mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1)),
-    update_type: pick(rng, ['CONFIRMATION', 'TARGET_HIT', 'INVALIDATION', 'STOP_HIT', 'REVERSED'] as const),
-    target_index: randInt(rng, 0, 2),
-    instrument: contract(p),
-    signal_type: pick(rng, ['LONG', 'SHORT'] as const),
-    confidence: roundTo(randFloat(rng, 0, 1), 2),
-  }),
   market_briefs: (_p, rng, createdAt) => ({
     id: randInt(rng, 1, 999999),
     created_at: createdAt,
@@ -712,56 +685,6 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       match_bias: matchBias,
     };
   },
-  // One signal-pipeline attempt per tick. Real outcomes (attempts.py VALID_OUTCOMES:
-  // EMITTED / NO_SIGNAL / VETOED / PIPELINE_ERROR / GATED) weighted toward the two the
-  // #m-gated list + card decision section exercise (GATED, EMITTED). `decision_json` is a
-  // REAL-shape `EmissionDecision.to_json()` STRING (shared builder), null for ~30% of
-  // EMITTED (pre-shadow-mode / legacy attempts) and for NO_SIGNAL/VETOED. `failed_gate` ==
-  // the decision's primary_reason for GATED (orchestrator.py:1384). `confidence` is the
-  // Text TIER label (HIGH/MEDIUM/LOW), NOT numeric. Fields are EXACTLY the P13-0 contract set.
-  signal_attempts: (p, rng, ts) => {
-    const outcome = pick(rng, ['GATED', 'GATED', 'EMITTED', 'EMITTED', 'NO_SIGNAL', 'VETOED'] as const);
-    const sigType = outcome === 'NO_SIGNAL' ? 'NO_SIGNAL' : pick(rng, ['LONG', 'SHORT'] as const);
-    let decisionJson: string | null = null;
-    let failedGate: string | null = null;
-    let confidence: string | null = null;
-    let signalId: string | null = null;
-    let vetoReason: string | null = null;
-    if (outcome === 'GATED') {
-      const d = buildMockDecision(rng, { emit: false, mode: 'enforce' });
-      decisionJson = JSON.stringify(d.json);
-      failedGate = d.primaryReason; // the attempt row's failed_gate == the primary reason
-      confidence = d.finalTier;
-      // A gated attempt never reached the store's id-assignment step → no signal_id.
-      if (failedGate === 'B1_CORROBORATED_OPPOSITION') vetoReason = 'corroborated opposition';
-    } else if (outcome === 'EMITTED') {
-      signalId = mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1));
-      if (rng() < 0.7) {
-        const d = buildMockDecision(rng, { emit: true, mode: pick(rng, ['shadow', 'enforce'] as const) });
-        decisionJson = JSON.stringify(d.json);
-        confidence = d.finalTier;
-      } else {
-        // pre-shadow-mode (legacy) attempt: no decision ran → decision_json null.
-        confidence = pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const);
-      }
-    } else if (outcome === 'VETOED') {
-      signalId = mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1));
-      confidence = pick(rng, ['MEDIUM', 'LOW'] as const);
-      vetoReason = pick(rng, ['opposing dealer flow', 'brief bias conflict', 'exhaustion signature'] as const);
-    }
-    return {
-      created_at: ts,
-      outcome,
-      signal_id: signalId,
-      signal_type: sigType,
-      confidence,
-      failed_gate: failedGate,
-      veto_reason: vetoReason,
-      bias_status: pick(rng, ['HOLDS', 'FLIPPED', 'INVALIDATED_AMBIGUOUS'] as const),
-      suppressed_duplicate: rng() < 0.08,
-      decision_json: decisionJson,
-    };
-  },
   // One confirmed transition per hourly cursor, cycling the SHARED 12-combo set
   // DETERMINISTICALLY by cursor index so any 12 consecutive rows (⊂ the ribbon's 24h/24-row
   // window) cover ALL SIX kinds × the three grades + nulls, ONSET ▲/▼, and a ✉ advisory mix.
@@ -851,13 +774,6 @@ export function getMockHistory(
   const limit = Math.max(1, Math.min(params.limit ?? DEFAULT_LIMIT, capFor(domain)));
 
   let rows = getSeries(domain, product);
-  // signal_attempts carries an optional exact-match `params.outcome` filter (mirrors the
-  // backend server-side filter, history_api §_load_rows) — applied BEFORE before/since/limit
-  // so a `{outcome:"GATED"}` request pages the newest GATED rows, not the newest-of-all.
-  if (domain === 'signal_attempts' && typeof params.outcome === 'string') {
-    const outcome = params.outcome;
-    rows = rows.filter((r) => r.outcome === outcome);
-  }
   rows = rows.filter((r) => (r[field] as number) < before);
   if (since !== null) rows = rows.filter((r) => (r[field] as number) >= since);
   // newest `limit`, still ascending
