@@ -107,6 +107,7 @@ MINUTE = timedelta(minutes=1)
 R8_PREMISE_AT = datetime(2026, 9, 22, 22, 8, tzinfo=timezone.utc)
 R8_PREMISE_WAITS = 15
 TOP_CELLS = 5
+CROSS_CHECK_LINE = "cross-check: zero mismatches for every kind and rule"
 
 PRINTS_SQL = """
 COPY (SELECT instrument, date_trunc('minute', ts) AS minute, price, sum(volume) AS volume
@@ -515,13 +516,17 @@ async def _bar_replay(product: str, window: tuple[datetime, datetime]) -> Replay
     return await replay(sessions, live_profile_factory(product))
 
 
-def _guard_cross_check(product: str, result: ReplayResult) -> None:
-    """Exit 1, naming the arm whose published events disagree with its minutes."""
+def _guard_cross_check(product: str, result: ReplayResult) -> str:
+    """Exit 1, naming the arm whose published events disagree with its minutes.
+
+    Returns the line a report prints to say the cross-check found no mismatch.
+    """
     try:
         cross_check(result)
     except ReplayMismatch as mismatch:
         print(f"{product}: cross-check failed, {mismatch}")
         raise SystemExit(1) from mismatch
+    return CROSS_CHECK_LINE
 
 
 def _race_series(
@@ -807,22 +812,25 @@ def _parity_precision(
 
 def _per_day(keys: Sequence[EpisodeKey]) -> list[tuple[date, int]]:
     """How many episode keys fall on each CME day, in day order."""
-    raise NotImplementedError
+    counts: dict[date, int] = defaultdict(int)
+    for key in keys:
+        counts[cme_day(key.minute)] += 1
+    return sorted(counts.items())
+
+
+def _per_day_lines(keys: Sequence[EpisodeKey]) -> list[str]:
+    return [f"- {day.isoformat()}: {count}" for day, count in _per_day(keys)] or ["- none"]
 
 
 async def _parity_product(
     product: str, window: tuple[datetime, datetime], stored: list[EpisodeKey]
 ) -> tuple[list[str], bool]:
     sessions, result = await _replay(product, window, None)
-    _guard_cross_check(product, result)
+    checked = _guard_cross_check(product, result)
     replayed = _replayed_keys(result)
     mine = [key for key in stored if product_of(key.instrument) == product]
     overflow = overflow_spans(_overflow_rows(product, window))
     raw, score = judged_parity(mine, replayed, sessions, overflow)
-    per_day: dict[date, int] = defaultdict(int)
-    for key in score.unmatched_stored:
-        per_day[cme_day(key.minute)] += 1
-    missed = [f"- {day.isoformat()}: {count}" for day, count in sorted(per_day.items())]
     live = _live_minutes(sessions)
     lost_minutes = sum(
         1 for _, minute in live if any(start <= minute < end for start, end in overflow)
@@ -835,6 +843,8 @@ async def _parity_product(
     )
     lines = [
         f"## {product}",
+        "",
+        checked,
         "",
         f"Overflow exclusion (D626): {len(overflow)} spans; {lost_minutes} of {len(live)} live "
         f"minutes, {len(mine) - len(outside_spans(mine, overflow))} stored keys, and "
@@ -873,7 +883,11 @@ async def _parity_product(
         "",
         "Unmatched stored episodes per CME day:",
         "",
-        *(missed or ["- none"]),
+        *_per_day_lines(score.unmatched_stored),
+        "",
+        "Unmatched replayed episodes per CME day:",
+        "",
+        *_per_day_lines(score.unmatched_replayed),
         "",
     ]
     return lines, score.passed
@@ -905,7 +919,7 @@ async def _phase_parity(args: argparse.Namespace, out: Path) -> int:
 
 async def _fit_product(product: str, window: tuple[datetime, datetime]) -> dict:
     _unused, result = await _replay(product, window, FIT_CONTRACT[product])
-    _guard_cross_check(product, result)
+    checked = _guard_cross_check(product, result)
     minutes = [minute for session in result.judged["session"] for minute in session]
     races = _races(product, window, minutes, DISTANCE[product], FIT_CONTRACT[product])
     overall, by_slot = minute_volume_medians(minutes)
@@ -933,6 +947,8 @@ async def _fit_product(product: str, window: tuple[datetime, datetime]) -> dict:
         "cells": chosen,
         "_tables": tables,
         "_kinds": kinds,
+        "_cross_check": checked,
+        "_window": window,
     }
 
 
@@ -941,8 +957,14 @@ def _fit_lines(fitted: dict[str, dict], products: Sequence[str]) -> list[str]:
     for product in products:
         entry = fitted[product]
         slots = len(entry["by_new_york_minute"])
+        start, end = entry["_window"]
+        contract = FIT_CONTRACT[product] or "every contract"
         lines += [
             f"## {product}",
+            "",
+            entry["_cross_check"],
+            "",
+            f"fit window {_stamp(start)} to {_stamp(end)}, the end exclusive, contract {contract}",
             "",
             f"median judged-minute volume {entry['median_minute_volume']:.1f}, over "
             f"{slots} New York minutes of day",
@@ -958,7 +980,11 @@ def _fit_lines(fitted: dict[str, dict], products: Sequence[str]) -> list[str]:
                 ],
             )
             lines += [""]
-        lines += [f"### arm 0 at {ARM_CLOSES} closes and {ARM_FLOOR} contracts", ""]
+        lines += [
+            f"### the live gates, {ARM_CLOSES} closes and {ARM_FLOOR} contracts, under each "
+            "count rule",
+            "",
+        ]
         rows = []
         for kind in VERDICT_KINDS:
             for rule in COUNT_RULES:
@@ -1205,7 +1231,7 @@ async def _holdout_product(
 ) -> tuple[list[str], dict[str, str]]:
     contract = HOLDOUT_CONTRACT[product]
     _unused, result = await _replay(product, window, contract)
-    _guard_cross_check(product, result)
+    checked = _guard_cross_check(product, result)
     windowed = {
         kind: [
             [minute for minute in session if cme_day(minute.start) >= HOLDOUT_FIRST_DAY]
@@ -1222,7 +1248,7 @@ async def _holdout_product(
     overall, by_slot = _fit_medians(fitted, product)
     hourly = hourly_up_rate(races)
 
-    lines, verdicts = [f"## {product}", ""], {}
+    lines, verdicts = [f"## {product}", "", checked, ""], {}
     for kind in VERDICT_KINDS:
         members_by_rule = {rule: _member_runs(windowed, kind, rule) for rule in COUNT_RULES}
         rows, verdict = _holdout_kind(
@@ -1409,10 +1435,12 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
     for product in products:
         mine = sorted(waits.get(product, ()))
         sessions, result = await _replay(product, window, None)
-        _guard_cross_check(product, result)
+        checked = _guard_cross_check(product, result)
         summary, detail = _wait_rows(mine, sessions, result.judged)
         lines += [
             f"## {product}",
+            "",
+            checked,
             "",
             f"{len(mine)} WAITs",
             "",
@@ -1511,14 +1539,18 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
     ]
     for product in products:
         _unused, exact = await _replay(product, exact_window, None)
-        _guard_cross_check(product, exact)
+        trades_checked = _guard_cross_check(product, exact)
         from_bars = await _bar_replay(product, exact_window)
-        _guard_cross_check(product, from_bars)
+        bars_checked = _guard_cross_check(product, from_bars)
         exact_keys, bar_keys = _run_keys(exact), _run_keys(from_bars)
         shared = len(exact_keys & bar_keys)
         agreement = shared / len(exact_keys) if exact_keys else None
         lines += [
             f"### {product}",
+            "",
+            f"trades: {trades_checked}",
+            "",
+            f"bars: {bars_checked}",
             "",
             f"runs at {ARM_CLOSES} closes and {ARM_FLOOR} contracts, matched on "
             f"(kind, rule, side, first-close minute): {len(exact_keys)} from trades, "
@@ -1537,8 +1569,10 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
                         cells.append(fitted_cell)
         # Without a fit there is no share cell, and an absolute cell reads no median.
         overall, by_slot = _fit_medians(fitted, product) if product in fitted else (0.0, {})
+        table = await _rescore(product, wide_window, cells, overall, by_slot)
+        # _rescore exits on a mismatch, so a table that came back is a clean cross-check.
         lines += [f"Re-score from {BAR_FIRST_DAY.isoformat()}, report-only", ""]
-        lines += await _rescore(product, wide_window, cells, overall, by_slot) + [""]
+        lines += [CROSS_CHECK_LINE, ""] + table + [""]
 
     _write(out / "bar-tier.md", lines)
     return 0
@@ -1586,7 +1620,7 @@ def main(argv: list[str] | None = None) -> int:
     if refusing:
         print("refusing to run: " + ", ".join(refusing) + " is set (I22)")
         return 2
-    out = Path(args.out)
+    out = ROOT_DIR / args.out  # an absolute --out replaces the root in the join
     out.mkdir(parents=True, exist_ok=True)
     return asyncio.run(_dispatch(args, out))
 
