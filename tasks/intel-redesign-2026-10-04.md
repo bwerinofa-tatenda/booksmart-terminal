@@ -13,10 +13,12 @@
   deployed:** the operator ruled at 07:10:24Z that the overlay row reads `Events`, and that is
   `51a49d5a`. The live terminal reads `Event pins` until the next deploy. The same message asked
   to remove episodes from the chart, and the operator's answer to my question is that they are
-  already gone.
-- **LAST UPDATED:** 2026-10-05T07:26:20Z (pasted), session `booksmart-terminal-e3`, after the
-  commit of the label change. The update before it was at 2026-10-05T07:18:20Z, when its gates
-  started.
+  already gone. **This session is closed.** The operator ruled at 07:47:06Z that the label ships
+  with the heatmap session's deploy, and said the session would be closed. A resume of this log
+  has no step to run.
+- **LAST UPDATED:** 2026-10-05T07:48:24Z (pasted), session `booksmart-terminal-e3`, at the
+  operator's word that the session closes. The update before it was at 2026-10-05T07:26:20Z, after
+  the commit of the label change.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -276,13 +278,16 @@
     episodes. That edit is in the heatmap session's `6609ccdc`, whose subject names only D630: its
     path-scoped commit of `docs/work-inventory.md` took my line with its own row, and its message
     of 07:26Z says so.
-- **NEXT:** nothing of this session is running.
-  - **The label is not deployed, and this session starts no deploy.** The operator's word covers
-    the change, not a deploy, and a deploy from `main` ships everything on it. The heatmap session
-    reports (its message of 07:26Z, which I have not checked against the operator's words) that
-    the operator confirmed its deploy for the daily break today, 21:00Z to 22:00Z, attended by
-    that session. That deploy carries D628, D630 if it is merged by then, and this label. So the
-    label goes live then, or sooner on the operator's word.
+- **NEXT:** nothing of this session is running, and the session is closed on the operator's word
+  of 07:47:06Z. It holds no worktree, no background job, and no graph lock, and `origin/main`
+  carries every commit of it.
+  - **The label ships with the heatmap session's deploy** (operator, 07:47:06Z: "it ships with
+    heatmap"). That deploy is in the daily break today, 21:00Z to 22:00Z, attended by session
+    `booksmart-terminal-e0`; the register has the operator's word for it under "the delta profile
+    is drawn at 12x". It carries D628, D630, and this label. This session starts no deploy.
+  - **The check after that deploy is the heatmap session's**, by my message of 07:49Z: on the
+    served terminal, the chart's overlays popover has a row that reads `Events`, and its gear
+    panel is headed `EVENTS`. Until then the live row reads `Event pins`.
   - Part 2, the redesign, is the operator's to plan in another session. What is left for the
     operator is under OPEN.
   - **The rollback as it stands.** `.\scripts\deploy.ps1 -Rollback` puts back `e0a415aa-dirty` and
@@ -414,8 +419,8 @@
     the capsules of the episode emissions, which left with the signal removal. The order flow
     tape keeps its episode rows, and the chart keeps its absorption squares and reaction flags.
 - **OPEN:**
-  - For the operator: the label `Events` is on `main` (`51a49d5a`), and the live terminal reads
-    `Event pins` until the next deploy.
+  - CLOSED 2026-10-05 by the operator's word: the label `Events` (`51a49d5a`) ships with the
+    heatmap session's deploy in the daily break, and that session checks it.
   - For the operator: a deploy that changes only the frontend restarts all five containers, at
     about 48 seconds of tape, and on a loaded host it raised a false dead-man alert. The heatmap
     session's D628 deploy is the next one of this shape. Three changes would end it, and none is

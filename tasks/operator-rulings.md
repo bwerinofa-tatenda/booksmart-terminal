@@ -10811,3 +10811,30 @@ planner's brief, which the running planner was pointed at); `tasks/intel-redesig
 (STATUS, DECIDED, OPEN, the requests, and the open questions);
 `tasks/intel-redesign-part2-plan-2026-10-05.md` (the plan's DECIDED, when the planner has written
 it).
+
+## 2026-10-05, the Events label ships with the heatmap deploy, and the removal session closes
+
+<!-- vale off -->
+> it ships with heatmap. does that mean this session is done. i wanna close it and free up memory
+<!-- vale on -->
+
+Given at 2026-10-05T07:47:06Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-e3`. It answers my report that the overlay row reads `Events` on `main`
+(`51a49d5a`) and isn't live, which said that a deploy sooner than the heatmap session's was on the
+operator's word.
+
+What is ruled. The label goes live with the heatmap session's deploy, in the daily break of
+2026-10-05 (21:00Z to 22:00Z; the entry "the delta profile is drawn at 12x" above). This session
+runs no deploy for it. The operator means to close this session.
+
+My readings, not the operator's words.
+
+- "Does that mean this session is done" is a question, and my answer is yes. Part 1 is deployed, the
+  label is on `main` and pushed, nothing of this session is running, and it holds no worktree and no
+  lock. Part 2 is planned in session `booksmart-terminal-dd`.
+- The check that the live row reads `Events` after that deploy passes to the heatmap session, which
+  attends the deploy. It has the check by message.
+- What this session left open for the operator stays in its log under OPEN, and closing the session
+  loses none of it.
+
+**Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, NEXT, and OPEN).
