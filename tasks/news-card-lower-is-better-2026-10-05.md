@@ -1,12 +1,19 @@
 # News card: a release where lower is better reads the other way
 
 ```
-STATUS: GO GIVEN, BRIEFED, NOT DISPATCHED. The operator's go is "3 things: 1. fix that", in `tasks/operator-rulings.md` (2026-10-05, the entry "a release where lower is better reads the other way"). No code has changed.
-LAST UPDATED: 2026-10-05T07:58:02Z, by the dispatching session (`booksmart-terminal-0d`).
+STATUS: IMPLEMENTER LEG DISPATCHED at 2026-10-05T08:00:43Z. The operator's go is "3 things: 1. fix that", in `tasks/operator-rulings.md` (2026-10-05, the entry "a release where lower is better reads the other way"). No product code has changed on `main`.
+LAST UPDATED: 2026-10-05T08:00:43Z, by the dispatching session (`booksmart-terminal-0d`).
 DONE:
 - The ruling entry, and the read of the card's surprise rule, its tests and the stored releases; the Premises below.
 - `63efc8d8`: D632 opened in `docs/work-inventory.md`.
-NEXT: cut the worktree `D:\bs-worktrees\bs-news-lower` on a new branch `news-lower-is-better` from the commit that carries this plan, link `frontend\node_modules`, log the dispatch here, and dispatch `sonnet-implementer-high` on `tasks/news-card-lower-is-better-brief-2026-10-05.md`.
+- `f38bef2c`: the ruling entry, this plan and the brief.
+- The worktree `D:\bs-worktrees\bs-news-lower` on the new branch `news-lower-is-better`, cut from `f38bef2c`, with `frontend\node_modules` a junction to the main tree's.
+NEXT: a `sonnet-implementer-high` leg (Sonnet 5.5 at high) is running, in the background of this session. If this session died, check what it left before doing anything else.
+- Report path: `tasks/news-card-lower-is-better-report-2026-10-05.md`. The leg creates it before it edits code.
+- The commit it reads: `f38bef2c`. Its line citations resolve with `git show f38bef2c:<path>`.
+- Its scope: the brief `tasks/news-card-lower-is-better-brief-2026-10-05.md`, two commits (red, green) on the branch, in two files, `frontend/src/features/chart/markerCardContent.ts` and its test. It runs the card's test file only, and no type check, whole vitest run, push or deploy.
+- The one command that shows what it left: `git -C "D:\bs-worktrees\bs-news-lower" log --oneline f38bef2c..HEAD; git -C "D:\bs-worktrees\bs-news-lower" status --porcelain; ls tasks/news-card-lower-is-better-report-2026-10-05.md`.
+- When it returns: read the diff against the brief; bring the branch up to `main`; in the worktree's `frontend` run the card's test file (73 passed), `npx tsc -p tsconfig.app.json --noEmit`, ESLint on the two files and the whole `npx vitest run`; fast-forward `main`; add the commits to D632; push; tell session `booksmart-terminal-e0` what landed; remove the junction with `rmdir` and no `/s`, then the worktree and the branch.
 DECIDED:
 - The design decisions M1 to M6 in `## Decisions` (mine). The operator ruled the behaviour; which releases count, and where the rule lives, are my decisions.
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the one function and its tests were already read in this session for D631, and the plan is two steps.
