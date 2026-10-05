@@ -670,10 +670,38 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
       'Actual 29K · Fc 89K · Prev 133K',
       'missed fc by 60K',
       'Actual 4.2% · Fc 4.1% · Prev 4.1%',
-      'beat fc by 0.1pp',
+      'missed fc by 0.1pp',
     ]);
     expect(text(card(a, b, c)), 'Average Hourly Earnings leads').toEqual(all);
     expect(text(card(c, b, a)), 'Unemployment Rate leads').toEqual(all);
+  });
+
+  it('reads a print above forecast as a miss where lower is better', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Unemployment Rate', actual: '4.2%', forecast: '4.1%', row: 'missed fc by 0.1pp' },
+      { name: 'Unemployment Claims', actual: '205K', forecast: '200K', row: 'missed fc by 5K' },
+      { name: 'Claimant Count Change', actual: '27.8K', forecast: '8.3K', row: 'missed fc by 19.5K' },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bear']);
+    }
+  });
+
+  it('reads a print below forecast as a beat where lower is better', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Unemployment Rate', actual: '4.1%', forecast: '4.2%', row: 'beat fc by 0.1pp' },
+      { name: 'Unemployment Claims', actual: '197K', forecast: '200K', row: 'beat fc by 3K' },
+      { name: 'Claimant Count Change', actual: '-11.0K', forecast: '6.7K', row: 'beat fc by 17.7K' },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bull']);
+    }
   });
 
   it('says a release after the lead is awaited, then never seen', () => {
@@ -752,5 +780,11 @@ describe('parseRelease', () => {
     expect(parseRelease('', '0.1%')).toBeNull();
     expect(parseRelease(null, '0.1%')).toBeNull();
     expect(parseRelease('0.1%', null)).toBeNull();
+  });
+
+  it('takes the beat side from its caller when lower is better', () => {
+    expect(parseRelease('4.2%', '4.1%', true)).toEqual({ text: 'missed fc by 0.1pp', tone: 'bear' });
+    expect(parseRelease('197K', '200K', true)).toEqual({ text: 'beat fc by 3K', tone: 'bull' });
+    expect(parseRelease('4.1%', '4.1%', true)).toEqual({ text: 'in line with fc' });
   });
 });
