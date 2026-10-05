@@ -11159,3 +11159,41 @@ My readings, not the operator's words.
 `tasks/intel-redesign-part2-plan-2026-10-05.md`, gets K38, the row of gos in "For the operator",
 and any row of table M that the operator overrules, in one pass after the talk and before its
 CONTRACT is dated.
+
+## 2026-10-05, the half-hour run is accepted, the key waits for the deploy, and the mockup's changes go into an artifact
+
+<!-- vale off -->
+> 1. ill go with your recommendations 3. done, 4. you have it, write it when needed, 6. show me the changes in an artefact, switching to opus high effort for the construction of the artefact
+<!-- vale on -->
+
+Given at 2026-10-05T19:56:20Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It answers my reply to the entry above, by that reply's
+numbers. It arrived with the record of a `/permissions` command that the operator ran: the read of
+the plan's R21 is approved.
+
+What is ruled. On point 1 the operator went with a decision that I recommended (D298): the effect
+of the half-hour run on the signal path is accepted as the plan has it (R1, K35). On point 3 the
+permission is given. On point 4 the key is written when it is needed. On point 6 the operator asks
+to see the changes in an artifact, and rules on none of them. The message is not a go for the
+implementation.
+
+My readings, not the operator's words.
+
+- Point 1 says "recommendations" under the number 1. I read it as point 1 alone, where the one
+  recommendation was to accept the effect as designed. I don't read it as keeping M13, M17, M18,
+  and M19, which I also recommended, because point 6 asks to see the changes first. The five
+  visible rows of table M stay open.
+- Point 3: the read ran at 2026-10-05T19:57:15Z, once. Over the last 24 hours, 0 of 13,961
+  `SNAPSHOT` rows of `public.liquidity_key_levels` hold a null in the six columns, and 0 of 658
+  rows of `public.large_trade_alerts` hold one in the four. Both are the healthy answer, and the
+  row counts show that the zeros had rows to count.
+- Point 4: "when needed" is L6, in the sitting of this task's deploy, which was my recommendation.
+  Until then the value stays where the operator put it, and in no tracked file.
+- Point 6: the artifact is a new page. The locked mockup and its artifact aren't edited. The page
+  draws each of table M's 20 rows as the mockup has it beside what the plan builds, the five
+  visible ones first. "switching to opus high effort" is the operator's setting of this session,
+  so I build the page here and dispatch no agent for it.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED, OPEN), which
+also carries the artifact's link. The plan, `tasks/intel-redesign-part2-plan-2026-10-05.md`, gets
+the acceptance at R1 and the two counts at R21, in the same one pass before its CONTRACT is dated.
