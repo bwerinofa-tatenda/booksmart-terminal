@@ -13,7 +13,7 @@ import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
 import { NEWS_H, NEWS_W, makePinsOverlay } from './pins';
-import { circumradius, hitRadius, pickHit } from './hitIndex';
+import { circumradius, hitRadius } from './hitIndex';
 import { setHoveredMark } from '../hoveredMark';
 import type { NewsPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
