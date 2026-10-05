@@ -3511,6 +3511,21 @@ like a complete one.
 comes from a session-scoped accumulator with no backfill path. It is also why the S&P and Nasdaq
 bucket counts in 7.2 cannot be trusted.
 
+**Correction, 2026-10-05: a restart no longer truncates the profile, and the loss comes by two
+other routes.** *Measured*, over the 10 sessions that end 2026-10-02, on all three products. A
+process start now replays the stored trade tape from the session's open into the profile, so a
+restart repairs a short profile and does not cause one; the four worst sessions in the window had no
+start at all. A stored profile can still be short of its session. Either the feed's event queue
+fills and drops trades before they reach the profile, or the feed arrives late and the row is stored
+at the session boundary before the last trades have come. Over those 10 sessions the profile was
+short by 1,038,095 contracts on the Nasdaq, 775,325 on the S&P, and 33,085 on gold.
+
+**The check above still stands, and it now has a number:** the stored row's total volume over the
+summed volume of the session's minute bars, read as complete at 0.99 or more. On those 10 sessions
+that keeps 5 for the S&P, 7 for gold, and 2 for the Nasdaq. *Mechanism:* the live profile is the same
+histogram as the stored row, so anyone who read a live point of control or value area in those
+sessions read a short profile too. **Source:** `tasks/vp-snapshot-volume-shortfall-2026-10-05.md`.
+
 ## 3.24 The bid and ask volume columns of a minute bar are named the opposite way round from how they behave, so a bar delta computed the obvious way has the sign backwards
 
 **Manual:** both. **Evidence:** *measured*, 18,104 gold bars across two independent feeds, plus a
