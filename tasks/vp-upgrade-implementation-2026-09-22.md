@@ -6,7 +6,11 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** LAYER 2 CLOSED AS FAR AS THE MERGE, 2026-10-05T08:41:45Z (D633). Every deliverable
+- **STATUS:** CLOSED. LAYERS 1 AND 2 ARE MERGED INTO `main` as `91e011f3`, 2026-10-05T11:15Z,
+  on the operator's go ("go, lets push work here until its all finished and closed",
+  `tasks/operator-rulings.md`). Nothing of this plan is left to run. What follows the verdicts
+  is carried by `tasks/vp-go-live-2026-10-04.md`. Before that: LAYER 2 CLOSED AS FAR AS THE
+  MERGE, 2026-10-05T08:41:45Z (D633). Every deliverable
   of the contract is on branch `vp-upgrade` at `ca70fac2`, the gates are green on the branch head
   and on a trial merge, and no reference kind passes the holdout. Nothing runs. The merge of
   `vp-upgrade` into `main` waits for the operator's go in words. Before that: RUNNING since
@@ -24,7 +28,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T08:41:45Z, at the layer 2 close: the trial merge's green gates,
+- **LAST UPDATED:** 2026-10-05T11:17:16Z, at the merge. Before that, 2026-10-05T08:41:45Z, at
+  the layer 2 close: the trial merge's green gates,
   the decision row, and the ledger entry. Before that, 2026-10-05T08:29:17Z, at the branch head's
   green gates and the start of the trial merge's suite. Before that, 2026-10-05T08:22:30Z, at the end of the phase re-runs and the
   start of the full suite. Before that, 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
@@ -391,7 +396,19 @@ whose code is identical to `ecb4f21f` (premise 44).
   carries "zero mismatches for every kind and rule". Check 7: parity passes on each product.
   Check 8: `fit.json` is at `720eccee`, and `holdout.md` names it. Check 10 prints 0. Check 11 is
   D633's second column.
-- **NEXT (2026-10-05T08:41:45Z):** nothing runs and nothing is dispatched. **The next step is
+  **The merge is `91e011f3`** (2026-10-05T11:15Z, pushed): `git merge --no-ff vp-upgrade` in
+  the main tree, parents `a2dd534a` and `ca70fac2`. Its tree is the one
+  `git merge-tree --write-tree main vp-upgrade` printed just before
+  (`0ae5445cf3dc8fa6e284320a43663af223704bb5`). Since the trial merge's base `7d8a159e`, `main`
+  had gained only paths under `tasks/` and `docs/`, so the suite wasn't run again. On the merged
+  tree the four merged test files pass (`152 passed in 4.29s`, exit 0) and
+  `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`. Session e0
+  was told before the merge and sent the sha after it. Reverting: `git revert -m 1 91e011f3`.
+- **NEXT (2026-10-05T11:17:16Z):** nothing of this plan is left. The next work is in NEXT of
+  `tasks/vp-go-live-2026-10-04.md`. One thing to check there, and not here: whether the deploy
+  of 2026-10-05, 21:00Z to 22:00Z, ran, because the merge ships in the first deploy from `main`
+  after it. Earlier text of this line (2026-10-05T08:41:45Z): nothing runs and nothing is
+  dispatched. **The next step is
   the operator's: a go in words for the merge of `vp-upgrade` into `main`.** The ask is made in
   the session's reply of this time, with the verdicts in a table. It names the three `src/`
   files and session e0's deploy of 2026-10-05 (21:00Z to 22:00Z, from `main`). D627 no longer
@@ -849,7 +866,7 @@ whose code is identical to `ecb4f21f` (premise 44).
      ES 0.972/0.958, NQ 0.994/0.973 (`parity.md` at `dc12dbf8`, `PARITY: PASS`). Item closed.
   6. **The merge of `vp-upgrade` into `main` (2026-10-05).** It waits for the operator's go in
      words. NEXT carries the procedure. Reverting it afterwards is `git revert -m 1` of the merge
-     commit.
+     commit. **Closed 2026-10-05:** the go came, and the merge is `91e011f3`.
   7. **What follows the verdicts (2026-10-05).** No kind passes (D633), so each later step of
      the go-live reads differently from how it was written. My reading is in
      `tasks/vp-go-live-2026-10-04.md`, "What the holdout leaves of steps 5 to 8". Every choice in
