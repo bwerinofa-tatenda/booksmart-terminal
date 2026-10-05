@@ -134,6 +134,50 @@ def _two_day_result() -> ReplayResult:
     return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
 
 
+def _cell_entry(rule: str, form: str, min_closes: int, q: float, floor: int | None) -> dict:
+    """One cell as ``fit.json`` holds it."""
+    return {"cell": {"rule": rule, "form": form, "min_closes": min_closes, "q": q, "floor": floor}}
+
+
+def _fit_without(*missing: tuple[str, str]) -> dict:
+    """A fit that chose a beyond absolute cell for every product and kind but the named pairs."""
+    chosen = _cell_entry("beyond", "absolute", 3, 0.5, 200)
+    return {
+        product: {
+            "cells": {
+                f"{kind}|beyond|absolute": None if (product, kind) in missing else chosen
+                for kind in acceptance.VERDICT_KINDS
+            }
+        }
+        for product in acceptance.PRODUCTS
+    }
+
+
+_MINUTE_ARM = Cell("minute", "absolute", 2, 0.0, 150)
+_BEYOND_ARM = Cell("beyond", "absolute", 2, 0.0, 150)
+_MINUTE_FIT = Cell("minute", "absolute", 3, 0.5, 200)
+_BEYOND_FIT = Cell("beyond", "absolute", 4, 1.0, 300)
+
+
+def _replacement_outcomes(
+    monkeypatch, cells: dict, spreads: dict[Cell, int], label: str
+) -> list[str]:
+    """The outcome of every replacement row whose label starts as given.
+
+    ``cells`` is the fit's choice per key, as ``fit.json`` holds it, and
+    ``spreads`` is each cell's holdout spread in hundredths.
+    """
+
+    def canned(members, cell, races, by_slot, overall):
+        return [], [], Tally(100, 50 + spreads[cell]), Tally(100, 50)
+
+    monkeypatch.setattr(acceptance, "_scored", canned)
+    members = {rule: [] for rule in acceptance.COUNT_RULES}
+    fitted = {"GC": {"cells": cells}}
+    rows = acceptance._replacement_rows("session", "GC", members, {}, fitted, 0.0, {})
+    return [row[3] for row in rows if row[0].startswith(label)]
+
+
 def _rescored(monkeypatch, cells) -> tuple[list[str], list[str]]:
     """The bar re-score over two stored minutes, and every query it sent."""
     stamps = (_STAMP, _SECOND_STAMP)
@@ -541,3 +585,129 @@ def test_a_signal_with_no_outcome_row_is_read_with_no_first_target_verdict():
         "a left join hands back one row with empty outcome columns, and that signal is kept "
         "with no verdict"
     )
+
+
+def test_a_holdout_cell_says_whether_the_fit_chose_it():
+    fitted = _fit_without(("ES", "prior_va"))
+
+    assert acceptance._cell_source(fitted, "ES", "session", "beyond") == "fitted"
+    assert acceptance._cell_source(fitted, "ES", "prior_va", "beyond") == "2/150, no fitted cell", (
+        "the fit wrote null for this key, so the holdout reads the row at 2 closes and 150 "
+        "contracts, and the row has to say so"
+    )
+    assert acceptance._cell_source(fitted, "ES", "session", "minute") == "2/150, no fitted cell", (
+        "a key the fit never wrote is read the same way as a null"
+    )
+
+
+def test_the_kind_table_marks_a_verdict_read_without_a_fitted_cell():
+    verdicts = {
+        "GC": {"session": "fail", "prior_va": "fail", "prior_extremes": "fail"},
+        "ES": {"session": "fail", "prior_va": "pass", "prior_extremes": "pass"},
+        "NQ": {"session": "fail", "prior_va": "pass", "prior_extremes": "insufficient"},
+    }
+    fitted = _fit_without(
+        ("ES", "prior_va"),
+        ("GC", "prior_extremes"),
+        ("ES", "prior_extremes"),
+        ("NQ", "prior_extremes"),
+    )
+
+    rows = acceptance._kind_rows(verdicts, fitted)
+
+    assert rows == [
+        ("session", "fail", "fail", "fail", "fail", "fail"),
+        ("prior_va", "fail", "pass (2/150)", "pass", "fail", "fail"),
+        (
+            "prior_extremes",
+            "fail (2/150)",
+            "pass (2/150)",
+            "insufficient (2/150)",
+            "fail",
+            "insufficient",
+        ),
+    ], (
+        "a row is the kind, the three products in the order GC, ES, NQ, the kind verdict as "
+        "read, and the kind verdict with every unfitted product counted as insufficient"
+    )
+
+
+def test_a_kind_cannot_pass_on_the_products_a_run_left_out():
+    verdicts = {"GC": dict.fromkeys(acceptance.VERDICT_KINDS, "pass")}
+
+    rows = acceptance._kind_rows(verdicts, _fit_without())
+
+    assert [row[1:] for row in rows] == [
+        ("pass", "not run", "not run", "insufficient", "insufficient")
+    ] * 3, "a kind passes only when all three products pass, and two of them did not run"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        (0.2, 0.1, "minute wins"),
+        (0.1, 0.2, "beyond wins"),
+        (0.1, 0.1, "tie"),
+        (None, 0.1, "not measured"),
+        (0.1, None, "not measured"),
+    ],
+)
+def test_a_comparison_of_two_spreads_names_a_tie_and_an_unmeasured_side(first, second, expected):
+    assert acceptance._winner(first, second, ("minute", "beyond")) == expected
+
+
+@pytest.mark.parametrize(
+    ("fitted_spread", "expected"), [(20, "does not beat both"), (40, "beats both")]
+)
+def test_a_fitted_cell_must_beat_both_spreads_at_the_live_gates(
+    monkeypatch, fitted_spread, expected
+):
+    cells = {"session|minute|absolute": _cell_entry("minute", "absolute", 3, 0.5, 200)}
+    spreads = {_MINUTE_ARM: 10, _BEYOND_ARM: 30, _MINUTE_FIT: fitted_spread}
+
+    outcomes = _replacement_outcomes(monkeypatch, cells, spreads, "minute: fitted absolute")
+
+    assert outcomes == [expected], (
+        f"the fitted minute cell spreads 0.{fitted_spread}, against 0.10 for the minute rule and "
+        "0.30 for the beyond rule at 2 closes and 150 contracts; I15 asks it to beat both"
+    )
+
+
+def test_a_rule_with_nothing_fitted_says_so_in_its_replacement_rows(monkeypatch):
+    spreads = {_MINUTE_ARM: 10, _BEYOND_ARM: 30}
+
+    fitted_rows = _replacement_outcomes(monkeypatch, {}, spreads, "beyond: fitted absolute")
+    share_rows = _replacement_outcomes(monkeypatch, {}, spreads, "beyond: share vs absolute")
+
+    assert fitted_rows == ["no fitted cell"], (
+        "with no fitted cell there is nothing to test against the live gates"
+    )
+    assert share_rows == ["no fitted share cell"]
+
+
+def test_minute_is_compared_with_beyond_at_their_fitted_cells(monkeypatch):
+    cells = {
+        "session|minute|absolute": _cell_entry("minute", "absolute", 3, 0.5, 200),
+        "session|beyond|absolute": _cell_entry("beyond", "absolute", 4, 1.0, 300),
+    }
+    spreads = {_MINUTE_ARM: 10, _BEYOND_ARM: 30, _MINUTE_FIT: 20, _BEYOND_FIT: 15}
+
+    outcomes = _replacement_outcomes(
+        monkeypatch, cells, spreads, "minute: fitted vs beyond: fitted"
+    )
+
+    assert outcomes == ["minute wins"], (
+        "at their fitted cells the minute rule spreads 0.20 and the beyond rule 0.15; against "
+        "the beyond rule at 2 closes and 150 contracts, 0.30, the minute rule loses, so this "
+        "row can't be read off the row beside it"
+    )
+
+
+def test_two_equal_spreads_at_the_live_gates_read_as_a_tie(monkeypatch):
+    spreads = {_MINUTE_ARM: 30, _BEYOND_ARM: 30}
+
+    outcomes = _replacement_outcomes(
+        monkeypatch, {}, spreads, "minute at 2/150 vs beyond at 2/150"
+    )
+
+    assert outcomes == ["tie"], "both rules spread 0.30, and the row read `beyond wins`"

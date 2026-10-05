@@ -1013,6 +1013,21 @@ def _beats(gap: float | None, others: Sequence[float | None]) -> bool:
     return gap is not None and all(other is not None and gap > other for other in others)
 
 
+def _cell_source(fitted: dict, product: str, kind: str, rule: str) -> str:
+    """Whether the fit chose the absolute cell a holdout row is read at."""
+    raise NotImplementedError
+
+
+def _kind_rows(verdicts: dict[str, dict[str, str]], fitted: dict) -> list[tuple[str, ...]]:
+    """One row per verdict kind: each product's verdict, then the kind's two readings."""
+    raise NotImplementedError
+
+
+def _winner(first: float | None, second: float | None, names: tuple[str, str]) -> str:
+    """Which of two spreads is the larger, or that they tie, or that one isn't measured."""
+    raise NotImplementedError
+
+
 def _replacement_rows(
     kind: str,
     product: str,
