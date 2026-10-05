@@ -10211,3 +10211,43 @@ so a card left out of Intel would have few readers.
 
 **Destination:** `tasks/vp-go-live-2026-10-04.md`: its STATUS and OPEN, rows 27 to 31, the dated
 note under S1, and the section "The work, on the suggested shape".
+
+## 2026-10-05, the operator goes with my volume profile recommendations, and the measurement starts
+
+<!-- vale off -->
+> ill go with your recommendations: continue
+<!-- vale on -->
+
+Given before 2026-10-05T00:30:58Z, in the session that carries the volume profile go-live. It
+answered the work list (`c64bd3dc`), whose reply ended on the one thing I needed to start: a yes or
+no on step 1.
+
+What is ruled. The operator goes with my recommendations, and the work continues. Each line below
+is a recommendation of mine that the operator went with (D298), not a decision the operator wrote.
+
+- S1: no volume profile card. The profile keeps its module on the Structure page and its overlay
+  on the chart, and it carries no directional state on the panel.
+- S2: the order of the mechanical work. First the fit and the holdout on the rule that runs today,
+  then the prior-day references and their store, then the response measure.
+- S3: no vote in fusion. A gate at a level is a later candidate, after a screen of its own. A sixth
+  fusion vote is not a candidate.
+- Step 1: the parity phase leaves the queue overflow spans out, on both sides (D626).
+
+My readings, not the operator's words.
+
+- "Continue" starts steps 2 and 3 of the work list: the exclusion in the replay script, red then
+  green, the parity rerun, then the fit, the holdout, and the two report-only phases. All of it is
+  measurement code on branch `vp-upgrade`. None of it is product code.
+- It is not a go for the merge at step 4. My reply said the merge waits for its own go in words,
+  and the answer didn't change that. The layer close's gates, its decision row, and the code review
+  run before the merge.
+- It is not a go for steps 5 to 8: the fitted numbers in the live rule, the prior-day references
+  and their store, the side an acceptance files with, and the response measure with a gate. Each
+  needs its own go.
+- The backend specialist leaves the roster in step with the Intel redesign, through a small plan of
+  its own. Nothing in this message starts that.
+
+**Destination:** `docs/work-inventory.md` (D626); `tasks/vp-go-live-2026-10-04.md` (STATUS,
+DECIDED, and OPEN); `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, NEXT, OPEN item 5, and
+the contract's `AMENDED` line for check 7); `tasks/vp-overflow-exclusion-brief-2026-10-05.md` (the
+leg's brief).

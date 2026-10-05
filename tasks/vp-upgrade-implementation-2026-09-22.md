@@ -6,7 +6,11 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** IN DISCUSSION since 2026-10-04: the go-live is item 3 of the operator's order of that
+- **STATUS:** RUNNING since 2026-10-05, on the operator's word of that day ("ill go with your
+  recommendations: continue", `tasks/operator-rulings.md`): parity leaves the queue overflow spans
+  out (D626, OPEN item 5), then the fit, the holdout, and the two report-only phases run. The merge
+  at the layer 2 close waits for its own go. Before that: IN DISCUSSION since 2026-10-04: the
+  go-live is item 3 of the operator's order of that
   day, and its session's discussion, questions and decisions are in `tasks/vp-go-live-2026-10-04.md`.
   This plan's state is unchanged and nothing runs. Before that: PARKED 2026-09-28T07:44:06Z with the NQ parity failure diagnosed
   (`tasks/vp-acceptance-replay/nq-parity-diagnosis.md`), under the operator's usage ruling of that
@@ -16,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
+- **LAST UPDATED:** 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
+  2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
@@ -92,7 +97,21 @@ whose code is identical to `ecb4f21f` (premise 44).
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
   against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT (2026-10-04T20:01:34Z):** the operator's answers to Q1 to Q4 of
+- **NEXT (2026-10-05T00:38:58Z):** RUNNING from the push of this line: **leg L2g**,
+  `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
+  `tasks/vp-overflow-exclusion-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
+  branch `vp-upgrade` and reads the code at `05924dde` (cite with `git show 05924dde:<path>`).
+  Scope: `scripts/replay_value_area_acceptance.py` and its test file, in four commits (prefactor,
+  red, green, report), with no database query, no docker command, and no phase run. Report:
+  `tasks/vp-upgrade-legs/l2g-report.md`, on the branch. What it left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 05924dde..HEAD`. When
+  it returns, the session re-runs its red in `bs-vp-verify`, then runs the phases in order with
+  `<scratchpad>\run_vp_phase.ps1 -Phase parity`, then `fit`, `holdout`, `r8`, and `bar`, and commits
+  each report before the next phase. Parity under 0.90 on any product stops the work at the parity
+  report (check 7). No phase runs between 13:25Z and 20:00Z on 2026-10-05 (OPEN 11 of
+  `tasks/queue-overflow-fix-2026-10-04.md`). Then the layer 2 close, which stops before the
+  merge. The merge waits for the operator's go in words. Earlier text of this line
+  (2026-10-04T20:01:34Z): the operator's answers to Q1 to Q4 of
   `tasks/vp-go-live-2026-10-04.md`. Q2 there is OPEN item 5 here, and D622's deploy of
   2026-10-04T09:47Z (`tasks/queue-overflow-fix-2026-10-04.md`) is new since this line was last
   written. Earlier text of this line (2026-09-28T07:44:06Z): nothing runs. The diagnosis (read-only, `bs-vp-verify` left
@@ -129,7 +148,15 @@ whose code is identical to `ecb4f21f` (premise 44).
   `<scratchpad>\vp_phase.py`, which imports the worktree's code and points `replay_ledger.ROOT`
   at the main tree, so `docker compose --env-file .env.prod` finds the file where it lives and
   `.env.prod` is never copied into a worktree; `<scratchpad>\run_vp_phase.ps1 -Phase <name>`
-  launches it. The committed script is unchanged by this.
+  launches it. The committed script is unchanged by this. **2026-10-05:** parity leaves the queue
+  overflow spans out, on both sides (D626; the operator went with a recommendation of mine, D298).
+  **Mine, 2026-10-05:** the stored span that decides which replayed keys count toward precision is
+  read off the unfiltered stored keys, because it says when the live code ran for an instrument and
+  an overflow doesn't change that; the brief's third test pins it. The exclusion gets no review of
+  its own: its commits lie inside the range the layer 2 close reviews before the merge, which is the
+  critical point. The runner is rebuilt in this session's scratchpad with the same two files. The
+  overflow counter is read before and after each phase run, since the phases now run with the
+  market open, and a rise is reported.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
@@ -147,11 +174,16 @@ whose code is identical to `ecb4f21f` (premise 44).
      (contract check 7). The fit, holdout, R8, and bar phases don't run until it passes. The
      operator's go of 2026-09-28 sends it to diagnosis and a fix (NEXT). **Diagnosed 2026-09-28:**
      the live queue overflow, not the replay. The operator decides whether parity excludes overflow
-     spans (my recommendation, NEXT) or waits for post-D594 sessions.
+     spans (my recommendation, NEXT) or waits for post-D594 sessions. **Closed 2026-10-05:** parity
+     excludes the spans (D626; the operator went with my recommendation). What stays open is
+     whether the rerun reaches 0.90 on each product.
 
 ## CONTRACT
 
 **FROZEN:** 2026-09-27
+
+**AMENDED:** D626 check 7 judges parity on the episodes outside the live feed's queue overflow
+spans, dropped from both sides; the 0.90 bar stays (2026-10-05).
 
 **Deliverables**
 
@@ -186,7 +218,8 @@ whose code is identical to `ecb4f21f` (premise 44).
    `python -m ruff check --no-cache src scripts tests`, with `PYTHONPATH=src`, and pastes both.
 6. The parity phase's cross-check reports zero mismatches for every kind and rule.
 7. Parity recall and precision are each at least 0.90 for each product, or the work stops at the
-   parity report.
+   parity report. Both are judged on the episodes outside the live feed's queue overflow spans
+   (D626).
 8. `fit.json` is committed before the holdout phase runs, and `holdout.md` names that commit.
 9. Withdrawn 2026-09-25 with deliverables 6 and 8.
 10. At each layer close,
@@ -1130,6 +1163,10 @@ profile config per product, and the window:
   stored in and out of the universe, replayed, eligible, matched, recall, precision, near matches,
   unmatched counts per CME day, and profile-only minutes. The last line reads `PARITY: PASS` when
   every product reaches 0.90 on both, else `PARITY: FAIL`, and a fail exits 1. File: `parity.md`.
+  **Since D626 (2026-10-05):** a key whose minute lies in a queue overflow span leaves both sides
+  before the match. A span opens at the minute of the last sample before
+  `feed.queue_overflow_drops` rises, and runs to the next process start or the CME day end. The
+  report prints the excluded counts, and the figures on every key beside the judged ones.
 - **fit:** refuse with exit 2 unless `parity.md` ends `PARITY: PASS`. Replay each product's fit
   window (I12). Build `race_table` over every judged minute with `DISTANCE[product]`, the
   medians, and every cell for each verdict kind, rule, and form. Score with `scored_runs`, pick
