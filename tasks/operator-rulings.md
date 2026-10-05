@@ -11107,3 +11107,55 @@ My readings, not the operator's words.
 measure: what the facts allow"); `tasks/vp-roster-removal-2026-10-05.md` (the freeze of its
 CONTRACT, after the plan review); and the plan for the repair, `tasks/vp-profile-repair-2026-10-05.md`,
 with its brief, `tasks/vp-profile-repair-plan-brief-2026-10-05.md`.
+
+## 2026-10-05, the intel plan goes to implementation with no plan review, and the operator hands over the key
+
+<!-- vale off -->
+> whats needed from me: what signal are you referring to there, is it the ones we removed? 2. no plan review we are going into implementation, 3. ill give permissions in a minute, 4. [the key's value, redacted by me] - i give you permission to edit the .env.prod 5. no need for that 6. didnt we lockin the mockup design - did this change and why? lets chat through these points first
+<!-- vale on -->
+
+Given at 2026-10-05T19:44:29Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It answers my report of the finished plan for part 2 of the
+intel redesign (`883b00bc`), point by point against that report's table "What I need from you". The
+six rows of the table were: the ruling on the half-hour run, the go for the plan review, the two
+null counts of the refused read, the key, the spend, and one departure from the mockup (M20). Point
+4 of the message holds the key's value. This register doesn't: the bracket is my redaction, and the
+value is in no tracked file.
+
+What is ruled. There is no plan review, and the next stage is the implementation. The operator will
+grant the permission that the refused read needs. I may edit `.env.prod` for the key. No spend
+figure is needed. Points 1 and 6 are questions to me, and they rule nothing. The last sentence holds
+the start: the points are talked through first.
+
+My readings, not the operator's words.
+
+- Point 2 overrules the first half of the plan's K38, which was the planner's recommendation and
+  mine. The second half, one code review of the branch before the merge (L1), isn't named, so it
+  stays. "we are going into implementation" names the stage that follows, and "lets chat through
+  these points first" holds it. So I start nothing: no worktree, no date in the CONTRACT, no
+  baselines, and no implementer, until the operator says go after the talk. That go covers the
+  plan's table of deletions unless the operator strikes a row.
+- Point 3: the read is the one of the plan's R21, two counts by `SELECT`. I run it once the
+  permission exists, and not between 20:55Z and 22:10Z. It doesn't block the start: a nonzero count
+  is a question for the operator, and not a fix that the implementer makes.
+- Point 4: the permission covers one line, `OPENCODE_API_KEY`, added by a targeted write that
+  neither opens nor prints the file. It doesn't say when. `.env.prod` is read at container create,
+  so a write is a staged deploy that the next recreate by any session fires (the plan's R5), and
+  another session's deploy from `main` is planned for tonight. No image names the key before this
+  task's own deploy, so an early write buys nothing. My recommendation is to write it at L6, in the
+  sitting of this task's deploy. The reply says so, and the time is the operator's to choose.
+- Point 5: "that" is the fifth row of the table, the spend. The plan's R6 stays as written, and
+  nothing measures the tokens of a call.
+- Point 6 asks whether the locked design changed. The answer is in the reply and in table M of the
+  plan. The layout, the cards, their order, and the wording are the mockup's. Table M lists 20
+  places where the built page differs from the mockup file, and my report named one of them, which
+  was too thin against a locked design. Most rows are the mockup's own apparatus, data that the
+  backend doesn't hold, or states that the mockup never draws. Five change what the trader sees or
+  can do: M13, M17, M18, M19, and M20. None of the 20 is the operator's decision. They are the
+  planner's, and they are mine because I passed them on (D298). Which of them stand is the
+  operator's to say.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED, OPEN). The plan,
+`tasks/intel-redesign-part2-plan-2026-10-05.md`, gets K38, the row of gos in "For the operator",
+and any row of table M that the operator overrules, in one pass after the talk and before its
+CONTRACT is dated.

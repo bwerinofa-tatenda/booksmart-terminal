@@ -6,7 +6,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the plan is written, and it waits for the operator. The operator accepted version 3
+- **STATUS:** the plan is written and nothing has started. At 2026-10-05T19:44:29Z the operator
+  ruled that there is no plan review and that the implementation is the next stage, and asked to
+  talk six points through first. The start waits for the go that ends that talk. The operator accepted version 3
   of the mockup at 2026-10-05T06:25:32Z, so it is the design that the plan builds. At
   2026-10-05T07:23:02Z the operator decided the four things that the brief had kept for the
   operator. The plan took four runs of `opus-planner-xhigh`. By the first and the last record of
@@ -19,8 +21,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T18:23:58Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that carries the finished plan.
+- **LAST UPDATED:** 2026-10-05T19:47:26Z (pasted), session `booksmart-terminal-dd`, with the
+  operator's answer to the report of the plan. The update before it was at 18:23:58Z, with the
+  commit that carries the finished plan.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -57,32 +60,36 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - `e90196d5`: the plan as the third run left it (6,764 lines); the third continuation brief,
     `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`; and this log. The fourth run
     read this commit.
-  - The commit that carries this line: the finished plan (8,744 lines) and this log. The plan
-    holds the fourth run's work and 44 style edits of mine after its hand-back: 42 serial commas
-    and two reworded phrases. No claim, number, or identifier changed. A census of the file's
-    identifiers after the edits finds none that is cited without a defining line.
-- **NEXT:** the operator's answer to the report of the plan. Nothing runs, so there is nothing to
-  wait for and nothing to collect. The report went out in the turn of the commit that carries
-  this line. It asks for two things first:
-  - a ruling on the half-hour run's effect on what the signal slot reads (the plan's R1 and K35);
-  - the go for the plan review (K38), which is the next step and the only thing that go starts.
+  - `883b00bc`: the finished plan (8,744 lines) and this log. The plan holds the fourth run's
+    work and 44 style edits of mine after its hand-back: 42 serial commas and two reworded
+    phrases. No claim, number, or identifier changed. A census of the file's identifiers after
+    the edits finds none that is cited without a defining line.
+  - The commit that carries this line: the operator's answer of 19:44:29Z in the register
+    (`tasks/operator-rulings.md`, 2026-10-05, "the intel plan goes to implementation with no plan
+    review, and the operator hands over the key"), and this log.
+- **NEXT:** the operator's go for the implementation, after the talk about the six points of the
+  answer of 19:44:29Z. Nothing runs, so there is nothing to wait for and nothing to collect. My
+  reply to that answer went out in the turn of the commit that carries this line. It leaves
+  three things with the operator: whether the half-hour run's effect on the signal path is
+  accepted (the plan's R1 and K35); which of the five visible departures from the mockup stand
+  (M13, M17, M18, M19, M20); and when the key is written.
 
-  The later gos come one at a time, each in words (ruling 2026-09-22), as the plan's "For the
-  operator" table lists them: the implementation with its table of deletions (R7), the capture
-  of step 2.1b (R12), the code review (L1), the merge (L4), the key in `.env.prod` (L6), and the
-  deploy (L8).
+  On the go, in this order:
+  1. One pass over the plan: K38 loses its plan review, the row of gos in "For the operator"
+     follows, and each row of table M that the operator overruled is changed with the steps that
+     cite it. Then the CONTRACT's `**FROZEN:**` line gets its date, and the plan is committed.
+  2. The test baselines (R14), which are the dispatching session's. They are heavy, so they run
+     outside the deploy hold under DECIDED: between 20:00Z and 20:55Z on 2026-10-05, or after the
+     other session's deploy has ended.
+  3. The worktree `D:/bs-worktrees/bs-intel-part2` on branch `intel-part2` (K37), and a brief
+     file under `tasks/` for phase 1.
+  4. `sonnet-implementer-high` on that brief, with a one-line prompt, logged here with its four
+     facts in the turn of the dispatch.
 
-  On the go for the plan review: write a brief file under `tasks/`, dispatch `opus-plan-reviewer`
-  with a one-line prompt that points at it, and log the dispatch here with its four facts. The
-  reviewer reads the commit that carries this line; `git log -1 --format=%h --
-  tasks/intel-redesign-part2-plan-2026-10-05.md` prints it, and the plan cites code lines against
-  `bab53de5`. The review goes to `docs/intel-redesign-part2-plan-review.md`, with its `!docs/`
-  line in `.gitignore`, before any other action. Its findings are batched into one pass over the
-  plan.
-
-  Not before the go for the implementation: a worktree, a date in the CONTRACT's `**FROZEN:**`
-  line, the test baselines (R14), and any implementer. The baselines are the dispatching
-  session's and they are heavy, so they don't run inside the deploy hold under DECIDED.
+  The later gos still come one at a time, each in words (ruling 2026-09-22): the capture of
+  step 2.1b (R12), the merge (L4), and the deploy (L8). The code review of L1 stays, because the
+  ruling of 19:44:29Z names the plan review only. The refused read (R21) runs once the operator
+  has granted its permission, and not between 20:55Z and 22:10Z.
 
   A cold reader first checks that the commit that carries this line is on `origin/main`
   (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`), and that the
@@ -157,6 +164,21 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     alerts are inside quoted product strings, test names, and shortened quotations. Against HEAD
     the gate prints 9 on changed lines: seven serial-comma alerts and two heading alerts, all of
     the classes above.
+  - The operator's answer of 2026-10-05T19:44:29Z to the report of the plan. There is no plan
+    review, which overrules the first half of K38; that half was the planner's recommendation and
+    mine. The implementation is the next stage, and it starts on the go that ends the talk. The
+    operator will grant the permission for the refused read. I may add the key to `.env.prod`.
+    No spend figure is needed. My readings are in the register entry (D298).
+  - The key's value is in the operator's message and in no tracked file. The register carries a
+    redaction in its place.
+  - The key isn't written before L6 unless the operator says otherwise. That is my
+    recommendation, and the operator hasn't answered it. `.env.prod` is read at container create,
+    so an early write sits staged until the next recreate by any session, and no image names the
+    key before this task's deploy.
+  - My report of the plan named one departure from the mockup, M20, where table M has 20 rows.
+    The operator asked whether the locked design changed, and the reply gives all 20. Five
+    change what the trader sees or can do (M13, M17, M18, M19, M20), and they are the operator's
+    to keep or overrule before the CONTRACT is dated.
   - How long the plan took isn't a sign of implementation. Measured at 16:40Z and again at
     18:19Z: no product path is dirty, and no branch or worktree for part 2 exists. Every write of
     the four runs went to the plan file or to a script in the temp scratchpad, and each of their
@@ -186,15 +208,19 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     switch is turned. The setting is one per product and not per user. The deploy alone changes
     nothing, because the switch opens on `hour`. The plan's recommendation, which is the
     planner's and mine and not the operator's, is to accept it as designed (R1, K35).
-  - The two null counts of the refused read (R21).
-  - The key in `.env.prod`, by the name `OPENCODE_API_KEY` only, inside the window of the deploy
-    (L6, R5).
-  - The spend: a model call on a schedule on the operator's account, 156 scheduled runs on a full
-    session across the three products. Tokens per call aren't measured, so the plan gives no
-    figure (R6, P55).
-  - The terminal's own chip and switch in place of the mockup's (M20), a departure the operator
-    can overrule.
-  - Each go, in words.
+  - The two null counts of the refused read (R21). The operator said at 19:44:29Z that the
+    permission is coming; the read is mine to run once it exists.
+  - The key in `.env.prod`, by the name `OPENCODE_API_KEY`. The operator gave the value and the
+    permission to write it at 19:44:29Z. Open: when. My recommendation is L6 (R5).
+  - Table M's five visible departures from the mockup: GENERATE NOW is off while the market is
+    closed (M13); the two folds return to their defaults when the run drawn changes (M17);
+    numbers go through the terminal's formatter (M18); the terminal's pill takes the place of
+    the mockup's LIVE button (M19); and the terminal's own chip and switch take the place of the
+    mockup's (M20).
+  - The go for the implementation, and each later go, in words.
+
+  Closed by the operator at 19:44:29Z: the plan review (none), and the spend figure (not needed;
+  R6 stays as written).
 
   Not measured by any planner run, and stated as such in the plan: the test baselines (R14); a
   page test with `Date` alone faked (K50, R25); whether `npm ci` exits nonzero on a lock mismatch
