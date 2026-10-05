@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
+- **LAST UPDATED:** 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
+  re-run. Before that, 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
   dispatch of leg L2l. Before that, 2026-10-05T07:17:32Z, at leg L2j's verification and the
   dispatch of leg L2k. Before that, 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
   leg L2j. Before that, 2026-10-05T06:06:49Z, at the start of session e3's deploy and the dispatch of
@@ -312,7 +313,41 @@ whose code is identical to `ecb4f21f` (premise 44).
   deploy from main in the CME break, 21:00Z to 22:00Z on 2026-10-05 (its message, which carries
   no operator authority here), so the ask for the merge names that deploy. e0 asks for no heavy
   job between 20:55Z and its "deploy ended" message.
-- **NEXT (2026-10-05T07:34:49Z):** RUNNING from the push of this line: **leg L2l**, Part C of the
+  **Leg L2l returned and is verified** (2026-10-05T07:48Z): five commits, pushed, `f86f33c1` to
+  `7caf110c`. At `7caf110c` in `bs-vp-verify` the script's test file has 62 passed and
+  `tests/test_value_area_acceptance.py` has 32, ruff passes, `--help` exits 0, contract check 10
+  prints 0, and the range touches nothing under `src/`. The script changes in one place: the
+  holdout's day filter is now the function `_held_out`, the same expression moved, with 57 passed
+  before and after and no test file edited in that commit. `_holdout_product` is its only caller.
+  The leg's table has nine mutants and nine kills. The session applied three of them itself in
+  `bs-vp-verify`, one at a time, each a one-line diff, and each failed the test the table names:
+  A3 (`p <= edge`) failed `test_beyond_excludes_a_print_at_the_low_edge`; S9 (the day filter
+  removed) failed `test_the_holdout_scores_only_minutes_from_the_first_held_out_day`; S8
+  (`_on_contract` returns `True`) failed the two contract tests. After each revert `git status`
+  printed nothing, and the two files then gave 94 passed. The leg's OPEN is empty.
+- **NEXT (2026-10-05T07:48:18Z):** nothing is dispatched and no leg runs. **The phase re-runs go on
+  from `bs-vp-verify`, now at `7caf110c`**, the branch head, one at a time: parity, then the fit,
+  then the bar phase for GC, ES, and NQ (one product per run, joined in product order into
+  `bar-tier.md`), then the R8 overlap if the host allows. The only script change since `2facc1f0`
+  is the `_held_out` move, which only the holdout calls, so the holdout isn't run again. **The
+  first re-run waits on the host.** With no run of this session's going, NQ's
+  `event_queue_depth` read 311 at 07:42Z, 141 at 07:44Z, and 544 at 07:46Z, each back to 0 a
+  minute later, and the overflow counter stayed 0. A background poll waits for a three-minute
+  maximum under 100; the session then reads free memory, tells session e0, and starts parity with
+  `<scratchpad>\run_vp_phase_verify.ps1 -Phase parity -Product all`. A re-run's report stays a
+  working-tree change in `bs-vp-verify`, with a copy in the scratchpad, until the session commits
+  it on the branch, path-scoped. Each re-run is read against the committed report with
+  `git diff`: parity's figures must be the same and `fit.json` must not change by a byte, or the
+  run is reverted and looked into. **Before every re-run:** free memory; NQ's
+  `event_queue_depth` in the tens; no rebuild holding `graphify-out/.update.lock`; no run between
+  13:25Z and 20:00Z, or after 20:55Z until e0's deploy has ended; one run at a time, in the
+  foreground; and a message to session e0. What an interrupted re-run left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-verify" status --short`, and the exit code in
+  `<scratchpad>\vp-phase-<name>-<product>.rc`. Then the full suite and ruff in the worktree,
+  contract check 10 on the final head, the decision row, both STATUS blocks, the verdict rows in
+  `tasks/vp-go-live-2026-10-04.md`, and the ask for the merge, which the session doesn't make
+  without the operator's go in words. No second review round runs (DECIDED, 10).
+  Earlier text of this line (2026-10-05T07:34:49Z): RUNNING from the push of that line: **leg L2l**, Part C of the
   fix brief (lines 1 to 88 and 804 to the end of `tasks/vp-l2-review-fix-brief-2026-10-05.md`),
   `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool. It works in the
   worktree `bs-vp-upgrade` on branch `vp-upgrade` and reads the code at
@@ -687,7 +722,15 @@ whose code is identical to `ecb4f21f` (premise 44).
   before 21:00Z, or at all, stays as committed; the row then says that it predates the new lines
   and cites the mechanism, which is that the script exits 1 before it writes a report on any
   cross-check mismatch. (9) The fix lands after the reviewed head, so it gets a need check for a
-  second and last review round once the three legs are in.
+  second and last review round once the three legs are in. **(10) 2026-10-05T07:48Z, mine: no
+  second review round.** The need check on the fix range `3b514c8d..7caf110c`: it changes the
+  measurement script, its tests, two tracker tests, and reports. It touches nothing under `src/`,
+  so nothing in it reaches the running system, and a revert undoes it. Its correctness is shown
+  without a reviewer: each behaviour change has its red commit before its green; the holdout
+  re-run gave the same 54 tallies; each of the nine mutants the review found alive now fails a
+  named test, and the session re-applied three; and the session read each leg's whole diff
+  against the brief. What is still to show is the bar tier's new figures and `fit.json` byte for
+  byte, and the re-runs show those, not a reviewer.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
