@@ -30,7 +30,8 @@
  *   `public.volume_profile_snapshots`, per-bin `|buy - sell| / volume` has a median of 0.047
  *   (ESU6), 0.071 (GCZ6) and 0.048 (NQU6), so the typical tip is 5 to 7 per cent of its own
  *   bar, which on an ordinary row is one or two pixels. The operator asked for it to be
- *   legible; `DELTA_SCALE` is the answer and D342 is the decision.
+ *   legible; `DELTA_SCALE` is the answer and D342 is the decision. D630 later set its value
+ *   to 12, because at 3 a typical tip was still only 1 to 3 px.
  *
  *   A constant is not the thing VD3 forbids, and the difference is the whole reason this is
  *   an amendment rather than a reversal. Own-maximum normalisation is per window and destroys
@@ -92,11 +93,11 @@ const BAR_FILL = 0.9;
 const BAR_MIN = 0.02 * PROFILE_W;
 /** The delta tip's own multiplier on the shared scale (D342, operator 2026-08-21). See the
  *  VD3 bullet above for why a constant is not the rescaling VD3 forbids, and `deltaW` below
- *  for what it costs. Three, because the measured median tip is 5 to 7 per cent of its bar and
- *  3x puts that at 14 to 21 per cent while leaving only 3.4 to 5.8 per cent of bins against the
- *  clamp. The saturation threshold is `1 / DELTA_SCALE` by construction, so raising this
- *  trades legibility at the median for resolution at the top of the range. */
-const DELTA_SCALE = 3;
+ *  for what it costs. D342 brought the multiplier in at 3; D630 (operator, 2026-10-05) set it
+ *  to 12, because at 3 a typical tip was 1 to 3 px. The saturation threshold is
+ *  `1 / DELTA_SCALE` by construction, so one twelfth, and raising this trades resolution at
+ *  the top of the range for legibility at the median. */
+const DELTA_SCALE = 12;
 /** Bar height as a share of the row extent. Per ARM, which is the study's own split:
  *  `.pbar` is 66 % (`:357`) and `.profile.gutter .pbar` overrides to 74 % (`:360`), and
  *  the study gives its overlay variant the classes `rows profile` and never `gutter`
@@ -284,15 +285,14 @@ export function profileBandLayout(input: ProfileBandInput): ProfileBandLayout {
     // `volume` from the wire rather than from `buy + sell` precisely so an unclassified print
     // is not drawn short (`vpProfile.ts:110-113`). With `DELTA_SCALE` it is live, and it is
     // where the multiplier's whole cost sits: a row at or past `1 / DELTA_SCALE` imbalance
-    // saturates, so two rows that leaned differently draw the same. Priced before it was
-    // taken, at 3.4 per cent of bins (ESU6), 5.8 (GCZ6) and 3.7 (NQU6) over 21 days; a row
-    // that far one-sided reading as a full bar is close to the truth anyway.
+    // saturates, so two rows that leaned differently draw the same. At 12 that is 20 % to
+    // 34 % of rows (D630), a cost the operator took for a tip that can be seen.
     //
     // And NO floor here, unlike `volW` above. Ruling 1 draws the tip at `|delta|`, so a
     // minimum would read a near-balanced row as a lean, which is the one thing the tip
     // exists to say. `DELTA_SCALE` is not a floor by another route: it is proportional, so a
-    // tip at 0.3 per cent of the maximum is still sub-pixel after it. The bar's floor above
-    // cannot invert the pair either, since it only ever grows the bar.
+    // balanced row still draws no tip. The bar's floor above cannot invert the pair either,
+    // since it only ever grows the bar.
     const deltaW = Math.min(volW, Math.abs(bin.delta) * perContract * DELTA_SCALE);
     const positive = bin.delta > 0;
     bars.push({
