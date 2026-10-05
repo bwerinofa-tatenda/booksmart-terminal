@@ -725,6 +725,11 @@ def _held_cell(fitted: dict, product: str, kind: str, rule: str, form: str) -> C
     return _fitted_cell(fitted, product, kind, rule, form) or _arm_cell(rule)
 
 
+def _fit_medians(fitted: dict, product: str) -> tuple[float, dict[int, float]]:
+    """The fit window's median minute volume and its per-slot medians (I14)."""
+    raise NotImplementedError
+
+
 def _ranked_cells(tables: Sequence[dict]) -> list[tuple[float, Cell, Tally, Tally]]:
     """The eligible cells of several tables, widest spread first."""
     rows = []

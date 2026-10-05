@@ -386,3 +386,18 @@ def test_a_verdict_kind_keys_only_the_runs_it_scores():
         ("prior_va", "minute", "above", _minute_at(6)),
         ("prior_va", "minute", "below", _minute_at(4)),
     }, "a fixed level keys its away-side runs only"
+
+
+def test_fit_medians_read_the_slots_back_as_new_york_minutes():
+    fitted = {
+        "GC": {"median_minute_volume": 212.5, "by_new_york_minute": {"570": 340.0, "0": 12.0}}
+    }
+
+    medians = acceptance._fit_medians(fitted, "GC")
+
+    assert medians == (212.5, {570: 340.0, 0: 12.0})
+
+
+def test_fit_medians_refuse_a_product_the_fit_does_not_carry():
+    with pytest.raises(KeyError):
+        acceptance._fit_medians({}, "GC")
