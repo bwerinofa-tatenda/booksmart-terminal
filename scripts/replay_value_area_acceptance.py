@@ -510,10 +510,12 @@ async def _replay(
     return sessions, await replay(sessions, live_profile_factory(product))
 
 
-async def _bar_replay(product: str, window: tuple[datetime, datetime]) -> ReplayResult:
+async def _bar_replay(
+    product: str, window: tuple[datetime, datetime]
+) -> tuple[list[Session], ReplayResult]:
     """One product's window replayed from its bars alone, which is the bar tier."""
     sessions = assemble_bar_sessions(_bar_rows(product, window), get_product(product).tick_size)
-    return await replay(sessions, live_profile_factory(product))
+    return sessions, await replay(sessions, live_profile_factory(product))
 
 
 def _guard_cross_check(product: str, result: ReplayResult) -> str:
@@ -1518,12 +1520,29 @@ def _session_races(
     distance: float,
 ) -> dict:
     """Every judged minute's race, each session on the bars of its own contract."""
-    raise NotImplementedError
+    starts: dict[str, list[datetime]] = defaultdict(list)
+    for session, minutes in zip(sessions, judged, strict=True):
+        starts[_bare(session.instrument)] += [minute.start for minute in minutes]
+    hours = get_product(product).market_hours
+    races: dict = {}
+    for contract, minute_starts in starts.items():
+        series = sorted(
+            (bar for name, rows in bars.items() if _bare(name) == contract for bar in rows),
+            key=lambda bar: bar.at,
+        )
+        races |= race_table(series, [bar.at for bar in series], minute_starts, distance, hours)
+    return races
 
 
 def _kind_cells(fitted: dict, product: str, kind: str) -> list[Cell]:
     """The cells one kind is re-scored at: the live gates, then the kind's own fitted cells."""
-    raise NotImplementedError
+    cells = [_arm_cell(rule) for rule in COUNT_RULES]
+    for rule in COUNT_RULES:
+        for form in FORMS:
+            fitted_cell = _fitted_cell(fitted, product, kind, rule, form)
+            if fitted_cell is not None:
+                cells.append(fitted_cell)
+    return cells
 
 
 async def _rescore(
@@ -1534,10 +1553,11 @@ async def _rescore(
     by_slot: dict[int, float],
 ) -> list[str]:
     """The bar tier's score of each cell, on the runs counted under that cell's own rule."""
-    result = await _bar_replay(product, window)
+    sessions, result = await _bar_replay(product, window)
     _guard_cross_check(product, result)
-    minutes = [minute for session in result.judged["session"] for minute in session]
-    races = _races(product, window, minutes, DISTANCE[product], None)
+    races = _session_races(
+        load_bars(_stamp(window[0])), product, sessions, result.judged["session"], DISTANCE[product]
+    )
     rows = []
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
@@ -1578,7 +1598,7 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
     for product in products:
         _unused, exact = await _replay(product, exact_window, None)
         trades_checked = _guard_cross_check(product, exact)
-        from_bars = await _bar_replay(product, exact_window)
+        _unused, from_bars = await _bar_replay(product, exact_window)
         bars_checked = _guard_cross_check(product, from_bars)
         exact_keys, bar_keys = _run_keys(exact), _run_keys(from_bars)
         shared, of_exact, of_bars, agreement = _agreement(exact_keys, bar_keys)
@@ -1599,16 +1619,9 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
         if agreement is None or agreement < AGREEMENT_MARK:
             lines += [f"Below {_pct(AGREEMENT_MARK)}, so no re-score. Report-only.", ""]
             continue
-        cells = [_arm_cell(rule) for rule in COUNT_RULES]
-        for kind in VERDICT_KINDS:
-            for rule in COUNT_RULES:
-                for form in FORMS:
-                    fitted_cell = _fitted_cell(fitted, product, kind, rule, form)
-                    if fitted_cell is not None:
-                        cells.append(fitted_cell)
+        by_kind = {kind: _kind_cells(fitted, product, kind) for kind in VERDICT_KINDS}
         # Without a fit there is no share cell, and an absolute cell reads no median.
         overall, by_slot = _fit_medians(fitted, product) if product in fitted else (0.0, {})
-        by_kind = dict.fromkeys(VERDICT_KINDS, cells)
         table = await _rescore(product, wide_window, by_kind, overall, by_slot)
         # _rescore exits on a mismatch, so a table that came back is a clean cross-check.
         lines += [f"Re-score from {BAR_FIRST_DAY.isoformat()}, report-only", ""]
