@@ -619,17 +619,97 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     expect(text(card(headline()))).toEqual(['FF breaking news']);
   });
 
-  it('counts the rest of the bar and names them, one line each', () => {
+  it('counts the rest of the bar, and gives each release its own rows', () => {
     // The tablet is one mark for the whole bar, so the card is where the other releases
     // on it exist at all.
     at(TS + 1);
-    const r = text(card(econ(), econ({ ts: TS + 60, name: 'PPI m/m' }), headline()));
+    const r = text(
+      card(
+        econ(),
+        econ({ ts: TS + 60, name: 'PPI m/m', actual: '227K', forecast: '230K', previous: '215K' }),
+        headline(),
+      ),
+    );
     expect(r).toContain('+2 more this bar');
-    // The whole tail, not its last two lines: the lead is described by the rows ABOVE the
+    // The whole tail, not its last rows: the lead is described by the rows ABOVE the
     // count and naming it again here would read as a fourth release on the bar.
     expect(r.slice(r.indexOf('+2 more this bar') + 1)).toEqual([
       `${clockAt(TS + 60)} PPI m/m`,
+      'Actual 227K · Fc 230K · Prev 215K',
+      'missed fc by 3K',
       `${CLOCK} Fed speaker crosses the wires`,
+    ]);
+  });
+
+  it("tones each release's surprise by its own numbers", () => {
+    at(TS + 1);
+    const t = tones(
+      card(econ(), econ({ name: 'PPI m/m', actual: '227K', forecast: '230K', previous: '215K' })),
+    );
+    expect(t.filter((r) => r.some((x) => x !== null))).toEqual([['bull'], ['bear']]);
+  });
+
+  it("prints every release's numbers and surprise whichever one leads", () => {
+    at(TS + 1);
+    const a = econ({
+      name: 'Average Hourly Earnings m/m',
+      actual: '0.1%',
+      forecast: '0.3%',
+      previous: '0.3%',
+    });
+    const b = econ({
+      name: 'Non-Farm Employment Change',
+      actual: '29K',
+      forecast: '89K',
+      previous: '133K',
+    });
+    const c = econ({ name: 'Unemployment Rate', actual: '4.2%', forecast: '4.1%', previous: '4.1%' });
+    const all = expect.arrayContaining([
+      'Actual 0.1% · Fc 0.3% · Prev 0.3%',
+      'missed fc by 0.2pp',
+      'Actual 29K · Fc 89K · Prev 133K',
+      'missed fc by 60K',
+      'Actual 4.2% · Fc 4.1% · Prev 4.1%',
+      'beat fc by 0.1pp',
+    ]);
+    expect(text(card(a, b, c)), 'Average Hourly Earnings leads').toEqual(all);
+    expect(text(card(c, b, a)), 'Unemployment Rate leads').toEqual(all);
+  });
+
+  it('says a release after the lead is awaited, then never seen', () => {
+    const members = [econ(), econ({ name: 'PPI m/m', actual: null })];
+    at(TS + 1);
+    const early = text(card(...members));
+    expect(early.slice(early.indexOf('+1 more this bar') + 1)).toEqual([
+      `${CLOCK} PPI m/m`,
+      'Fc 0.1% · Prev 0.1%',
+      'awaiting print',
+    ]);
+    at(TS + GRACE_S + 1);
+    const late = text(card(...members));
+    expect(late.slice(late.indexOf('+1 more this bar') + 1)).toEqual([
+      `${CLOCK} PPI m/m`,
+      'Fc 0.1% · Prev 0.1%',
+      'no print recorded',
+    ]);
+  });
+
+  it('adds no state row under a Medium release after the lead', () => {
+    const members = [
+      econ(),
+      econ({ name: 'ISM Services PMI', medium: true, actual: null, forecast: '51.5', previous: '52.0' }),
+    ];
+    at(TS + 1);
+    const early = text(card(...members));
+    expect(early.slice(early.indexOf('+1 more this bar') + 1)).toEqual([
+      `${CLOCK} ISM Services PMI`,
+      'Fc 51.5 · Prev 52.0',
+    ]);
+    at(TS + GRACE_S + 1);
+    const late = text(card(...members));
+    expect(late.slice(late.indexOf('+1 more this bar') + 1)).toEqual([
+      `${CLOCK} ISM Services PMI`,
+      'Fc 51.5 · Prev 52.0',
     ]);
   });
 
