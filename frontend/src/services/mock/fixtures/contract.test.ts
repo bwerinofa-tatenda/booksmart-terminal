@@ -49,6 +49,16 @@ describe('contract enumerations match ws_contract.json', () => {
     expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
     expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(Object.keys(contract.history).length);
   });
+
+  it('the terminal declares no signal event', () => {
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).not.toContain('SIGNAL_CREATED');
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).not.toContain('SIGNAL_UPDATED');
+  });
+
+  it('the terminal declares no signal history domain', () => {
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_events');
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_attempts');
+  });
 });
 
 describe('every mock event fixture matches the contract top-level keys (exact)', () => {
