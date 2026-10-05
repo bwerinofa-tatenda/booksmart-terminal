@@ -782,15 +782,12 @@ def short_out_of_value(price: float, trend: str | None = "TRENDING_DOWN"):
 
 
 def test_r8_stands_down_when_the_trend_carries_the_excursion():
-    """F7. R8's own escape clause is dead, so the trend has to supply one.
+    """F7. R8 has no finding escape, so the trend has to supply one (D635).
 
-    R8 suspends itself on ``_fstate(vp) != "CONTINUATION"``, and
-    ``classify_volume_profile`` has no non-DEFER path at all
-    (``mech_dimensions.py:1234-1238``). A DEFER is degraded and ``_fstate``
-    returns None for a degraded finding, so the clause can never be true and R8
-    vetoes EVERY excursion. R8 is WAIT-class, so a trend day that carries out of
-    value is refused outright at the one moment it is worth taking - the same
-    failure F2 fixed one rule earlier in R6 clause 2.
+    Without a trend escape R8 would veto EVERY excursion. R8 is WAIT-class, so a
+    trend day that carries out of value would be refused outright at the one
+    moment it is worth taking - the same failure F2 fixed one rule earlier in R6
+    clause 2.
 
     Price is below ``val - (vah - val)`` and the hourly trend is down, so the
     trend explains the excursion. Predicted by

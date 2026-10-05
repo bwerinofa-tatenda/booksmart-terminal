@@ -348,17 +348,6 @@ def test_r8_fires_identically_on_the_defer_and_on_a_confident_balance():
     assert _fstate(computed) == "BALANCE"
 
 
-def test_r8_is_the_only_rule_that_reads_the_volume_profile_state():
-    """Pin the premise: a second ``_fstate(vp)`` reader would invalidate the ruling."""
-    import inspect
-
-    from booksmart.ai import mech_directive
-
-    src = inspect.getsource(mech_directive)
-    assert src.count("_fstate(vp)") == 1, "a new vp STATE reader appeared"
-    assert src.count("_flevel(vp)") == 1
-
-
 def test_the_level_readers_return_the_same_thing_either_way():
     """Invalidation selection (``:717``) reads ``_flevel(vp)``.
 
