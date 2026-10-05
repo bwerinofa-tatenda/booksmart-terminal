@@ -2,13 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. No product
-  code is written yet: the plan is back with the planner for a revision against the merged base.
-  Part 2, the redesign, is the operator's to plan in a different session (same ruling), and this
-  session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T00:41:09Z (pasted), session `booksmart-terminal-e3`, when step 0
-  landed on the branch. Before that, 2026-10-05T00:24:53Z, at the dispatch of the planner's
-  revision.
+- **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
+  revised against the merged base and its contract is frozen. Phase 1, the chart, is with the
+  implementer; Phases 2 and 3 follow one at a time. Part 2, the redesign, is the operator's to plan
+  in a different session (same ruling), and this session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T01:04:59Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of Phase 1. Before that, 2026-10-05T00:41:09Z, when step 0 landed on the branch.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -41,21 +40,38 @@
     bias row; the script puts two into the signal store, and the `README.md` says so. The prose
     gate needed the synced Google style, which a worktree doesn't have: it is copied into the
     worktree's `.vale/styles/Google/`, an ignored path.
-- **NEXT:** RUNNING since 2026-10-05T00:24:53Z: `opus-planner` (Opus 5.5 at high), dispatched by
-  this session, revises the plan against the merged base.
-  - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, edited in
-    place and left uncommitted; this session commits it.
-  - Commit it reads: `15ce7af2`, through the worktree. Its citations resolve with
-    `git show 15ce7af2:<path>`. The branch has since moved to `5f2533ac`, which adds only the
-    reference folder under `tasks/`.
-  - Scope: section "Planner brief, revision 1" below. It writes that one file.
-  - Shows whether it left anything: `git status --short -- tasks/terminal-signal-removal-plan-2026-10-04.md`,
-    then the plan's `STATUS` line; `git -C D:\bs-worktrees\bs-signal-removal status --short`
-    shows what it left in the worktree, which should be nothing.
-  - When the planner returns: read its changes, date the plan's `**FROZEN:**` line, commit the plan,
-    and dispatch Phase 1 to `sonnet-implementer-high` from a brief file under `tasks/`. This session
-    runs the gates after each green commit. After Phase 3: one `opus-code-reviewer` run on the
-    branch, the fixes, the merge into `main`, and the `Dnnn` row. The deploy waits for its own go.
+  - The planner's revision 1 of the plan is filed, and its contract is frozen with the date
+    2026-10-05 (`d7ecc8dc`). The planner left nothing else: the worktree was clean at `5f2533ac`. I
+    dated the freeze, marked five of the plan's OPEN items settled, and added two serial commas for
+    the prose linter. The plan's lines didn't move, and it isn't edited while a phase runs, because
+    the brief cites it by line.
+  - The implementer's brief, `tasks/terminal-signal-removal-brief-2026-10-05.md`, is filed in the
+    commit that carries this line. One brief serves the three phases: its first line names the
+    phase to carry out, and its table carries each phase's base.
+- **NEXT:** RUNNING since 2026-10-05T01:04:59Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
+  dispatched by this session, carries out Phase 1 (the chart) of the brief.
+  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase1-report-2026-10-05.md`,
+    untracked in the worktree. This session commits the three phase reports on the branch before
+    the review.
+  - Commit it reads: `5f2533ac` on `terminal-signal-removal`, so its citations resolve with
+    `git show 5f2533ac:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 306 to
+    850, and the rules at 252 to 271.
+  - Scope: 1R then 1G, two commits, every file under `frontend/`. It runs file-scoped vitest and
+    `git grep` only.
+  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 5f2533ac..HEAD`,
+    then `git -C D:\bs-worktrees\bs-signal-removal status --short`, then an `ls` of the report
+    path.
+  - When it returns, in the worktree's `frontend\`, one at a time: `npx tsc -b` (exit 0),
+    `npx vitest run` (201 files, 2662 tests), `npx eslint .` (at most the 9 errors of the base),
+    `npm run -s knip` (no line the base's 37 don't hold). A failure goes back to the implementer as
+    a fix on top. Then write the new HEAD into the brief as the base of Phase 2, change its first
+    line, run the plan's step 1P, and dispatch Phase 2 (after 2G: 186 files, 2521 tests). The same
+    for Phase 3 (after 3G: 185 files, 2516 tests), followed by C1, C2, C3, C8, C9, and
+    `npm run headless:p12`.
+  - After Phase 3: commit the three reports on the branch, one `opus-code-reviewer` run on the
+    branch with its report written to a tracked file first, the fixes as one brief, `trace-to-request`,
+    the merge into `main`, the `Dnnn` row, and a message to both peer sessions. The deploy waits
+    for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -92,9 +108,23 @@
   - The implementer is `sonnet-implementer-high`, Sonnet 5.5 at high (operator, 2026-10-05; the
     standing ruling is recorded in the register by the session that carries the heatmap). That
     session edited the agent's definition after this session started, and the Agent tool here
-    still lists the old description, so a leg from this session may run the older body. The briefs
-    therefore carry what the new body adds: the worktree as the boundary, red before green,
-    path-scoped commits, and the commit message rules.
+    listed the old description until this session's context was compacted. Since then it lists the
+    new one, word for word the `description:` of `.claude/agents/sonnet-implementer-high.md`
+    (compared at 2026-10-05T01:01:44Z), so a leg runs the current body. The brief still states the
+    rules this task turns on: the worktree as the boundary, red before green, path-scoped commits,
+    and the commit message rules.
+  - The two contract fixes that the new base didn't force are accepted, as coding decisions of
+    mine: C1 leaves out two untouched files whose own names match `BIAS_` (the plan's P24; my
+    re-run found the four lines), and C2 names the seven edited files that keep the word "signal"
+    for something else (P18). C1 at `5f2533ac` prints 757, so its zero at the end is not an empty
+    instrument.
+  - B9 is taken as the planner revised it, a coding decision of mine: only the `capsule` hit shape
+    leaves. `triangle` stays, because the stack and pull marker uses it
+    (`frontend/src/features/chart/engine/levelsOverlay.ts:247`, re-read at `5f2533ac`). W6 and the
+    note on B5 are reported to the operator and change no step: the pins gear keeps its three
+    labels, and with no capsule left nothing covers a Medium release, so its lesser mark draws.
+  - The implementer reads the plan and the brief in the main tree and writes only in the worktree.
+    The worktree's own copy of the plan is revision 0, and the brief says not to open it.
   - Part 2 is planned by the operator in a different session (operator, 2026-10-05). The question
     of what becomes of Tower goes with it: Tower is paused since 2026-09-28 at `fd70f529` on
     `tower/integration` (`tasks/tower-port-2026-09-27.md`), and the removal doesn't touch it.
