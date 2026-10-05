@@ -1376,7 +1376,8 @@ async def _rescore(
     overall: float,
     by_slot: dict[int, float],
 ) -> list[str]:
-    _unused, result = await _replay(product, window, None)
+    """The bar tier's score of each cell, on the runs counted under that cell's own rule."""
+    result = await _bar_replay(product, window)
     _guard_cross_check(product, result)
     minutes = [minute for session in result.judged["session"] for minute in session]
     races = _races(product, window, minutes, DISTANCE[product], None)
@@ -1385,6 +1386,8 @@ async def _rescore(
         for rule in COUNT_RULES:
             members = _member_runs(result.judged, kind, rule)
             for cell in cells:
+                if cell.rule != rule:
+                    continue
                 _, _, acc, rej = _scored(members, cell, races, by_slot, overall)
                 rows.append(
                     (kind, _cell_text(cell), _tally_text(acc), _tally_text(rej), _spread_text(acc, rej))
