@@ -13,12 +13,9 @@ import type { ContractEventType } from '../../types/events';
 import { isLatestOnlyTopic } from '../ws/latestFrameCache';
 import { isContractHistoryDomain } from '../../types/history';
 import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
-import { buildMockDecision } from '../mock/emissionDecision';
-import { buildMockPlacement, type MockPlacementState } from '../mock/placement';
 import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
-import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from '../mock/prng';
-import { MOCK_SIGNAL_COUNT, mockSessionKey, mockSignalCode } from '../mock/signalIds';
+import { pick, randFloat, randInt, roundToTick, seededStream, type Rng } from '../mock/prng';
 import {
   type ConnectionSnapshot,
   type DataSource,
@@ -40,9 +37,6 @@ const MOCK_ACTIONS = new Set([
   'set_settings',
   'list_briefs',
   'get_brief',
-  'list_signal_sessions',
-  'list_signals',
-  'get_signal',
   'generate_brief',
 ]);
 
@@ -179,16 +173,7 @@ export class MockDataSource implements DataSource {
         if (!isContractHistoryDomain(domain)) {
           throw new Error(`MockDataSource: unknown history domain "${String(domain)}"`);
         }
-        // Forward the nested per-domain filters (real backend: `msg.params`, e.g.
-        // signal_attempts' `outcome`) into the flat mock bag `getMockHistory` reads. Spread
-        // the filters FIRST so the top-level paging args (before/since/limit) always WIN — a
-        // nested `params.{before,since,limit}` must never shadow the pager (FIX 7).
-        const domainFilters =
-          typeof params.params === 'object' && params.params !== null
-            ? (params.params as Record<string, unknown>)
-            : {};
         return getMockHistory(domain, product, {
-          ...domainFilters,
           before: numOrUndef(params.before),
           since: numOrNull(params.since),
           limit: numOrUndef(params.limit),
@@ -207,13 +192,6 @@ export class MockDataSource implements DataSource {
       case 'get_brief':
         // Real backend reads `{id}` (int); reply mirrors normalize_brief_history.
         return this.getBrief(String(params.id ?? '0'));
-      case 'list_signal_sessions':
-        return this.listSignalSessions(product, numOrDefault(params.limit, 30));
-      case 'list_signals':
-        return this.listSignals(product, strOrDefault(params.session, ''), numOrDefault(params.limit, 100));
-      case 'get_signal':
-        // Real backend reads `{code}` (signal_code); reply is normalize_signal_full.
-        return this.getSignal(product, strOrDefault(params.code, 'SIG-0000'));
       case 'generate_brief':
         return { briefId: `B-${randInt(seededStream(product, 'genbrief'), 1000, 9999)}`, status: 'queued' };
       default:
@@ -298,133 +276,6 @@ export class MockDataSource implements DataSource {
       isWeekly,
     };
   }
-
-  private listSignalSessions(product: ProductId, limit: number): unknown {
-    const rng = seededStream('mock', 'signalsessions');
-    const now = Math.floor(Date.now() / 1000);
-    const abbrs = ['NY', 'LON', 'ASIA', 'OFF'] as const;
-    // {session, count, latest(ISO)} newest-first — matches signals.repository.list_signal_sessions.
-    // The NEWEST session is the shared per-product pool key so the board's newest-session
-    // load (list_signals → get_signal) yields signals whose ids match the signal_events domain.
-    const current = {
-      session: mockSessionKey(product),
-      count: MOCK_SIGNAL_COUNT,
-      latest: new Date(now * 1000).toISOString().slice(0, 19),
-    };
-    const older = Array.from({ length: Math.min(Math.max(limit - 1, 0), 6) }, (_, i) => {
-      const d = new Date((now - (i + 1) * 86_400) * 1000);
-      const ddmmyy = `${String(d.getUTCDate()).padStart(2, '0')}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCFullYear()).slice(2)}`;
-      return {
-        session: `${ddmmyy}${pick(rng, abbrs)}`,
-        count: randInt(rng, 2, 10),
-        latest: d.toISOString().slice(0, 19),
-      };
-    });
-    return [current, ...older];
-  }
-
-  private listSignals(product: ProductId, session: string, limit: number): unknown {
-    const rng = seededStream(product, 'signals', session);
-    const now = Math.floor(Date.now() / 1000);
-    const isCurrent = session === mockSessionKey(product);
-    const n = Math.min(limit, isCurrent ? MOCK_SIGNAL_COUNT : randInt(rng, 4, 8));
-    // Real backend: normalize_signal_summary → {signal_id, signal_code, signal_type,
-    // status, confidence, timestamp}. signal_code feeds get_signal; here id == code.
-    // The current session draws from the shared pool so timelines match.
-    return Array.from({ length: n }, (_, i) => {
-      const code = isCurrent ? mockSignalCode(product, i) : `${session}${i + 1}`;
-      return {
-        signal_id: code,
-        signal_code: code,
-        signal_type: pick(rng, ['LONG', 'SHORT'] as const),
-        status: pick(rng, ['ACTIVE', 'WAITING', 'HIT', 'INVALIDATED'] as const),
-        confidence: roundTo(randFloat(rng, 0, 1), 2),
-        timestamp: new Date((now - i * 900) * 1000).toISOString().slice(0, 19),
-      };
-    });
-  }
-
-  /** `get_signal` — the full `normalize_signal_full` shape (exhaustive card fields). */
-  private getSignal(product: ProductId, code: string): unknown {
-    const f = MOCK_PRODUCT_FACTS[product];
-    const rng = seededStream(product, 'signal', code);
-    const type = pick(rng, ['LONG', 'SHORT'] as const);
-    const dir = type === 'LONG' ? 1 : -1;
-    const entry = roundToTick(base(product) + randFloat(rng, -10, 10), f.tick_size);
-    const status = pick(rng, ['ACTIVE', 'WAITING', 'HIT', 'INVALIDATED'] as const);
-    const targets = Array.from({ length: randInt(rng, 2, 3) }, (_, i) => ({
-      label: `T${i + 1}`,
-      price: roundToTick(entry + dir * (i + 1) * 10 * f.tick_size, f.tick_size),
-      hit: status === 'HIT',
-    }));
-    const stopLoss = roundToTick(entry - dir * 12 * f.tick_size, f.tick_size);
-    const emittedAtS = Math.floor(Date.now() / 1000) - randInt(rng, 60, 7200);
-
-    // P15 deterministic coverage: the first THREE current-session signals carry
-    // `placement_path` telemetry in each of the three states (+ a construction decision → the
-    // header recipe chip) so the headless gate always sees all three. The rest MOSTLY omit
-    // both (a pre-Plan-1/4 signal → NO Decision and NO Placement section → byte-identical vs
-    // the P9 fixtures). `forcedState` is null outside the first three (idx 4+ / older sessions).
-    const idx = Number((/(\d+)$/.exec(code) ?? [])[1] ?? NaN);
-    const forcedState: MockPlacementState | null =
-      idx === 1 ? 'PENDING_ENTRY' : idx === 2 ? 'ACTIVE' : idx === 3 ? 'TERMINAL' : null;
-
-    // ~40% of signals carry the Plan-1 emission telemetry (real EmissionDecision.to_json()
-    // shape via the shared builder); MOST omit it. When present, `confidence` is the
-    // code-owned final TIER label and `declared_confidence` is the PRE-veto declared tier —
-    // which sometimes differs (the "declared X" annotation beside the tier, §5W2 P13). Half
-    // the decisions (all forced ones) carry Plan-4 construction → the header recipe chip.
-    const withDecision = forcedState !== null || rng() < 0.4;
-    const withConstruction = forcedState !== null || (withDecision && rng() < 0.5);
-    const decision = withDecision
-      ? buildMockDecision(rng, {
-          emit: true,
-          mode: pick(rng, ['shadow', 'enforce'] as const),
-          construction: withConstruction,
-        })
-      : null;
-    const out: Record<string, unknown> = {
-      signal_id: code,
-      instrument: f.contract,
-      signal_type: type,
-      confidence: decision !== null ? decision.finalTier : roundTo(randFloat(rng, 0.4, 0.95), 2),
-      timestamp: new Date(emittedAtS * 1000).toISOString().slice(0, 19), // ISO (no tz), exercises the ISO coercion
-      entry_price: entry,
-      targets,
-      stop_loss: stopLoss,
-      status,
-      bias_reasoning: `${type} bias: momentum and dealer positioning favor a move toward ${targets[targets.length - 1].price}; invalidated on a close beyond the stop.`,
-      // M6: picked as a PAIR, not two independent picks — the producer and its
-      // model are one fact, and picking them apart yields impossible tags like
-      // `mech / gpt-5.5`. `mech / mech-directive-v1` is what the live signal path
-      // stamps once the mechanical producer is on (Phase 4b), so the mock has to
-      // carry it or the mechanical tag is never rendered in mock mode.
-      ...pick(rng, [
-        { ai_provider: 'mech', ai_model: 'mech-directive-v1' },
-        { ai_provider: 'anthropic', ai_model: 'claude-opus-4' },
-        { ai_provider: 'openai', ai_model: 'gpt-5.5' },
-      ] as const),
-    };
-    if (decision !== null) {
-      out.emission_decision = decision.json;
-      // pre-veto declared tier — half the time it differs from the code-owned final tier.
-      out.declared_confidence = rng() < 0.5 ? decision.finalTier : pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const);
-    }
-    // A signal with a decision usually has placement telemetry too; a bare P9 signal rarely.
-    const withPlacement = forcedState !== null || (withDecision ? rng() < 0.8 : rng() < 0.15);
-    if (withPlacement) {
-      out.placement_path = buildMockPlacement(rng, {
-        side: type,
-        entry,
-        stop: stopLoss,
-        targets: targets.map((t) => t.price),
-        tick: f.tick_size,
-        emittedAtEpochS: emittedAtS,
-        state: forcedState ?? undefined,
-      });
-    }
-    return out;
-  }
 }
 
 /** Realistic brief markdown — five canonical ALL-CAPS sections (parseBrief happy path). */
@@ -482,9 +333,6 @@ function numOrNull(v: unknown): number | null {
 }
 function numOrDefault(v: unknown, d: number): number {
   return typeof v === 'number' ? v : d;
-}
-function strOrDefault(v: unknown, d: string): string {
-  return typeof v === 'string' ? v : d;
 }
 
 function readMockSettings(): Record<string, unknown> {

@@ -192,19 +192,6 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(stale.cob).toBe(true); // the re-base still fires on the flag it owns
   });
 
-  it('fills bias with false on a gear that predates it, without touching the stored cob', () => {
-    // The whole reason a new default-OFF key needs no OVERLAY_DEFAULTS_REV bump: the spread
-    // supplies it, and the stored cob survives. A bump would re-base cob here and fail line 2.
-    const legacy = withOverlayDefaults({
-      defaultsRev: OVERLAY_DEFAULTS_REV,
-      cob: false,
-      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: false, sizeMode: 'static' },
-    } as never);
-    expect(legacy.pinsGear.bias).toBe(false);
-    expect(legacy.cob).toBe(false);
-    expect(legacy.pinsGear.signals).toBe(false); // the rest of the stored gear is untouched
-  });
-
   it('fills news with TRUE on a blob that predates the row, without re-basing', () => {
     // A top-level field with no stored value takes its default, and the stored cob
     // beside it is honoured: the fill is per-key and re-bases nothing.
@@ -215,7 +202,7 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     } as never);
     expect(legacy.news).toBe(true);
     expect(legacy.cob).toBe(false);
-    expect(legacy.pinsGear.bias).toBe(true); // the rest of the stored gear is untouched
+    expect(legacy.pinsGear.sizeMode).toBe('static'); // the rest of the stored gear is untouched
   });
 
   it('carries a stored pinsGear.news of false over as the opt-out', () => {
@@ -237,6 +224,25 @@ describe('overlaySettings re-base (defaultsRev)', () => {
       pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: false, sizeMode: 'relative' },
     } as never);
     expect(both.news).toBe(true);
+  });
+
+  it('drops a stored signals key from the pins gear and keeps the rest of it', () => {
+    const stored = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      pinsGear: { absorption: false, sweeps: true, reactions: true, signals: true, bias: true, sizeMode: 'static' },
+    } as never);
+    expect(Object.keys(stored.pinsGear)).not.toContain('signals');
+    expect(stored.pinsGear.absorption).toBe(false);
+    expect(stored.pinsGear.sizeMode).toBe('static');
+  });
+
+  it('drops a stored bias key from the pins gear', () => {
+    const stored = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      pinsGear: { absorption: true, sweeps: false, reactions: true, bias: true, sizeMode: 'relative' },
+    } as never);
+    expect(Object.keys(stored.pinsGear)).not.toContain('bias');
+    expect(stored.pinsGear.sweeps).toBe(false);
   });
 
   it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
@@ -339,6 +345,18 @@ describe('overlaySettings persistence reachability (D461)', () => {
     const gc = await rehydrate();
     expect(gc.news).toBe(true);
     expect(gc.cob).toBe(false); // delivered by the schema counter, so nothing is re-based
+  });
+
+  it('installs a current-version blob that still carries the signal and bias keys', async () => {
+    // Same version, so the migration does not run and the stored gear is installed as
+    // it is. `absorption` and `sizeMode` are seeded away from their defaults on purpose.
+    seed(OVERLAY_STORE_VERSION, {
+      ...OVERLAY_DEFAULTS,
+      pinsGear: { absorption: false, sweeps: true, reactions: true, signals: true, bias: true, sizeMode: 'static' },
+    });
+    const gc = await rehydrate();
+    expect(gc.pinsGear.absorption).toBe(false);
+    expect(gc.pinsGear.sizeMode).toBe('static');
   });
 });
 

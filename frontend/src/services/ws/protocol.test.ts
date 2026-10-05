@@ -79,16 +79,16 @@ describe('normalizeFrame', () => {
       expect(out.timestamp).toBe('not-a-date');
     });
 
-    // Fix 1: the signal serializers strip `+00:00`, so a SIGNAL_CREATED `timestamp` is a
-    // tz-LESS ISO UTC string. `Date.parse` would read it as LOCAL (epoch skewed by the
-    // machine's offset); we assume UTC. The expected epoch is computed via `Date.UTC`
-    // (tz-independent), so this assertion holds regardless of the runner's TZ.
-    it('parses a tz-LESS date-time as UTC (tz-independent), fixing signal frames', () => {
+    // A serializer that strips `+00:00` sends a tz-LESS ISO UTC string. `Date.parse` would
+    // read it as LOCAL (epoch skewed by the machine's offset); we assume UTC. The expected
+    // epoch is computed via `Date.UTC` (tz-independent), so this assertion holds regardless
+    // of the runner's TZ.
+    it('parses a tz-LESS date-time as UTC (tz-independent)', () => {
       const expected = Math.round(Date.UTC(2026, 6, 13, 10, 0, 0) / 1000); // 2026-07-13T10:00:00Z
-      const out = normalizeFrame({ eventType: 'SIGNAL_CREATED', timestamp: '2026-07-13T10:00:00' });
+      const out = normalizeFrame({ eventType: 'DELTA', timestamp: '2026-07-13T10:00:00' });
       expect(out.timestamp).toBe(expected);
       // A tz-less string and its explicit-Z equivalent resolve to the SAME epoch.
-      expect(out.timestamp).toBe(normalizeFrame({ eventType: 'SIGNAL_CREATED', timestamp: '2026-07-13T10:00:00Z' }).timestamp);
+      expect(out.timestamp).toBe(normalizeFrame({ eventType: 'DELTA', timestamp: '2026-07-13T10:00:00Z' }).timestamp);
     });
 
     it('does NOT touch exchange_timestamp (stays ISO for the P4a chart path)', () => {
@@ -105,7 +105,7 @@ describe('normalizeFrame', () => {
   });
 });
 
-describe('isoToEpochSeconds (shared signal + frame UTC rule)', () => {
+describe('isoToEpochSeconds (the frame UTC rule)', () => {
   const expected = Math.round(Date.UTC(2026, 6, 13, 10, 0, 0) / 1000);
 
   it('assumes UTC for a tz-less date-time (independent of the runner TZ)', () => {

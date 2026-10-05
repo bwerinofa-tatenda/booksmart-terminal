@@ -1,5 +1,5 @@
 /**
- * The bias mark the pointer is over, by its group lead's `code`, or null.
+ * The news mark the pointer is over, by its group lead's `key`, or null.
  *
  * A plain module ref rather than a store or a second hover subscriber. The draw pass reads
  * it inside a frame and the hover writer sets it outside one, so a subscription would only

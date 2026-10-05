@@ -93,4 +93,13 @@ describe('the active product topic set', () => {
     expect(activeProductTopics(undefined)).toEqual(BASE_TOPICS);
     expect(activeProductTopics(undefined, { heat: true })).toContain(HEAT_TOPIC);
   });
+
+  it('subscribes to no signal topic, on the base set or on any section', () => {
+    const sections = ['chart', 'flow', 'orderflow', 'structure', 'options', 'intel'] as const;
+    const all = [BASE_TOPICS, ...sections.map((s) => topicsForSection(s))].flat() as readonly string[];
+    expect(all).not.toContain('SIGNAL_CREATED');
+    expect(all).not.toContain('SIGNAL_UPDATED');
+    // The control: the same sweep does see a topic that is subscribed.
+    expect(all).toContain('MARKET_BRIEF');
+  });
 });

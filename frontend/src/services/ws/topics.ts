@@ -9,14 +9,7 @@
 import type { SectionId } from '../../app/sections';
 import type { ContractEventType } from '../../types/events';
 
-/**
- * Base topics for the active product on every route. SIGNAL_CREATED/SIGNAL_UPDATED
- * are base (not per-section) — the shell-level `useSignalFeed` (App mount) keeps the
- * shared signal store + chart pins live on EVERY section, and these lifecycle events
- * are RARE (cheap to always-subscribe). `subscribe` REPLACES the server filter and
- * replay is connect-only, so a section that omitted them would go stale on its board
- * + pins (e.g. an /options-time TARGET_HIT missed on re-entry).
- */
+/** Base topics for the active product on every route. */
 export const BASE_TOPICS: readonly ContractEventType[] = [
   'TRADE',
   'PRICE_TICK',
@@ -24,8 +17,6 @@ export const BASE_TOPICS: readonly ContractEventType[] = [
   'SVI',
   'OPTIONS_LADDER',
   'KILLZONE_UPDATE' as ContractEventType, // appended to the contract by P3-0
-  'SIGNAL_CREATED',
-  'SIGNAL_UPDATED',
 ];
 
 const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {

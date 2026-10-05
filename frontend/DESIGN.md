@@ -227,8 +227,7 @@ record. None is new doctrine, and the operator's wording replaces the list.
 
 - Do colour direction and side with `--bull` and `--bear`. The OHLC readout takes the colour of the
   bar's close against its open (plan P4a, OHLC readout). An absorption or sweep pin takes its side,
-  `--bull` for a buy and `--bear` for a sell, and a signal pin takes its direction colour
-  (plan P4b, Pins).
+  `--bull` for a buy and `--bear` for a sell.
 - Do highlight a changed price cell in its side colour, and a changed volatility cell in `--warn`,
   or in `--bear` for EXPANDED (the changed-cell highlight comment in
   `frontend/src/features/flow/flow.css`).

@@ -18,14 +18,6 @@ const PRESETS = [
   { label: '3M', days: 90, tradingDays: 63 },
 ] as const;
 
-/** A `TimeContext` as the `since`/`before` epoch seconds `get_history` takes; both null in LIVE.
- *  Returned as primitives so a hook can depend on the bounds rather than on the context object,
- *  which is a fresh literal on every change. */
-export function rangeBounds(ctx: TimeContext): { since: number | null; before: number | null } {
-  if (ctx.mode === 'LIVE') return { since: null, before: null };
-  return { since: Math.floor(ctx.start.getTime() / 1000), before: Math.floor(ctx.end.getTime() / 1000) };
-}
-
 export interface RangePickerProps {
   value: TimeContext;
   onChange: (value: TimeContext) => void;

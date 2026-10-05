@@ -77,7 +77,7 @@ describe('fmtTs', () => {
     expect(fmtTs(null)).toBe(EM);
   });
   it('renders CAT regardless of the host timezone', () => {
-    // Same arm as SignalBoard.test.tsx:216. 1_789_000_000 is
+    // 1_789_000_000 is
     // 2026-09-10T00:26:40Z, so a host in New York must still read the CAT
     // 02:26:40 rather than 20:26:40.
     const hostZone = Intl.DateTimeFormat().resolvedOptions().timeZone;

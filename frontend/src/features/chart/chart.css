@@ -416,8 +416,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius4);
   box-shadow: var(--shadow-float);
-  /* The bias narrative is the first row long enough to need a bound; every other card
-     shrinks to fit well inside this. */
+  /* A bound for the longest row; every other card shrinks to fit well inside this. */
   max-width: 320px;
 }
 /* The `display` above is author origin, so it beats the user-agent `[hidden]` rule and
@@ -444,37 +443,6 @@
 .mkcard[data-tone='warn'] .bar {
   background: var(--warn);
 }
-/* L3 step 11. The conviction against its gate, as a bar with a 1px tick at the threshold:
-   the emission predicate has two limbs, so the number alone cannot say whether this one
-   fired. Same three parts as the signal list's meter (`intel.css:58-60`), toned by side
-   here because the card floats alone and carries no other statement of direction. */
-.mkcard .mk-meter {
-  position: relative;
-  width: 64px;
-  height: 6px;
-  background: var(--bg3);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius2);
-  overflow: hidden;
-}
-.mkcard .mk-meter-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--ink-mid);
-}
-.mkcard .mk-meter[data-tone='bull'] .mk-meter-fill {
-  background: var(--bull);
-}
-.mkcard .mk-meter[data-tone='bear'] .mk-meter-fill {
-  background: var(--bear);
-}
-.mkcard .mk-meter-gate {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--ink);
-}
 .mkcard .body {
   display: flex;
   flex-direction: column;
@@ -498,8 +466,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.mkcard .t,
-.mkcard .note {
+.mkcard .t {
   font-size: var(--fs5);
   color: var(--ink-low);
   font-family: var(--font-mono);

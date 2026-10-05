@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartEngine, PAD_B, PAD_T, TIME_CHIP_ROW } from './ChartEngine';
-import { BIAS_ROW } from '../overlays/pins';
+import { BAND_ROW } from '../overlays/pins';
 import { isMajorRow } from './axes';
 import { PROFILE_W, bands } from './bands';
 import { defaultOverlayFlags } from './types';
@@ -534,7 +534,7 @@ describe('ChartEngine — the price axis draws one row per ladder step', () => {
   it('prints the crosshair time chip on the row TIME_CHIP_ROW names', () => {
     // O3. Without this the constant is decorative: the collision arm is arithmetic over
     // two exported rows, so putting the old literal back at the draw site left every arm
-    // green while the chip drew over the capsule again. Measured as a surviving mutant.
+    // green while the chip drew over the tablet again. Measured as a surviving mutant.
     const { engine, canvas, calls } = textRecordingEngine(1384, 820);
     engine.setDecimals(1);
     engine.setTickSize(0.1);
@@ -2724,21 +2724,21 @@ describe('ChartEngine — the marker info hover sink', () => {
   });
 
   it('holds the card still while a producer rebuilds the group around it', () => {
-    // Council minor 8. Both band marks push `mark: group`, and both group functions build
+    // Council minor 8. The band mark pushes `mark: group`, and the group function builds
     // a fresh array every draw around members the store replaces only on a real change.
     // Compared by reference, that is a new answer on every frame the pointer rests on a
-    // capsule, so the sink rewrites the card's DOM for as long as the trader reads it.
+    // tablet, so the sink rewrites the card's DOM for as long as the trader reads it.
     // budget: the defect is three facts apart and none of them is at this line.
-    const member = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
-      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71, up from 0.58' };
-    const group = (): MarkHit => ({ x: 200, y: 150, r: 8, kind: 'bias', mark: [member] });
+    const member: NewsPinLive = { ts: 100, key: 'k-cpi', kind: 'econ', name: 'Core CPI m/m',
+      country: 'USD', actual: '0.2%', forecast: '0.1%', previous: '0.1%' };
+    const group = (): MarkHit => ({ x: 200, y: 150, r: 8, kind: 'news', mark: [member] });
     const h = hoverEngine();
     h.push([group()]);
     h.engine.draw();
     h.move(200, 150);
     h.frame();
     expect(h.seen).toHaveLength(1); // premise: the card went up
-    h.push([group()]); // the next draw's array, same emission inside it
+    h.push([group()]); // the next draw's array, same release inside it
     h.engine.draw();
     expect(h.seen).toHaveLength(1);
   });
@@ -2746,38 +2746,38 @@ describe('ChartEngine — the marker info hover sink', () => {
   it('still republishes when the group changes, at the same length or a longer one', () => {
     // The control for the arm above: the fix is "the same rows are the same answer", not
     // "an array is always the same answer". The same-LENGTH leg is the load-bearing half,
-    // because a burst that stays one emission long while that emission's conviction is
+    // because a burst that stays one release long while that release's actual figure is
     // restated is the ordinary case, and a length check alone reads it as unchanged.
-    const a = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
-      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71' };
-    const restated = { ...a, conviction: 0.74, reasoning: 'short case 0.74' };
-    const later = { ...a, ts: 160, code: 'EP280826NY2' };
-    const at = (mark: readonly typeof a[]): MarkHit =>
-      ({ x: 200, y: 150, r: 8, kind: 'bias', mark: mark as [typeof a, ...typeof a[]] });
+    const a: NewsPinLive = { ts: 100, key: 'k-cpi', kind: 'econ', name: 'Core CPI m/m',
+      country: 'USD', actual: null, forecast: '0.1%', previous: '0.1%' };
+    const restated: NewsPinLive = { ...a, actual: '0.2%' };
+    const later: NewsPinLive = { ...a, ts: 160, key: 'k-claims' };
+    const at = (mark: readonly NewsPinLive[]): MarkHit =>
+      ({ x: 200, y: 150, r: 8, kind: 'news', mark: mark as unknown as NewsGroup });
     const h = hoverEngine();
     h.push([at([a])]);
     h.engine.draw();
     h.move(200, 150);
     h.frame();
-    h.push([at([restated])]); // one emission still, carrying a new reading
+    h.push([at([restated])]); // one release still, carrying a new reading
     h.engine.draw();
     expect(h.seen).toHaveLength(2);
-    h.push([at([later, restated])]); // and a second emission joins it
+    h.push([at([later, restated])]); // and a second release joins it
     h.engine.draw();
     expect(h.seen).toHaveLength(3);
     expect(h.last()?.mark).toEqual([later, restated]);
-    // Appended at the END, which is what a hydrate delivering an emission OLDER than the
+    // Appended at the END, which is what a hydrate delivering a release OLDER than the
     // ones already shown produces against a newest-first group. Its own leg because the
     // published rows are then a prefix of the new ones, and every member-wise comparison
     // reads that as unchanged unless the lengths are compared too.
-    const older = { ...a, ts: 40, code: 'EP280826NY0' };
+    const older: NewsPinLive = { ...a, ts: 40, key: 'k-older' };
     h.push([at([later, restated, older])]);
     h.engine.draw();
     expect(h.seen).toHaveLength(4);
   });
 
   it('republishes a single-row mark that is replaced under a still pointer', () => {
-    // The other half of the control. The two band groups are the only payload that is an
+    // The other half of the control. The band group is the only payload that is an
     // array, so a comparison that gives up on anything else and calls it unchanged holds
     // a stale card on every other mark, and a trade printing at the same pixel as the one
     // before it is the ordinary way that happens.
@@ -2790,85 +2790,6 @@ describe('ChartEngine — the marker info hover sink', () => {
     h.engine.draw();
     expect(h.seen).toHaveLength(2);
     expect(h.last()?.mark).toBe(other);
-  });
-
-  // D482 hands a covered tablet's hit to the capsule over it, so the tablet pushes nothing
-  // and `under` is the ONLY route to that release. A release landing or leaving while the
-  // card is up changes nothing else about the hit, so an equality blind to `under` holds a
-  // card that contradicts the screen, and the release is legible in neither place.
-  describe('a release the capsule covers (F1, band-collision phase review)', () => {
-    const emission = { ts: 100, code: 'EP280826NY1', side: 'S' as const, conviction: 0.71,
-      threshold: 0.6, levelPrice: 3408, reasoning: 'short case 0.71' };
-    const cpi: NewsPinLive = { ts: 100, key: 'k-cpi', kind: 'econ', name: 'Core CPI m/m',
-      country: 'USD', actual: '0.2%', forecast: '0.1%', previous: '0.1%' };
-    const claims: NewsPinLive = { ...cpi, key: 'k-claims', name: 'Unemployment Claims' };
-    /** The capsule as the pins overlay pushes it: a fresh array every draw around the
-     *  SAME member, which is what the producers do and what leaves `under` as the only
-     *  thing that differs between two frames here. */
-    const capsule = (...under: NewsPinLive[]): MarkHit => ({
-      x: 200, y: 150, r: 8, kind: 'bias', mark: [emission],
-      ...(under.length === 0 ? {} : { under: [...under] as unknown as NewsGroup }),
-    });
-    const keys = (h: HoverHit | null | undefined) =>
-      h?.kind === 'bias' ? h.under?.map((o) => o.key) : 'not a bias hit';
-
-    /** Card up on a capsule that covers nothing yet. */
-    function held() {
-      const h = hoverEngine();
-      h.push([capsule()]);
-      h.engine.draw();
-      h.move(200, 150);
-      h.frame();
-      expect(h.seen).toHaveLength(1); // premise: the card is up and carries no release
-      return h;
-    }
-
-    it('republishes when a release appears under the capsule already on the card', () => {
-      const h = held();
-      h.push([capsule(cpi)]);
-      h.engine.draw();
-      expect(h.seen).toHaveLength(2);
-      expect(keys(h.last())).toEqual(['k-cpi']);
-    });
-
-    it('republishes when the release leaves, so the card stops claiming one', () => {
-      // The other direction, and its own leg: the news list is a wholesale snapshot rather
-      // than a ring, so a row going out of window drops with no other change to the hit.
-      const h = hoverEngine();
-      h.push([capsule(cpi)]);
-      h.engine.draw();
-      h.move(200, 150);
-      h.frame();
-      h.push([capsule()]);
-      h.engine.draw();
-      expect(h.seen).toHaveLength(2);
-      expect(keys(h.last())).toBeUndefined();
-    });
-
-    it('republishes when one release replaces another of the same length', () => {
-      // The load-bearing leg: a length check alone reads a swap as unchanged, and one
-      // release giving way to another on the same bar is the ordinary way that happens.
-      const h = held();
-      h.push([capsule(cpi)]);
-      h.engine.draw();
-      h.push([capsule(claims)]);
-      h.engine.draw();
-      expect(h.seen).toHaveLength(3);
-      expect(keys(h.last())).toEqual(['k-claims']);
-    });
-
-    it('holds the card still when the same release is rebuilt around the capsule', () => {
-      // The control. `coveredGroups` builds a fresh array every draw, so comparing it by
-      // reference republishes on every frame the pointer rests there, which is the defect
-      // the arm above this describe already fixed once for `mark`.
-      const h = held();
-      h.push([capsule(cpi)]);
-      h.engine.draw();
-      expect(h.seen).toHaveLength(2);
-      h.push([capsule(cpi)]); // a new array, the same release inside it
-      h.engine.draw();
-      expect(h.seen).toHaveLength(2);
-    });
   });
 
   // The booking and the frame are different moments. Between them the toggle can go off,
@@ -3327,7 +3248,7 @@ describe('ChartEngine — the move handler reads the canvas rect once', () => {
  * files.
  *
  * `ChartEngine` draws the crosshair time chip into the band; `overlays/pins.ts` draws the
- * bias capsule into the same strip and can see neither the chip nor `PAD_B`. Held as
+ * news tablet into the same strip and can see neither the chip nor `PAD_B`. Held as
  * arithmetic rather than as a rendering because a render only exposes the overlap at the
  * one hover column that collides, which is the column a reviewer is least likely to pick.
  */
@@ -3335,11 +3256,11 @@ describe('ChartEngine - the bottom band holds both rows (O3)', () => {
   const rows = (r: { offset: number; height: number }) =>
     Array.from({ length: r.height }, (_, i) => r.offset + i);
 
-  it('gives the capsule and the time chip disjoint rows inside the band', () => {
-    const capsule = rows(BIAS_ROW);
+  it('gives the news tablet and the time chip disjoint rows inside the band', () => {
+    const tablet = rows(BAND_ROW);
     const chip = new Set(rows(TIME_CHIP_ROW));
-    expect(capsule.filter((y) => chip.has(y))).toEqual([]);
-    for (const y of [...capsule, ...chip]) {
+    expect(tablet.filter((y) => chip.has(y))).toEqual([]);
+    for (const y of [...tablet, ...chip]) {
       expect(y).toBeGreaterThanOrEqual(0);
       expect(y).toBeLessThan(PAD_B);
     }

@@ -10,12 +10,10 @@ import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/c
 import type { ChText } from '../../../store/theme';
 // Type-only, so it is erased at build and adds no runtime edge from engine/ to overlays/.
 import type {
-  BiasGroup,
   EventPinLive,
   LargeTradeLive,
   NewsGroup,
   ReactionPinLive,
-  SignalPinLive,
   VpBin,
 } from '../overlays/data';
 import type { BandGeom } from '../overlays/bandIndex';
@@ -261,16 +259,8 @@ export type MarkHit = MarkGeom &
     | { kind: 'largeTrade'; mark: LargeTradeLive }
     | { kind: 'absorption' | 'sweep'; mark: EventPinLive }
     | { kind: 'reaction'; mark: ReactionPinLive }
-    | { kind: 'signal'; mark: SignalPinLive }
-    // Its own member rather than a flag on `signal`: the card must be unable to print an
-    // entry, a stop or a target for it, and a shared member would make that a runtime rule.
-    // A GROUP rather than one mark, because emissions burst and the axis is bar-quantised.
-    // `under` is a release the capsule covers whole (D482). That tablet draws a lip and
-    // pushes nothing, so this entry is the only route to it, and the field sits here
-    // rather than on the geometry because only this member can ever carry one.
-    | { kind: 'bias'; mark: BiasGroup; under?: NewsGroup }
-    // A group for the same reason bias is one: releases cluster on the half hour and the
-    // axis is bar-quantised, so one bar can hold a print and the headline about it.
+    // A group because releases cluster on the half hour and the axis is bar-quantised, so one
+    // bar can hold a print and the headline about it.
     | { kind: 'news'; mark: NewsGroup }
     | { kind: 'lqm'; mark: LqmCluster }
   );

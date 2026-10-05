@@ -35,7 +35,7 @@ describe('MockDataSource request inventory', () => {
 
   it('top-level paging args win over nested params.{before,since,limit} (FIX 7)', async () => {
     // A nested pager inside `params` must NOT shadow the real top-level paging: the mock
-    // forwards the domain filters FIRST, then the paging args, so the top-level limit wins.
+    // reads the three paging args from the top level only.
     const reply = await ds().request<{ rows: unknown[] }>('gc', 'get_history', {
       domain: 'delta',
       limit: 3,

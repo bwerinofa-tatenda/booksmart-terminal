@@ -9,6 +9,7 @@ import { buildEvent } from './events';
 
 interface Contract {
   ws_contract: number;
+  terminal_unused: { events: string[]; history: string[] };
   events: Record<string, string[]>;
   history: Record<string, string[]>;
 }
@@ -31,9 +32,10 @@ function keysExcept(obj: Record<string, unknown>, except: string): Set<string> {
 // makes them. The derived form keeps the duplicate-catching property with no
 // maintenance, and it cannot go stale by one.
 describe('contract enumerations match ws_contract.json', () => {
-  it('event types equal the contract event keys', () => {
-    expect(new Set(CONTRACT_EVENT_TYPES)).toEqual(new Set(Object.keys(contract.events)));
-    expect(CONTRACT_EVENT_TYPES).toHaveLength(Object.keys(contract.events).length);
+  it('event types plus the declared-unused ones equal the contract event keys', () => {
+    const declared = [...CONTRACT_EVENT_TYPES, ...contract.terminal_unused.events];
+    expect(new Set(declared)).toEqual(new Set(Object.keys(contract.events)));
+    expect(declared).toHaveLength(Object.keys(contract.events).length);
   });
 
   // The set equality above says the two sides agree; this says what they agree ON.
@@ -45,9 +47,20 @@ describe('contract enumerations match ws_contract.json', () => {
     expect(CONTRACT_EVENT_TYPES as readonly string[]).toContain('NEWS_STATE');
   });
 
-  it('history domains equal the contract history keys', () => {
-    expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
-    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(Object.keys(contract.history).length);
+  it('history domains plus the declared-unused ones equal the contract history keys', () => {
+    const declared = [...CONTRACT_HISTORY_DOMAINS, ...contract.terminal_unused.history];
+    expect(new Set(declared)).toEqual(new Set(Object.keys(contract.history)));
+    expect(declared).toHaveLength(Object.keys(contract.history).length);
+  });
+
+  it('the terminal declares no signal event', () => {
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).not.toContain('SIGNAL_CREATED');
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).not.toContain('SIGNAL_UPDATED');
+  });
+
+  it('the terminal declares no signal history domain', () => {
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_events');
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_attempts');
   });
 });
 

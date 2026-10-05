@@ -50,7 +50,7 @@ const ROWS: readonly RowDef[] = [
   { key: 'lqm', gear: 'stackPullGear', label: 'Liquidity stack/pull markers', title: 'STACK / PULL' },
   { key: 'gex', gear: 'gexGear', label: 'GEX walls + zero-gamma', title: 'GEX WALLS' },
   { key: 'sess', gear: 'sessionsGear', label: 'Session shading', title: 'SESSION SHADING' },
-  { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
+  { key: 'pins', gear: 'pinsGear', label: 'Event pins', title: 'EVENT PINS' },
   { key: 'vol', gear: 'volumeGear', label: 'Volume bars', title: 'VOLUME BARS' },
   { key: 'news', label: 'News', title: 'NEWS' },
 ];
@@ -379,20 +379,6 @@ function renderGear(
             label="Reactions"
             checked={s.pinsGear.reactions}
             onChange={(v) => setGear(product, 'pinsGear', { reactions: v })}
-          />
-          <Check
-            id="ping-sig"
-            label="Signals"
-            checked={s.pinsGear.signals}
-            onChange={(v) => setGear(product, 'pinsGear', { signals: v })}
-          />
-          {/* One switch, two surfaces: the same key gates the signal list's bias rows,
-              so a trader can never be shown bias on one surface and not the other. */}
-          <Check
-            id="ping-bias"
-            label="Bias"
-            checked={s.pinsGear.bias}
-            onChange={(v) => setGear(product, 'pinsGear', { bias: v })}
           />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg

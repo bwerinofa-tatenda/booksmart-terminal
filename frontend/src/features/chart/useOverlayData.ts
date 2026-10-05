@@ -19,7 +19,6 @@ import { onEachConnect, runWhenConnected } from '../../services/datasource/conne
 import { useOverlayFloorsStore } from '../../store/overlayFloors';
 import { useVpFallbackStore } from '../../store/vpFallback';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
-import { getSignalsFor, useSignalStore, type SignalCard } from '../../store/signals';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { parseLadderBuckets, parsePriorDay } from '../../types/guards';
 import type {
@@ -52,8 +51,6 @@ import {
   type DailyLevel,
   type OverlayLiveData,
   type ReactionPinLive,
-  type SignalPinLive,
-  type BiasPinLive,
   type NewsPinLive,
   type VpBin,
   type VpLive,
@@ -102,10 +99,6 @@ declare global {
        *  role and the state, and a count cannot tell a pin built from the wire from one
        *  that landed on a blank. Both producers write this ring. */
       reactionsNewest: ReactionPinLive | null;
-      /** L3 - the emission marks, whole rather than counted. Every field is optional on
-       *  the wire, so a count cannot tell a mark built from a card from one that landed
-       *  on blanks throughout. Small by construction: a handful a session. */
-      bias: BiasPinLive[];
       /** The naked-level shading map, which the LEVEL_REACTION handler writes BEFORE it
        *  pushes a pin. It needs its own seam because the two move independently: a
        *  transition can update the shading and draw no pin. */
@@ -205,62 +198,6 @@ function sideBS(side: string): 'B' | 'S' {
   return /sell/i.test(side) ? 'S' : 'B';
 }
 
-/**
- * The signal card's own three-way side resolution (`SignalBoard.tsx` `sideOf`), as the
- * two sides a pin can draw plus null for the third.
- *
- * Null rather than a default because neither chart mark has a neutral rendering: the
- * capsule and the triangle both ARE the direction, so an unknown side has to not draw
- * (F6, and G2 for the signal pin, which resolved two ways in this same loop).
- */
-function pinSide(signalType: string): 'B' | 'S' | null {
-  if (signalType === 'LONG') return 'B';
-  if (signalType === 'SHORT') return 'S';
-  return null;
-}
-
-/**
- * Split a product's stored cards into the two chart surfaces they drive.
- *
- * Exported and pure so the routing is testable at the rule rather than through the
- * hook, the same seam `resolveVp` above uses. `syncSignals` is a closure over an
- * effect and reaches neither a test nor the DEV probe.
- */
-export function deriveSignalPins(cards: readonly SignalCard[]): {
-  signals: SignalPinLive[];
-  bias: BiasPinLive[];
-} {
-  const signals: SignalPinLive[] = [];
-  const bias: BiasPinLive[] = [];
-  for (const s of cards) {
-    if (s.timestamp === null) continue;
-    const side = pinSide(s.signalType);
-    if (side === null) continue;
-    // Routed on the emission flag, never on a missing price: a pre-lifecycle AI
-    // signal also lacks one and must stay a signal.
-    if (s.episodeEmission) {
-      bias.push({
-        ts: s.timestamp,
-        code: s.signalId,
-        side,
-        conviction: s.conviction,
-        threshold: s.convictionThreshold,
-        levelPrice: s.levelPrice,
-        reasoning: s.biasReasoning,
-      });
-      continue;
-    }
-    if (s.entryPrice === null) continue;
-    signals.push({
-      ts: s.timestamp,
-      price: s.entryPrice,
-      dir: side,
-      invalidated: s.status === 'INVALIDATED',
-    });
-  }
-  return { signals, bias };
-}
-
 /** Non-blank string or null — a blank `actual` is a print nobody recorded, not a print of "". */
 function filled(v: unknown): string | null {
   const s = str(v);
@@ -275,8 +212,7 @@ function filled(v: unknown): string | null {
  * merge would keep drawing an event that has left the window, and it would double a
  * release, since a print arrives under the natural key the event was scheduled with.
  *
- * Exported for the reason `deriveSignalPins` above is: the rule is then testable at
- * itself rather than through the hook.
+ * Exported so the rule is testable at itself rather than through the hook.
  */
 export function applyNewsState(data: OverlayLiveData, ev: { events?: unknown; headlines?: unknown }): void {
   const out: NewsPinLive[] = [];
@@ -422,8 +358,6 @@ export function useOverlayData(
       absorption: dataRef.current.absorption,
       sweeps: dataRef.current.sweeps,
       reactions: dataRef.current.reactions,
-      signals: dataRef.current.signals,
-      bias: dataRef.current.bias,
       news: dataRef.current.news,
       gear: settingsRef.current.pinsGear,
     }));
@@ -492,47 +426,6 @@ export function useOverlayData(
       // there, once, instead of being duplicated at every observation site.
       if (newest) useOverlayFloorsStore.getState().observe(product, 'largeTrades', newest.threshold);
     };
-
-    // ── signal pins from the SHARED signal store (P9 populates it; SIGNAL_CREATED
-    // carries no price → the store's entry_price supplies it). Ref-mutation + redraw
-    // only (never React state — the §0 hot-path lesson); empty store ⇒ no-op.
-    // The store fires on EVERY product's signal event, but this chart only cares about
-    // THIS product's pins: re-derive, and skip the assign + redraw when the derived pin
-    // set is identical to the last applied one (a sibling product's SIGNAL_UPDATED, or a
-    // target-only change that leaves ts/price/dir/invalidated untouched, must not force a
-    // redraw — chartPerf's 0-re-render/1-draw contract). Pins render ts/price/dir and the
-    // invalidated alpha (pins.ts), so those four are the full visual identity key — the
-    // ACTIVE→INVALIDATED flip changes the pixels and MUST get through this gate (D75).
-    let lastSignalsKey: string | null = null;
-    let lastBiasKey: string | null = null;
-    const syncSignals = () => {
-      const { signals: pins, bias } = deriveSignalPins(getSignalsFor(product));
-      const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}:${p.invalidated ? 1 : 0}`).join('|');
-      // Every field on `BiasPinLive`, where the pin key above names four. The invariant
-      // is the whole interface and not today's drawn surface, because the capsule, the
-      // tether and the marker card each read a different subset of it.
-      const bKey = bias
-        .map((b) =>
-          [
-            b.code,
-            b.ts,
-            b.side,
-            b.conviction,
-            b.threshold,
-            b.levelPrice,
-            b.reasoning,
-          ].join(':'),
-        )
-        .join('|');
-      if (key === lastSignalsKey && bKey === lastBiasKey) return; // no change → no redraw
-      lastSignalsKey = key;
-      lastBiasKey = bKey;
-      data.signals = pins;
-      data.bias = bias;
-      redraw();
-    };
-    syncSignals();
-    const unsubSignals = useSignalStore.subscribe(syncSignals);
 
     const unsubs: (() => void)[] = [
       ds.subscribe<LiquidityKeyLevelEvent>(product, 'LIQUIDITY_KEY_LEVEL', (ev) => {
@@ -905,7 +798,6 @@ export function useOverlayData(
         markers: dataRef.current.markers.length,
         reactions: dataRef.current.reactions.length,
         reactionsNewest: dataRef.current.reactions.at(-1) ?? null,
-        bias: dataRef.current.bias,
         naked: dataRef.current.naked.size,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
@@ -918,7 +810,6 @@ export function useOverlayData(
 
     return () => {
       for (const u of unsubs) u();
-      unsubSignals();
       cleanupDaily();
       stopVisibleVp();
       if (visVpRaf) cancelAnimationFrame(visVpRaf);
