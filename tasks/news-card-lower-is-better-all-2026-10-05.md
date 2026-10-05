@@ -1,12 +1,14 @@
 # News card: the lower-is-better reading goes to inflation and policy rates
 
 ```
-STATUS: PLANNED, GO GIVEN, NOTHING IMPLEMENTED. The operator's go is "fix it everywhere the fix applies", in `tasks/operator-rulings.md` (2026-10-05, the entry "the lower-is-better reading goes to every release it applies to"). It is a go for the code and not for a deploy.
-LAST UPDATED: 2026-10-05T11:29:47Z, by the dispatching session (`booksmart-terminal-0d`).
+STATUS: IMPLEMENTER DISPATCHED, NOTHING ON MAIN YET. The operator's go is "fix it everywhere the fix applies", in `tasks/operator-rulings.md` (2026-10-05, the entry "the lower-is-better reading goes to every release it applies to"). It is a go for the code and not for a deploy.
+LAST UPDATED: 2026-10-05T11:32:41Z, by the dispatching session (`booksmart-terminal-0d`), at the dispatch.
 DONE:
 - The ruling entry, and the read of the name rule, its tests, the other surfaces, and the stored releases; the Premises below.
 - `ed020810`: D634 is in `docs/work-inventory.md`. That commit is a peer session's ("mark D633 as merged into main"); it took my new row with its own edit to D633, because both sat uncommitted in the shared tree.
-NEXT: commit the ruling entry, this plan, and the brief, path-scoped. Then cut the worktree `D:\bs-worktrees\bs-news-lower-all` on the new branch `news-lower-is-better-all` from that commit, link `frontend\node_modules` with a junction, log the dispatch here, and dispatch `sonnet-implementer-high` on `tasks/news-card-lower-is-better-all-brief-2026-10-05.md`.
+- `37d1adaa`: the ruling entry, this plan, and the brief.
+- The worktree `D:\bs-worktrees\bs-news-lower-all` on the new branch `news-lower-is-better-all`, cut from `37d1adaa`, with `frontend\node_modules` a junction to the main tree's.
+NEXT: the implementer leg, `sonnet-implementer-high`, is running on `tasks/news-card-lower-is-better-all-brief-2026-10-05.md`, dispatched at 2026-10-05T11:32:41Z. Its report goes to `tasks/news-card-lower-is-better-all-report-2026-10-05.md`. It reads `37d1adaa`, so a line it cites resolves with `git show 37d1adaa:<path>`. Its scope is two files in the worktree, `frontend/src/features/chart/markerCardContent.ts` and its test, in three commits, then one mutant with no commit. What it left: `git -C "D:\bs-worktrees\bs-news-lower-all" log --oneline 37d1adaa..HEAD`, and `ls` of the report path. When it returns: read the diff against the brief, bring the branch up to `main`, run the contract's checks in the worktree, fast-forward `main`, complete D634, push, and remove the junction, the worktree, and the branch.
 DECIDED:
 - The design decisions N1 to N8 in `## Decisions` (mine). The operator ruled that the reading goes everywhere it applies; which releases count, and how the tests change, are my decisions.
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the function and its tests were read in this session for D631 and D632, and the plan is three steps.
