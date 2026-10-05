@@ -10374,3 +10374,51 @@ My readings, not the operator's words.
 `tasks/intel-redesign-2026-10-04.md` (STATUS, DONE, NEXT, and DECIDED); the D627 row of
 `docs/work-inventory.md` (the deploy); `tasks/news-marks-missing-2026-10-04.md` (what a rollback
 puts back, which this deploy changes).
+
+## 2026-10-05, the session veil gets its go, and the trade eviction plan waits
+
+<!-- vale off -->
+> continue with 1, for 2 deploy is in progress, for 3 ive refreshed the browser but launch a tab if you need me to login, 4 what are the options, 5. must we do this now? we will chat about 5 bring it up when we've cleared more items on the list
+<!-- vale on -->
+
+Given at 2026-10-05T05:34:35Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-e0`. It answers a table of six things that could be done at once: 1, phase A of
+the heatmap look plan (the session veil comes off while the heatmap paints), which the table said
+needed a yes on the look and a go; 2, the deploy of the terminal's signal removal (D627); 3, the
+look at Friday's news marks on the chart; 4, the legend wording of phase B; 5, planning the trade
+eviction change (track B) before Monday's result; 6, the design talk on the alert age limit. A
+second message, "logged in", followed.
+
+What is ruled. Phase A of `tasks/heatmap-look-plan-2026-10-04.md` goes ahead. The signal removal's
+deploy is under way by the operator's word, so it isn't this session's to run. The browser is there
+for the chart look. Not ruled: the legend wording, where the operator asks for the options; and
+track B's plan, where the operator asks whether it has to be done now and puts the talk off.
+
+My readings, not the operator's words.
+
+- "Continue with 1" is the go in words for phase A's product code, and the yes on its look. Row 1
+  asked for both, and the reply takes the row with no reservation. The look is a recommendation of
+  mine that the operator went with (D298), and the decision row is D628.
+- The go covers phase A as the plan's contract states it, which ends with the deploy and the look
+  in the tab (deliverable 3). My reply names the deploy and its time, so the operator can hold it.
+- It is not a go for phase B. Phase B still waits for the cash-session reading of D622 and a go of
+  its own, and row 4 is answered with a question.
+- The plan's contract is dated today. It names phase B's look too (full colour, and a strip on the
+  top edge). The operator has had that look since 2026-10-04 and asks only for wording options, and
+  the contract fixes no wording. A change to phase B after today goes in by an `AMENDED` line.
+- "For 2 deploy is in progress": this session starts no deploy while that one runs, because two
+  runs of `scripts/deploy.ps1` on one host would build and recreate over each other. At 05:44Z the
+  product container was still the one created at 00:47:13Z and `frontend/dist` was still the build
+  of 00:46:46Z, so that deploy had swapped nothing yet. Phase A goes out after it, or with it if it
+  builds after phase A is on `main`.
+- "5. must we do this now?" I answer no. Planning track B before the result saves a day only if
+  Monday's session shows lost prints, and the plan may not be needed at all.
+- "We will chat about 5": the message numbers five answers and the table had six rows, so this
+  either repeats row 5 or means row 6, the talk on the alert age limit. I take it as both: neither
+  is started, and I raise both when more of the list is cleared. Nothing is lost if only one was
+  meant.
+
+**Destination:** `tasks/heatmap-look-plan-2026-10-04.md` (the contract's date, STATUS, DECIDED);
+`docs/work-inventory.md` (D628); `tasks/heatmap-look-phase-a-brief-2026-10-05.md` (the brief);
+`tasks/heatmap-and-large-trades-2026-10-04.md` (track B's hold and the two talks put off);
+`tasks/news-marks-missing-2026-10-04.md` (the chart look).
