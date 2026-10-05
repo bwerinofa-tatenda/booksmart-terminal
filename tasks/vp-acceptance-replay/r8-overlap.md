@@ -1,7 +1,7 @@
 # R8 overlap
 
-- run at: 2026-10-05T05:43:53.589576+00:00
-- commit: 47b1c8cd93755a07bfbe1b2f01b42f533756e97b
+- run at: 2026-10-05T08:16:39.689219+00:00
+- commit: 6e118c726550e06d770c7b4522dd0c43c2c65744
 - window: 2026-09-01T21:00:00+00:00 to 2026-10-04T21:00:00+00:00, the end exclusive
 
 ## Loaded profile config per product
@@ -240,6 +240,8 @@ Report-only. An acceptance stands at a WAIT when its accepting minute had closed
 
 ## GC
 
+cross-check: zero mismatches for every kind and rule
+
 1 WAITs
 
 | wait | contract | replayed | session/minute | session/beyond | prior_va/minute | prior_va/beyond | prior_extremes/minute | prior_extremes/beyond |
@@ -253,12 +255,14 @@ Report-only. An acceptance stands at a WAIT when its accepting minute had closed
 | 2026-09-24T01:00:00.505022+00:00 | session/minute | above | 4326.00 | 2026-09-24T00:58:00+00:00 |
 | 2026-09-24T01:00:00.505022+00:00 | session/beyond | above | 4326.00 | 2026-09-24T00:58:00+00:00 |
 
-### signals within 30 minutes either side, of 99 read
+### signals within 30 minutes either side, of 101 read
 
 | wait | signal | t1 |
 | --- | --- | --- |
 
 ## ES
+
+cross-check: zero mismatches for every kind and rule
 
 4 WAITs
 
@@ -288,6 +292,8 @@ Report-only. An acceptance stands at a WAIT when its accepting minute had closed
 | --- | --- | --- |
 
 ## NQ
+
+cross-check: zero mismatches for every kind and rule
 
 16 WAITs
 
