@@ -7,7 +7,6 @@
  */
 
 import type { HoverHit, LevelClass, LqmCluster } from './engine/types';
-import type { BiasPinLive } from './overlays/data';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
 import { fmtDeltaFull, fmtPrice } from '../../products/format';
 import { axisClockFormatter } from './engine/axes';
@@ -34,17 +33,6 @@ const sized = (volume: number, price: number, decimals: number): CardSpan[] => [
 ];
 
 const tone = (bullish: boolean): CardTone => (bullish ? 'bull' : 'bear');
-
-/** One older member of a collapsed bias group. Toned by ITS OWN side, because a bar can
- *  hold a long emission and a short one and a line coloured by the lead would invert it. */
-const earlier = (o: BiasPinLive): CardSpan[] => {
-  const long = o.side === 'B';
-  return [
-    { text: `${cardTs(o.ts)} ` },
-    { text: long ? 'LONG' : 'SHORT', tone: tone(long) },
-    ...(o.conviction === null ? [] : [{ text: ` ${o.conviction.toFixed(2)}` }]),
-  ];
-};
 
 /** One reading as the feed writes it: an optionally signed number and an optional unit. */
 const RELEASE = /^([+-]?\d+(?:\.\d+)?)(%|K|M|B|T)?$/;
@@ -154,67 +142,6 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         time: cardTs(m.ts),
       };
     }
-    case 'signal': {
-      const m = hit.mark;
-      const long = m.dir === 'B';
-      return {
-        accent: tone(long),
-        label: `SIGNAL ${long ? 'LONG' : 'SHORT'}`,
-        rows: [at(m.price, decimals)],
-        time: cardTs(m.ts),
-        // D75 draws an invalidated call at reduced alpha rather than erasing it. The card
-        // keeps the direction: the trader opened this one deliberately.
-        ...(m.invalidated ? { note: 'INVALIDATED' } : {}),
-      };
-    }
-    case 'bias': {
-      // L3 step 11. The one card that must be unable to read like a trade: an emission
-      // has no entry, no stop and no target, so the confirming LEVEL is the only price
-      // here, and it is the same number L4's tether points at.
-      const group = hit.mark;
-      const m = group[0];
-      const long = m.side === 'B';
-      // Printed, not recomposed. `EpisodeEmission.reasoning` already names the confirming
-      // limb, the delta and the contributions, and two of those have no field on the wire
-      // to rebuild them from; a second sentence here could also disagree with Telegram's.
-      const narrative = m.reasoning === '' ? [] : m.reasoning.split('\n');
-      const oldest = group[group.length - 1];
-      return {
-        accent: tone(long),
-        label: `BIAS ${long ? 'LONG' : 'SHORT'}`,
-        rows: [
-          ...(m.levelPrice === null ? [] : [at(m.levelPrice, decimals)]),
-          ...narrative.map((line) => [{ text: line }]),
-          // L3 step 12, and one line each rather than a narrative each: three narratives
-          // is a card taller than the chart, and what the older readings are here for is
-          // the direction of travel. Each one is on the L2 list in full.
-          ...group.slice(1).map(earlier),
-          // D482. The capsule covers this bar's tablet whole, so it draws no glyph and
-          // pushes no entry: these lines are the only place the release is legible. Last,
-          // because a release is context for the reading above and not the reading itself.
-          // The surprise rides along because cover is set by the zoom, so without it one
-          // wheel notch silently drops the number that says whether the print mattered.
-          ...(hit.under === undefined
-            ? []
-            : [
-                [{ text: 'release this bar' }],
-                ...hit.under.map((o) => {
-                  const name = `${cardTs(o.ts)} ${o.name}`;
-                  const surprise = parseRelease(o.actual, o.forecast);
-                  return surprise === null
-                    ? [{ text: name }]
-                    : [{ text: `${name} · ` }, surprise];
-                }),
-              ]),
-        ],
-        time: group.length === 1 ? cardTs(m.ts) : `${cardTs(oldest.ts)} to ${cardTs(m.ts)}`,
-        // The gate travels with the value or not at all. The predicate has two limbs, so
-        // 0.71 on its own cannot say whether this one fired.
-        ...(m.conviction !== null && m.threshold !== null
-          ? { meter: { value: m.conviction, gate: m.threshold, tone: tone(long) } }
-          : {}),
-      };
-    }
     case 'news': {
       // The one card whose content depends on the clock as well as on the mark: a release
       // still due and one that never printed are the same wire row half an hour apart, and
@@ -244,7 +171,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         if (state === 'noprint') rows.push([{ text: 'no print recorded' }]);
       }
       // The tablet is one mark for the whole bar, so this card is where the rest of the
-      // bar exists at all. One line each, on the bias card's pattern.
+      // bar exists at all. One line each.
       if (group.length > 1) {
         rows.push([{ text: `+${group.length - 1} more this bar` }]);
         for (const o of group.slice(1)) rows.push([{ text: `${cardTs(o.ts)} ${o.name}` }]);

@@ -12,26 +12,22 @@ import { drawLevelLines } from '../engine/levelsOverlay';
 import { drawProfileBand, drawProfileTags } from '../engine/profileBand';
 import type { BandEntry, GutterItem, LevelLine, LevelsData, MarkHit } from '../engine/types';
 import { MAX_BAR, drawRestingBand } from '../engine/restingBand';
-import { BIAS_H, BIAS_W, NEWS_H, NEWS_W, makePinsOverlay } from './pins';
+import { NEWS_H, NEWS_W, makePinsOverlay } from './pins';
 import { circumradius, hitRadius, pickHit } from './hitIndex';
 import { setHoveredMark } from '../hoveredMark';
-import type { BiasPinLive, NewsPinLive } from './data';
+import type { NewsPinLive } from './data';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
 /**
- * Council minor 9. `hitIndex.ts` states the capsule's and the tablet's circumradius as a
- * ratio built from their pixel dimensions, and it cannot import those: `pins.ts` imports
- * IT, and the file is deliberately generic over the wire types. So the same four numbers
- * are written down twice, and re-proportioning a mark leaves the picker covering the
- * shape it used to be, which is a hit area that no longer matches any drawn pixel.
+ * Council minor 9. `hitIndex.ts` states the tablet's circumradius as a ratio built from
+ * its pixel dimensions, and it cannot import those: `pins.ts` imports IT, and the file is
+ * deliberately generic over the wire types. So the same two numbers are written down
+ * twice, and re-proportioning the mark leaves the picker covering the shape it used to
+ * be, which is a hit area that no longer matches any drawn pixel.
  */
 describe('the band marks and the hit index agree on their proportions', () => {
   // The half-height is what every push passes as `r`, so the circumradius has to reach
   // the far corner from there: half a width across and half a height up.
-  it('reaches the capsule corner from the half-height it is pushed at', () => {
-    expect(circumradius('capsule', BIAS_H / 2)).toBeCloseTo(Math.hypot(BIAS_W / 2, BIAS_H / 2), 12);
-  });
-
   it('reaches the tablet corner from the half-height it is pushed at', () => {
     expect(circumradius('tablet', NEWS_H / 2)).toBeCloseTo(Math.hypot(NEWS_W / 2, NEWS_H / 2), 12);
   });
@@ -63,9 +59,8 @@ function spyCtx() {
   // ...and the style at each fill, which is how "no accent, ever" is assertable.
   const fillStyles: string[] = [];
   const alphaStack: number[] = [];
-  // The clip rect's own numbers, which is the only place the conviction a capsule was
-  // drawn AT survives: the height IS the score. `rects` stays a count for the arms that
-  // only ask whether one was drawn.
+  // The clip rect's own numbers. `rects` stays a count for the arms that only ask whether
+  // one was drawn.
   type Rect = { x: number; y: number; w: number; h: number };
   const rectArgs: Rect[] = [];
   let rects = 0;
@@ -82,9 +77,9 @@ function spyCtx() {
   const clipStack: (Rect | null)[] = [];
   let clipRect: Rect | null = null;
   let depth = 0;
-  // L4. A stroked path with its own segment and dash, which is what separates the tether
-  // from the capsule outline drawn at the same x. The dash rides save/restore the way a
-  // real context does, so an arm can pin that the tether does not dot everything after it.
+  // L4. A stroked path with its own segment and dash, which is what separates the root stub
+  // from the tablet outline drawn at the same x. The dash rides save/restore the way a
+  // real context does, so an arm can pin that the stub does not dot everything after it.
   type Pt = { x: number; y: number };
   // F7. `alpha` rides along for the same reason `fillAlphas` exists: a stroke inside a
   // dimmed region carries the colour it asked for and lands at the product of the two.
@@ -362,7 +357,6 @@ const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
   absorption: true,
   sweeps: true,
   reactions: true,
-  signals: true,
   bias: false,
   sizeMode: 'static',
   ...over,
@@ -375,8 +369,6 @@ describe('pins overlay (glyph map)', () => {
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 100 }],
       sweeps: [],
       reactions: [],
-      signals: [],
-      bias: [],
       news: [],
       gear: pinsGear(),
     })).draw(dc(s.ctx, { pins: false }));
@@ -384,359 +376,24 @@ describe('pins overlay (glyph map)', () => {
     expect(s.arcs).toHaveLength(0);
   });
 
-  it('absorption → square (rect), signal → arrow (triangle, no arc); per-type gating', () => {
+  it('absorption → square (rect); per-type gating', () => {
     const s = spyCtx();
     makePinsOverlay(() => ({
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 100 }],
-      sweeps: [],
+      sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
-      bias: [],
       news: [],
       gear: pinsGear({ sweeps: false, reactions: false }),
     })).draw(dc(s.ctx, { pins: true }));
     expect(s.rects).toBe(1); // one absorption square
-    expect(s.arcs).toHaveLength(0); // signals are arrows, not circles
-    expect(s.moves).toHaveLength(1); // one signal-arrow triangle
-  });
-
-  it('signal glyph: BUY → up-arrow (apex above), SELL → down-arrow (apex below)', () => {
-    // px2y = identity, so the apex y is price ± STATIC_PX(8).
-    const buy = spyCtx();
-    makePinsOverlay(() => ({
-      absorption: [],
-      sweeps: [],
-      reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
-      bias: [],
-      news: [],
-      gear: pinsGear(),
-    })).draw(dc(buy.ctx, { pins: true }));
-    expect(buy.moves[0].y).toBe(2651 - 8); // up-arrow apex ABOVE the price
-
-    const sell = spyCtx();
-    makePinsOverlay(() => ({
-      absorption: [],
-      sweeps: [],
-      reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'S', invalidated: false }],
-      bias: [],
-      news: [],
-      gear: pinsGear(),
-    })).draw(dc(sell.ctx, { pins: true }));
-    expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
-  });
-
-  // D75 — an INVALIDATED signal is DIMMED, not hidden. Before this it was dropped in
-  // useOverlayData, which left the chart with no renderable pin at all for weeks on end
-  // (126 INVALIDATED vs 122 ACTIVE at the time of the ruling).
-  describe('INVALIDATED signal pins (D75)', () => {
-    const oneSignal = (invalidated: boolean) => ({
-      absorption: [],
-      sweeps: [],
-      reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'B' as const, invalidated }],
-      bias: [],
-      news: [],
-      gear: pinsGear(),
-    });
-
-    it('draws the SAME glyph at the same anchor — only the alpha differs', () => {
-      const live = spyCtx();
-      makePinsOverlay(() => oneSignal(false)).draw(dc(live.ctx, { pins: true }));
-      const dead = spyCtx();
-      makePinsOverlay(() => oneSignal(true)).draw(dc(dead.ctx, { pins: true }));
-
-      expect(dead.moves).toEqual(live.moves); // same arrow, same apex
-      expect(live.fillAlphas).toEqual([1]);
-      expect(dead.fillAlphas).toEqual([0.35]);
-    });
-
-    it('restores alpha after each pin — a dead pin cannot dim what draws next', () => {
-      const s = spyCtx();
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [
-          { ts: 250, price: 2651, dir: 'B', invalidated: true },
-          { ts: 250, price: 2652, dir: 'S', invalidated: false },
-        ],
-        bias: [],
-        news: [],
-        gear: pinsGear(),
-      })).draw(dc(s.ctx, { pins: true }));
-      expect(s.fillAlphas).toEqual([0.35, 1]); // dim is per-pin, not sticky
-      expect(s.alpha).toBe(1); // and the shared pass gets alpha=1 handed back
-    });
-  });
-
-  /**
-   * L3 step 10. The bias capsule, drawn in the bottom pad band at a time only.
-   *
-   * dc() puts H at 400 and padB at 26, so the band runs from y=374 and section 4.2
-   * places the capsule's top at H - padB + 1 = 375. i2x is i * 10 and vb holds bars
-   * at ts 100/200/300, so ts 200 is index 1 and x = 10.
-   */
-  describe('bias marks (L3 section 4.2)', () => {
-    const mark = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
-      ts: 200,
-      code: 'BIAS-1',
-      side: 'S',
-      conviction: 0.5,
-      threshold: 0.6,
-      levelPrice: 3408,
-      reasoning: 'short case 0.50, up from 0.41',
-      ...over,
-    });
-
-    // `lineWidth` is a parameter because the overlay runs mid-frame: the pass before it
-    // leaves a width set, and an arm that always starts at 1 cannot see a width the code
-    // relies on inheriting.
-    const drawBias = (marks: BiasPinLive[], gearOver: Partial<PinsGear> = {}, lineWidth = 1) => {
-      const s = spyCtx();
-      (s.ctx as unknown as { lineWidth: number }).lineWidth = lineWidth;
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: marks,
-        news: [],
-        gear: pinsGear({ bias: true, ...gearOver }),
-      })).draw(dc(s.ctx, { pins: true }));
-      return s;
-    };
-
-    it('sits in the pad band at the bar, never at a price', () => {
-      // The whole of section 4.1: an emission is a reading, so it has no price to be
-      // drawn at, and a y derived from one would be the bug rather than a detail.
-      const s = drawBias([mark()]);
-      const tops = s.moves.filter((m) => m.y === 375);
-      expect(tops.length).toBeGreaterThan(0);
-      expect(tops.every((m) => m.x === 10 - 2.5)).toBe(true); // 2.5 = the straight run
-      // The capsule outline's own moves, which start half a straight run left of the bar.
-      // Narrowed at L4 because the TETHER is deliberately in the plot and has its own
-      // arms; a capsule drawn at a price would still be at this x with a different y.
-      const outline = s.moves.filter((m) => m.x === 10 - 2.5);
-      expect(outline.every((m) => m.y >= 375)).toBe(true);
-    });
-
-    it('strokes at 1 whatever width the pass before it left behind', () => {
-      // Council minor 6. Every stroke here sets its own width and none of them was
-      // pinned, so an outline that started inheriting would be a hairline on some frames
-      // and a 1.5 rim on others, decided by which marks happened to draw first.
-      // The chevron is the exception and is meant to be heavier: it is 3.5px wide against
-      // an 18px capsule, so at a hairline it reads as a smudge rather than as a direction.
-      const s = drawBias([mark()], {}, 1.5);
-      expect(s.strokes.map((k) => k.width)).toEqual([1, 1, 1.5]); // tether, outline, chevron
-    });
-
-    it('is 18 by 13 and never scales, whatever the conviction', () => {
-      // The tell that makes it read as a different kind of object within seconds.
-      // Every other mark on this chart is volume-sized; this one is not sized at all.
-      for (const conviction of [0.05, 0.5, 0.95]) {
-        const s = drawBias([mark({ conviction })]);
-        expect(s.arcs.length).toBeGreaterThan(0);
-        expect(s.arcs.every((r) => r === 6.5)).toBe(true);
-      }
-    });
-
-    it('is side-coloured and never the accent', () => {
-      // Gold is this palette's actionable. Withholding it is the single reason a bias
-      // mark cannot be misread as a trade, so it is asserted rather than assumed.
-      const sell = drawBias([mark({ side: 'S' })]);
-      expect(sell.fillStyles.length).toBeGreaterThan(0);
-      expect(sell.fillStyles.every((f) => f.includes('#ff0000'))).toBe(true);
-      expect(sell.fillStyles.some((f) => f.includes('#ffaa00'))).toBe(false);
-      const buy = drawBias([mark({ side: 'B' })]);
-      expect(buy.fillStyles.every((f) => f.includes('#00ff00'))).toBe(true);
-    });
-
-    it('fills from the bottom to the conviction, and not at all without one', () => {
-      // The row's meter rotated. A null conviction is a mark with no reading behind
-      // it, which must draw as an empty outline rather than as a full one.
-      const filled = drawBias([mark({ conviction: 0.5 })]);
-      expect(filled.rects).toBe(1); // the clip that stops the fill squaring the ends
-      const empty = drawBias([mark({ conviction: null })]);
-      expect(empty.arcs.length).toBeGreaterThan(0); // still drawn
-      expect(empty.rects).toBe(0); // but nothing filled
-    });
-
-    it('leaves no clip behind, so the NEXT mark draws whole rather than through it', () => {
-      // The conviction fill is clipped to a rect the height of the score, and that rect
-      // is one mark's own. Left live it would crop everything drawn after it to a 18 by
-      // 6 window in the band, which on this chart is most of the frame.
-      // Bars 0 and 2, which is 20px against an 18px capsule. Adjacent bars are 10px and
-      // now cluster into one mark (G4), which would leave this arm with one fill to read.
-      const s = drawBias([mark({ ts: 100, code: 'A' }), mark({ ts: 300, code: 'B' })]);
-      expect(s.depth).toBe(0);
-      // Ground, conviction, ground, conviction. Only the two conviction fills are inside
-      // a clip, and the second ground fill is the one a leak would catch.
-      expect(s.fillClips.map((c) => c !== null)).toEqual([false, true, false, true]);
-    });
-
-    it('honours its own gear key and culls a mark outside the view', () => {
-      expect(drawBias([mark()], { bias: false }).arcs).toHaveLength(0);
-      expect(drawBias([mark({ ts: 9_999 })]).arcs).toHaveLength(0);
-    });
-
-    /**
-     * L3 step 12. The bars here are at 100/200/300, so 200, 250 and 299 all resolve to
-     * index 1 and 300 does not. That is the whole of the collapse rule: same bar, one
-     * capsule.
-     */
-    it('draws ONE capsule for two emissions on the same bar', () => {
-      // Two capsules at the same x is not two marks, it is one mark drawn twice, and the
-      // second stroke over the first is invisible while the hit index quietly holds two.
-      const one = drawBias([mark()]);
-      const two = drawBias([mark({ ts: 200, code: 'A' }), mark({ ts: 250, code: 'B' })]);
-      expect(two.arcs.length).toBe(one.arcs.length);
-      expect(two.rects).toBe(1);
-    });
-
-    it('draws the group at the LATEST score, not the first one it met', () => {
-      // The fill height IS the conviction, so this is the assertion that the capsule
-      // reports where the case stands NOW rather than where it stood at the first
-      // emission of the burst. Iteration order is not the rule; time is.
-      const older = mark({ ts: 200, code: 'A', conviction: 0.2 });
-      const newer = mark({ ts: 250, code: 'B', conviction: 0.9 });
-      for (const pair of [
-        [older, newer],
-        [newer, older],
-      ]) {
-        const s = drawBias(pair);
-        expect(s.rectArgs).toHaveLength(1);
-        expect(s.rectArgs[0].h).toBeCloseTo(13 * 0.9, 10);
-      }
-    });
-
-    it('still draws one capsule each once the two clear on screen', () => {
-      // The control. A rule that collapses everything is not a clustering rule. Bars 0
-      // and 2, because G4 made the test overlap rather than bar identity and adjacent
-      // bars overlap by 8px here.
-      const s = drawBias([mark({ ts: 100, code: 'A' }), mark({ ts: 300, code: 'B' })]);
-      expect(s.rects).toBe(2);
-      expect(s.moves.filter((m) => m.y === 375).map((m) => m.x)).toContain(20 - 2.5);
-    });
-
-    /**
-     * L4 steps 13 and 14. `px2y` is the identity in this `dc` and the drawn range is
-     * 2000 to 3000, so a level of 2800 is in range and reads back as y 2800, while the
-     * fixture's own 3408 is above `hi` and is the cull case for free.
-     */
-    describe('the hover tether (L4)', () => {
-      /** The dotted stroke. Nothing else in this band carries a dash. */
-      const tether = (s: ReturnType<typeof spyCtx>) => s.strokes.filter((k) => k.dash.length > 0);
-
-      const STUB = 374 - 18; // the band's top edge, less section 4.2's 18px
-
-      beforeEach(() => setHoveredMark(null));
-      afterEach(() => setHoveredMark(null));
-
-      it('is a dotted stub rising out of the band when nothing is hovered', () => {
-        const s = drawBias([mark()]);
-        const t = tether(s);
-        expect(t).toHaveLength(1);
-        expect(t[0].from).toEqual({ x: 10, y: 374 }); // H - padB, where the band ends
-        expect(t[0].to).toEqual({ x: 10, y: STUB });
-        // Side-coloured and never the accent, the same rule the capsule is held to.
-        expect(t[0].stroke).toBe('#ff0000');
-        // Reset with it, or the capsule outline and every overlay after it is dotted too.
-        expect(s.strokes.some((k) => k.dash.length === 0)).toBe(true);
-      });
-
-      it('extends to the confirming level when the mark is hovered', () => {
-        setHoveredMark('BIAS-1');
-        expect(tether(drawBias([mark({ levelPrice: 2800 })]))[0].to).toEqual({ x: 10, y: 2800 });
-      });
-
-      it('does not extend to a level outside the drawn price range', () => {
-        // `px2y` answers for an off-range price without complaint, so without the branch
-        // the tether runs to the top of the plot or down into the axis.
-        setHoveredMark('BIAS-1');
-        for (const levelPrice of [3408, 1500]) {
-          expect(tether(drawBias([mark({ levelPrice })]))[0].to.y).toBe(STUB);
-        }
-      });
-
-      it('does not extend a mark that has no level at all', () => {
-        setHoveredMark('BIAS-1');
-        expect(tether(drawBias([mark({ levelPrice: null })]))[0].to.y).toBe(STUB);
-      });
-
-      it('extends the hovered mark only, and leaves its neighbours as stubs', () => {
-        setHoveredMark('BIAS-2');
-        // Bars 0 and 2. Neighbours are one cluster since G4, and a cluster has one tether.
-        const s = drawBias([
-          mark({ ts: 100, code: 'BIAS-1', levelPrice: 2800 }),
-          mark({ ts: 300, code: 'BIAS-2', levelPrice: 2700 }),
-        ]);
-        expect(tether(s).map((k) => k.to.y)).toEqual([STUB, 2700]);
-      });
-
-      it('extends on the GROUP LEAD, which is the level the card prints', () => {
-        // Step 12 made the payload a group, so the terminus is `mark[0].levelPrice` and
-        // never the level of whichever member the loop happened to meet first.
-        setHoveredMark('NEW');
-        const s = drawBias([
-          mark({ ts: 200, code: 'OLD', levelPrice: 2600 }),
-          mark({ ts: 250, code: 'NEW', levelPrice: 2800 }),
-        ]);
-        expect(tether(s)).toHaveLength(1);
-        expect(tether(s)[0].to.y).toBe(2800);
-      });
-
-      it('ends AT the level with a solid terminus, and only when it reached one', () => {
-        // A dotted line that merely stops reads as an unfinished stroke. The tick is what
-        // makes the tether end at a price, so it exists only where a price was reached.
-        // Found at the tether's own tip rather than by a y range: `px2y` is the identity
-        // here, so an in-range price is not a small number. The chevron is horizontal too
-        // and sits inside the capsule, nowhere near a tip.
-        const ticks = (s: ReturnType<typeof spyCtx>) => {
-          const tips = new Set(s.strokes.filter((k) => k.dash.length > 0).map((k) => k.to.y));
-          return s.strokes.filter(
-            (k) => k.dash.length === 0 && k.from.y === k.to.y && tips.has(k.from.y),
-          );
-        };
-        setHoveredMark('BIAS-1');
-        const hit = ticks(drawBias([mark({ levelPrice: 2800 })]));
-        expect(hit).toHaveLength(1);
-        expect(hit[0].from.y).toBe(2800);
-        expect(hit[0].to.x - hit[0].from.x).toBe(9);
-        expect(hit[0].stroke).toBe('#ff0000');
-        // A stub that ends in a tick claims a price it never reached.
-        expect(ticks(drawBias([mark({ levelPrice: 3408 })]))).toHaveLength(0);
-        setHoveredMark(null);
-        expect(ticks(drawBias([mark({ levelPrice: 2800 })]))).toHaveLength(0);
-      });
-
-      it('draws both strokes at width 1, whatever width the frame arrived at', () => {
-        // The save around the dashed run carries the width off with the dash, so the
-        // terminus inherits whatever the pass before this one left set unless the width
-        // is restated after the restore. A 4px tick is a different mark.
-        setHoveredMark('BIAS-1');
-        const s = drawBias([mark({ levelPrice: 2800 })], {}, 4);
-        const tick = s.strokes.filter(
-          (k) => k.dash.length === 0 && k.from.y === k.to.y && k.to.y === 2800,
-        );
-        expect(tick).toHaveLength(1);
-        expect(tick[0].width).toBe(1);
-        expect(tether(s)[0].width).toBe(1);
-      });
-
-      it('is culled with its mark, so gear off leaves no line behind', () => {
-        setHoveredMark('BIAS-1');
-        expect(tether(drawBias([mark()], { bias: false }))).toHaveLength(0);
-        expect(tether(drawBias([mark({ ts: 9_999 })]))).toHaveLength(0);
-      });
-    });
+    expect(s.arcs).toHaveLength(0); // no pin here is a circle
+    expect(s.moves).toHaveLength(0); // the gated-off sweep draws no diamond
   });
 
   /**
    * The news tablet (news-mark plan A.0). dc() puts H at 400 and padB at 26, so the
-   * bias band's top is 375 and the tablet rises 2px above it to 373; it is 11 x 15, so
-   * its centre is 380.5 and its bottom edge is 388, level with the capsule's.
+   * band row's top is 375 and the tablet rises 2px above it to 373; it is 11 x 15, so
+   * its centre is 380.5 and its bottom edge is 388, the row's own bottom.
    *
    * Bars sit at ts 100/200/300 with a spacing of 100, so ts 200 is index 1 at x 10 and
    * the last bar's window runs to 400. `Date.now` is stubbed rather than faked with
@@ -795,8 +452,6 @@ describe('pins overlay (glyph map)', () => {
         absorption: [],
         sweeps: [],
         reactions: [],
-        signals: [],
-        bias: [],
         news: pins,
         gear: pinsGear(gearOver),
       })).draw(dc(s.ctx, ov, {}, over));
@@ -861,8 +516,7 @@ describe('pins overlay (glyph map)', () => {
     });
 
     it('carries one glyph per currency and never the accent colour', () => {
-      // Gold is this palette's actionable and news is context, the same rule the bias
-      // capsule is held to.
+      // Gold is this palette's actionable and news is context.
       const glyphs = (['USD', 'EUR', 'GBP', 'JPY'] as const).map(
         (country) => drawNews([econ({ country })]).texts[0],
       );
@@ -898,8 +552,7 @@ describe('pins overlay (glyph map)', () => {
     });
 
     it('merges tablets that OVERLAP, not merely releases on one bar', () => {
-      // The same defect G4 found on the bias side, on the mark the news plan's own A.1
-      // says mirrors it. Neighbouring bars are 10px apart here against an 11px tablet, so
+      // Neighbouring bars are 10px apart here against an 11px tablet, so
       // two tablets draw one over the other while the badge counts one of them.
       const s = drawNews([econ({ ts: 200, key: 'A' }), econ({ ts: 300, key: 'B' })]);
       expect(corners(s)).toHaveLength(4);
@@ -1081,37 +734,9 @@ describe('pins overlay (glyph map)', () => {
       expect(tether(drawNews(three())).map((k) => k.to.y)).toEqual([TOP - 1 - 18, TOP - 1 - 18]);
     });
 
-    it('draws under the bias capsule when both land on one bar', () => {
-      // Bias is positional and actionable; news is context. The tablet is 2px taller, so
-      // whichever draws last owns the overlap.
-      const s = spyCtx();
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: [
-          {
-            ts: 200,
-            code: 'BIAS-1',
-            side: 'S',
-            conviction: 0.5,
-            threshold: 0.6,
-            levelPrice: 3408,
-            reasoning: 'short case',
-          },
-        ],
-        news: [econ()],
-        gear: pinsGear({ bias: true }),
-      })).draw(dc(s.ctx, { pins: true }));
-      expect(s.arcs[0]).toBe(2); // the tablet's first corner
-      expect(s.arcs[s.arcs.length - 1]).toBe(6.5); // the capsule's last end
-    });
-
-    it('centres the glyph in the tablet, not in the bias band below it', () => {
-      // The number that looks right at a glance and is 7px low: the tablet rises above
-      // the band the capsule sits in, so a y borrowed from the capsule leaves the glyph
-      // hanging off the bottom edge.
+    it('centres the glyph in the tablet, not in the band row below it', () => {
+      // The tablet rises above the band row, so the glyph is centred on the tablet's own box
+      // and not on the row.
       const [g] = drawNews([econ()]).textAt;
       expect(g.x).toBe(10);
       expect(g.y).toBeGreaterThan(TOP);
@@ -1191,179 +816,6 @@ describe('pins overlay (glyph map)', () => {
         const s = drawNews([medium({ ts: 200 }), headline({ ts: 250 })]);
         expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
         expect(s.texts[0]).toBe('!');
-      });
-    });
-
-    /**
-     * A tablet a capsule covers whole gives up the band. D482, superseding D481.
-     *
-     * The band is full: the capsule holds offsets 1 to 13 and the time chip 14 to 28, so
-     * there is no row left to move a covered tablet into. D481 shared the capsule's hit
-     * centre, which made the picker consistent and left the mark itself invisible. This
-     * keeps a lip, drops everything the capsule eats, and moves the release onto the
-     * capsule's own entry and card.
-     */
-    describe('a tablet the capsule covers whole (D482)', () => {
-      const bias = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
-        ts: 200,
-        code: 'BIAS-1',
-        side: 'S',
-        conviction: 0.5,
-        threshold: 0.6,
-        levelPrice: 3408,
-        reasoning: 'short case',
-        ...over,
-      });
-
-      const both = (
-        newsPins: NewsPinLive[],
-        biasPins: BiasPinLive[] = [bias()],
-        gearOver: Partial<PinsGear> = { bias: true },
-      ) => {
-        const s = spyCtx();
-        const hits: MarkHit[] = [];
-        makePinsOverlay(() => ({
-          absorption: [],
-          sweeps: [],
-          reactions: [],
-          signals: [],
-          bias: biasPins,
-          news: newsPins,
-          gear: pinsGear(gearOver),
-        })).draw({ ...dc(s.ctx, { pins: true }), pushHit: (h: MarkHit) => hits.push(h) });
-        return { s, hits };
-      };
-
-      it('keeps a 5px lip above the capsule and gives up the rest of the band', () => {
-        // The capsule's top edge is band offset 1, so a rise of 5 leaves 5px of tablet
-        // clear of it. At the rise of 2 an uncovered tablet uses, 2px clear a filled
-        // capsule, and 2px is not a mark a trader finds.
-        const { s } = both([econ()]);
-        expect(corners(s)).toHaveLength(4);
-        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP - 3 });
-        expect(s.moves).not.toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
-      });
-
-      // The lip as a clip: x is the tablet plus its 1px outline, and the bottom edge is
-      // the capsule's top edge, so the 10px the capsule takes is cut rather than painted.
-      const LIP = { x: 10 - 11 / 2 - 1, y: TOP - 3 - 1, w: 11 + 2, h: 5 + 1 };
-
-      it('clips its body to the lip, so nothing of it paints under the capsule', () => {
-        // F5. `hidden` gated the root, the glyph, the badge and the hit entry, and not the
-        // body, so a covered tablet still filled and outlined its whole 15px behind a
-        // capsule whose ground is 25% alpha. Clipped rather than shortened: a shorter path
-        // would round the bottom corners and put a curve where the capsule's edge cuts a
-        // straight line.
-        const { s } = both([econ()]);
-        expect(s.fillClips[0]).toEqual(LIP);
-        expect(LIP.y + LIP.h).toBe(TOP + 2); // the capsule's top edge, band offset 1
-      });
-
-      it('clips the outline with the body, or a full-height box survives the cut', () => {
-        // The outline is the half that shows. The ground under it is 25% alpha, so a fill
-        // that stops at the lip and a stroke that does not leaves a 1px mid rectangle
-        // drawn around the capsule, which reads as a border the capsule does not have.
-        const { s } = both([econ()]);
-        expect(s.strokeClips[0]).toEqual(LIP);
-      });
-
-      it('gives the clip back, or every mark drawn after it is cropped to the lip', () => {
-        // The arm the F5 set was missing, found by the fixes review and confirmed by the
-        // mutant it predicted: deleting the restore survived all 397 arms, because the two
-        // above read index 0 and the control never takes the branch. Nothing wraps the
-        // overlay loop (`ChartEngine.ts:1427`), so a leaked clip crops the capsule drawn
-        // straight after, the flash ring, and the rest of the frame to 13 by 6 pixels.
-        const { s } = both([econ()]);
-        expect(s.depth).toBe(0);
-        // The capsule's ground, drawn after this pass and owing the tablet nothing.
-        expect(s.fillClips[1]).toBeNull();
-      });
-
-      it('leaves an uncovered tablet unclipped, so the lip is the capsule doing it', () => {
-        const s = drawNews([econ()]);
-        expect(s.fillClips).toEqual([null]);
-        expect(new Set(s.strokeClips)).toEqual(new Set([null]));
-      });
-
-      it('drops the glyph, which is the half of the tablet the capsule eats', () => {
-        expect(both([econ()]).s.texts).not.toContain('$');
-        // The control is the same release with no capsule over it.
-        expect(drawNews([econ()]).texts).toContain('$');
-      });
-
-      it('drops its own rise, leaving the capsule the only dotted root on the bar', () => {
-        // 374 is the band's top edge less one, where the capsule's root starts. A covered
-        // tablet's would start at 369, and two roots on one x read as one broken line.
-        const { s } = both([econ()]);
-        expect(tether(s).map((k) => k.from.y)).toEqual([374]);
-      });
-
-      it('drops the count badge, which would float beside a mark it cannot name', () => {
-        const { s } = both([econ({ key: 'A' }), econ({ key: 'B', name: 'Unemployment' })]);
-        expect(s.texts.some((t) => t.startsWith('×'))).toBe(false);
-      });
-
-      it('pushes no entry, so a covered bar carries exactly one and G1 cannot arise', () => {
-        const { hits } = both([econ()]);
-        expect(hits).toHaveLength(1);
-        expect(hits[0].kind).toBe('bias');
-      });
-
-      it('hands the release to the capsule entry, so the card can still print it', () => {
-        const { hits } = both([econ({ key: 'A' }), econ({ key: 'B', name: 'Unemployment' })]);
-        const h = hits[0];
-        if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
-        expect(h.under?.map((o) => o.key)).toEqual(['A', 'B']);
-      });
-
-      it('draws nothing of a Medium release the capsule covers, and still hands it over', () => {
-        // The lesser mark sits inside the capsule's own rows, so there is no lip to keep.
-        // The release stays legible on the capsule's card.
-        const { s, hits } = both([econ({ key: 'M', medium: true })]);
-        expect(corners(s)).toHaveLength(0);
-        expect(hits).toHaveLength(1);
-        const h = hits[0];
-        if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
-        expect(h.under?.map((o) => o.key)).toEqual(['M']);
-      });
-
-      it('leaves a tablet the capsule only clips, which is still a mark on screen', () => {
-        // The control that stops the fix becoming "suppress news wherever bias exists".
-        // One bar over is 10px against a 3.5px cover, so the capsule overlaps this tablet
-        // and hides neither its glyph nor its centre.
-        const { s, hits } = both([econ({ ts: 300 })]);
-        expect(s.moves).toContainEqual({ x: 20 - 11 / 2 + 2, y: TOP });
-        expect(s.texts).toContain('$');
-        expect(tether(s).map((k) => k.from.y)).toEqual([TOP - 1, 374]);
-        expect(hits).toHaveLength(2);
-      });
-
-      it('leaves the tablet whole when the bias gear is off, capsule or not', () => {
-        // The second control. Cover is a property of what is DRAWN, and a gated-off
-        // capsule draws nothing, so the bar the trader sees carries the tablet alone.
-        const { s, hits } = both([econ()], [bias()], { bias: false });
-        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
-        expect(s.texts).toContain('$');
-        expect(hits).toHaveLength(1);
-        expect(hits[0].kind).toBe('news');
-      });
-
-      it('draws the tablet whole and no capsule when the pins master is off', () => {
-        // The third control. The capsule is a pin and the tablet is not, so with the
-        // master off the bar carries the tablet alone, as it does with the bias gear off.
-        const s = spyCtx();
-        const hits: MarkHit[] = [];
-        makePinsOverlay(() => ({
-          absorption: [],
-          sweeps: [],
-          reactions: [],
-          signals: [],
-          bias: [bias()],
-          news: [econ()],
-          gear: pinsGear({ bias: true }),
-        })).draw({ ...dc(s.ctx, { pins: false }), pushHit: (h: MarkHit) => hits.push(h) });
-        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
-        expect(hits.map((h) => h.kind)).toEqual(['news']);
       });
     });
   });
@@ -2096,12 +1548,10 @@ describe('hit index pushes (MH1b)', () => {
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
-      signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
-      bias: [],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, bias: false, sizeMode: 'static' },
     })).draw(d);
-    expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
+    expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction']);
   });
 
   // MH9 C7, widened at D468. The picker is a disc, so a shape whose corners escape its
@@ -2116,15 +1566,12 @@ describe('hit index pushes (MH1b)', () => {
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 10 }],
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
-      signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
-      bias: [],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
-    // STATIC_PX is 8, so the square's corner and the arrow's base corner are both 8√2.
+    // STATIC_PX is 8, so the square's corner is 8√2.
     expect(by.absorption).toBeCloseTo(11.3137, 4);
-    expect(by.signal).toBeCloseTo(11.3137, 4);
     // The flag's pennant tip is at (s, s/2), so 8√1.25. It declared nothing under the old
     // rule, because 8.94 already sat inside a hit radius of 11 - which left it 2.06px of
     // forgiveness where every other mark has 3.
@@ -2134,170 +1581,6 @@ describe('hit index pushes (MH1b)', () => {
     // IS r and no hit radius moves; what changes is that the number is stated, because an
     // omission cannot be told apart from a shape nobody thought about.
     expect(by.sweep).toBeCloseTo(8, 4);
-  });
-
-  it('keeps an INVALIDATED signal hittable — D75 draws it, so it must be readable', () => {
-    const { d, hits } = withHits({ pins: true });
-    makePinsOverlay(() => ({
-      absorption: [],
-      sweeps: [],
-      reactions: [],
-      signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
-      bias: [],
-      news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
-    })).draw(d);
-    expect(hits).toHaveLength(1);
-    expect(hits[0].kind).toBe('signal');
-  });
-
-  /**
-   * L3 step 11. Between step 10 and this one the capsule was drawn and unhoverable,
-   * which is a sequence rather than a defect: the draw had no hit entry at all.
-   *
-   * dc() puts H at 400 and padB at 26, so section 4.2's top is 375 and the centre is
-   * 375 + 6.5. i2x is i * 10 and ts 200 is the middle of the three bars, so x is 10.
-   */
-  describe('bias capsules', () => {
-    const biasMark: BiasPinLive = {
-      ts: 200,
-      code: 'BIAS-1',
-      side: 'S',
-      conviction: 0.71,
-      threshold: 0.6,
-      levelPrice: 3408,
-      reasoning: 'short case 0.71, up from 0.58',
-    };
-
-    const drawn = (marks: BiasPinLive[] = [biasMark], gear: Partial<PinsGear> = {}) => {
-      const { d, hits } = withHits({ pins: true });
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: marks,
-        news: [],
-        gear: pinsGear({ bias: true, ...gear }),
-      })).draw(d);
-      return hits;
-    };
-
-    /** Narrowed, because `MarkHit.mark` is a union and only this member is a group. */
-    const groups = (marks: BiasPinLive[] = [biasMark], gear: Partial<PinsGear> = {}) =>
-      drawn(marks, gear).flatMap((h) => (h.kind === 'bias' ? [h.mark] : []));
-
-    it('pushes one entry at the capsule, which is a time and never a price', () => {
-      const hits = drawn();
-      expect(hits).toHaveLength(1);
-      expect(hits[0].kind).toBe('bias');
-      expect(hits[0].x).toBe(10);
-      // 3408 is on the mark and `px2y` here is the identity, so a y read from the level
-      // would be 3408. The band is the assertion that the level never becomes a position.
-      expect(hits[0].y).toBe(381.5);
-    });
-
-    it('states the drawn half-height and the circumradius as two different numbers', () => {
-      // D468 split them because `placeCard` reads `r` as the DRAWN size and measures the
-      // card gap off the flat edge, while the picker slops outward from `hitR`. One field
-      // carrying both is how the old form reached 28px by accident.
-      const [h] = drawn();
-      expect(h.r).toBe(6.5);
-      expect(h.hitR).toBeCloseTo(Math.hypot(9, 6.5), 10);
-      // Section 4.2 asks for a 28px target on an 18 x 13 glyph.
-      expect(hitRadius(h.hitR ?? h.r) * 2).toBeCloseTo(28.2036, 4);
-    });
-
-    it('carries the mark itself, so the card reads the narrative and not a copy of it', () => {
-      expect(groups()[0][0]).toBe(biasMark);
-    });
-
-    it('pushes NOTHING when the bias gear is off', () => {
-      expect(drawn([biasMark], { bias: false })).toHaveLength(0);
-    });
-
-    /** L3 step 12. One hit for the group, and the group in the order the card reads. */
-    it('pushes ONE entry for a bar, carrying every member newest first', () => {
-      // The half a count cannot catch: two hits at one x means the picker returns
-      // whichever the loop pushed last, so the card silently describes an emission the
-      // trader is not pointing at.
-      const older = { ...biasMark, ts: 200, code: 'A' };
-      const newer = { ...biasMark, ts: 250, code: 'B' };
-      const g = groups([older, newer]);
-      expect(g).toHaveLength(1);
-      expect(g[0].map((m) => m.code)).toEqual(['B', 'A']);
-      // Pushed in the other order, the answer is the same one: time orders the group.
-      expect(groups([newer, older])[0].map((m) => m.code)).toEqual(['B', 'A']);
-    });
-
-    it('leads the LATER emission when two share a second, whichever order arrives', () => {
-      // The producer appends `issued + 1` (`build_signal_code`), so the higher trailing
-      // sequence is the later emission, and the lead decides side, colour, conviction,
-      // the tether target and the card headline.
-      const first = { ...biasMark, ts: 200, code: 'EP280826NY1' };
-      const second = { ...biasMark, ts: 200, code: 'EP280826NY2' };
-      const lead = ['EP280826NY2', 'EP280826NY1'];
-
-      expect(groups([first, second])[0].map((m) => m.code)).toEqual(lead);
-      expect(groups([second, first])[0].map((m) => m.code)).toEqual(lead);
-    });
-
-    it('compares the sequence numerically, so a session past nine still orders', () => {
-      // Green before the fix too, by luck: ascending lexicographic already puts NY10
-      // first. This arm separates a NUMERIC compare from a flipped lexicographic one,
-      // which is the mutation this fix invites, and it goes red under that.
-      const second = { ...biasMark, ts: 200, code: 'EP280826NY2' };
-      const tenth = { ...biasMark, ts: 200, code: 'EP280826NY10' };
-
-      expect(groups([second, tenth])[0].map((m) => m.code)).toEqual([
-        'EP280826NY10',
-        'EP280826NY2',
-      ]);
-    });
-
-    it('keeps two bars apart once the capsules clear each other', () => {
-      // 20px between bars 0 and 2, against an 18px capsule, so nothing overlaps and each
-      // entry holds only its own members. Was ts 200/300 before G4, which is 10px and
-      // overlaps by 8: the old spacing asserted separation the screen does not have.
-      const marks = [
-        { ...biasMark, ts: 100, code: 'A' },
-        { ...biasMark, ts: 300, code: 'B' },
-      ];
-      const hits = drawn(marks);
-      expect(hits).toHaveLength(2);
-      expect(hits.map((h) => h.x)).toEqual([0, 20]);
-      expect(groups(marks).every((g) => g.length === 1)).toBe(true);
-    });
-
-    it('merges emissions whose capsules OVERLAP, not merely emissions on one bar', () => {
-      // Bar-quantised grouping only sees an exact-bar collision. Neighbouring bars are
-      // 10px apart here and 18px capsules cover each other by 8, and at the 1M range a
-      // slot is about 1.4px, so a burst is one column hiding several invisible marks and
-      // several hit entries the picker cannot tell apart.
-      const marks = [
-        { ...biasMark, ts: 200, code: 'EP280826NY1' },
-        { ...biasMark, ts: 300, code: 'EP280826NY2' },
-      ];
-      const hits = drawn(marks);
-      expect(hits).toHaveLength(1);
-      expect(hits[0].x).toBe(10); // the leftmost bar of the cluster, which anchors it
-      expect(groups(marks)[0].map((m) => m.code)).toEqual(['EP280826NY2', 'EP280826NY1']);
-    });
-
-    it('bounds a cluster at one capsule, so a dense run does not chain into a smear', () => {
-      // Every distance is measured from the ANCHOR. Neighbour-to-neighbour would merge
-      // bars 0, 1 and 2 into a single mark 20px wide and keep going for as long as the
-      // run does; from the anchor, bar 2 clears bar 0 and starts its own.
-      const marks = [
-        { ...biasMark, ts: 100, code: 'A' },
-        { ...biasMark, ts: 200, code: 'B' },
-        { ...biasMark, ts: 300, code: 'C' },
-      ];
-      const hits = drawn(marks);
-      expect(hits).toHaveLength(2);
-      expect(hits.map((h) => h.x)).toEqual([0, 20]);
-      expect(groups(marks).map((g) => g.map((m) => m.code))).toEqual([['B', 'A'], ['C']]);
-    });
   });
 
   /**
@@ -2325,8 +1608,6 @@ describe('hit index pushes (MH1b)', () => {
         absorption: [],
         sweeps: [],
         reactions: [],
-        signals: [],
-        bias: [],
         news: pins,
         gear: pinsGear(gear),
       })).draw(d);
@@ -2366,8 +1647,6 @@ describe('hit index pushes (MH1b)', () => {
         absorption: [],
         sweeps: [],
         reactions: [],
-        signals: [],
-        bias: [],
         news: [newsMark],
         gear: pinsGear(),
       })).draw(d);
@@ -2382,161 +1661,6 @@ describe('hit index pushes (MH1b)', () => {
       const g = groups([other, lead]);
       expect(g).toHaveLength(1);
       expect(g[0].map((m) => m.key)).toEqual(['A', 'B']);
-    });
-  });
-
-  /**
-   * Both band marks near enough to cover each other. The tablet draws first and the capsule
-   * over it, so the only mark a trader can see across the covered rows is the capsule, and
-   * the picker has to return what the paint shows. The marks are a fixed pixel size and the
-   * bars are not, so "near enough" is a screen distance and one bar over is inside it at any
-   * range a trader actually reads a burst at.
-   */
-  describe('a tablet and a capsule close enough to cover each other', () => {
-    const news: NewsPinLive = {
-      ts: 200,
-      key: '2026-08-31|13:30|USD|Core CPI m/m',
-      kind: 'econ',
-      name: 'Core CPI m/m',
-      country: 'USD',
-      actual: '0.2%',
-      forecast: '0.1%',
-      previous: '0.1%',
-    };
-    const bias: BiasPinLive = {
-      ts: 200,
-      code: 'BIAS-1',
-      side: 'S',
-      conviction: 0.71,
-      threshold: 0.6,
-      levelPrice: 3408,
-      reasoning: 'short case 0.71, up from 0.58',
-    };
-
-    beforeEach(() => vi.spyOn(Date, 'now').mockReturnValue(350 * 1000));
-    afterEach(() => vi.restoreAllMocks());
-
-    const both = () => {
-      const { d, hits } = withHits({ pins: true });
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: [bias],
-        news: [news],
-        gear: pinsGear({ bias: true }),
-      })).draw(d);
-      return hits;
-    };
-
-    it('resolves to the capsule down the whole overlap, not to the tablet under it', () => {
-      // 375 is the capsule's top edge, 388 its bottom, 381.5 its centre. D481 answered
-      // this by handing the tablet the capsule's centre, so the pair tied and paint order
-      // broke the tie; D482 has the covered tablet push nothing at all, which is why the
-      // count is 1. The outcome the arm pins is the same one and is now structural.
-      const hits = both();
-      expect(hits).toHaveLength(1);
-      for (const y of [375, 378, 381, 385]) {
-        expect(pickHit(hits, 10, y)?.kind).toBe('bias');
-      }
-    });
-
-    it('still returns the tablet on a bar the capsule does not share', () => {
-      // The control. Suppressing news whenever bias exists would pass the arm above and
-      // is the wrong fix; the tablet stays reachable wherever it is the only mark.
-      const { d, hits } = withHits({ pins: true });
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: [bias],
-        news: [{ ...news, ts: 300 }],
-        gear: pinsGear({ bias: true }),
-      })).draw(d);
-      expect(pickHit(hits, 20, 380)?.kind).toBe('news');
-      expect(pickHit(hits, 10, 380)?.kind).toBe('bias');
-    });
-
-    /** The same pair with the slot width chosen, which is the thing that decides whether
-     *  the capsule covers the tablet. The bias sits on bar 1, the release wherever asked. */
-    const atSlot = (px: number, newsTs: number) => {
-      const { d, hits } = withHits({ pins: true });
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: [bias],
-        news: [{ ...news, ts: newsTs }],
-        gear: pinsGear({ bias: true }),
-      })).draw({ ...d, i2x: (i: number) => i * px });
-      return hits;
-    };
-
-    it('resolves to the capsule one bar over, where it still covers the tablet whole', () => {
-      // Stage 6. `bandHitY` equalised the two centres in Y ALONE, so the fix held only for
-      // marks sharing a bar. At the 1M range a slot is about 1.4px: the tablet next door is
-      // covered to the pixel and still holds the nearer centre, so the right half of a
-      // capsule the trader can see opened the card of a release they cannot.
-      const hits = atSlot(1.4, 300);
-      expect(hits).toHaveLength(1);
-      // The capsule spans 1.4 +/- 9 and the tablet 2.8 +/- 5.5, so no part of the tablet is
-      // visible. Read at the tablet's own centre, which is where the old rule was worst.
-      expect(pickHit(hits, 2.8, 381.5)?.kind).toBe('bias');
-      expect(pickHit(hits, 4, 381.5)?.kind).toBe('bias');
-    });
-
-    it('leaves a PARTLY covered tablet on its own centre, so the rule is cover not overlap', () => {
-      // The control that separates the fix from the obvious over-reach. 5px apart, the
-      // capsule reaches 14 and the tablet 15.5, so a sliver of it is visible and it is a
-      // mark in its own right. Snapping on any overlap at all would take this arm.
-      expect(pickHit(atSlot(5, 300), 15, 381.5)?.kind).toBe('news');
-    });
-
-    it('covers to the pixel, so the tablet whose edges MEET the capsule is still under it', () => {
-      // The boundary. 3.5px apart is half the difference in the two widths, so the tablet's
-      // right edge lands exactly on the capsule's and not one pixel past it. Nothing of the
-      // tablet is showing, so nothing of the capsule's span belongs to it.
-      expect(pickHit(atSlot(3.5, 300), 7, 381.5)?.kind).toBe('bias');
-    });
-
-    it('covers a tablet on EITHER side, because cover is a distance and not a direction', () => {
-      // The release before the bias reads the same on screen as the release after it. A rule
-      // written on the signed gap would take the bar on one side and leave the other, which
-      // is the harder half to notice: the arm above would stay green.
-      expect(pickHit(atSlot(1.4, 100), 0, 381.5)?.kind).toBe('bias');
-    });
-
-    it('hands a release one bar over to the capsule, not just the one sharing its bar', () => {
-      // F2 of the phase review. Cover is keyed by the CAPSULE's bar, because that is the
-      // entry the release has to ride out on; keying it by the tablet's leaves the tablet
-      // hidden and the capsule empty, so a cross-bar release is invisible AND absent from
-      // the card, which is the state before D482 with 3px more lip.
-      // budget: the arm exists because the count-and-kind arms above cannot see this.
-      const hit = atSlot(1.4, 300)[0];
-      if (hit.kind !== 'bias') throw new Error(`expected a bias hit, got ${hit.kind}`);
-      expect(hit.under?.map((o) => o.key)).toEqual([news.key]);
-    });
-
-    it('leaves the tablet alone when the capsule is not drawn at all', () => {
-      // The other control. A centre is only worth hiding under if something is painted
-      // there, so the rule has to read the DRAWN capsules and not the wire rows: with the
-      // gear off there is one mark in the band and it answers wherever it is pointed.
-      const { d, hits } = withHits({ pins: true });
-      makePinsOverlay(() => ({
-        absorption: [],
-        sweeps: [],
-        reactions: [],
-        signals: [],
-        bias: [bias],
-        news: [{ ...news, ts: 300 }],
-        gear: pinsGear({ bias: false }),
-      })).draw({ ...d, i2x: (i: number) => i * 1.4 });
-      expect(hits).toHaveLength(1);
-      expect(hits[0].kind).toBe('news');
-      expect(hits[0].x).toBe(2.8);
     });
   });
 

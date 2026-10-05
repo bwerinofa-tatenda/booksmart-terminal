@@ -202,7 +202,7 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     } as never);
     expect(legacy.pinsGear.bias).toBe(false);
     expect(legacy.cob).toBe(false);
-    expect(legacy.pinsGear.signals).toBe(false); // the rest of the stored gear is untouched
+    expect(legacy.pinsGear.sizeMode).toBe('static'); // the rest of the stored gear is untouched
   });
 
   it('fills news with TRUE on a blob that predates the row, without re-basing', () => {

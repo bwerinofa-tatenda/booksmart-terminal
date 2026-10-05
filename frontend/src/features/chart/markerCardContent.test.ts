@@ -11,12 +11,10 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { markerCardContent, parseRelease } from './markerCardContent';
 import type { CobLevel, HoverHit, LevelLine, LqmCluster, MarkHit } from './engine/types';
 import type {
-  BiasPinLive,
   EventPinLive,
   LargeTradeLive,
   NewsPinLive,
   ReactionPinLive,
-  SignalPinLive,
 } from './overlays/data';
 
 /**
@@ -77,11 +75,6 @@ function eventPin(kind: 'absorption' | 'sweep', over: Partial<EventPinLive> = {}
   return { ...GEOM, kind, mark };
 }
 
-function signal(over: Partial<SignalPinLive> = {}): MarkHit {
-  const mark: SignalPinLive = { ts: TS, price: 3450.5, dir: 'B', invalidated: false, ...over };
-  return { ...GEOM, kind: 'signal', mark };
-}
-
 function reaction(over: Partial<ReactionPinLive> = {}): MarkHit {
   const mark: ReactionPinLive = {
     ts: TS,
@@ -121,7 +114,7 @@ describe('markerCardContent - the card clock is the axis clock (F5)', () => {
     // frame is not a formatting detail: the trader reads the card's time against the
     // axis to place the mark, and a two-hour disagreement places it on the wrong bar.
     expect(HOST_CLOCK()).not.toBe(CLOCK); // the stub took effect, so this can fail
-    for (const hit of [largeTrade(), eventPin('absorption'), signal(), reaction()]) {
+    for (const hit of [largeTrade(), eventPin('absorption'), reaction()]) {
       expect(markerCardContent(hit, 1).time).toBe(CLOCK);
     }
   });
@@ -183,267 +176,6 @@ describe('markerCardContent - event pins', () => {
   it('accents by side', () => {
     expect(markerCardContent(eventPin('sweep'), 1).accent).toBe('bull');
     expect(markerCardContent(eventPin('sweep', { side: 'S' }), 1).accent).toBe('bear');
-  });
-});
-
-describe('markerCardContent - signal pins', () => {
-  it('reads the direction as LONG and SHORT rather than as a side', () => {
-    expect(markerCardContent(signal(), 1).label).toBe('SIGNAL LONG');
-    expect(markerCardContent(signal({ dir: 'S' }), 1).label).toBe('SIGNAL SHORT');
-  });
-
-  it('carries the price with no size, because a signal has none', () => {
-    expect(text(signal())).toEqual(['@ 3450.5']);
-  });
-
-  // Mutation-driven. The size row is pinned to the product's decimals two describes up,
-  // but the price-only row is formatted by a different helper, and every arm above it
-  // uses a price whose raw toString already equals its one-decimal form. So a mapper
-  // printing the raw number passed all of them.
-  it('formats the price-only row through the product decimals too', () => {
-    expect(text(signal({ price: 7751.75 }), 2)).toEqual(['@ 7751.75']);
-    expect(text(signal({ price: 7751.75 }), 0)).toEqual(['@ 7752']);
-  });
-
-  // D75 keeps an invalidated call on the chart at reduced alpha, so the chart stays the
-  // record of what was called and how it resolved. Without this line, hovering a dimmed
-  // arrow says nothing about why it is dim.
-  it('notes an invalidated call, and notes nothing on a live one', () => {
-    expect(markerCardContent(signal({ invalidated: true }), 1).note).toBe('INVALIDATED');
-    expect(markerCardContent(signal(), 1).note).toBeUndefined();
-  });
-
-  it('accents an invalidated call by its direction, the same as a live one', () => {
-    // The de-emphasis is the mark's, not the card's: the card is up because the trader
-    // asked for this one, so telling them the direction is the whole point of opening it.
-    expect(markerCardContent(signal({ dir: 'S', invalidated: true }), 1).accent).toBe('bear');
-  });
-});
-
-/**
- * L3 step 11. The bias card, which is the one card that must be unable to read like a
- * trade: an emission has no entry, no stop and no target, and the card is where that
- * would otherwise be invented.
- *
- * The narrative is asserted line for line rather than by a shape, because the card
- * PRINTS the payload's own sentence. `BiasLedger.changelog` and
- * `EpisodeEmission.reasoning` compose it by arithmetic on the server, so a card
- * recomposing it here would be a second sentence that can disagree with the one
- * Telegram already sent.
- */
-describe('markerCardContent - bias marks (L3 step 11)', () => {
-  const NARRATIVE = [
-    'short case 0.71, up from 0.58: RESOLVED_HOLD at 3408 (+0.10), FLOW_DELTA (+0.03)',
-    'Confirmed by RESOLVED_HOLD held at 3408, 600s old.',
-    'Conviction 0.71 against a 0.60 threshold.',
-  ].join('\n');
-
-  const emission = (over: Partial<BiasPinLive> = {}): BiasPinLive => ({
-    ts: TS,
-    code: 'BIAS-1',
-    side: 'S',
-    conviction: 0.71,
-    threshold: 0.6,
-    levelPrice: 3408.5,
-    reasoning: NARRATIVE,
-    ...over,
-  });
-
-  function bias(over: Partial<BiasPinLive> = {}): MarkHit {
-    return { ...GEOM, kind: 'bias', mark: [emission(over)] };
-  }
-
-  /** A step-12 group: the collapse hands the card every member, newest first. */
-  function group(...members: BiasPinLive[]): MarkHit {
-    return { ...GEOM, kind: 'bias', mark: [emission(), ...members] };
-  }
-
-  it('labels it BIAS and reads the side as LONG and SHORT', () => {
-    // Not "SIGNAL". The list surface already says BIAS on its badge
-    // (`SignalBoard.tsx:183`), and two words for one thing is how a trader comes to
-    // believe there are two things.
-    expect(markerCardContent(bias({ side: 'B' }), 1).label).toBe('BIAS LONG');
-    expect(markerCardContent(bias(), 1).label).toBe('BIAS SHORT');
-  });
-
-  it('accents by side', () => {
-    expect(markerCardContent(bias({ side: 'B' }), 1).accent).toBe('bull');
-    expect(markerCardContent(bias(), 1).accent).toBe('bear');
-  });
-
-  it('prints the confirming level through the product decimals', () => {
-    // Section 4.3 item 4, and it is also L4's tether terminus, so the number the card
-    // prints and the number the tether points at have to be the same one.
-    expect(text(bias())[0]).toBe('@ 3408.5');
-    expect(text(bias(), 2)[0]).toBe('@ 3408.50');
-  });
-
-  it('carries the payload narrative line for line, rather than recomposing it', () => {
-    expect(text(bias()).slice(1)).toEqual(NARRATIVE.split('\n'));
-  });
-
-  it('prints the level alone when the narrative is blank', () => {
-    // An emission stored before the field existed. A blank string appended as a row
-    // would be an empty line under the level, which reads as data that failed to arrive.
-    expect(text(bias({ reasoning: '' }))).toEqual(['@ 3408.5']);
-  });
-
-  it('omits the level row rather than printing a dash when there is no level', () => {
-    expect(text(bias({ levelPrice: null, reasoning: '' }))).toEqual([]);
-  });
-
-  it('carries a meter at the conviction against its gate, toned by side', () => {
-    // Section 4.3 item 1 is the whole reason this is a meter and not a number: the
-    // predicate has two limbs, and a reader cannot tell a 0.71 that fired from a 0.71
-    // that did not unless the gate is on screen beside it.
-    expect(markerCardContent(bias(), 1).meter).toEqual({ value: 0.71, gate: 0.6, tone: 'bear' });
-    expect(markerCardContent(bias({ side: 'B' }), 1).meter?.tone).toBe('bull');
-  });
-
-  it('omits the meter when either number is missing', () => {
-    // `in`, not `toBeUndefined`: `toEqual` ignores an undefined-valued key, so an
-    // implementation writing `meter: undefined` would pass a comparison and still put
-    // an empty bar on the card.
-    expect('meter' in markerCardContent(bias({ conviction: null }), 1)).toBe(false);
-    expect('meter' in markerCardContent(bias({ threshold: null }), 1)).toBe(false);
-  });
-
-  it('carries the emission time', () => {
-    expect(markerCardContent(bias(), 1).time).toBe(CLOCK);
-  });
-
-  /**
-   * D482. A tablet this capsule covers whole draws no glyph and pushes no hit entry, so
-   * this card is the only place that release exists at all.
-   */
-  describe('a release the capsule covers', () => {
-    const release = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
-      ts: TS_LATER,
-      key: '2026-08-31|13:30|USD|Core CPI m/m',
-      kind: 'econ',
-      name: 'Core CPI m/m',
-      country: 'USD',
-      actual: '0.2%',
-      forecast: '0.1%',
-      previous: '0.1%',
-      ...over,
-    });
-
-    const covered = (...under: NewsPinLive[]): MarkHit => ({
-      ...GEOM,
-      kind: 'bias',
-      mark: [emission()],
-      under: under as [NewsPinLive, ...NewsPinLive[]],
-    });
-
-    it('prints the release, which nothing else on the screen names', () => {
-      expect(text(covered(release())).slice(-2)).toEqual([
-        'release this bar',
-        `${CLOCK_LATER} Core CPI m/m · beat fc by 0.1pp`,
-      ]);
-    });
-
-    it('prints every covered release, one line each on the news card pattern', () => {
-      expect(text(covered(release(), release({ name: 'Unemployment Claims' }))).slice(-3)).toEqual([
-        'release this bar',
-        `${CLOCK_LATER} Core CPI m/m · beat fc by 0.1pp`,
-        `${CLOCK_LATER} Unemployment Claims · beat fc by 0.1pp`,
-      ]);
-    });
-
-    /**
-     * F4 of the phase review. Cover is decided by pixel distance and so by the zoom, so
-     * one wheel notch decides whether the trader reads this release on its own tablet or
-     * on the capsule over it. The surprise is the one number that says whether the print
-     * mattered, so it travels; the rest of the news card does not, or the release section
-     * grows longer than the emission it is context for.
-     */
-    it('carries the surprise, which is the half of the print a trader acts on', () => {
-      expect(text(covered(release({ actual: '227K', forecast: '230K' }))).slice(-1)).toEqual([
-        `${CLOCK_LATER} Core CPI m/m · missed fc by 3K`,
-      ]);
-    });
-
-    it('colours the surprise alone, so the release name stays neutral context', () => {
-      // The tone is the whole reason this is two spans and not one string. A bias card
-      // must not read like a call, so the beat is coloured and the name it hangs off is
-      // not, which is the same split the news card draws.
-      expect(tones(covered(release())).at(-1)).toEqual([null, 'bull']);
-    });
-
-    it('drops the surprise when the two cannot honestly be subtracted', () => {
-      // Fails closed through the same `parseRelease` the news card uses, so a unit
-      // mismatch cannot print a reading in no unit at all. One implementation, so the
-      // two cards cannot disagree about the same release.
-      expect(text(covered(release({ actual: '227K', forecast: '0.1%' }))).slice(-1)).toEqual([
-        `${CLOCK_LATER} Core CPI m/m`,
-      ]);
-      expect(text(covered(release({ forecast: null }))).slice(-1)).toEqual([
-        `${CLOCK_LATER} Core CPI m/m`,
-      ]);
-    });
-
-    it('keeps the emission reading first, so the release is context and not the lead', () => {
-      // The bias card is the one card that must not read like a trade, and a release
-      // above the level would make the release look like the reason to act on it.
-      expect(text(covered(release()))[0]).toBe('@ 3408.5');
-    });
-
-    it('says nothing about releases on a bar that covers none', () => {
-      expect(text(bias())).not.toContain('release this bar');
-    });
-  });
-
-  /**
-   * L3 step 12. The card is the only place a collapsed group is legible: the capsule
-   * shows the latest score and nothing else, so a burst of three would otherwise read as
-   * one emission and the two the trader cannot see are the ones that show the case
-   * BUILDING.
-   */
-  describe('a collapsed group', () => {
-    /** Derived from the zone, not from the module under test, for the reason at the top
-     *  of this file. `Date` alone would follow the host and read the axis wrong. */
-    const clockAt = (ts: number) => harare.format(ts * 1000);
-    const earlier = emission({ ts: TS - 600, code: 'BIAS-0', conviction: 0.58 });
-
-    it('leads with the newest member, whole', () => {
-      // Everything the single-member card prints, unchanged. The group adds lines; it
-      // does not replace the reading with a summary of one.
-      const c = markerCardContent(group(earlier), 1);
-      expect(c.label).toBe('BIAS SHORT');
-      expect(c.meter).toEqual({ value: 0.71, gate: 0.6, tone: 'bear' });
-      expect(text(group(earlier)).slice(0, 4)).toEqual(['@ 3408.5', ...NARRATIVE.split('\n')]);
-    });
-
-    it('lists each older member on one line, newest first', () => {
-      // One line, not a narrative each: three full narratives is a card taller than the
-      // chart, and the older readings are here to show the direction of travel.
-      const oldest = emission({ ts: TS - 1200, code: 'BIAS-X', side: 'B', conviction: 0.4 });
-      expect(text(group(earlier, oldest)).slice(4)).toEqual([
-        `${clockAt(TS - 600)} SHORT 0.58`,
-        `${clockAt(TS - 1200)} LONG 0.40`,
-      ]);
-    });
-
-    it('tones each older line by ITS OWN side', () => {
-      // A group is not one case. A long emission and a short one can land on one bar, and
-      // a line coloured by the lead would say the opposite of what it reads.
-      const flipped = emission({ ts: TS - 600, code: 'BIAS-0', side: 'B', conviction: 0.58 });
-      const rows = markerCardContent(group(flipped), 1).rows;
-      expect(rows[rows.length - 1].map((s) => s.tone)).toContain('bull');
-    });
-
-    it('drops the score from an older line that has none, rather than printing a blank', () => {
-      const scoreless = emission({ ts: TS - 600, code: 'BIAS-0', conviction: null });
-      expect(text(group(scoreless)).slice(4)).toEqual([`${clockAt(TS - 600)} SHORT`]);
-    });
-
-    it('spans the time from the oldest member to the newest', () => {
-      // The LQM cluster card's own rule (`markerCardContent.ts:179`), and for the same
-      // reason: one stamp on a merged mark says the burst happened at an instant.
-      expect(markerCardContent(group(earlier), 1).time).toBe(`${clockAt(TS - 600)} to ${CLOCK}`);
-      expect(markerCardContent(bias(), 1).time).toBe(CLOCK);
-    });
   });
 });
 
@@ -773,7 +505,6 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     expect(c.label).toBe('Core CPI m/m');
     expect(c.accent).toBe('neutral');
     expect(c.time).toBe(CLOCK);
-    expect(c.meter).toBeUndefined();
   });
 
   it('describes the group LEAD, the member the tablet and the tether key on', () => {

@@ -99,7 +99,6 @@ export interface PinsGear {
   absorption: boolean;
   sweeps: boolean;
   reactions: boolean;
-  signals: boolean;
   /** P7 bias marks, on the chart and in the signal list. One switch for both, so a trader
    *  can never be shown bias on one surface and not the other (§4.5). */
   bias: boolean;
@@ -185,7 +184,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
-  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'relative' },
+  pinsGear: { absorption: true, sweeps: true, reactions: true, bias: false, sizeMode: 'relative' },
   // DELTA rather than RETURN: the candle body already says what the return was, so
   // that mode is the redundant one and this is the mode that adds information.
   volumeGear: { colorMode: 'delta' },
@@ -313,7 +312,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       absorption: bool(pn.absorption, d.pinsGear.absorption),
       sweeps: bool(pn.sweeps, d.pinsGear.sweeps),
       reactions: bool(pn.reactions, d.pinsGear.reactions),
-      signals: bool(pn.signals, d.pinsGear.signals),
       // What delivers false to a gear persisted before this key is the `pn` spread above, not
       // this fallback, so no OVERLAY_DEFAULTS_REV bump is needed to ship it (D461).
       bias: bool(pn.bias, d.pinsGear.bias),

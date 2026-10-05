@@ -54,14 +54,14 @@ import {
 
 /** Geometry constants (mockup — do NOT reconcile with the 128px DOM gutter div). */
 export const PAD_T = 18;
-/** 29, not the mockup's 26: 26 is one row short of stacking the capsule and the chip (O3). */
+/** 29, not the mockup's 26: 26 is one row short of stacking the news tablet and the chip (O3). */
 export const PAD_B = 29;
 
 /**
  * The crosshair time chip's row within the bottom axis band, as an offset from the band's
  * top edge and a height.
  *
- * Named and exported because the band is shared: the bias capsule (`BIAS_ROW` in
+ * Named and exported because the band is shared: the news tablet (`BAND_ROW` in
  * `overlays/pins.ts`) draws into the same strip from a different module, and nothing in
  * either file can see the other's arithmetic. `ChartEngine.test.ts` holds the two against
  * `PAD_B` so an overlap is a failing test rather than a rendering someone has to notice.
@@ -112,8 +112,8 @@ type VisibleRangeListener = (r: VisibleRange) => void;
 /**
  * Whether two published payloads carry the same rows.
  *
- * By reference, which is what a producer holding its rows across draws gives. The two
- * band marks are the exception: their payload is a GROUP the draw function rebuilds
+ * By reference, which is what a producer holding its rows across draws gives. The band
+ * mark is the exception: its payload is a GROUP the draw function rebuilds
  * every frame around members that are themselves stable, so one level of element
  * identity is the whole of the difference, and it is the level the groups are built at.
  */
@@ -121,13 +121,6 @@ function sameMark(a: HoverHit['mark'] | undefined, b: HoverHit['mark'] | undefin
   if (a === b) return true;
   if (!Array.isArray(a) || !Array.isArray(b)) return false;
   return a.length === b.length && a.every((m, i) => m === b[i]);
-}
-
-/** The release a hit carries UNDER its own mark, which only a bias capsule can have
- *  (D482): the tablet it covers pushes no entry, so this is the card's only route to
- *  that print, and a change to it is a change of answer like any other. */
-function hitUnder(h: HoverHit): HoverHit['mark'] | undefined {
-  return h.kind === 'bias' ? h.under : undefined;
 }
 
 export interface Affordances {
@@ -818,8 +811,7 @@ export class ChartEngine {
     const p = this.markerLast;
     if (p === undefined) return false;
     if (p === null || h === null) return p === h;
-    return p.x === h.x && p.y === h.y && p.kind === h.kind && sameMark(p.mark, h.mark)
-      && sameMark(hitUnder(p), hitUnder(h));
+    return p.x === h.x && p.y === h.y && p.kind === h.kind && sameMark(p.mark, h.mark);
   }
 
   /** Take the card down from outside the engine. A product switch is the sixth moment

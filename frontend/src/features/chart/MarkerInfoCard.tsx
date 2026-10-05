@@ -30,23 +30,12 @@ export interface MarkerCardContent {
   /** Absent on the price-anchored bands (MH7): a level is a price that persists rather
    *  than a thing that happened, so it has no moment to print. */
   time?: string;
-  /** A fourth line under the time, in `--ink-low`. INVALIDATED (D75) is the
-   *  only current user. */
-  note?: string;
-  /** A drawn bar with a gate tick, which `rows` cannot carry because it is text.
-   *  Bias marks only: the gate is what separates a 0.71 that fired from one that
-   *  did not. `value` and `gate` are both 0..1. */
-  meter?: { value: number; gate: number; tone: CardTone };
 }
 
 export interface MarkerCardPos {
   x: number;
   y: number;
 }
-
-/** Percentages, so the browser lays the bar out and no pixel width is recomputed on a
- *  resize. `SignalBoard.tsx:35` is the same helper for the same meter on the list. */
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function MarkerInfoCard({ hostRef }: { hostRef: RefObject<HTMLDivElement | null> }) {
   return <div ref={hostRef} className="mkcard" hidden aria-hidden="true" />;
@@ -78,21 +67,6 @@ export function writeMarkerCard(
 
   const body = el('div', 'body');
   body.append(el('div', 'lbl', content.label));
-  if (content.meter !== undefined) {
-    const { value, gate, tone } = content.meter;
-    const meter = el('div', 'mk-meter');
-    meter.dataset.tone = tone;
-    meter.setAttribute('role', 'img');
-    // The same sentence the signal list's own meter announces, so the two surfaces read
-    // identically to a screen reader as well as to an eye.
-    meter.setAttribute('aria-label', `conviction ${pct(value)} against gate ${pct(gate)}`);
-    const fill = el('span', 'mk-meter-fill');
-    fill.style.width = pct(value);
-    const tick = el('span', 'mk-meter-gate');
-    tick.style.left = pct(gate);
-    meter.append(fill, tick);
-    body.append(meter);
-  }
   for (const row of content.rows) {
     const line = el('div', 'row');
     for (const span of row) {
@@ -104,7 +78,6 @@ export function writeMarkerCard(
     body.append(line);
   }
   if (content.time !== undefined) body.append(el('div', 't', content.time));
-  if (content.note !== undefined) body.append(el('div', 'note', content.note));
 
   host.dataset.tone = content.accent;
   host.style.left = `${pos.x}px`;

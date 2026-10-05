@@ -16,7 +16,7 @@ import type { ChartController } from './ChartController';
 import type { Rect } from './cardPlacement';
 import type { MarkerInfoSink } from './engine/ChartEngine';
 import type { MarkHit } from './engine/types';
-import type { BiasPinLive, LargeTradeLive, NewsPinLive } from './overlays/data';
+import type { LargeTradeLive, NewsPinLive } from './overlays/data';
 import { getHoveredMark, setHoveredMark } from './hoveredMark';
 import { MarkerInfoCard } from './MarkerInfoCard';
 import { useMarkerInfo } from './useMarkerInfo';
@@ -45,25 +45,8 @@ function hit(over: Partial<LargeTradeLive & { x: number; y: number }> = {}): Mar
   return { x, y, r: 8, kind: 'largeTrade', mark };
 }
 
-/** An L4 emission hit. The mark is a GROUP, and the lead is the member the card prints
- *  and the tether points at, so an arm can tell the lead from a later member. */
-function biasHit(...members: Partial<BiasPinLive>[]): MarkHit {
-  const one = (over: Partial<BiasPinLive>): BiasPinLive => ({
-    ts: TS,
-    code: 'BIAS-1',
-    side: 'B',
-    conviction: 0.71,
-    threshold: 0.6,
-    levelPrice: 3408.5,
-    reasoning: '',
-    ...over,
-  });
-  const [lead = {}, ...rest] = members;
-  return { x: 100, y: 380, r: 6.5, kind: 'bias', mark: [one(lead), ...rest.map(one)] };
-}
-
-/** A news tablet hit. Same group shape as the bias one, keyed on the release's own
- *  natural key rather than on a signal code. */
+/** A news tablet hit. The mark is a GROUP keyed on the release's own natural key, and the
+ *  lead is the member the card prints, so an arm can tell the lead from a later member. */
 function newsHit(...members: Partial<NewsPinLive>[]): MarkHit {
   const one = (over: Partial<NewsPinLive>): NewsPinLive => ({
     ts: TS,
@@ -317,36 +300,19 @@ describe('useMarkerInfo', () => {
    * only ever changes between frames nothing asked for.
    */
   describe('the hover tether seam', () => {
-    it('publishes the mark under the pointer and asks for one redraw', () => {
-      const c = mount();
-
-      c.hover(biasHit());
-
-      expect(getHoveredMark()).toBe('BIAS-1');
-      expect(c.redraws).toBe(1);
-    });
-
     it('asks for NO redraw when the same mark resolves a second time', () => {
       const c = mount();
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       // The one guard that cannot be dropped. A draw re-resolves the card it is showing,
       // so an unconditional redraw here is hover to redraw to resolve to hover, without
       // end. Every other arm in this block passes with the comparison removed.
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       expect(c.redraws).toBe(1);
     });
 
-    it('carries the group LEAD, which is the reading the card prints', () => {
-      const c = mount();
-
-      c.hover(biasHit({ code: 'NEW' }, { code: 'OLD' }));
-
-      expect(getHoveredMark()).toBe('NEW');
-    });
-
-    it('publishes a news tablet too, since it draws the same full-height rule', () => {
+    it('publishes the news tablet under the pointer and asks for one redraw', () => {
       const c = mount();
 
       c.hover(newsHit());
@@ -365,7 +331,7 @@ describe('useMarkerInfo', () => {
 
     it('clears on the way out, so no tether stays extended', () => {
       const c = mount();
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       c.hover(null);
 
@@ -373,9 +339,9 @@ describe('useMarkerInfo', () => {
       expect(c.redraws).toBe(2);
     });
 
-    it('clears when the pointer moves onto a mark that is not an emission', () => {
+    it('clears when the pointer moves onto a mark that is not a news tablet', () => {
       const c = mount();
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       // A large trade at the same bar is still a hit, so the sink is not handed a null
       // and the tether would otherwise stay out under a card describing something else.
@@ -387,10 +353,10 @@ describe('useMarkerInfo', () => {
 
     it('clears when a drawing tool is armed, the same as the card does', () => {
       const c = mount();
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       useChartToolsStore.setState({ tool: 'trend' });
-      c.hover(biasHit({ code: 'BIAS-2' }));
+      c.hover(newsHit({ key: 'NEWS-2' }));
 
       // Suppressed, not merely unshown: the card is cleared on this path, and a tether
       // left reaching for a level the trader can no longer read is the same defect.
@@ -399,7 +365,7 @@ describe('useMarkerInfo', () => {
 
     it('clears the hover on unmount, so a remount does not inherit it', () => {
       const c = mount();
-      c.hover(biasHit());
+      c.hover(newsHit());
 
       c.view.unmount();
 
@@ -413,15 +379,15 @@ describe('useMarkerInfo', () => {
     it('leaves a SIBLING chart holding the hover alone on unmount', () => {
       const a = mount();
       const b = mount();
-      a.hover(biasHit());
-      b.hover(biasHit({ code: 'BIAS-2' }));
+      a.hover(newsHit());
+      b.hover(newsHit({ key: 'NEWS-2' }));
 
       a.view.unmount();
 
       // Pins the SHAPE of the fix rather than the defect, and passes before it: one
       // module ref serves every instance, so a teardown that clears unconditionally
       // would wipe a hover a live chart still owns.
-      expect(getHoveredMark()).toBe('BIAS-2');
+      expect(getHoveredMark()).toBe('NEWS-2');
       b.view.unmount();
     });
   });

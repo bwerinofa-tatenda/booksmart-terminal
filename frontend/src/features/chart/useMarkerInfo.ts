@@ -61,9 +61,9 @@ export function useMarkerInfo(
         controller.clearMarkerCard();
         return;
       }
-      // The two marks that draw a full-height rule, each keyed on the group LEAD, which is
-      // the member the card prints.
-      hover(hit.kind === 'bias' ? hit.mark[0].code : hit.kind === 'news' ? hit.mark[0].key : null);
+      // The news tablet draws a full-height rule, keyed on the group LEAD, which is the
+      // member the card prints.
+      hover(hit.kind === 'news' ? hit.mark[0].key : null);
       // Written before it is placed, because a card with no content has no size. Both
       // steps are one task, so the provisional position never reaches a paint.
       writeMarkerCard(host, markerCardContent(hit, decimals), { x: 0, y: 0 });

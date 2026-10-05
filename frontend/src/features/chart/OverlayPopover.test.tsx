@@ -23,7 +23,7 @@ describe('OverlayPopover', () => {
       'Liquidity stack/pull markers',
       'GEX walls + zero-gamma',
       'Session shading',
-      'Event + signal pins',
+      'Event pins',
       // Appended rather than slotted in: the seven above are the mockup's own
       // order, verbatim, and volume has no place in it.
       'Volume bars',
@@ -43,7 +43,7 @@ describe('OverlayPopover', () => {
   it('a master checkbox writes the per-product slice', () => {
     render(<OverlayPopover product="gc" />);
     expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(false);
-    fireEvent.click(screen.getByLabelText('Event + signal pins'));
+    fireEvent.click(screen.getByLabelText('Event pins'));
     expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(true);
     expect(useOverlaySettingsStore.getState().get('nq').pins).toBe(false); // per-product
   });
@@ -181,16 +181,14 @@ describe('OverlayPopover', () => {
 
   // The pins gear is a group of CHART toggles, so a row here that draws nothing is
   // mislabelled by its location rather than merely inert. Asserting the SET is what
-  // outlives the fix: L3 step 10 turns four into five (plan section 8.2 item 8).
+  // outlives the fix.
   it('the pins gear carries only toggles that draw on the chart', () => {
     render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EVENT PINS settings' }));
     // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
-    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
-    // Bias is back, and only now: L3 step 10 gives it a reader in overlays/pins.ts,
-    // which is the whole basis on which deleting it was ratified. News is not here:
-    // it draws at a time rather than at a price and has its own master row.
-    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias']) {
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    // News is not here: it draws at a time rather than at a price and has its own master row.
+    for (const label of ['Absorption', 'Sweeps', 'Reactions']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(screen.queryByLabelText('News')).toBeNull();
