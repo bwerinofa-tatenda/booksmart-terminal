@@ -1032,6 +1032,10 @@ re-opening it as a defect.
 ruled that a release where lower is better reads the other way. The words and the colours of 15 and
 16 stand; on those releases a print above the forecast is now the miss.
 
+**The same reading goes to inflation and policy rate releases (D634, 2026-10-05).** The operator
+ruled "fix it everywhere the fix applies". Growth, survey, payrolls, and earnings releases keep
+reading a print above the forecast as the beat.
+
 ## OPEN
 - **O2 — headline source under Branch A** (B3): `curl_cffi` for headlines alone, drop the
   digest, or another source. Blocks nothing in Part A.

@@ -10951,3 +10951,54 @@ My readings, not the operator's words.
 **Destination:** `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, DONE, and NEXT, at the
 merge), `tasks/vp-go-live-2026-10-04.md` (STATUS, DECIDED, and the choices table), and row D633 of
 `docs/work-inventory.md` (the merge commit).
+
+## 2026-10-05, the lower-is-better reading goes to every release it applies to
+
+<!-- vale off -->
+> fix it everywhere the fix applies
+<!-- vale on -->
+
+Given at 2026-10-05T10:52:53Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-0d`. It answers the one decision my report on D632 left with the operator (the
+entry "a release where lower is better reads the other way" above). My report said: "inflation,
+price, and rate releases still read a print above forecast as `beat` in green. I left them because
+your "that" was the unemployment line; say if you want CPI and the like flipped too."
+
+What is ruled. The reading of D632 goes to every release it applies to: where a lower number is the
+better one, a print above the forecast is the miss, in red, and a print below it is the beat, in
+green.
+
+My readings, not the operator's words.
+
+- It is the go in words for the code. It isn't a go for a deploy, and this session runs none.
+- "Everywhere" by surface is the card alone. Measured at `e032ddef`: the phrases `beat fc`,
+  `missed fc`, and `in line with fc` are in `markerCardContent.ts` and its test, and in no other
+  file under `frontend/src`, `src`, `skills`, or `config`. The Telegram macro card and the brief
+  prompt print the forecast, the previous, and the actual as plain fields and give no reading, so
+  nothing changes there.
+- "Everywhere" by release is the two families my line named, and which names count is my decision,
+  not the operator's. Inflation: a name that holds `inflation`, `CPI`, `PPI`, or `PCE`. Policy
+  rates: a name that holds `funds rate`, `policy rate`, `bank rate`, or `refinancing rate`. D632's
+  `unemployment` and `claimant count` stay.
+- Of the 39 release names stored today, 13 change sides: the four CPI names, PPI m/m, Core PPI m/m,
+  Core PCE Price Index m/m, Prelim UoM Inflation Expectations, Federal Funds Rate, BOJ Policy Rate,
+  Official Bank Rate, Main Refinancing Rate, and MPC Official Bank Rate Votes, whose value the card
+  can't subtract. Eight stored prints change their reading, all of them inflation prints. No stored
+  policy rate print differs from its forecast, so that family shows nothing new until a decision
+  surprises.
+- What stays as it is: growth, surveys, payrolls, and Average Hourly Earnings m/m read a print
+  above the forecast as the beat. Earnings is the one I weighed. A higher print is higher wage
+  inflation and also higher income, and it prints beside the payrolls number, so I left it on the
+  payrolls side. One word from the operator moves it.
+- The reading I rejected: that "where the fix applies" leaves inflation alone, because whether a
+  higher inflation print is the better number depends on who reads it. A currency calendar reads a
+  CPI above its forecast as good for the currency; that is my recollection of the source calendar's
+  convention, and I didn't check it in this session. I don't take that reading, because the message
+  answers a line that named CPI. After this change the card follows one frame: for unemployment,
+  inflation, and the policy rate, the lower number is the better one.
+- The words and the colours of rulings 15 and 16 of `tasks/news-mark-plan.md` stand.
+
+**Destination:** `tasks/news-card-lower-is-better-all-2026-10-05.md` (the plan), its brief, and D634
+in `docs/work-inventory.md`. This entry closes the OPEN line of
+`tasks/news-card-lower-is-better-2026-10-05.md`; D632's row gets a pointer to D634, and the line
+under the "known cost" paragraph of `tasks/news-mark-plan.md` names the two families.

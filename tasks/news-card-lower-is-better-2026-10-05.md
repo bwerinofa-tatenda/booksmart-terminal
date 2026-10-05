@@ -21,7 +21,7 @@ DECIDED:
 - No prefactor commit. No code has to move before the new behaviour fits: the direction is a new argument with a default, and the name rule is a new function.
 - No deploy by this session. The card changes on the served page at the next `scripts/deploy.ps1`. Session `booksmart-terminal-e0` runs one from `main` in the CME daily break of 2026-10-05, 21:00Z to 22:00Z; nothing heavy runs here from 20:55Z until e0 says its deploy ended.
 OPEN:
-- Inflation, price and rate releases keep reading a print above forecast as `beat` in green (M6). The operator has been told in one line and has not ruled on them.
+- Closed 2026-10-05T10:52:53Z. Inflation, price and rate releases kept reading a print above forecast as `beat` in green (M6), and the operator was told in one line. The operator's answer is "fix it everywhere the fix applies" (`tasks/operator-rulings.md`, 2026-10-05). The work is D634, in `tasks/news-card-lower-is-better-all-2026-10-05.md`, under its own contract; this plan's contract stays as frozen.
 ```
 
 ## CONTRACT
