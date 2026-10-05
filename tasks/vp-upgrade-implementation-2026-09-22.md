@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T00:55:20Z, at the parity result and the start of the fit phase.
+- **LAST UPDATED:** 2026-10-05T01:12:48Z, at the fit phase's crash and leg L2h's dispatch. Before
+  that, 2026-10-05T00:55:20Z, at the parity result and the start of the fit phase.
   Before that, 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
   run. Before that, 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
   2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
@@ -113,7 +114,32 @@ whose code is identical to `ecb4f21f` (premise 44).
   on 332 of 533 (30 spans, 11,007 of 25,927). On every key: GC 0.922 and 0.923, ES 0.953 and 0.941,
   NQ 0.856 and 0.770. The wiring printed what the brief asked for. `feed.queue_overflow_drops`
   read 0 on each product before and after the run.
-- **NEXT (2026-10-05T00:55:20Z):** RUNNING from the push of
+  **The fit phase crashed**, run 2026-10-05T00:55:49Z to 00:56:29Z at `4fbc3627`, exit 1:
+  `KeyError: 'prior_va'` at `_score_grid`, after "12 sessions kept, 0 instrument-days dropped for
+  volume". It wrote no `fit.json` and no `fit.md`, and the overflow counter read 0 before and after.
+  Cause, read off the code: the replay's `judged` is keyed by the five replay kinds, and the fit,
+  holdout, r8, and bar phases index it, and call `scored_runs` and `reclaims`, with the three
+  verdict kinds; I13's pooling of a verdict kind's member levels was never written. Those four
+  phases had never run, and no test reaches them (`prior_va` and `VERDICT_KINDS` appear in no test
+  file). Reading the unrun phases found three more defects: the holdout and the bar re-score take
+  their share-floor medians from their own window, where I14 says the fit window's, and nothing
+  reads the medians `fit.json` stores; the bar re-score replays the trades table instead of the
+  bars and scores each cell on both count rules' runs; and the holdout report prints each kind's
+  heading twice. Baseline for the fix at `4fbc3627`, measured 2026-10-05T01:08:43Z: 17 passed, ruff
+  clean.
+- **NEXT (2026-10-05T01:12:48Z):** RUNNING from the push of this line: **leg L2h**,
+  `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
+  `tasks/vp-phase-wiring-fix-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
+  branch `vp-upgrade` and reads the code at `4fbc3627` (cite with `git show 4fbc3627:<path>`).
+  Scope: `scripts/replay_value_area_acceptance.py` and its test file, in nine commits (a red
+  then a green for the pooling; the same pair for the fit medians; a prefactor; the same pair for
+  the bar re-score; the holdout heading; the report), with no database query, no docker command, and no
+  phase run. Report: `tasks/vp-upgrade-legs/l2h-report.md` on the branch. What it left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 4fbc3627..HEAD`, and
+  the same `git -C` with `status --short`. On its return the session re-runs the three reds in
+  `bs-vp-verify` (2 failed each, at commits 1, 3, and 6), runs the file's tests and ruff at the
+  head (23 passed), reads the whole diff, then starts `fit` again and goes on as the text below
+  says. Earlier text of this line (2026-10-05T00:55:20Z): RUNNING from the push of
   this line: **the fit phase**, then `holdout`, `r8`, and `bar`, each started by the session with
   `<scratchpad>\run_vp_phase.ps1 -Phase <name>` in the worktree `bs-vp-upgrade`, each report
   committed on the branch before the next phase starts (`fit.json` and `fit.md` before the holdout
@@ -191,7 +217,21 @@ whose code is identical to `ecb4f21f` (premise 44).
   its own: its commits lie inside the range the layer 2 close reviews before the merge, which is the
   critical point. The runner is rebuilt in this session's scratchpad with the same two files. The
   overflow counter is read before and after each phase run, since the phases now run with the
-  market open, and a rise is reported.
+  market open, and a rise is reported. **Mine, 2026-10-05T01:12Z, the fix for the fit crash (leg
+  L2h):** the pooling lives in the script, not in the research modules: a verdict kind's runs
+  travel with the member level they were judged against, and `scored_runs` and `reclaims` are
+  called per member, so each fixed level keeps its own away side. The r8 standing list and the bar
+  tier's run keys take a fixed level's away-side runs only, since those are the runs the kind
+  scores. The holdout and the bar re-score read the fit window's medians from `fit.json`, with the
+  slot keys turned back into integers, and with no fallback to their own window; a product missing
+  from `fit.json` is a `KeyError` in the holdout. The bar re-score replays from the bars and scores
+  a cell only on its own count rule's runs. Measured 2026-10-05, read-only, behind that:
+  `public.trades` on 2026-07-15 holds 29,536 GC rows, all of source `backfill_vp`, and no ES or NQ
+  row, so a July re-score through the trades table would score synthetic prints or nothing. The
+  medians' wiring into `_holdout_product` and `_phase_bar` has no test; the diff and the first real
+  run are its check. These four defects are on a measurement script that isn't merged, so they get
+  no `Dnnn` row of their own; the layer 2 close's row names them. The fix gets no review of its
+  own, for the reason the exclusion got none.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
