@@ -396,6 +396,15 @@ Risks that stay after the merge:
 - The request record: `tasks/operator-rulings.md:10215-10253` (S1, no card, no directional state; "the backend specialist leaves the roster in step with the Intel redesign, through a small plan of its own") and `:10917-10953` (this plan is ordered; the removal needs its own go).
 - `tasks/lessons.md` grep for `volume.profile|specialist`: no lesson about removing a specialist. Two that bind here: `:3601` (a `skills/specialists/*.md` edit made the live ES container unable to import `booksmart.ai.specialists`), and `:2469` (`tests/ai/test_wp4_prompt_byte_identity.py` holds `_GOLDEN_SPECIALIST_SHA`, one entry per specialist).
 
+### After the code review (2026-10-05, noted by the dispatching session; the contract is unchanged)
+
+The review is `docs/vp-roster-removal-code-review-2026-10-05.md`, over `decc8d77..3ffe87d8`. It found no blocker, two majors, and one minor, and all three are in tests. The fix brief is `tasks/vp-roster-removal-fix-brief-2026-10-05.md`; it commits tests only.
+
+- **The first row of the Tests table is wrong.** It lists `tests/ai/test_mech_dimensions_volume_profile.py` as "the whole file", 25 tests. Five of them never touched the classifier. They guard the `developing_va_enabled` flag: the config default, the three templates the products run, and the real tracker with the flag off and on. The implementer followed the row, and with the five gone the flag could be turned off in the ES or the NQ template with every test passing. The fix restores them in `tests/indicators/test_developing_window_flag.py`. The row should have come from a census of what each test in the file imports and asserts, not from the file's name.
+- **C4's three vectors are narrower than deliverable 3.** Two mutants that read a profile finding again survived them: R8's escape on the upside only, and the bottom-reversal invalidation (M7 covered the top alone). The fix crosses each of the 23 `GRID` cases with five profile findings and adds one upside R8 vector.
+- **D-9 rests on a filter no test pinned.** `summarize_staging_specialist_findings` keeps a retired key out of the digest's counts with `specialist_key.in_(SPECIALISTS)`, and the one retired-key row a test seeded had no instrument, so it reached a different filter. The fix seeds a `volume_profile` row with an instrument.
+- **Gate 1's count moves.** The fix adds 124 tests, so the full suite is expected at 9,296 passed where the tip gave 9,172. That is arithmetic until it is run.
+
 ### After the plan review (2026-10-05, folded by the dispatching session before the freeze)
 
 The review is `docs/vp-roster-removal-plan-review-2026-10-05.md`, one `opus-plan-reviewer` round read at `09f881f2`: one blocker and twelve non-blocking findings. Every decision below is the dispatching session's. No finding changes the source deletion list.
