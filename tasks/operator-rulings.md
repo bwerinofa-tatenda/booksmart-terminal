@@ -10084,43 +10084,6 @@ My readings, not the operator's words.
 `docs/work-inventory.md` (the landing); `tasks/queue-overflow-fix-2026-10-04.md` (the recreate and
 the rollback tags).
 
-## 2026-10-05, the signal removal has its go, and the redesign is planned in another session
-
-<!-- vale off -->
-> the implementation model is now sonnet, you can proceed to implementation. i will plan for the redesign in a different session
-<!-- vale on -->
-
-Given before 00:21:07Z, in session `booksmart-terminal-e3`. It answered my report of the removal
-plan (`5af211e1`), which ended on three things I needed: a ruling on a table of nine items, the
-order against the news marks fix, and a go.
-
-What is ruled. Three things. The removal plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`,
-has its go for product code. The implementer is Sonnet. The redesign, part 2 of the work, is planned
-by the operator in a different session.
-
-My readings, not the operator's words.
-
-- The go covers the plan from its step 0 through the code review of the branch and the merge into
-  `main`. It doesn't cover the deploy: my report said the deploy takes a go of its own, and the
-  answer didn't change that.
-- The nine items of my table are carried out as I recommended them: five borderline items (the
-  killzone chip, the brief's own fields, the specialists page, a news tablet that a capsule covered,
-  the options page's "signal type" words) and the wording. The operator gave the go with the table
-  in the report and ruled on none of it. These are recommendations of mine that the operator went
-  with (D298), not rulings.
-- The order is the one I recommended: after the news merge, the chart first. The news fix was on
-  `main` at `0ee80444` before the go, so nothing waited. That merge changed 15 files the plan's
-  first phase edits, so the plan went back to the planner for a revision before any implementer leg.
-- "Sonnet" is the standing ruling of the same day, the entry above this one, recorded by the session
-  that carries the heatmap: `sonnet-implementer-high`, Sonnet 5.5 at high. This entry adds nothing
-  to the routing.
-- Part 2 leaves this session. It carries the removal to its end and doesn't open the redesign
-  discussion. The open question of what becomes of Tower goes with part 2.
-
-**Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, DECIDED, and OPEN);
-`tasks/terminal-signal-removal-plan-2026-10-04.md` (the contract's freeze date, set when the
-planner's revision returns); `tasks/priority-order-2026-09-25.md` (the line for item 4).
-
 ## 2026-10-05, the implementer is Sonnet 5.5 at high
 
 <!-- vale off -->
@@ -10189,6 +10152,43 @@ The superseded route's mechanics, kept here for reading old plans and briefs. Th
 `sonnet-implementer-high.md`, `opus-implementer.md`, `opus-implementer-high.md`, `opus-planner.md`,
 `opus-planner-xhigh.md`, and `fable-planner.md`; `tasks/news-marks-missing-2026-10-04.md` (STATUS
 and NEXT, for the first half).
+
+## 2026-10-05, the signal removal has its go, and the redesign is planned in another session
+
+<!-- vale off -->
+> the implementation model is now sonnet, you can proceed to implementation. i will plan for the redesign in a different session
+<!-- vale on -->
+
+Given before 00:21:07Z, in session `booksmart-terminal-e3`. It answered my report of the removal
+plan (`5af211e1`), which ended on three things I needed: a ruling on a table of nine items, the
+order against the news marks fix, and a go.
+
+What is ruled. Three things. The removal plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`,
+has its go for product code. The implementer is Sonnet. The redesign, part 2 of the work, is planned
+by the operator in a different session.
+
+My readings, not the operator's words.
+
+- The go covers the plan from its step 0 through the code review of the branch and the merge into
+  `main`. It doesn't cover the deploy: my report said the deploy takes a go of its own, and the
+  answer didn't change that.
+- The nine items of my table are carried out as I recommended them: five borderline items (the
+  killzone chip, the brief's own fields, the specialists page, a news tablet that a capsule covered,
+  the options page's "signal type" words) and the wording. The operator gave the go with the table
+  in the report and ruled on none of it. These are recommendations of mine that the operator went
+  with (D298), not rulings.
+- The order is the one I recommended: after the news merge, the chart first. The news fix was on
+  `main` at `0ee80444` before the go, so nothing waited. That merge changed 15 files the plan's
+  first phase edits, so the plan went back to the planner for a revision before any implementer leg.
+- "Sonnet" is the standing ruling of the same day, the entry above this one, recorded by the session
+  that carries the heatmap: `sonnet-implementer-high`, Sonnet 5.5 at high. This entry adds nothing
+  to the routing.
+- Part 2 leaves this session. It carries the removal to its end and doesn't open the redesign
+  discussion. The open question of what becomes of Tower goes with part 2.
+
+**Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, DECIDED, and OPEN);
+`tasks/terminal-signal-removal-plan-2026-10-04.md` (the contract's freeze date, set when the
+planner's revision returns); `tasks/priority-order-2026-09-25.md` (the line for item 4).
 
 ## 2026-10-05, the operator asks for the work list and leans to no volume profile card
 

@@ -20,14 +20,19 @@
     other change `git status` showed at 20:54Z was another session's `.gitignore` line. I changed
     five places in it for the prose linter (four serial commas and one ellipsis), and one heading
     lost its comma with them (`5af211e1`).
-  - The operator's go is in the register (the commit that carries this line).
+  - The operator's go is in the register, with this log's account of it and the planner's second
+    brief (`d4b22d88`). That commit is the heatmap session's routing commit: both sessions staged in
+    the shared index in the same seconds, and its commit took my three files with its own. Its
+    subject doesn't name them. My register entry landed above the routing entry there, and the
+    commit that carries this line puts the two in the order they were given.
+  - The four baselines at `15ce7af2` are measured (section "Baselines at `15ce7af2`").
   - The worktree `D:\bs-worktrees\bs-signal-removal` exists on branch `terminal-signal-removal` at
     `15ce7af2`, with `frontend\node_modules` as a junction to the main tree's. No commit is on the
     branch yet.
   - The plan's step 1P was run at `15ce7af2` and printed 15 files, 317 insertions and 85 deletions:
     the news marks fix merged at `0ee80444`. By the plan's own rule, Phase 1 goes back to the
     planner.
-- **NEXT:** RUNNING from this line's commit, three things.
+- **NEXT:** RUNNING from this line's commit, two things.
   1. `opus-planner` (Opus 5.5 at high), dispatched by this session, revises the plan against the
      merged base.
      - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, edited in
@@ -38,13 +43,10 @@
      - Shows whether it left anything: `git status --short -- tasks/terminal-signal-removal-plan-2026-10-04.md`,
        then the plan's `STATUS` line; `git -C D:\bs-worktrees\bs-signal-removal status --short`
        shows what it left in the worktree, which should be nothing.
-  2. A background run in this session measures the four baselines in the worktree: `npx tsc -b`,
-     `npx vitest run`, `npx eslint .`, and `npm run -s knip`. Its output files are in the session
-     scratchpad, named `base-{tsc,vitest,eslint,knip}-e3.txt`; the numbers go into section
-     "Baselines at `15ce7af2`" below. If the section is missing, the run didn't finish: run the
-     four again from `frontend\` in the worktree.
-  3. This session then runs the plan's step 0 in the worktree: the three headless pictures and the
+  2. This session runs the plan's step 0 in the worktree: the three headless pictures and the
      `README.md` of `tasks/signal-card-reference-2026-10-04/`, committed alone on the branch.
+     `git -C D:\bs-worktrees\bs-signal-removal log --oneline 15ce7af2..HEAD` shows whether it
+     landed.
   - When the planner returns: read its changes, date the plan's `**FROZEN:**` line, commit the plan,
     and dispatch Phase 1 to `sonnet-implementer-high` from a brief file under `tasks/`. This session
     runs the gates after each green commit. After Phase 3: one `opus-code-reviewer` run on the
@@ -279,3 +281,19 @@ from `frontend\` in the worktree is yours to run where a count or a red assertio
 anti-goals, and the rule that a decision whose product is text the operator reads is listed and not
 settled. Keep the plan's `STATUS` block current as you go, and end it with `STATUS: complete,
 revision 1` or with what blocks you under OPEN.
+
+## Baselines at `15ce7af2`
+
+Measured by this session on 2026-10-05, from 00:24:48Z to 00:30:04Z, in `frontend\` of the worktree
+`D:\bs-worktrees\bs-signal-removal` at `15ce7af2`, with nothing else of this session running.
+
+| Gate | Result at `15ce7af2` | At `c54a948f`, from the plan |
+|---|---|---|
+| `npx tsc -b` | exit 0 | exit 0 |
+| `npx vitest run` | exit 0; 201 files passed, 2758 tests passed; 191 s | 201 files, 2742 tests; 120 s |
+| `npx eslint .` | exit 1; 9 problems, 9 errors, 0 warnings | 9 errors |
+| `npm run -s knip` | exit 1; 37 lines of output | exit 1; 39 lines |
+
+The news marks fix added 16 tests and no test file. The vitest run took 71 s longer than the
+plan's; the host had about 600 MB of free memory when it started, so the duration is not a
+baseline to hold a later run to.
