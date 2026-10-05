@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T01:20:27Z, at leg L2h's verification and the second start of the
+- **LAST UPDATED:** 2026-10-05T01:22:10Z, at the stop of the second fit run for host memory.
+  Before that, 2026-10-05T01:20:27Z, at leg L2h's verification and the second start of the
   fit phase. Before that, 2026-10-05T01:12:48Z, at the fit phase's crash and leg L2h's dispatch. Before
   that, 2026-10-05T00:55:20Z, at the parity result and the start of the fit phase.
   Before that, 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
@@ -139,7 +140,19 @@ whose code is identical to `ecb4f21f` (premise 44).
   assertion (two `public.trades` queries sent; six rows where three are expected); `acb927e3`
   gives 23 passed and ruff is clean. The session read the whole change, and it is the brief's text.
   It touches no path under `src/`, `config/`, `skills/`, or `alembic/`.
-- **NEXT (2026-10-05T01:20:27Z):** RUNNING from the push of this line: **the fit phase again**, at
+  **The second fit run was stopped from outside**, not by the script: started 2026-10-05T01:21:00Z
+  at `acb927e3`, and Claude Code killed it within 50 seconds because the host was critically low on
+  memory. It got as far as the runner's first line, so the fixed scoring hasn't run yet. It left
+  nothing: `tasks/vp-acceptance-replay/` on the branch holds `parity.md` alone, no
+  `vp-phase-fit.rc` was rewritten (the file still holds the 1 of the first run), and no
+  `vp_phase` process is alive. The overflow counter read 0 on each product before, and 0 at
+  01:22:10Z. Host at 01:21:51Z: 1.76 GB of 15.7 GB physical memory free; the WSL machine that runs
+  the stack holds 3.26 GB.
+- **NEXT (2026-10-05T01:22:10Z):** WAITING on the operator's word to start the fit phase again;
+  nothing runs. Claude Code's notice says the session doesn't restart a run it stopped for memory
+  until asked. The command, once asked: `<scratchpad>\run_vp_phase.ps1 -Phase fit`, at `acb927e3`,
+  then the text below from "then `holdout`". Earlier text of this line (2026-10-05T01:20:27Z):
+  RUNNING from the push of this line: **the fit phase again**, at
   `acb927e3`, then `holdout`, `r8`, and `bar`, each started by the session with
   `<scratchpad>\run_vp_phase.ps1 -Phase <name>` in the worktree `bs-vp-upgrade`, each report
   committed on the branch before the next phase starts (`fit.json` and `fit.md` before the holdout
