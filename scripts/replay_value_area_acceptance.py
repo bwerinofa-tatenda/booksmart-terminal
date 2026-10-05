@@ -103,6 +103,9 @@ PARITY_MARK = 0.90
 AGREEMENT_MARK = 0.90
 SIGNAL_WINDOW = timedelta(minutes=30)
 MINUTE = timedelta(minutes=1)
+# The plan's premise 12: the WAIT count, and when it was measured.
+R8_PREMISE_AT = datetime(2026, 9, 22, 22, 8, tzinfo=timezone.utc)
+R8_PREMISE_WAITS = 15
 TOP_CELLS = 5
 
 PRINTS_SQL = """
@@ -1349,6 +1352,14 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
         "contract on its CME day, and then nothing is counted for it. WAITs "
         "and signals are grouped by product root, since both tables may name "
         "a contract with or without its exchange.",
+        "",
+    ]
+    stamps = [wait for found in waits.values() for wait, _contract in found]
+    early = sum(1 for wait in stamps if wait <= R8_PREMISE_AT)
+    lines += [
+        f"{len(stamps)} WAITs since 2026-09-01 on all products. The plan's premise 12 counted "
+        f"{R8_PREMISE_WAITS} at {_stamp(R8_PREMISE_AT)}: {early} of these had fired by then "
+        f"and {len(stamps) - early} fired after it.",
         "",
     ]
     arms = [f"{kind}/{rule}" for kind in VERDICT_KINDS for rule in COUNT_RULES]
