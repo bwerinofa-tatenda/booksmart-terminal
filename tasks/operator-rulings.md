@@ -10549,3 +10549,42 @@ My readings, not the operator's words.
 `opus-planner.md`, `opus-planner-xhigh.md`, and `fable-planner.md` (the paragraph on who
 implements); `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, DECIDED, NEXT, OPEN, and the open
 questions); `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (the planner's brief).
+
+## 2026-10-05, the chart gets a shift toggle, and a live graphic runs to the end of the chart
+
+<!-- vale off -->
+> i want to make a quick change, i want to be able to view more to the right of the chart, like this in metatrader(shift end of chart from right border) - [Image #1] I suspect the future viewing is about 10% of the chart width, this toggle must be controlled with a button, next to the scroll/zoom toggle. it will look like this: [Image #2] but facing to the left. also a change that will apply generally to the chart is this: graphics and lines that are continuous and still live extend to the end of the chart not to the current price. so this is graphics like heatmap, I believe lines already do this
+<!-- vale on -->
+
+Given at 2026-10-05T07:00:11Z, the stamp the message carries in the session's transcript, in session
+`4c7aa422`. Image 1 is `docs/Screenshots/Screenshot 2026-10-05 084324.png`, a MetaTrader chart with
+its right margin shifted. Image 2 is `docs/Screenshots/images.png`, an arrow pointing up into a bar.
+
+What is ruled. The chart gets a toggle that leaves about 10% of its width empty to the right of the
+newest bar. A button controls it, next to the scroll wheel control, and its icon is the arrow of
+image 2 turned to point left. And a standing rule for the chart: a graphic or a line that is
+continuous and still live runs to the end of the chart, and doesn't stop at the current price. The
+heatmap is the example the message names.
+
+My readings, not the operator's words.
+
+- "I want to make a quick change" is the go in words for the product code. The message asks for the
+  change, and no plan was put to the operator first, so there is no plan for it to be a reply to.
+- "About 10% of the chart width" is the gap with the toggle on: the smallest whole number of bar
+  slots that makes it at least 10% of the plot, and never less than the gap the chart has today.
+  The count of bars in view doesn't change, so the bars get about a tenth narrower.
+- The toggle is off by default and is kept per product, like the other toolbar settings.
+- "Still live" for the heatmap is read strictly: the newest column is held to the end of the chart
+  only while it reaches the open of the bar that is developing. A heat feed that stopped some bars
+  ago is not drawn across them as if it were the book now.
+- The readout under the pointer reads the held column over that area, because the area shows it.
+- The rule covers the session shading too. With the heatmap off, the shaded band of the session the
+  newest bar is in runs to the end of the chart. The operator named only the heatmap.
+- "I believe lines already do this" holds: the level lines, the option lines, the last-price line
+  and a drawn horizontal line all end at the plot's right edge (read on `211d6751`).
+- A line computed bar by bar is not covered. The only one today is the price line of the line chart
+  type, which is the price itself and ends at the newest bar.
+- The rule is not a reason to sweep the chart for other things. What it covers is in D629.
+
+**Destination:** `docs/work-inventory.md` (D629); `tasks/chart-shift-2026-10-05.md` (the plan);
+`tasks/chart-shift-brief-2026-10-05.md` (the brief).
