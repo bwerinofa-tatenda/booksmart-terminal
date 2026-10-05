@@ -726,8 +726,15 @@ def _held_cell(fitted: dict, product: str, kind: str, rule: str, form: str) -> C
 
 
 def _fit_medians(fitted: dict, product: str) -> tuple[float, dict[int, float]]:
-    """The fit window's median minute volume and its per-slot medians (I14)."""
-    raise NotImplementedError
+    """The fit window's median minute volume and its per-slot medians (I14).
+
+    JSON wrote the slot keys as strings, and a share floor looks a slot up by
+    its integer minute, so an unconverted key would send every slot to the
+    overall median without a sound.
+    """
+    entry = fitted[product]
+    slots = {int(slot): value for slot, value in entry["by_new_york_minute"].items()}
+    return entry["median_minute_volume"], slots
 
 
 def _ranked_cells(tables: Sequence[dict]) -> list[tuple[float, Cell, Tally, Tally]]:
@@ -1165,7 +1172,7 @@ async def _holdout_product(
     hours = get_product(product).market_hours
     races = race_table(series, stamps, starts, DISTANCE[product], hours)
     sensitive = race_table(series, stamps, starts, NQ_SENSITIVITY, hours) if product == "NQ" else {}
-    overall, by_slot = minute_volume_medians(minutes)
+    overall, by_slot = _fit_medians(fitted, product)
     hourly = hourly_up_rate(races)
 
     lines, verdicts = [f"## {product}", ""], {}
@@ -1356,12 +1363,17 @@ def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str]]:
     return [(day.isoformat(), str(count)) for day, count in sorted(counts.items())]
 
 
-async def _rescore(product: str, window: tuple[datetime, datetime], cells: Sequence[Cell]) -> list[str]:
+async def _rescore(
+    product: str,
+    window: tuple[datetime, datetime],
+    cells: Sequence[Cell],
+    overall: float,
+    by_slot: dict[int, float],
+) -> list[str]:
     _unused, result = await _replay(product, window, None)
     _guard_cross_check(product, result)
     minutes = [minute for session in result.judged["session"] for minute in session]
     races = _races(product, window, minutes, DISTANCE[product], None)
-    overall, by_slot = minute_volume_medians(minutes)
     rows = []
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
@@ -1426,8 +1438,10 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
                     fitted_cell = _fitted_cell(fitted, product, kind, rule, form)
                     if fitted_cell is not None:
                         cells.append(fitted_cell)
+        # Without a fit there is no share cell, and an absolute cell reads no median.
+        overall, by_slot = _fit_medians(fitted, product) if product in fitted else (0.0, {})
         lines += [f"Re-score from {BAR_FIRST_DAY.isoformat()}, report-only", ""]
-        lines += await _rescore(product, wide_window, cells) + [""]
+        lines += await _rescore(product, wide_window, cells, overall, by_slot) + [""]
 
     _write(out / "bar-tier.md", lines)
     return 0
