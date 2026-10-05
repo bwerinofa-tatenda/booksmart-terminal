@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
+- **LAST UPDATED:** 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
+  Before that, 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
   that, 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
   start of the fit phase. Before that, 2026-10-05T01:22:10Z, at the stop of the second fit run for
   host memory. Before that, 2026-10-05T01:20:27Z, at leg L2h's verification and the second start of the
@@ -160,7 +161,26 @@ whose code is identical to `ecb4f21f` (premise 44).
   `prior_va` 8 and 552, ES `session` 6 and 1,696, NQ `session` 10 and 1,040, NQ `prior_va` 6 and
   520. In-sample spreads are in `fit.md` and aren't a verdict. The overflow counter read 0 on each
   product before and after.
-- **NEXT (2026-10-05T05:15:09Z):** RUNNING from the push of this line: **the holdout phase**, at
+  **The holdout**, run 2026-10-05T05:15:38Z to 05:18:57Z at `720eccee` (the commit of the
+  `fit.json` it read, which `holdout.md` names: check 8), exit 0, committed on the branch as
+  `1ad151fd` (pushed). The scored CME days start at 2026-09-18 and end before
+  2026-10-04T21:00Z, with 12 sessions replayed per product. **Every kind fails** on the fitted `beyond` absolute cell. Accepted
+  against rejected continuation, with the decided counts: `session` GC 63/108 against 132/214
+  (fail), ES 42/85 against 135/220 (fail), NQ 42/76 against 162/259 (fail); `prior_va` GC 24/49
+  against 56/110 (fail), ES 41/71 against 16/28 (pass, spread 0.006), NQ 20/35 against 35/63
+  (pass, spread 0.016); `prior_extremes` GC 32/65 against 14/27 (fail), ES 32/51 against 13/21
+  (pass, spread 0.008), NQ 16/33 against 5/7 (insufficient). On `session`, the rejected runs
+  continued more often than the accepted ones on all three products. NQ's sensitivity rows at
+  20.5 give the same three verdicts. The replacement tests are in `holdout.md`, report-only. The
+  overflow counter read 0 on each product before and after. Nothing is tuned from here.
+- **NEXT (2026-10-05T05:19:31Z):** RUNNING from the push of this line: **the R8 overlap phase**,
+  at `1ad151fd`, with `<scratchpad>\run_vp_phase.ps1 -Phase r8`, in the foreground. It writes
+  `tasks/vp-acceptance-replay/r8-overlap.md`, report-only. Then `bar`, each report committed on
+  the branch before the next phase, and no phase between 13:25Z and 20:00Z. Which phases are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 1ad151fd..HEAD`. What an
+  interrupted phase left: the same `git -C` with `status --short tasks/vp-acceptance-replay`. Then
+  the layer 2 close, which stops before the merge and asks for its go. Earlier text of this line
+  (2026-10-05T05:15:09Z): RUNNING from the push of this line: **the holdout phase**, at
   `720eccee`, with `<scratchpad>\run_vp_phase.ps1 -Phase holdout`, in the foreground. It reads
   `fit.json` as committed in `720eccee` and writes `tasks/vp-acceptance-replay/holdout.md`. Then
   `r8` and `bar`, each report committed on the branch before the next phase, and no phase between
