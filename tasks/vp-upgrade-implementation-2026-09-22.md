@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
+- **LAST UPDATED:** 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
+  run. Before that, 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
   2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
@@ -96,8 +97,25 @@ whose code is identical to `ecb4f21f` (premise 44).
   (the `seed`/`replay_rows` gauge in `system_metrics`, 09-01 to 09-26, read-only), the 8 CME days
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
-  against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT (2026-10-05T00:38:58Z):** RUNNING from the push of this line: **leg L2g**,
+  against GC 14 and ES 8. The restarts are the same on all three products. **Leg L2g**
+  (`sonnet-implementer-high`, brief `tasks/vp-overflow-exclusion-brief-2026-10-05.md`, pushed in
+  `e0a415aa` with the D626 contract amendment; D626's row is `a1a5f81c`), its commits stamped
+  2026-10-05T00:45:03Z to 00:47:38Z: `c3a7c1c8` the prefactor (`parity_score`, no test file touched, 14 passed), `d46e613b`
+  red, `ab158be9` green, `12fe1d46` report. Its red re-run in `bs-vp-verify` gives 3 failed and 14
+  passed, each failure on `NotImplementedError`; `12fe1d46` gives 17 passed and ruff is clean. The
+  session read the whole change. The wiring in `_parity_product` and `_phase_parity` (the query,
+  the printed line, and the two report lines) has no test, so the first parity run is its check.
+- **NEXT (2026-10-05T00:48:52Z):** RUNNING from the push of this line: **the parity phase**, at
+  `12fe1d46` in the worktree `bs-vp-upgrade`, started by the session with
+  `<scratchpad>\run_vp_phase.ps1 -Phase parity` (read-only against production; psql runs from the
+  main tree, so `.env.prod` is never copied). It rewrites `tasks/vp-acceptance-replay/parity.md` on
+  the branch. What it left: `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" status
+  --short tasks/vp-acceptance-replay`, and the exit code in `<scratchpad>\vp-phase-parity.rc`. The
+  session commits the report on the branch, then goes on to `fit` only if the report ends
+  `PARITY: PASS`. Under 0.90 on any product, the work stops at the report (check 7). Then `fit`,
+  `holdout`, `r8`, and `bar`, each report committed before the next phase; no phase runs between
+  13:25Z and 20:00Z on 2026-10-05. Then the layer 2 close, which stops before the merge. Earlier
+  text of this line (2026-10-05T00:38:58Z): RUNNING from the push of this line: **leg L2g**,
   `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
   `tasks/vp-overflow-exclusion-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
   branch `vp-upgrade` and reads the code at `05924dde` (cite with `git show 05924dde:<path>`).
