@@ -1403,6 +1403,19 @@ def _wait_rows(
     return summary, detail
 
 
+def _signal_rows(
+    waits: Sequence[tuple[datetime, str]], signals: Sequence[_Signal]
+) -> list[tuple[str, str, str]]:
+    """One row per signal within the window of a WAIT, in WAIT order."""
+    rows = [
+        (wait.isoformat(), signal.code, str(signal.t1))
+        for wait, _contract in waits
+        for signal in signals
+        if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
+    ]
+    return rows[:200]
+
+
 async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
     now = datetime.now(timezone.utc)
     window = (_day_start(PARITY_FIRST_DAY), current_cme_day_start(now))
@@ -1454,17 +1467,12 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
             "",
         ]
         read = signals.get(product, ())
-        rows = [
-            (wait.isoformat(), signal.code, str(signal.t1))
-            for wait, _contract in mine
-            for signal in read
-            if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
-        ]
+        rows = _signal_rows(mine, read)
         lines += [
             f"### signals within {int(SIGNAL_WINDOW.total_seconds() // 60)} minutes either side, "
             f"of {len(read)} read",
             "",
-            *_table(("wait", "signal", "t1"), rows[:200]),
+            *_table(("wait", "signal", "t1"), rows),
             "",
         ]
     _write(out / "r8-overlap.md", lines)
