@@ -70,8 +70,12 @@ export function parseRelease(
   };
 }
 
-/** Whether a lower print is the better one for this release (D632). */
-const isLowerBetter = (name: string): boolean => /unemployment|claimant count/i.test(name);
+/** Whether a lower print is the better one for this release (D632, D634). */
+const isLowerBetter = (name: string): boolean =>
+  // Labour, then inflation, then policy rates.
+  /unemployment|claimant count|inflation|cpi|ppi|pce|funds rate|policy rate|bank rate|refinancing rate/i.test(
+    name,
+  );
 
 /**
  * Which of the two trade rings this print came from (D383).
