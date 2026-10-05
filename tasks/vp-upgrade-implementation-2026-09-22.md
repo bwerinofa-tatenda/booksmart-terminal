@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T01:12:48Z, at the fit phase's crash and leg L2h's dispatch. Before
+- **LAST UPDATED:** 2026-10-05T01:20:27Z, at leg L2h's verification and the second start of the
+  fit phase. Before that, 2026-10-05T01:12:48Z, at the fit phase's crash and leg L2h's dispatch. Before
   that, 2026-10-05T00:55:20Z, at the parity result and the start of the fit phase.
   Before that, 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
   run. Before that, 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
@@ -127,7 +128,29 @@ whose code is identical to `ecb4f21f` (premise 44).
   bars and scores each cell on both count rules' runs; and the holdout report prints each kind's
   heading twice. Baseline for the fix at `4fbc3627`, measured 2026-10-05T01:08:43Z: 17 passed, ruff
   clean.
-- **NEXT (2026-10-05T01:12:48Z):** RUNNING from the push of this line: **leg L2h**,
+  **Leg L2h**, the fix (`sonnet-implementer-high`, brief
+  `tasks/vp-phase-wiring-fix-brief-2026-10-05.md`, report `tasks/vp-upgrade-legs/l2h-report.md`),
+  nine commits on the branch, pushed: `0f00052b` red and `f138d432` green for the pooling,
+  `9027cba1` red and `88056f99` green for the fit medians, `b976f8d7` the prefactor (no test file
+  touched), `836c73ab` red and `caff12da` green for the bar re-score, `f74d2151` the holdout
+  heading, `acb927e3` the report. Re-run in `bs-vp-verify` at 2026-10-05T01:19Z: `0f00052b` gives 2
+  failed and 17 passed, both on `KeyError: 'prior_va'`; `9027cba1` gives 2 failed and 19 passed,
+  both on `NotImplementedError`; `836c73ab` gives 2 failed and 21 passed, each on its own
+  assertion (two `public.trades` queries sent; six rows where three are expected); `acb927e3`
+  gives 23 passed and ruff is clean. The session read the whole change, and it is the brief's text.
+  It touches no path under `src/`, `config/`, `skills/`, or `alembic/`.
+- **NEXT (2026-10-05T01:20:27Z):** RUNNING from the push of this line: **the fit phase again**, at
+  `acb927e3`, then `holdout`, `r8`, and `bar`, each started by the session with
+  `<scratchpad>\run_vp_phase.ps1 -Phase <name>` in the worktree `bs-vp-upgrade`, each report
+  committed on the branch before the next phase starts (`fit.json` and `fit.md` before the holdout
+  reads them). Which phases are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline acb927e3..HEAD`. What
+  an interrupted phase left: the same `git -C` with `status --short tasks/vp-acceptance-replay`,
+  and the exit code in `<scratchpad>\vp-phase-<name>.rc`. No phase runs between 13:25Z and 20:00Z
+  on 2026-10-05. No tuning after the holdout is read. A crash in a phase that has never run is
+  handled as the fit's was: the cause first, then a red and a green through a brief. Then the layer
+  2 close, which stops before the merge. Earlier text of this line (2026-10-05T01:12:48Z): RUNNING
+  from the push of this line: **leg L2h**,
   `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
   `tasks/vp-phase-wiring-fix-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
   branch `vp-upgrade` and reads the code at `4fbc3627` (cite with `git show 4fbc3627:<path>`).
