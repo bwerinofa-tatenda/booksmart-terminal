@@ -115,6 +115,25 @@ def _pooling_result() -> ReplayResult:
     return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
 
 
+def _wait(offset: int) -> datetime:
+    """Half a second into a minute, which is where a directive cycle stamps a WAIT."""
+    return _minute_at(offset) + timedelta(seconds=0.5)
+
+
+def _two_day_result() -> ReplayResult:
+    """A first session that never closes back inside its value area, then a quiet one."""
+    first = [
+        Judged(_minute_at(offset), 112.0, 95.0, 105.0, (Print(112.0, 100),))
+        for offset in range(4)
+    ]
+    second = [
+        Judged(_NEXT_MINUTE + timedelta(minutes=offset), 100.0, 95.0, 105.0, (Print(100.0, 100),))
+        for offset in range(4)
+    ]
+    judged = {kind: [first, second] for kind in acceptance.KINDS}
+    return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
+
+
 def _rescored(monkeypatch, cells) -> tuple[list[str], list[str]]:
     """The bar re-score over two stored minutes, and every query it sent."""
     stamps = (_STAMP, _SECOND_STAMP)
@@ -443,4 +462,50 @@ def test_the_bar_rescore_scores_a_cell_only_on_its_own_count_rule(monkeypatch):
     assert kinds == ["session", "prior_va", "prior_extremes"], (
         "one minute cell gives one row per verdict kind; a second row per kind is that "
         "cell scored on the runs the beyond rule counted"
+    )
+
+
+def test_an_acceptance_stands_from_its_accepting_close_to_the_close_that_ends_it():
+    sessions = [Session("GCZ6", _DAY, ())]
+    waits = [(_wait(2), "GCZ6"), (_wait(3), "GCZ6"), (_wait(4), "GCZ6")]
+
+    summary, detail = acceptance._wait_rows(waits, sessions, _pooling_result().judged)
+
+    assert [row[3] for row in summary] == ["0", "1", "0"], (
+        "the session run is accepted on the close of minute 2, known when minute 3 opens, and "
+        "ended by the close of minute 3, known when minute 4 opens, so it stands only at the "
+        "WAIT inside minute 3"
+    )
+    assert [row[1:4] for row in detail if row[1] == "session/minute"] == [
+        ("session/minute", "above", "105.00")
+    ], "the standing run is the one above the session value area high"
+
+
+def test_a_run_left_open_at_its_session_end_stands_only_inside_that_session():
+    sessions = [Session("GCZ6", _DAY, ()), Session("GCZ6", _NEXT_DAY, ())]
+    next_day_wait = _NEXT_MINUTE + timedelta(minutes=1, seconds=0.5)
+    waits = [(_wait(3), "GCZ6"), (next_day_wait, "GCZ6")]
+
+    summary, _ = acceptance._wait_rows(waits, sessions, _two_day_result().judged)
+
+    assert [row[2:4] for row in summary] == [("yes", "1"), ("yes", "0")], (
+        "the first session's run has no end stamp, so it stands to the end of that session; "
+        "a 1 on the second row is that run counted at a WAIT of the next session"
+    )
+
+
+def test_a_wait_whose_contract_day_was_not_replayed_counts_nothing():
+    sessions = [Session("GCZ6", _DAY, ())]
+    waits = [(_wait(3), "GCV6:COMEX"), (_NEXT_MINUTE, "GCZ6:COMEX"), (_wait(3), "GCZ6:COMEX")]
+
+    summary, detail = acceptance._wait_rows(waits, sessions, _pooling_result().judged)
+
+    assert [row[1:4] for row in summary] == [
+        ("GCV6", "no", "n/a"),
+        ("GCZ6", "no", "n/a"),
+        ("GCZ6", "yes", "1"),
+    ], "a WAIT on another contract, or on a day with no session, is not replayed"
+    assert len(detail) == 4, (
+        "only the replayed WAIT lists acceptances: one for the session and one for the prior "
+        "value area, each under both count rules"
     )

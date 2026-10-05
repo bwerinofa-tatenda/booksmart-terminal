@@ -1298,6 +1298,13 @@ def _standing(products_of: Sequence[str], waits: Sequence[datetime], runs) -> li
     return lines
 
 
+def _wait_rows(
+    waits: Sequence[tuple[datetime, str]], sessions: Sequence[Session], judged: dict
+) -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
+    """One summary row per WAIT, and one detail row per acceptance standing at it."""
+    raise NotImplementedError
+
+
 async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
     now = datetime.now(timezone.utc)
     window = (_day_start(PARITY_FIRST_DAY), current_cme_day_start(now))
