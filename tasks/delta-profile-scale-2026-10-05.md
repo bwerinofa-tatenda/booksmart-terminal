@@ -1,20 +1,26 @@
 # Delta profile scale: the tip is drawn at 12x on all products (D630)
 
 ```
-STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). THE IMPLEMENTER IS OUT (NEXT). No code is on `main` yet.
-LAST UPDATED: 2026-10-05T07:31:51Z (pasted), by the dispatching session, at the dispatch. Before that 07:29:42Z (pasted), before it.
+STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). BUILT ON THE BRANCH `delta-scale-12` (red `873eb78b`, green `761086f7`). THE CALLER'S WHOLE FRONTEND RUN IS RUNNING (NEXT). No code is on `main` yet.
+LAST UPDATED: 2026-10-05T07:38:57Z (pasted), by the dispatching session, with the implementer back and the whole run started. Before that 07:31:51Z (pasted), at the dispatch.
 DONE:
 - The measurement behind the options (P4) and the options page, a private artifact named "Delta Profile Scale", published at 07:13:44Z: https://claude.ai/artifact/Pksqi6MT5TLpYptwTwKej8
 - The operator's pick of 12, recorded in `tasks/operator-rulings.md` (2026-10-05, "the delta profile is drawn at 12x") with my readings.
 - D630, the decision row (`6609ccdc`). That commit also carried another session's uncommitted edit to the D627 row of the same file, because the file was committed whole. The text is as that session wrote it, and that session was told at once.
 - The plan and the brief (`7f84347a`). The ruling's entry is in `dab51fa6`, the commit of another session, which took it with an entry of its own; `7f84347a` corrects one stamp in it.
 - The branch `delta-scale-12`, cut at 07:31Z in the worktree `D:\bs-worktrees\bs-heatmap-look` from `7f84347a1f9739e7c0f65c058d9e513df6b2256b`, status clean, the brief present in it, and `vitest\package.json` resolving through the junction. The deploy guard printed 0.
-NEXT: ONE AGENT OF THIS SESSION IS RUNNING. `sonnet-implementer-high`, dispatched at 2026-10-05T07:32Z on `tasks/delta-profile-scale-brief-2026-10-05.md`.
-  - It reads `7f84347a`, so a line it cites resolves with `git show 7f84347a:<path>`.
-  - Its scope: two commits on `delta-scale-12`, red then green, in `frontend/src/features/chart/engine/profileBand.test.ts` and `profileBand.ts`, and no other file.
-  - Its report: `tasks/delta-profile-scale-report-2026-10-05.md`.
-  - Whether it left anything: `ls tasks/delta-profile-scale-report-2026-10-05.md`, and `git -C D:\bs-worktrees\bs-heatmap-look log --oneline 7f84347a..delta-scale-12`.
-  When it returns: step 3, the caller's gates, then the merge.
+- The implementer (`sonnet-implementer-high`, dispatched at 07:32Z on the brief, back at 07:36Z) left two commits on `delta-scale-12`, and its report is `tasks/delta-profile-scale-report-2026-10-05.md`.
+  - Red `873eb78b`: `profileBand.test.ts` only. 2 failed and 33 passed of 35, on the two assertions the brief names (4.725 against 18.9, and 23.625 against 94.5).
+  - Green `761086f7`: `profileBand.ts` only. The constant is the one changed line that isn't a comment. 35 passed, with `draw.test.ts` at 99 and `ChartEngine.test.ts` at 152, as at the baseline.
+  - I read both diffs against the brief. The code has no deviation, and the comments are true at 12 and cite D630.
+- The caller's gates in the worktree at `761086f7`, 07:37Z to 07:38Z, with the deploy guard at 0:
+  - `npm run -s check:no-legacy-client` is clean.
+  - The mutant of S5 (`* DELTA_SCALE` taken out of `deltaW`): 2 failed and 33 passed. The case of S1 fails on "expected 1.575 to be close to 18.9", and the saturation case fails too. Reverted with `git checkout`, status clean, HEAD still `761086f7`.
+  - `npx tsc -p tsconfig.app.json --noEmit` and `npx tsc -p tsconfig.node.json --noEmit` both exit 0.
+NEXT: ONE BACKGROUND JOB OF THIS SESSION IS RUNNING. The whole frontend run, `npx vitest run --maxWorkers=2 --minWorkers=1`, in `D:\bs-worktrees\bs-heatmap-look\frontend` at `761086f7`, started at 2026-10-05T07:38:40Z (pasted).
+  - Its output goes to `delta-whole-vitest.txt` in this session's scratchpad, which isn't tracked. A finished run ends with the lines `Test Files` and `Tests`.
+  - It changes no file. If this session died, run it again: about 5 minutes, the deploy guard first, and never between 13:25Z and 20:00Z.
+  When it passes: step 4. Cherry-pick `873eb78b` and then `761086f7` onto `main`, run `npx tsc -b --force` in the main tree's `frontend`, fetch, read the range, push with the full sha, and put the shas in the D630 row.
 DECIDED:
 - The value, 12, is the operator's pick. I recommended 8 on the options page.
 - DS1 to DS7 in `## Decisions` are mine.
