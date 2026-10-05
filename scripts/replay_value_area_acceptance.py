@@ -1187,7 +1187,7 @@ async def _holdout_product(
         rows, verdict = _holdout_kind(
             kind, product, members_by_rule, races, sensitive, fitted, overall, by_slot, hourly
         )
-        lines += [f"### {kind}", ""] + rows
+        lines += rows
         verdicts[kind] = verdict
     return lines, verdicts
 
