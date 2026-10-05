@@ -18,7 +18,6 @@ import inspect
 import pytest
 
 from booksmart.ai import mech_dimensions
-from booksmart.ai.mech_dimensions import classify_volume_profile
 
 # stale_clock never appears as a literal at a _defer call site: _svi_stale_class
 # returns it and it arrives through a variable. Any OTHER unresolvable argument
@@ -116,19 +115,6 @@ def test_every_defer_line_is_prose_not_an_enum_echo():
         assert "_" not in line, (
             f"{failure_class} maps to {line!r}, which still reads as an enum"
         )
-
-
-def test_volume_profile_defer_carries_its_line():
-    """The dimension the operator saw blank, resolved through production."""
-    ctx = {"volume_profile": {"developing_poc": 4630.0}}
-
-    f = classify_volume_profile(ctx)
-
-    assert f is not None
-    assert f.degraded is True
-    assert f.failure_class == "developing_va_unimplemented"
-    assert f.one_line, "the VP card renders one_line and it is still blank"
-    assert f.one_line == _table()["developing_va_unimplemented"]
 
 
 def test_defer_line_survives_an_unmapped_class():

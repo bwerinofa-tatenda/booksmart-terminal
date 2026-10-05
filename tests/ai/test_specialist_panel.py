@@ -1,6 +1,6 @@
 """Phase 3 — SpecialistRuntime.generate_panel bounded fan-out + full-input cache.
 
-  * 7 fan-out via a fake provider yields 7 findings (the panel always carries all
+  * 6 fan-out via a fake provider yields 6 findings (the panel always carries all
     keys; a no-call key is a DEFER, never absent);
   * a CROSS-INPUT change with unchanged own-fields RE-ISSUES the call (the cache
     key includes resolved cross-inputs — the stale-cross-input bug fix);
@@ -117,7 +117,7 @@ def _runtime(*, hang_keys=(), concurrency=3, refresh=300):
 
 
 def _full_ctx(**overrides):
-    """A ctx populated so all 7 OWN inputs are present (every key makes a call)."""
+    """A ctx populated so all 6 OWN inputs are present (every key makes a call)."""
     ctx = {
         "instrument": "GCM6",
         "session": "NEW_YORK",
@@ -146,13 +146,13 @@ def _full_ctx(**overrides):
     return ctx
 
 
-def test_seven_fan_out_yields_seven_findings():
+def test_six_fan_out_yields_six_findings():
     rt, provider = _runtime()
     panel = asyncio.run(rt.generate_panel(_full_ctx(), cycle_id="cyc1"))
     assert set(panel.findings) == set(SPECIALISTS)
     assert panel.cycle_id == "cyc1"
     assert panel.panel_id  # UUID assigned
-    # All 7 keys made exactly one call (own inputs all present, no cache yet).
+    # All 6 keys made exactly one call (own inputs all present, no cache yet).
     assert provider.calls == len(SPECIALISTS)
     # None degraded — every key returned a well-formed contract.
     assert all(not f.degraded for f in panel.findings.values())

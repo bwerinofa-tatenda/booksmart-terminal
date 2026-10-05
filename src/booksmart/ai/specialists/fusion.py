@@ -1,6 +1,6 @@
 """Deterministic fusion — the single CODE-OWNED votable ledger (FORK 1).
 
-``fuse_panel(panel) -> FusionPanel`` collapses the 7 specialist findings into one
+``fuse_panel(panel) -> FusionPanel`` collapses the 6 specialist findings into one
 votable ledger the shadow brain consumes:
 
   * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta) to ONE vote.
@@ -29,8 +29,7 @@ _logger = logging.getLogger(__name__)
 _FLOW_LEGS = ("svi", "cumulative_delta")
 
 # Non-flow votable dimensions: specialist key → the <dimensions> legend dimension.
-# volume_profile is deliberately NOT here (A4): its classifier has no non-degraded
-# return path, so it could never contribute a vote.
+# The profile has no specialist (D635); it reaches the prompt as context only.
 _DIM_OF_KEY = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",

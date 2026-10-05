@@ -1,9 +1,7 @@
 """The prompt prose must name the grid the volume profile actually bins on.
 
-Nine renderings state a tick width for the volume profile: the ``vp_grid`` token
-in ``prompt_builder._SPECIALIST_PROSE_TOKENS``, substituted into
-``skills/specialists/volume_profile.md``, and a hand-written number in each of
-``skills/{es,gc,nq}/{market_macro,trader_expert}.md``. Every one of them was the
+Six renderings state a tick width for the volume profile: the hand-written
+number in each of ``skills/{es,gc,nq}/{market_macro,trader_expert}.md``. Every one of them was the
 HEATMAP's ``cluster_ticks``, which was the profile's width too right up until
 D268 gave the profile its own finer grid and moved none of the prose. Each site
 therefore told the model that a $1.00 bar was $2.00 wide, and, worse, that a
@@ -24,7 +22,6 @@ from pathlib import Path
 
 import pytest
 
-from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.config import load_heatmap_config, load_volume_profile_config
 from booksmart.products import get_product
 from booksmart.products.templates import load_template, template_path_by_product
@@ -74,18 +71,6 @@ def test_the_two_grids_are_genuinely_different(product):
     assert profile_ticks != book_ticks
 
 
-@pytest.mark.parametrize("product", _PRODUCTS)
-def test_the_rendered_specialist_prose_carries_both_grids(product):
-    """Covers the ``vp_grid`` token, which is only ever seen substituted."""
-    spec = get_product(product)
-    template = load_template(template_path_by_product()[product])
-    tokens = PromptBuilder._build_skill_tokens(spec, template)
-    text = (_SKILLS / "specialists" / "volume_profile.md").read_text(encoding="utf-8")
-    claim = _claim(text.replace("{{vp_grid}}", tokens["vp_grid"]))
-
-    assert _tick_figures(claim) >= set(_grids(product)), claim
-
-
 @pytest.mark.parametrize("fork", _FORKS)
 @pytest.mark.parametrize("product", _PRODUCTS)
 def test_each_product_fork_carries_both_grids(product, fork):
@@ -106,15 +91,4 @@ def test_no_fork_still_calls_it_one_shared_grid(product, fork):
     look for a match that can no longer occur.
     """
     claim = _claim((_SKILLS / product.lower() / fork).read_text(encoding="utf-8"))
-    assert not _ONE_GRID.search(claim), claim
-
-
-@pytest.mark.parametrize("product", _PRODUCTS)
-def test_the_specialist_prose_does_not_claim_one_shared_grid(product):
-    spec = get_product(product)
-    template = load_template(template_path_by_product()[product])
-    tokens = PromptBuilder._build_skill_tokens(spec, template)
-    text = (_SKILLS / "specialists" / "volume_profile.md").read_text(encoding="utf-8")
-    claim = _claim(text.replace("{{vp_grid}}", tokens["vp_grid"]))
-
     assert not _ONE_GRID.search(claim), claim

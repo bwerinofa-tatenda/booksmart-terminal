@@ -93,13 +93,13 @@ def test_primary_level_fields_parse():
     assert f.primary_level_role == "RESISTANCE"
 
 
-@pytest.mark.parametrize("key", ["liquidity", "volume_profile"])
+@pytest.mark.parametrize("key", ["liquidity"])
 def test_shipped_prompt_declares_primary_level_fields(key):
-    """The SHIPPED liquidity/VP prompts must declare PRIMARY_LEVEL + ROLE.
+    """The SHIPPED liquidity prompt must declare PRIMARY_LEVEL + ROLE.
 
-    Without these in the output contract, production findings parse them as None and
-    the fusion 1.5 co-location branch is unreachable. This asserts the field names
-    are present in the actual tracked prompt body (not just the parser).
+    Without these in the output contract, production findings parse them as None.
+    This asserts the field names are present in the actual tracked prompt body
+    (not just the parser).
     """
     from booksmart.ai.specialists import load_specialist_prompt
 
@@ -108,7 +108,7 @@ def test_shipped_prompt_declares_primary_level_fields(key):
     assert "PRIMARY_LEVEL_ROLE:" in body
 
 
-@pytest.mark.parametrize("key", ["liquidity", "volume_profile"])
+@pytest.mark.parametrize("key", ["liquidity"])
 def test_realistic_prompt_format_emission_parses_primary_level(key):
     """A realistic emission in the SHIPPED contract order round-trips PRIMARY_LEVEL.
 

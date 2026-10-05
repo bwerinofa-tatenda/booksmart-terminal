@@ -6,7 +6,7 @@ asserts equality for, on GC:
 
   * the nine code-side persona strings (pack §2.2),
   * the rendered ``<frame>`` lines (pack §2.4),
-  * the six token-substituted specialist files (pack §5), and
+  * the five token-substituted specialist files (pack §5), and
   * the brief titles (template-fed, WP2).
 
 The golden brief/signal SYS+USR hashes (which embed ``skills/gc/market_macro.md``
@@ -51,9 +51,6 @@ _GOLDEN_SPECIALIST = {
     ),
     "svi": Golden(
         "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2", 15185
-    ),
-    "volume_profile": Golden(
-        "9d577ecdedd988e7ba51795462034b5c3f4fc6f9cf3c6f524a6b71e062b3d034", 7358
     ),
 }
 

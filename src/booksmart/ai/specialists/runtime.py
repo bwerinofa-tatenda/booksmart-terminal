@@ -95,7 +95,6 @@ _FRESHNESS_META_KEY: dict[str, str] = {
     "svi": "svi",
     "cumulative_delta": "delta",
     "liquidity": "heatmap",
-    "volume_profile": "volume_profile",
     "large_trades": "large_trades",
     "options": "options",
 }

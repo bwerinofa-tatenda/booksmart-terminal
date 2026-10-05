@@ -38,7 +38,6 @@ __all__ = [
     "classify_liquidity",
     "classify_options",
     "classify_svi",
-    "classify_volume_profile",
 ]
 
 
@@ -63,8 +62,6 @@ _DEFER_LINE: dict[str, str] = {
     "absorption_level_unmatched": "The latest large print sits at no tracked book level.",
     "broken_without_followthrough": "The print broke its level but no follow-through fired.",
     "absorption_outcome_unknown": "The book verdict at the print's level is unreliable.",
-    "developing_va_disabled": "The developing value area is switched off for this product.",
-    "developing_va_unimplemented": "No mechanical rule is implemented for volume profile yet.",
     "candles_stale": "The candle read is older than two hours, so it is not used this cycle.",
     "candles_incomplete": (
         "The candle read is missing a closed 4h or 30m candle, so it names no relation "
@@ -938,48 +935,6 @@ def classify_large_trades(
     return _defer("large_trades", "absorption_outcome_unknown")
 
 
-# ── volume_profile ───────────────────────────────────────────────────────────
-
-_DEVELOPING_VA_FIELDS = (
-    "developing_value_area_low",
-    "developing_value_area_high",
-    "developing_poc",
-)
-
-
-def classify_volume_profile(
-    ctx: dict[str, Any],
-    ladder: dict[str, Any] | None = None,
-    now: datetime | None = None,
-) -> Finding | None:
-    """Always-degraded ``volume_profile`` Finding, or None when the ctx key is absent.
-
-    STATE  — always ``DEFER_STATE["volume_profile"]`` with ``degraded=True``.
-    bias   — NEUTRAL, from ``_defer``. There is no non-DEFER path, so the
-             "every non-DEFER finding carries a bias" invariant holds vacuously
-             and is pinned by test as such.
-    level  — none.
-
-    Since F8a (D339) the DEFER means a missing RULE rather than a missing input,
-    which is what ``developing_va_unimplemented`` says; F8b implements it. The
-    discriminators, why no proxy is offered and what the DEFER costs are in
-    ``docs/mech-dimension-feasibility.md:267-287``, and D332 is the rule it reaches.
-
-    ``ladder`` and ``now`` are unused; kept for signature uniformity.
-    """
-    if not isinstance(ctx, dict):
-        return None
-    vp = ctx.get("volume_profile")
-    if not isinstance(vp, dict):
-        return None
-
-    if all(vp.get(field) is None for field in _DEVELOPING_VA_FIELDS):
-        return _defer("volume_profile", "developing_va_disabled")
-    # The window is live. The states are computable but no rule is implemented
-    # here — say THAT, rather than blaming a flag that is evidently on.
-    return _defer("volume_profile", "developing_va_unimplemented")
-
-
 # candles: STATE is the reader's relation of the last closed 4h candle to the 30m one.
 
 _CANDLES_STALE_SECONDS = 7200  # the daily break plus one 30m candle, with margin.
@@ -1065,7 +1020,6 @@ CLASSIFIERS: dict[str, Any] = {
     "svi": classify_svi,
     "cumulative_delta": classify_cumulative_delta,
     "liquidity": classify_liquidity,
-    "volume_profile": classify_volume_profile,
     "large_trades": classify_large_trades,
     "options": classify_options,
     "candles": classify_candles,

@@ -1,6 +1,6 @@
 """Phase 2 — registry cross-input spec + typed adapters + assembler.
 
-Asserts: all 7 prompts load; a PRESENT cross-input renders under its correct verb;
+Asserts: all 6 prompts load; a PRESENT cross-input renders under its correct verb;
 an ABSENT cross-input renders a ``<missing_cross_input>`` marker with a reason; a
 missing OWN input yields a no-call DEFER (no LLM call); and
 ``assert_matrix_consistency()`` passes (the cross-indicator matrix is now a
@@ -22,7 +22,7 @@ from booksmart.ai.specialists.adapters import assemble_cross_inputs
 
 # ── prompt loading ───────────────────────────────────────────────────────────
 @pytest.mark.parametrize("key", SPECIALISTS)
-def test_all_seven_prompts_load(key):
+def test_all_six_prompts_load(key):
     text = load_specialist_prompt(key)
     assert isinstance(text, str) and text.strip()
 
