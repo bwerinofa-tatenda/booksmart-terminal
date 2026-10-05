@@ -23,7 +23,6 @@ _SAMPLE: dict[str, tuple[str, str, str]] = {
     "svi": ("LONG", "TRENDING_LONG", "STRENGTHENING"),
     "cumulative_delta": ("LONG", "TRENDING", "STRENGTHENING"),
     "liquidity": ("SHORT", "ABSORPTION_WALL", "REVERSED"),
-    "volume_profile": ("NEUTRAL", "BALANCE", "STABLE"),
     "large_trades": ("LONG", "CONTINUATION", "STRENGTHENING"),
     "options": ("NEUTRAL", "REVERSAL", "FADING"),
     "candles": ("NEUTRAL", "CORRECTION_AGAINST_BUYERS", "STABLE"),
