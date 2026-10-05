@@ -9,10 +9,12 @@
   same kind, `headless-u2.mjs`. All three phases, the chart, Intel, and the wire layer, passed
   their gates; the code review found no blocker and nothing major, and the three fixes taken from
   it are in the merge. Part 2, the redesign, is the operator's to plan in a different session
-  (ruling of 2026-10-05), and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T06:34:17Z (pasted), session `booksmart-terminal-e3`, after the
-  deploy, its checks, the fix of `headless-u2.mjs`, and the look at the host's load. Before that, 2026-10-05T05:54:09Z, at the
-  hold of the deploy.
+  (ruling of 2026-10-05), and this session doesn't open it. **One change is in progress:** the
+  operator ruled at 07:10:24Z that the overlay row reads `Events`. The edit is made and its gates
+  are running (see NEXT); it is not deployed. The same message asked to remove episodes from the
+  chart, and the operator's answer to my question is that they are already gone.
+- **LAST UPDATED:** 2026-10-05T07:18:20Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of the label change's gates. Before that, 2026-10-05T06:34:17Z, after the deploy and its checks.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -258,9 +260,27 @@
     shipped one, 44 labels have room to move and are centred, and with `justify-content` removed
     11 of them slide, by up to 48.59 px. `eslint` on the script exits 0. The script is not in the
     deployed build, and nothing in the build reads it.
-- **NEXT:** nothing of this session is running, and nothing waits on a deploy. Part 2, the
-  redesign, is the operator's to plan in another session. What is left for the operator is under
-  OPEN: the label of the overlay row, and the two things the deploy measured.
+- **NEXT:** the label change, `Event pins` to `Events`. Three files are edited in the main tree and
+  not committed: `frontend/src/features/chart/OverlayPopover.tsx` (the row's label and its
+  heading, `EVENTS`), `frontend/src/features/chart/OverlayPopover.test.tsx` (the five places that
+  find the row or its gear by name), and `frontend/src/components/KitchenSink.tsx` (the gallery's
+  copy of the row). `eslint` on the three exits 0.
+  - **A background job runs the gates**, started at 07:18Z from the main tree at `d0b3a520` plus
+    those three edits: the scratchpad's `gate-label.ps1`. It waits until the graph rebuild's lock
+    is gone and the host reads 900 MB free three times in a row (20 minutes at most, then it
+    exits 3 and runs nothing), and then runs `npx vitest run
+    src/features/chart/OverlayPopover.test.tsx` and `npx tsc -b` from `frontend/`. Its progress is
+    the scratchpad's `gate-label.out`, whose last line is `tsc exit <n>` when it is done; the
+    outputs are `label-vitest-2.log` and `label-tsc.log` beside it. A first run of the test file,
+    before one selector was fixed, failed 1 of 26: the selector matched the gear's old name.
+  - Then, if both exit 0: one commit of the three files (`git commit --only`), a push, and the
+    D627 row. If a resume finds no `gate-label.out`, the two commands are run by hand.
+  - **It is not deployed, and no deploy is started.** The operator's word covers the change, not a
+    deploy. `main` also carries the heatmap session's D628, planned for after the daily break at
+    21:00Z, and a deploy from `main` ships everything on it. So the label goes live with the next
+    deploy of anything, or sooner on the operator's word.
+  - Part 2, the redesign, is the operator's to plan in another session. What is left for the
+    operator is under OPEN.
   - **The rollback as it stands.** `.\scripts\deploy.ps1 -Rollback` puts back `e0a415aa-dirty` and
     the SPA of 00:46:46Z, which is the terminal with signals and with the news marks fix. The
     heatmap session plans its own deploy (D628) not before the daily break at 21:00Z, by its
@@ -380,9 +400,18 @@
   - The hook is not changed by this session. Until someone changes it, the guard is the script's
     own lock: a deploy checks for `graphify-out/.update.lock` before it starts, and holds that
     directory itself for the length of the deploy. The heatmap session has this by message.
+  - The overlay row reads `Events` (operator, 2026-10-05T07:10:24Z). The heading of its gear panel
+    and the name of its gear button follow the label, `EVENTS`, because every row's heading is its
+    label in capitals; that part is my reading. This session makes the edit itself, as it made the
+    stale-thing edits: it is two strings and the tests that find them.
+  - No episode is removed from anything (operator's answer, by 07:18:20Z). The message of
+    07:10:24Z also said "remove episodes from the chart". The chart draws nothing by that name
+    today, so I asked which of four things was meant, and the answer was "Already gone, reload":
+    the capsules of the episode emissions, which left with the signal removal. The order flow
+    tape keeps its episode rows, and the chart keeps its absorption squares and reaction flags.
 - **OPEN:**
-  - For the operator: whether the overlay row should read `Events` and not `Event pins`. It reads
-    `Event pins` on the live terminal now.
+  - For the operator: the label `Events` is on `main` once its gates pass, and the live terminal
+    reads `Event pins` until the next deploy.
   - For the operator: a deploy that changes only the frontend restarts all five containers, at
     about 48 seconds of tape, and on a loaded host it raised a false dead-man alert. The heatmap
     session's D628 deploy is the next one of this shape. Three changes would end it, and none is

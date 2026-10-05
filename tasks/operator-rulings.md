@@ -10588,3 +10588,51 @@ My readings, not the operator's words.
 
 **Destination:** `docs/work-inventory.md` (D629); `tasks/chart-shift-2026-10-05.md` (the plan);
 `tasks/chart-shift-brief-2026-10-05.md` (the brief).
+
+## 2026-10-05, the overlay row reads Events, and episodes leave the chart
+
+<!-- vale off -->
+> it should read events. another change I also want to fold into this: remove episodes from the chart
+<!-- vale on -->
+
+Given at 2026-10-05T07:10:24Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-e3`. It answers my report on the deploy of the signal removal (D627), which said
+that the overlay row was left as `Event pins` and that the label was the operator's to choose.
+
+What is ruled. Two things. The overlay row that switches the absorption, sweep, and reaction pins
+reads `Events`. And episodes are removed from the chart, as part of the same work as the signal
+removal.
+
+My readings, not the operator's words.
+
+- "Events" is the row's label, with a capital like the other eight rows. The heading of its gear
+  panel and the name of its gear button follow it, `EVENTS` where they read `EVENT PINS`, because
+  every row's heading is its label in capitals. The component gallery's copy of the row follows too.
+- "It should read events" is the word to make that change. It is not a go for a deploy: `main` also
+  carries the heatmap session's D628, which that session plans to deploy after the daily break, and
+  a deploy from `main` ships everything on it.
+- "Fold into this" puts the episodes change under D627, with one deploy for both changes.
+- "Episodes" names nothing that the chart draws today. I read the frontend at `bccf5ab2` for the
+  word: under `frontend/src/features/chart/` it occurs once, in a comment. The chart's episode marks
+  were the capsules of the episode emissions, and those left with the signal removal, deployed at
+  06:09:41Z. What the terminal still shows of episodes is on the order flow page: a tape row for
+  each pattern episode that resolved (`EPISODE`, with the episode's type as its badge), its filter
+  chip, and its history. The signal removal kept that tape on purpose (B12 of its plan). The other
+  candidates on the chart are the absorption squares, each of which marks one absorption episode,
+  and the reaction flags. So I asked the operator which of these is meant.
+
+The answer, given by 2026-10-05T07:18:20Z to a question with four options (the order flow tape's
+rows; already gone, reload; the absorption squares; the reaction flags), more than one allowed:
+
+<!-- vale off -->
+> Already gone, reload
+<!-- vale on -->
+
+What that rules. The episodes the operator meant are the capsules of the episode emissions, which
+the signal removal took off the chart. Nothing more is removed. The order flow tape keeps its
+episode rows, and the chart keeps its absorption squares and its reaction flags. A chart tab opened
+before 06:05:34Z still draws the capsules until it is reloaded.
+
+**Destination:** the commit that renames the row (in `tasks/intel-redesign-2026-10-04.md`, DONE);
+the D627 row of `docs/work-inventory.md`. The episodes need no change, and
+`tasks/intel-redesign-2026-10-04.md` says so under DECIDED.
