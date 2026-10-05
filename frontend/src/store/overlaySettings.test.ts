@@ -346,6 +346,18 @@ describe('overlaySettings persistence reachability (D461)', () => {
     expect(gc.news).toBe(true);
     expect(gc.cob).toBe(false); // delivered by the schema counter, so nothing is re-based
   });
+
+  it('installs a current-version blob that still carries the signal and bias keys', async () => {
+    // Same version, so the migration does not run and the stored gear is installed as
+    // it is. `absorption` and `sizeMode` are seeded away from their defaults on purpose.
+    seed(OVERLAY_STORE_VERSION, {
+      ...OVERLAY_DEFAULTS,
+      pinsGear: { absorption: false, sweeps: true, reactions: true, signals: true, bias: true, sizeMode: 'static' },
+    });
+    const gc = await rehydrate();
+    expect(gc.pinsGear.absorption).toBe(false);
+    expect(gc.pinsGear.sizeMode).toBe('static');
+  });
 });
 
 /**
