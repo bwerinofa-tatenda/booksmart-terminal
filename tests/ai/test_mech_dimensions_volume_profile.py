@@ -31,7 +31,7 @@ import yaml
 from booksmart.ai.mech_dimensions import classify_volume_profile
 from booksmart.ai.mech_directive import _flevel, _frole, _fstate
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS, Finding
-from booksmart.ai.specialists.fusion import _bias_sign, fuse_panel, fuse_shared_level
+from booksmart.ai.specialists.fusion import _bias_sign, fuse_panel
 from booksmart.core.types import Side, TradeEvent
 from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
@@ -417,30 +417,6 @@ def test_the_fusion_tally_is_unchanged_by_deferring():
     # Liquidity alone, at its own full weight, in both panels.
     assert with_defer.alignment_score == 1.0
     assert with_defer.dim_votes["BOOK-LIQUIDITY"].weight == 1.0
-
-
-def test_the_co_location_weight_is_unchanged_by_deferring():
-    """The 1.5 VP↔book bonus needs a PRIMARY_LEVEL, which neither finding has."""
-    liq = Finding(
-        specialist_key="liquidity",
-        bias="LONG",
-        state="ABSORPTION_WALL",
-        trajectory=None,
-        confidence=None,
-        one_line=None,
-        report=None,
-        primary_level=3400.0,
-        primary_level_role="SUPPORT",
-        degraded=False,
-        missing_cross_inputs=(),
-        retry_count=0,
-        failure_class=None,
-        raw="",
-    )
-    deferred = classify_volume_profile(_ctx(), None, NOW)
-    assert fuse_shared_level(deferred, liq) == fuse_shared_level(
-        _confident_balance(), liq
-    ) == 1.0
 
 
 # ── purity ───────────────────────────────────────────────────────────────────

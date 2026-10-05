@@ -8,7 +8,7 @@ inheriting GC, while GC stays byte-identical. Covers the council fixes:
   in-process EconomicCalendar fetch/broadcast path.
 * #11 the specialist co-location grid = heatmap.cluster_ticks × spec.tick_size
   (GC $2.0 byte-identical; ES $4.0; NQ $15.0 — the council's "2pts not 4/15"),
-  threaded through the runtime, the fusion panel, and the level-join adapters.
+  threaded through the runtime and the level-join adapters.
 * #13 the decision-relevance macro note + the market-open string render the
   ACTIVE root_symbol (GC ⇒ "GC", byte-identical) rather than a hardcoded "GC".
 
@@ -18,16 +18,13 @@ covered separately in tests/test_equity_index_calendar.py.
 
 from __future__ import annotations
 
-import time
 from types import SimpleNamespace
 
 import pytest
 
 from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.ai.specialists.adapters import _within_grid
-from booksmart.ai.specialists.contract import Finding
-from booksmart.ai.specialists.fusion import fuse_panel, fuse_shared_level
-from booksmart.ai.specialists.runtime import SpecialistPanel, SpecialistRuntime
+from booksmart.ai.specialists.runtime import SpecialistRuntime
 from booksmart.config import load_heatmap_config
 from booksmart.products import get_product, load_profile
 from booksmart.products.templates import load_template
@@ -49,30 +46,6 @@ _AI_CFG = SimpleNamespace(
     specialist_reasoning_effort="low",
     specialist_timeout_seconds=30.0,
 )
-
-
-def _f(key, bias, state, *, primary_level=None, degraded=False):
-    """A minimal parsed Finding (mirrors tests/ai/test_fusion_alignment.py::_f)."""
-    return Finding(
-        specialist_key=key,
-        bias=bias,
-        state=state,
-        trajectory="STABLE",
-        confidence=0.7,
-        one_line="x",
-        report=None,
-        primary_level=primary_level,
-        primary_level_role=None,
-        degraded=degraded,
-        missing_cross_inputs=(),
-        retry_count=0,
-        failure_class=None if not degraded else "no_call",
-        raw="",
-    )
-
-
-def _panel(findings):
-    return SpecialistPanel(findings=findings, generated_at=time.time(), cycle_id="c1")
 
 
 # ── #11 co-location grid = cluster_ticks × tick_size, threaded into the runtime ─
@@ -101,38 +74,6 @@ def test_colocation_grid_is_cluster_ticks_times_tick(
 def test_specialist_runtime_default_grid_is_gc_two():
     """A bare runtime (tests/tooling) keeps GC's $2.0 grid → byte-identical."""
     assert SpecialistRuntime(None, _AI_CFG)._level_grid == 2.0
-
-
-def test_fuse_shared_level_honors_per_product_grid():
-    """VP+book 3.0 apart, same LONG bias: the 1.5 confluence bonus only surfaces
-    once the grid is wide enough — GC's $2 suppresses it, ES $4 / NQ $15 keep it."""
-    vp = _f("volume_profile", "LONG", "CONTINUATION", primary_level=103.0)
-    liq = _f("liquidity", "LONG", "CONTINUATION", primary_level=100.0)  # 3.0 apart
-    # GC $2 grid (and the default) — 3.0 > 2.0 → no bonus (byte-identical).
-    assert fuse_shared_level(vp, liq, grid=2.0) == 1.0
-    assert fuse_shared_level(vp, liq) == 1.0
-    # ES $4 / NQ $15 grids — 3.0 within → the 1.5 confluence bonus applies.
-    assert fuse_shared_level(vp, liq, grid=4.0) == 1.5
-    assert fuse_shared_level(vp, liq, grid=15.0) == 1.5
-
-
-def test_fuse_panel_threads_level_grid():
-    """fuse_panel(level_grid=...) forwards the grid to fuse_shared_level, so the
-    co-located VP dimension carries 1.0 on GC's grid and 1.5 on the ES grid."""
-    findings = {
-        "svi": _f("svi", "LONG", "TRENDING_LONG"),
-        "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=100.0),
-        "options": _f("options", "LONG", "CONTINUATION"),
-        "large_trades": _f("large_trades", "LONG", "CONTINUATION"),
-        "volume_profile": _f("volume_profile", "LONG", "CONTINUATION", primary_level=103.0),
-    }
-    gc_panel = fuse_panel(_panel(findings), level_grid=2.0)
-    es_panel = fuse_panel(_panel(findings), level_grid=4.0)
-    assert gc_panel.shared_level_weight == 1.0
-    assert es_panel.shared_level_weight == 1.5
-    # Default (no level_grid) == GC's $2 grid → byte-identical to the GC panel.
-    assert fuse_panel(_panel(findings)).shared_level_weight == 1.0
 
 
 def test_adapter_within_grid_honors_grid():
