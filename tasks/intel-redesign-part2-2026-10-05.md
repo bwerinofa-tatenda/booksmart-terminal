@@ -7,15 +7,17 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 ## STATUS
 
 - **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
-  design that the plan builds. The planner is running: `opus-planner-xhigh` was dispatched on the
-  brief just before 2026-10-05T06:38:36Z, in the background of session `booksmart-terminal-dd`. At
-  2026-10-05T07:23:02Z the operator decided the four things that the brief had kept for the
-  operator, and the running planner was pointed at a delta file that carries them. No
-  plan is finished and no product code exists. Part 1 is merged into `main` at `c3786f9a` (D627).
+  design that the plan builds. At 2026-10-05T07:23:02Z the operator decided the four things that
+  the brief had kept for the operator. The plan is half written. The first planner run
+  (`opus-planner-xhigh`, dispatched just before 06:38:36Z) ended at about 10:40Z on the account's
+  session limit, which reset at 11:10Z. It left the CONTRACT, the Premises, the Decisions, and the
+  steps of phases 1 and 2 of six on disk, with delta 1 applied. A second run of the same agent
+  finishes the file from a continuation brief. No product code exists. Part 1 is merged into
+  `main` at `c3786f9a` (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T07:28:35Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that records the four decisions and the delta.
+- **LAST UPDATED:** 2026-10-05T11:13:05Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that carries the half-written plan and the continuation brief.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -36,33 +38,39 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     definitions under `.claude/agents/`; the planner's brief,
     `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`; and this log.
   - `5040ef1b`: the record of the planner's dispatch, below.
-  - The commit that carries this line: the operator's four decisions in the register
+  - `d37fce10`: the operator's four decisions in the register
     (`tasks/operator-rulings.md`, 2026-10-05, "four decisions for the intel plan: the cadence
     switch stays, the bias is copied"); the delta to the planner's brief,
     `tasks/intel-redesign-part2-plan-brief-delta-1-2026-10-05.md`; and this log.
-- **NEXT:** wait for the planner, then commit its plan. The dispatch was one Agent call with
-  `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its definition) and a
-  one-line prompt that points at the brief. The four facts of the dispatch:
+  - The commit that carries this line: the plan as the first run left it,
+    `tasks/intel-redesign-part2-plan-2026-10-05.md` (3,707 lines, its status block saying "in
+    progress"); the continuation brief,
+    `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md`; and this log.
+- **NEXT:** dispatch the second planner run, wait for it, then commit the finished plan. The
+  dispatch is one Agent call with `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh,
+  pinned in its definition) and a one-line prompt that points at the continuation brief. The four
+  facts of the dispatch:
   - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
-  - The commit the planner reads is `bab53de5`, which carries the brief. The planner puts the HEAD
-    it saw on the plan's `TOOLS` line and cites lines against it.
-  - The scope is the brief as the delta changes it: one plan file, read-only on everything else,
-    and nothing heavy on the host.
-  - `ls tasks/intel-redesign-part2-plan-2026-10-05.md` shows whether it left anything, and the
-    file's `STATUS` line says whether it finished. The file existed, unfinished, at
-    2026-10-05T07:27:47Z.
+  - The commit the planner reads is the one that carries this line: it holds the plan as the first
+    run left it, the brief, and both deltas. The plan cites code lines against `bab53de5`.
+  - The scope is the continuation brief: finish that one file in place, read-only on everything
+    else, nothing heavy on the host, and no second try at the read that was refused.
+  - `git diff --stat HEAD -- tasks/intel-redesign-part2-plan-2026-10-05.md` shows how much the
+    second run has added, and the first lines of the file say which phase it wrote last.
 
-  The delta reached the planner as a message at about 2026-10-05T07:28Z, while it ran; the tool
-  reported it queued for the planner's next tool round. The message points at the delta file in
-  the working tree. Whether the planner applied it shows in the plan: its DECIDED carries the four
-  decisions with the stamp 2026-10-05T07:23:02Z, and its OPEN no longer carries the cadence, the
-  model route, the briefs reader, or the wording. If the plan comes back without them, send the
-  planner back to the delta before the plan is committed.
+  What the first run left, measured at 2026-10-05T11:11Z. The file's status block was written at
+  10:17:05Z and says that phase 1 is the last phase written; the file was last written at about
+  10:40Z, and phase 2 (steps 2.1 to 2.15) is on disk too. Delta 1 is applied: the plan's DECIDED
+  line carries the four decisions with the stamp 2026-10-05T07:23:02Z. Missing: phases 3 to 6,
+  the deploy steps, the Risks section (eight R numbers are cited and none is defined), the
+  premises P117 to P123 (cited, with no row), and the last pass. The first run ended while it was
+  about to write "the amendments and premises for what I just measured", so those measurements
+  are lost and the second run takes them again.
 
-  The planner's definition changed in this session (`bab53de5`), and a running session can hold
-  the older body, so the brief says that it wins where the two differ. If this session dies, the
-  planner dies with it. A new `opus-planner-xhigh` run continues from the plan file, as its
-  definition tells it to, and its prompt names both the brief and the delta.
+  A run that ends on the session limit can't be retried before the reset that its notice names.
+  After the reset, dispatch a new run on the continuation brief; don't resume the dead one, since
+  a resume replays its whole context. If the second run dies too, write a delta 3 with the new
+  line index and what is still missing, commit the file as it stands, and dispatch again.
 
   When the plan is written: commit it path-scoped, report it to the operator with its open items,
   and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or
@@ -126,13 +134,25 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     backend already has, and to build the fact sheet from the backend's own parts. They were my
     choices, and the operator's second decision overrules them.
   - The live brief isn't edited while the planner reads it. The change went out as a delta file.
+  - The half-written plan is committed as it stands. A file of 314,000 bytes that exists only in
+    the working tree is lost with the tree, and a committed one gives the second run's work a
+    measure. Its CONTRACT isn't frozen: `**FROZEN:**` still holds the placeholder. Vale runs on
+    the finished file, not on this state.
+  - The first run was refused one production read by the permission system at about 09:35Z: the
+    null counts in `public.liquidity_key_levels` and `public.large_trade_alerts` over a day (the
+    plan's note N44). It didn't retry. This session doesn't run it either: a refusal isn't worked
+    around by another route. It goes to the operator with the plan, as the plan's R21.
+  - Session `booksmart-terminal-e0` deploys from `main` between 21:00Z and 22:00Z on 2026-10-05
+    (its message of about 07:35Z). Nothing of this session is product code, so nothing is held
+    back. This session and its planner start nothing heavy, and run nothing against a container,
+    from 20:55Z until e0 reports that the deploy ended.
 - **OPEN:** Q7 (Tower), which is outside the plan. Whether a run of the specialists on every
-  30-minute close changes what the signal path reads or emits: the planner finds out, and an
-  effect comes back under the plan's OPEN, because the operator chose the switch from a page that
-  shows the specialists. Two coding decisions stay with the planner: Q9 (whether a run on demand
-  is stored), and the cells of the delta card at a past close (facts F18 and F24). One step is the
-  operator's and isn't a decision: the application's key in `.env.prod`, by the variable's name
-  only.
+  30-minute close changes what the signal path reads or emits: the first run found that it isn't
+  free of effect (the plan's K35 and its note N39), so a ruling on it goes to the operator with
+  the plan. The refused read above. The planner has taken the two coding decisions that were open
+  here: a run on demand is stored and marked (Q9), and the cells of the delta card are stored
+  with each specialist run (facts F18 and F24). One step is the operator's and isn't a decision:
+  the application's key in `.env.prod`, by the variable's name only.
 
 ## The requests
 
