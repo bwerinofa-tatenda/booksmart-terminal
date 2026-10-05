@@ -86,7 +86,8 @@ python -m ruff check --no-cache <the files you changed>
 ```
 
 **Before you edit anything**, run the first two. The regression set printed `1425 passed` at
-2026-10-05T11:42Z on the same content. Nobody has run the four-file command, so record the count
+2026-10-05T11:42Z on the same content, and `1425 passed in 32.93s` at 2026-10-05T22:13:21Z in
+this worktree at its base. Nobody has run the four-file command, so record the count
 it prints in the report; it is your baseline for the checks after C3 and C7. Stop and report if the
 regression set doesn't print `1425 passed` or the four-file command has a failure. A test that
 already fails is not yours to fix.
@@ -134,10 +135,13 @@ test id, the first line of its failure message, and the restore check.
   line already read private state before your edit, add `# hygiene: pre-existing private read`
   on the line and list it under OPEN. Don't restructure the test.
 - No full test suite, no `docker` command, no database query, no image build.
-- **The host clock.** Before each test command, read the UTC time with
-  `(Get-Date).ToUniversalTime().ToString("HH:mm")`. Start no test command between 20:55 and 22:00
-  UTC on 2026-10-05. If you reach 20:55 with steps left, stop at your last commit, write the
-  report's NEXT for a cold reader, and return. A fresh leg continues from your report after 22:00.
+- **The host clock and the deploy guard.** Before each test command, read the UTC time with
+  `(Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm")` and run
+  `@(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*deploy.ps1*' }).Count`.
+  If the count isn't 0, a deploy is running: wait five minutes and read it again. After six
+  waits, or if you reach 13:25 UTC on 2026-10-06 with steps left, stop at your last commit, write
+  the report's NEXT for a cold reader, and return. A fresh leg continues from your report.
+  Start no test command between 13:25 and 20:00 UTC on 2026-10-06.
 
 ## The report
 
