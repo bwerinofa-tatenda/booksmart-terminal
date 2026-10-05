@@ -1777,6 +1777,10 @@ def _with_finding(inputs: SynthInputs, finding: Finding) -> SynthInputs:
     )
 
 
+def wait_r8_upside():
+    return replace(wait_r8(), price=2365.0)
+
+
 @pytest.mark.parametrize(
     "build,finding",
     [
@@ -1784,6 +1788,11 @@ def _with_finding(inputs: SynthInputs, finding: Finding) -> SynthInputs:
             wait_r8,
             mkf("volume_profile", bias="LONG", state="CONTINUATION"),
             id="lifts_r8",
+        ),
+        pytest.param(
+            wait_r8_upside,
+            mkf("volume_profile", bias="LONG", state="CONTINUATION"),
+            id="lifts_r8_on_the_upside",
         ),
         pytest.param(
             reversal_top,
@@ -1809,6 +1818,48 @@ def test_a_volume_profile_finding_changes_no_field_of_the_directive(build, findi
     assert not differing, (
         "a volume_profile finding changed the directive; differing fields "
         f"{sorted(differing)} as (without, with): {differing}"
+    )
+
+
+_PROFILE_FINDINGS = [
+    (
+        "continuation_long_support_below",
+        mkf("volume_profile", bias="LONG", state="CONTINUATION", level=2300.0, role="SUPPORT"),
+    ),
+    (
+        "continuation_short_resistance_above",
+        mkf("volume_profile", bias="SHORT", state="CONTINUATION", level=2400.0, role="RESISTANCE"),
+    ),
+    (
+        "reversal_level_above",
+        mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2400.0, role="RESISTANCE"),
+    ),
+    (
+        "reversal_level_below",
+        mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2300.0, role="SUPPORT"),
+    ),
+    ("balance_no_level", mkf("volume_profile", bias="NEUTRAL", state="BALANCE")),
+]
+
+
+@pytest.mark.parametrize(
+    "finding_id,finding", _PROFILE_FINDINGS, ids=[f[0] for f in _PROFILE_FINDINGS]
+)
+@pytest.mark.parametrize("name,inputs,carry", GRID, ids=[c[0] for c in GRID])
+def test_no_grid_case_reads_a_volume_profile_finding(
+    name, inputs, carry, finding_id, finding
+):
+    without = asdict(synth(_without_profile_finding(inputs), carry))
+    with_finding = asdict(synth(_with_finding(_without_profile_finding(inputs), finding), carry))
+
+    differing = {
+        k: (without[k], with_finding[k])
+        for k in without
+        if without[k] != with_finding[k]
+    }
+    assert not differing, (
+        f"case {name} with finding {finding_id}: a volume_profile finding changed "
+        f"the directive; differing fields as (without, with): {differing}"
     )
 
 
