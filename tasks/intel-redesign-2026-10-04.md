@@ -2,14 +2,16 @@
 
 ## STATUS
 
-- **STATUS:** part 1, the removal, is merged into `main` (`c3786f9a`, D627) and NOT deployed. The
-  deploy needs the operator's own go. All three phases, the chart, Intel, and the wire layer,
-  passed their gates; the code review found no blocker and nothing major, and the three fixes
-  taken from it are in the merge. Part 2, the redesign, is the operator's to plan in a different
-  session (ruling of 2026-10-05), and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T02:35:24Z (pasted), session `booksmart-terminal-e3`, after the
-  merge, the messages to the peer sessions, and the removal of the worktree. Before that,
-  2026-10-05T02:26:29Z, at the return of the review fixes.
+- **STATUS:** part 1, the removal, is merged into `main` (`c3786f9a`, D627). The operator gave the
+  go to deploy it at 2026-10-05T05:30:51Z. The deploy was held for host memory until 05:54:59Z,
+  and it starts with the commit that carries this line (see NEXT). The stale things the operator's
+  audit question turned up are fixed and pushed. All three phases, the chart, Intel, and the wire layer, passed their gates; the code
+  review found no blocker and nothing major, and the three fixes taken from it are in the merge.
+  Part 2, the redesign, is the operator's to plan in a different session (ruling of 2026-10-05),
+  and this session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T05:54:09Z (pasted), session `booksmart-terminal-e3`, at the hold of
+  the deploy. Before that, 2026-10-05T02:35:24Z, after the merge, the messages to the peer
+  sessions, and the removal of the worktree.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -152,13 +154,66 @@
     `_t`), and fixing them is outside a removal. C10 now names the third test, for a profile at
     the current store version. Both are met as amended. This is in the commit that carries this
     line.
-- **NEXT:** nothing runs. The next step is the deploy, and it waits for the operator's go:
-  `scripts/deploy.ps1` from the main tree, never a bare `npm run build`. Until then the removal
-  goes out with the next deploy any session runs. The three peer sessions that were listed at the
-  merge, `booksmart-terminal-dd`, `booksmart-terminal-e0`, and `booksmart-terminal-da`, were told
-  so by message, with the new frontend baselines. The worktree
-  `D:\bs-worktrees\bs-signal-removal` and its junction are removed; the branch
-  `terminal-signal-removal` stays as a name for `9003f535`.
+  - The operator asked whether the removal renamed the overlay setting, and for other oversights
+    like it (2026-10-05T05:12:07Z). The row reads `Event pins` on `main`, the plan's wording, and
+    the removal missed nothing. Three stale things that the removal didn't cause were found, and
+    the operator's next message asks for them to be fixed: the comments of `OverlayPopover.tsx`
+    and `overlaySettings.ts`, which described the popover as it stood before 2026-08-22
+    (`3e1d9561`), and the stale assertions of `headless-p4b.mjs` and `headless-p12.mjs`
+    (`3ecfc210`). Run by this session on the main tree before the commits: `headless:p4b` exit 0
+    with 9 rows, 9 toggles, and 8 gears; `headless:p12` exit 0 with all 29 checks; `eslint` on the
+    four files exit 0; the two unit test files of the popover and its store, 69 tests passed.
+  - The operator's go for the deploy is in the register (`75742eb1`). That commit holds my entry
+    alone: another session's entry sits uncommitted above it in the working file, so I staged a
+    blob of `HEAD` plus my entry, and committed with nothing else staged.
+  - The three peer sessions were told by message at 05:53Z that the deploy is queued and waits for
+    memory, what it does to `frontend/node_modules` and to the rollback, and that I send a
+    "started" and a "finished" message.
+- **NEXT:** the deploy, which starts with the commit that carries this line. It was held first: a
+  deploy build on a starved host is what bounced the Docker engine on 2026-08-18, and the bar on
+  record (`tasks/heatmap-0-11a-2026-08-20.md:230`) is 1,117 MB available as met, with 395 to 509 MB
+  as the failure case. Three readings at 05:51Z gave 416, 132, and 528 MB, with the commit charge
+  at 78 to 79%. The volume profile session's `vp_phase.py --phase r8 --product all` was running,
+  and `timescaledb` read 268% CPU.
+  - **The watch ended at 05:54:59Z**, 54 seconds after that run did: three samples 20 seconds
+    apart read 1,154, 1,123, and 1,130 MB, with the commit charge at 75.0%. The volume profile
+    session holds its next heavy job until my "finished" message. A resume that finds the deploy
+    not started reads the counter again, three times, before it starts one:
+    `(Get-Counter '\Memory\Available MBytes').CounterSamples[0].CookedValue`.
+  - **The output** of the run goes to `%TEMP%\deploy-e3.log`.
+  - **The command, from the repository root in PowerShell, when the bar is met.** `CADDY_DOMAIN`
+    is not in `.env.prod`, so the same command reads it from the running caddy container, and
+    never prints it:
+
+    ```powershell
+    $env:CADDY_DOMAIN = ((docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env |
+        Where-Object { $_ -like 'CADDY_DOMAIN=*' }) -replace '^CADDY_DOMAIN=', ''
+    .\scripts\deploy.ps1 -Force
+    ```
+
+  - **What it ships, measured at 05:50Z against the running build `e0a415aa-dirty`.** Under
+    `frontend/`: 13 commits and 86 files, which are the removal and the two fix commits. On the
+    paths the Dockerfile copies, the bridge, the compose files, and `deploy/`: 0 files, with a
+    control on the same paths that returns 10 commits since 2026-10-02. Nothing is uncommitted
+    under any of those paths or under `frontend/`. `-Force` is needed because six tracked files of
+    other sessions are modified, all under `docs/` and `tasks/`. `.env.prod` was last written on
+    2026-09-23, before every container that reads it was created, so nothing is staged. The four
+    DNS names answered on three rounds.
+  - **What it does to the rollback.** `:rollback` is `023585cf-dirty` on all five images now. The
+    deploy moves it to `e0a415aa-dirty`, the build of the news marks fix, and replaces
+    `frontend/dist.rollback`, the SPA of 2026-10-04T11:36:14Z. The `023585cf-dirty` tags stay, and
+    that SPA is copied to `D:\archive-c-drive\booksmart-spa\dist-2026-10-04T113614Z` (52 files,
+    1,604,566 bytes, the same `index.html` hash). The news fix's verification is still open, so its
+    spec gets this as a delta after the deploy.
+  - **How to tell whether it ran.** `docker image inspect booksmart-booksmart:latest` shows a tag
+    other than `e0a415aa-dirty`, and `frontend/dist/index.html` is newer than 2026-10-05T00:46:46Z.
+    If neither holds, it did not start.
+  - **After it:** the served bundle holds `Event pins` and not `Event + signal pins`; `Created`,
+    `StartedAt`, and the restart count of all eight containers; the D627 row; the delta on
+    `tasks/news-marks-missing-2026-10-04.md`; the "finished" message; then one run of
+    `headless:u2` (see DECIDED).
+  - The worktree `D:\bs-worktrees\bs-signal-removal` and its junction are removed; the branch
+    `terminal-signal-removal` stays as a name for `9003f535`.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -239,9 +294,20 @@
   - No second review round for the three fixes (need check, mine). They are 16 lines added and 45
     deleted, in two test files and the mock feed's history path, and I read each diff against the
     brief's text before the gates.
+  - The overlay row keeps the label `Event pins`. My audit reply offered `Events` as a question,
+    and the operator's next message doesn't take it up. A label is wording a trader reads, so it
+    is the operator's to choose.
+  - This session made the four stale-thing edits itself, with no implementer leg: they are
+    comments and two browser scripts, 29 lines added and 31 deleted, and the scripts' runs are
+    gates that stay with this session in any case. No review (need check, mine): nothing in them
+    reaches the running system, and each script was run to exit 0 after its edit.
+  - `frontend/scripts/headless-u2.mjs` is taken under the same request. It waits for the text
+    size control inside the overlays popover, which the control left on 2026-08-22. Found while
+    fixing the other two, and not run yet: it runs once after the deploy, and is fixed if the fix
+    is as mechanical as theirs, or gets a row in `docs/work-inventory.md` if it isn't.
+  - The deploy waits for memory by the bar on record, and that hold is mine (D298), not the
+    operator's: "deploy now" isn't a word to build on a host inside the recorded failure band.
 - **OPEN:**
-  - A go for the deploy. The merge puts the removal into the next deploy any session runs, and
-    the peer sessions were told so at the merge.
   - Whether the card reference should also hold pictures of the chart's marks. "The signal cards"
     reads most plainly as the Intel board's cards, and those are pictured. The chart drew the same
     signals as an arrow and a bias capsule with hover cards; the reference now names their source
@@ -253,7 +319,11 @@
     four seconds apart, and the one-second clock that redraws the brief ages changes that text with
     no live event at all, so it was not a pin either. The plan records the gap as its D-10 and its
     OPEN 5.
-  - `frontend/scripts/headless-p12.mjs` fails two of its 28 assertions on the branch (measured).
+  - CLOSED 2026-10-05 by the operator's word, at `3ecfc210`: the fix below is applied as written,
+    and the script exits 0. One number in this item was wrong: the script held 30 checks, not 28
+    (`git show 3ecfc210^:frontend/scripts/headless-p12.mjs`, counted), and it holds 29 now. The
+    item as it stood:
+    `frontend/scripts/headless-p12.mjs` fails two of its 28 assertions on the branch (measured).
     It was failing before this work started (mechanism: `git diff --stat 15ce7af2 59a93815` over
     the script and `features/intel/specialists` is empty), which is a STOP condition, so the fix
     is written here and not applied. Both assertions are stale. Line 88 counts
