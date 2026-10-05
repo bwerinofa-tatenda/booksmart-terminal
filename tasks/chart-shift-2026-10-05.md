@@ -1,8 +1,8 @@
 # Chart shift: a toggle for room to the right, and live graphics that run to the end of the chart
 
 ```
-STATUS: THE BRANCH IS FINISHED AND EVERY GATE IS GREEN ON `87331199`. THE MERGE IS HELD, waiting on the operator's word or on the end of today's deploy. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
-LAST UPDATED: 2026-10-05T08:00:34Z (pasted), by the dispatching session, after the gates on the fix commit.
+STATUS: THE BRANCH IS FINISHED AND EVERY GATE IS GREEN ON `87331199`. THE OPERATOR RULED THAT IT SHIPS WITH THE NEXT DEPLOY, which I read as the one after today's, so THE MERGE WAITS FOR TODAY'S DEPLOY TO END and then needs no further word. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the two chart shift entries) and the decision row is D629.
+LAST UPDATED: 2026-10-05T11:12:02Z (pasted), by the dispatching session, at the operator's ruling on the deploy.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
@@ -21,11 +21,16 @@ DONE:
   - The whole `npx vitest run --maxWorkers=2 --minWorkers=1`: exit 0, 186 files and 2557 tests passed, 0 failed, 291.9 s.
   - `node scripts/headless-heatmap.mjs`: exit 0, 135 `ok` lines, 71.6 s.
   - The wrong-column shader mutant again, because the gate's script changed: exit 1, 134 `ok`, and the one failure is "a held window repeats the newest column over the gap". Reverted.
-NEXT: nothing runs. No agent is out and no job is in the background. The one step left is the merge, and it waits on the hold in DECIDED. When the hold lifts, from the main tree:
+- The branch against the moved `main` (`283fa66a`, 11:11Z): `main` changed 7 files under `frontend` since the base and the branch changed 23, with none in common; `git merge-tree --write-tree main chart-shift` exits 0.
+NEXT: the merge, once today's deploy has ended. No agent is out and no job is in the background. Two things can start it, and neither is the operator's word, which is already given:
+- The heatmap session (e0, `booksmart-terminal-e0`) sends "deploy ended". Asked for again at 11:15Z, with the news that D629 isn't in its deploy.
+- A one-shot scheduled prompt in this session, job `75a05dfc`, fires at 2026-10-05T22:17Z (00:17 local on the 6th). It lives only in this session and dies with it; `CronList` shows whether it is still set. It merges only when the deploy guard prints 0 and either e0 has reported or `docker image inspect booksmart-booksmart --format '{{.Created}}'` is later than 20:55Z. If no deploy ran today it doesn't merge, and the question goes back to the operator.
+The merge itself, from the main tree:
+- `git merge-tree --write-tree main chart-shift` again, because `main` moves. A conflict stops the merge.
 - `git cherry-pick 1c779f8e b897c1fe 87331199`. The branch's report file comes with them.
-- `npx tsc -b --force` in `frontend`, which is the contract's type check, then `git push`.
-- `graphify update .`, the three shas into D629 in `docs/work-inventory.md` and into DONE here, and then the worktree goes: `cmd /c rmdir D:\bs-worktrees\bs-chart-shift\frontend\node_modules` first, because it is a junction, then `git worktree remove` and `git branch -D chart-shift`.
-- If the operator says D629 ships tonight, the merge is on `main` before 20:55Z and the three shas go to the heatmap session first.
+- In `frontend`: `npx tsc -b --force`, which is the contract's type check, and the whole `npx vitest run --maxWorkers=2 --minWorkers=1`, because the suite last ran on the branch and not on the merged tree. The pixel gate runs again only if `git diff --name-only 3acb14de main -- frontend/src/features/heatmap frontend/scripts` lists a file the branch didn't change. Then `git push`.
+- `graphify update .`, the three shas and the deploy ruling into D629 in `docs/work-inventory.md`, the shas into DONE here, and then the worktree goes: `cmd /c rmdir D:\bs-worktrees\bs-chart-shift\frontend\node_modules` first, because it is a junction, then `git worktree remove` and `git branch -D chart-shift`.
+- If the operator overrules my reading and says D629 ships today, the merge is on `main` before 20:55Z and the three shas go to e0 first.
 - What the branch holds: `git -C D:\bs-worktrees\bs-chart-shift log --oneline 3acb14de..HEAD` lists the three commits.
 DECIDED:
 - The implementer's reference for the pixel arm stands: it draws a one-column window on the newest column and compares the gap to that colour. The brief asked for the pixel that samples the newest column, and at about 1.9 window columns per device pixel that column may own no pixel. The wrong-column mutant above shows the arm is sensitive.
@@ -38,8 +43,9 @@ DECIDED:
 - The implementer is `sonnet-implementer-high`. The dispatching session keeps the type check, the whole vitest run, ESLint on the changed files, the pixel gate and the mutants.
 - No deploy by this session. The bundle goes out with the operator's next `scripts/deploy.ps1`.
 - THE MERGE TO `main` IS HELD (2026-10-05T07:33:36Z, pasted). The heatmap session (e0) reported that the operator confirmed one deploy today, 21:00Z to 22:00Z, run by that session from `main`, so anything on `main` at that hour ships. D629 has the operator's go for the code and no word on a deploy. The red and green commits stay on `chart-shift` until the operator says to ship D629 with that deploy, or until e0 reports the deploy ended. The gates of `## Steps` 1 to 4 run in the worktree and don't wait. No whole vitest run, pixel gate, or other heavy job from 20:55Z until e0's "deploy ended".
+- THE HOLD ABOVE NOW ENDS WITH TODAY'S DEPLOY (operator ruling 2026-10-05T10:56:22Z: "it ships with the next deploy"). My reading, not the operator's words: "the next deploy" is the one after today's, because the question offered "tonight's 21:00Z deploy, or wait for the next one" and the answer uses the second choice's words. The other reading, today's deploy, is possible. I took the one that can still be corrected, and the reply of 11:15Z tells the operator which. A deploy that slips past today isn't covered by the ruling.
 OPEN:
-- The operator's: does D629 ship with the 21:00Z deploy, or wait for the next one? Asked in the reply of 2026-10-05T07:33Z. To ship today, the merge has to be on `main` before 20:55Z with the gates green.
+- Answered, with a reading that can be overruled until 20:55Z: whether D629 ships with today's 21:00Z deploy. See the last DECIDED line.
 - Not measured: how long the hold drops at a bar open on the live feed. By mechanism (P11) it is at most the time to the next live column. It is read in the look after the deploy.
 ```
 

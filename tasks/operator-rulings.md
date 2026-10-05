@@ -10885,3 +10885,31 @@ brief, and D632 in `docs/work-inventory.md`; a line under the "known cost" parag
 `tasks/news-mark-plan.md` points to D632. Item 2 goes to the DECIDED of
 `tasks/news-card-group-rows-2026-10-05.md`. Item 3 changes nothing: that plan's DONE already records
 the commit.
+
+## 2026-10-05, the chart shift ships with the next deploy
+
+<!-- vale off -->
+> it ships with the next deploy
+<!-- vale on -->
+
+Given at 2026-10-05T10:56:22Z, the stamp the message carries in the session's transcript, in session
+`4c7aa422`. It answers the question my report put to the operator after the gates passed: "does this
+ship with tonight's 21:00Z deploy, or wait for the next one?" The report also said that without a
+word for tonight "the change goes out with the next one".
+
+What is ruled. D629, the chart shift, ships with the next deploy.
+
+My readings, not the operator's words.
+
+- "The next deploy" is the deploy after today's 21:00Z one. The question offered two choices, and the
+  answer uses the words of the second. The other reading is the next deploy to happen, which is
+  today's. I took the first because it can still be corrected: a merge held by mistake costs a
+  delay, and a merge made by mistake ships a change the operator held back. The reply says which
+  reading I took, so that the operator can overrule it before 20:55Z.
+- So D629's three commits go onto `main` once today's deploy has ended, with no further word needed.
+  A deploy that slips past today is not covered: if none has run by the check, the merge stays held
+  and the question goes back to the operator.
+- It is the go for D629 to be in that deploy. It isn't a go for this session to run a deploy.
+
+**Destination:** the STATUS block of `tasks/chart-shift-2026-10-05.md` (DECIDED, NEXT and OPEN). D629
+in `docs/work-inventory.md` gets the commits and this ruling at the merge.
