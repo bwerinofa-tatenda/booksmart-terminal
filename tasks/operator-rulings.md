@@ -10913,3 +10913,41 @@ My readings, not the operator's words.
 
 **Destination:** the STATUS block of `tasks/chart-shift-2026-10-05.md` (DECIDED, NEXT and OPEN). D629
 in `docs/work-inventory.md` gets the commits and this ruling at the merge.
+
+## 2026-10-05, the volume profile branch gets its merge go, and the rest of the work stays in that session
+
+<!-- vale off -->
+> go, lets push work here until its all finished and closed
+<!-- vale on -->
+
+Given before 2026-10-05T11:12:52Z, in the session that carries the volume profile go-live. It
+answers the report of the layer 2 close. That report gave the holdout's verdicts (D633: no
+reference kind passes) and asked two things: a go in words for the merge of `vp-upgrade` into
+`main`, and which next step the operator wants. It said that a merge made before 21:00Z ships in
+the deploy another session runs from `main` at 21:00Z to 22:00Z, and that the merge changes no
+live behaviour.
+
+What is ruled. The merge has its go. The rest of the volume profile work is pushed in this
+session until it is finished and closed.
+
+My readings, not the operator's words.
+
+- "go" is the go for the merge. It was given with the deploy's time in front of the operator, so
+  the merge is made now and ships tonight. It isn't a go for this session to run a deploy.
+- "lets push work here until its all finished and closed" answers the second ask with all of it,
+  and it says where: this session, not another one, and nothing left parked without a record. So,
+  of the four choices the report offered, each a recommendation of mine that the operator went
+  with (D298): the acceptance line stops; the plan that takes the specialist out of the backend
+  roster is ordered and starts now; the design conversation for the response measure opens in
+  this session; and the re-test waits for tape the fit never saw, about 2026-10-20.
+- What I don't read into it: a start for product code that has no plan yet. The report said the
+  roster removal "needs its own go" after its plan, because it deletes implemented logic that
+  isn't mine, and the response measure is design that comes back to the operator. The ruling of
+  2026-09-22 says an order of work isn't a start signal. So each plan comes back with one ask.
+  The wider reading is that this message starts every step through to its deploy with no further
+  word. I don't take it: a question asked by mistake costs one word, and a removal made by
+  mistake deletes logic the operator saw no plan for. The reply says which reading I took.
+
+**Destination:** `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, DONE, and NEXT, at the
+merge), `tasks/vp-go-live-2026-10-04.md` (STATUS, DECIDED, and the choices table), and row D633 of
+`docs/work-inventory.md` (the merge commit).
