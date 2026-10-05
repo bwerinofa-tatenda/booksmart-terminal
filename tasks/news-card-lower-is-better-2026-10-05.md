@@ -1,19 +1,18 @@
 # News card: a release where lower is better reads the other way
 
 ```
-STATUS: IMPLEMENTER LEG DISPATCHED at 2026-10-05T08:00:43Z. The operator's go is "3 things: 1. fix that", in `tasks/operator-rulings.md` (2026-10-05, the entry "a release where lower is better reads the other way"). No product code has changed on `main`.
-LAST UPDATED: 2026-10-05T08:00:43Z, by the dispatching session (`booksmart-terminal-0d`).
+STATUS: DONE ON MAIN, NOT DEPLOYED. The change is two commits on `main`, every check of the contract passed, and the decision row is D632. This session runs no deploy. The operator's go is "3 things: 1. fix that", in `tasks/operator-rulings.md` (2026-10-05, the entry "a release where lower is better reads the other way").
+LAST UPDATED: 2026-10-05T08:06:24Z, by the dispatching session (`booksmart-terminal-0d`), after the merge.
 DONE:
 - The ruling entry, and the read of the card's surprise rule, its tests and the stored releases; the Premises below.
 - `63efc8d8`: D632 opened in `docs/work-inventory.md`.
 - `f38bef2c`: the ruling entry, this plan and the brief.
 - The worktree `D:\bs-worktrees\bs-news-lower` on the new branch `news-lower-is-better`, cut from `f38bef2c`, with `frontend\node_modules` a junction to the main tree's.
-NEXT: a `sonnet-implementer-high` leg (Sonnet 5.5 at high) is running, in the background of this session. If this session died, check what it left before doing anything else.
-- Report path: `tasks/news-card-lower-is-better-report-2026-10-05.md`. The leg creates it before it edits code.
-- The commit it reads: `f38bef2c`. Its line citations resolve with `git show f38bef2c:<path>`.
-- Its scope: the brief `tasks/news-card-lower-is-better-brief-2026-10-05.md`, two commits (red, green) on the branch, in two files, `frontend/src/features/chart/markerCardContent.ts` and its test. It runs the card's test file only, and no type check, whole vitest run, push or deploy.
-- The one command that shows what it left: `git -C "D:\bs-worktrees\bs-news-lower" log --oneline f38bef2c..HEAD; git -C "D:\bs-worktrees\bs-news-lower" status --porcelain; ls tasks/news-card-lower-is-better-report-2026-10-05.md`.
-- When it returns: read the diff against the brief; bring the branch up to `main`; in the worktree's `frontend` run the card's test file (73 passed), `npx tsc -p tsconfig.app.json --noEmit`, ESLint on the two files and the whole `npx vitest run`; fast-forward `main`; add the commits to D632; push; tell session `booksmart-terminal-e0` what landed; remove the junction with `rmdir` and no `/s`, then the worktree and the branch.
+- `d7ab0593`: the dispatch of the implementer leg, `sonnet-implementer-high` on the brief, reading `f38bef2c`. It returned two commits, and its report is `tasks/news-card-lower-is-better-report-2026-10-05.md`. The branch was rebased onto `main` once before the merge, across commits under `tasks/` and `docs/` only, so the report's shas map to these: red `1d4a0eb0` is `ace79991`, green `6f6f7f44` is `03ba3e80`.
+- `ace79991` red (4 failed, 69 passed, each on the assert the brief names), `03ba3e80` green (73 passed). `main` was fast-forwarded to `03ba3e80`.
+- The contract's checks, run by this session at `03ba3e80` in the worktree: the card's test file 73 passed; `npx tsc -p tsconfig.app.json --noEmit` exit 0; ESLint on the two files exit 0; the whole `npx vitest run` 185 files and 2,532 tests passed; `git diff --stat` over the branch names the two files. I read the whole diff against the brief.
+- D632 in `docs/work-inventory.md` carries the commits and the gates.
+NEXT: nothing for this session after the push and the removal of the worktree `D:\bs-worktrees\bs-news-lower` and its branch. The card changes on the served page at the next `scripts/deploy.ps1`. Session `booksmart-terminal-e0` runs one from `main` in the CME daily break of 2026-10-05, 21:00Z to 22:00Z, so the change ships there unless the operator holds it. To hold it: `git revert 03ba3e80 ace79991` before 20:55Z, and tell e0.
 DECIDED:
 - The design decisions M1 to M6 in `## Decisions` (mine). The operator ruled the behaviour; which releases count, and where the rule lives, are my decisions.
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the one function and its tests were already read in this session for D631, and the plan is two steps.
