@@ -1,8 +1,8 @@
 # Delta profile scale: the tip is drawn at 12x on all products (D630)
 
 ```
-STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). BUILT ON THE BRANCH `delta-scale-12` (red `873eb78b`, green `761086f7`). THE CALLER'S WHOLE FRONTEND RUN IS RUNNING (NEXT). No code is on `main` yet.
-LAST UPDATED: 2026-10-05T07:38:57Z (pasted), by the dispatching session, with the implementer back and the whole run started. Before that 07:31:51Z (pasted), at the dispatch.
+STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). ON `main` AND PUSHED (red `15c79f30`, green `ab8520fa`). EVERY GATE OF STEP 3 PASSED (DONE). IT IS NOT DEPLOYED: THE DEPLOY AND THE LOOK ARE WHAT IS LEFT (NEXT).
+LAST UPDATED: 2026-10-05T07:46:00Z (pasted), by the dispatching session, after the merge and the push. Before that 07:38:57Z (pasted), with the whole run started, and 07:31:51Z (pasted), at the dispatch.
 DONE:
 - The measurement behind the options (P4) and the options page, a private artifact named "Delta Profile Scale", published at 07:13:44Z: https://claude.ai/artifact/Pksqi6MT5TLpYptwTwKej8
 - The operator's pick of 12, recorded in `tasks/operator-rulings.md` (2026-10-05, "the delta profile is drawn at 12x") with my readings.
@@ -17,10 +17,11 @@ DONE:
   - `npm run -s check:no-legacy-client` is clean.
   - The mutant of S5 (`* DELTA_SCALE` taken out of `deltaW`): 2 failed and 33 passed. The case of S1 fails on "expected 1.575 to be close to 18.9", and the saturation case fails too. Reverted with `git checkout`, status clean, HEAD still `761086f7`.
   - `npx tsc -p tsconfig.app.json --noEmit` and `npx tsc -p tsconfig.node.json --noEmit` both exit 0.
-NEXT: ONE BACKGROUND JOB OF THIS SESSION IS RUNNING. The whole frontend run, `npx vitest run --maxWorkers=2 --minWorkers=1`, in `D:\bs-worktrees\bs-heatmap-look\frontend` at `761086f7`, started at 2026-10-05T07:38:40Z (pasted).
-  - Its output goes to `delta-whole-vitest.txt` in this session's scratchpad, which isn't tracked. A finished run ends with the lines `Test Files` and `Tests`.
-  - It changes no file. If this session died, run it again: about 5 minutes, the deploy guard first, and never between 13:25Z and 20:00Z.
-  When it passes: step 4. Cherry-pick `873eb78b` and then `761086f7` onto `main`, run `npx tsc -b --force` in the main tree's `frontend`, fetch, read the range, push with the full sha, and put the shas in the D630 row.
+- The whole frontend run in the worktree at `761086f7`, `npx vitest run --maxWorkers=2 --minWorkers=1`, 07:38:40Z to 07:44:46Z: `Test Files 185 passed (185)`, `Tests 2525 passed (2525)`, exit 0. The branch was cut before the news card's four tests (D631), which is why it isn't 2,529.
+- The merge (step 4): the two commits cherry-picked onto `main` at `22371c71`, in order, as red `15c79f30` and green `ab8520fa`. `git diff --stat HEAD delta-scale-12` on the two files printed nothing. In the main tree at `ab8520fa`: the three test files of P8 passed 286 (35, 99, and 152), and `npx tsc -b --force` exit 0. Pushed with the full sha; `origin/main` read `ab8520fa` at 07:46:00Z. The range was those two commits, two files, and the secret scan of its added lines found nothing.
+- S1 to S6 are yes. For S6 the whole run is the branch's; `main` holds one more change in another file (D631), which had its own whole run (185 files, 2,529 tests, by its session).
+- D630's state cell carries the shas and the gates.
+NEXT: NO AGENT AND NO JOB OF THIS SESSION IS RUNNING. Step 5 is left: the deploy in the CME daily break, 21:00Z to 22:00Z on 2026-10-05, and the look (S7). It is one deploy with D628, so its preconditions and its order are item 1 of NEXT in `tasks/heatmap-look-plan-2026-10-04.md`. After it, in the logged-in tab on `/es/chart`, `/gc/chart`, and `/nq/chart`: most rows of the band show a tip that can be seen without zooming the screenshot. Then the deploy's stamps go here and in D630's row.
 DECIDED:
 - The value, 12, is the operator's pick. I recommended 8 on the options page.
 - DS1 to DS7 in `## Decisions` are mine.
