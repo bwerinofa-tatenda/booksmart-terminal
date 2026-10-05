@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:57:43Z, at the R8 phase's result, the review's dispatch, and the
+- **LAST UPDATED:** 2026-10-05T06:06:49Z, at the start of session e3's deploy and the dispatch of
+  the request trace. Before that, 2026-10-05T05:57:43Z, at the R8 phase's result, the review's dispatch, and the
   hold on the bar phase. Before that, 2026-10-05T05:42:53Z, at leg L2i's verification and the
   second start of the R8 phase. Before that, 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
   Before that, 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
@@ -218,7 +219,23 @@ whose code is identical to `ecb4f21f` (premise 44).
   isn't CONTINUATION, so a state built on a standing `session` acceptance would have lifted nearly
   every replayed WAIT. The report doesn't check that the acceptance is on the side price was
   extended to, so that reading is an upper bound.
-- **NEXT (2026-10-05T05:57:43Z):** two lines of work. **(1) RUNNING from the push of this line:
+- **NEXT (2026-10-05T06:06:49Z):** three lines of work; (1) and (2) are as written at 05:57:43Z,
+  with what changed since stated here. **Session e3's deploy STARTED at 2026-10-05T06:01:09Z** at
+  head `dfc8d79a` (its message), so the hold in (2) is in force until its "finished" message. At
+  06:05Z I told the review of (1) to run no pytest and no ruff until I say the deploy has ended,
+  and to queue its mutants in its report's status block; **the session owes it that all-clear**
+  (SendMessage to agent `a3f7b3ab19e097989`). **(3) RUNNING from the push of this line: the
+  request trace**, `opus-code-reviewer` (Opus 5.5 at high), dispatched with the Agent tool on the
+  brief `tasks/vp-upgrade-l2-trace-brief-2026-10-05.md`. It follows the `trace-to-request` skill
+  and not its defect checklist, over the range `102db4a3...3b514c8d`, reading files in
+  `bs-vp-upgrade` at `3b514c8d` (cite with `git show 3b514c8d:<path>`) and never in
+  `bs-vp-verify`, where the review's mutants are. Scope: every hunk of the range against the
+  operator's words, the contract, the decisions, the legs, and the three fix briefs; `git` read
+  commands only. Report: `docs/vp-upgrade-l2-trace-review.md` in the main tree, which
+  `!docs/*-review.md` un-ignores. What it left: `ls docs/vp-upgrade-l2-trace-review.md`, and
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" status --short --untracked-files=no`,
+  which prints nothing when it edited nothing. Its findings go into the same fix brief as the
+  review's. **(1) RUNNING since 05:57:43Z:
   the layer 2 code review**, `opus-code-reviewer` (Opus 5.5 at high), dispatched with the Agent
   tool on the brief `tasks/vp-upgrade-l2-review-brief-2026-10-05.md`. It reads the range
   `102db4a3..3b514c8d` in `bs-vp-verify`, detached at `3b514c8d` (cite with
@@ -433,7 +450,15 @@ whose code is identical to `ecb4f21f` (premise 44).
   reviewed head and gets a need check of its own. The reviewer applies mutants only in
   `bs-vp-verify`, because the phases run from `bs-vp-upgrade` and a mutant there would be
   measured. The bar phase and the full suite yield to session e3's deploy: it has the operator's
-  go, it is gated on host memory, and a phase run takes memory and database time.
+  go, it is gated on host memory, and a phase run takes memory and database time. **Mine,
+  2026-10-05T06:06Z:** the request trace (`trace-to-request`) runs as a leg of its own and not in
+  this session, because the skill prefers a context that doesn't hold the reasons each line was
+  written, and the range is about 3,900 lines. No defined agent is for a trace, so it goes to
+  `opus-code-reviewer`, which pins Opus 5.5 at high, on a brief that replaces its defect checklist
+  with the skill. It runs beside the review so that one fix brief carries both sets of findings.
+  While session e3's deploy runs, the review holds its pytest runs, and this session makes no
+  commit that touches anything but `tasks/`; `scripts/deploy.ps1` reads the head once, at its
+  start.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
