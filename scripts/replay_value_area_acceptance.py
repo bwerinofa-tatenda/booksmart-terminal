@@ -1510,6 +1510,22 @@ def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str, str]]:
     ]
 
 
+def _session_races(
+    bars: dict[str, list[Bar]],
+    product: str,
+    sessions: Sequence[Session],
+    judged: Sequence[Sequence],
+    distance: float,
+) -> dict:
+    """Every judged minute's race, each session on the bars of its own contract."""
+    raise NotImplementedError
+
+
+def _kind_cells(fitted: dict, product: str, kind: str) -> list[Cell]:
+    """The cells one kind is re-scored at: the live gates, then the kind's own fitted cells."""
+    raise NotImplementedError
+
+
 async def _rescore(
     product: str,
     window: tuple[datetime, datetime],

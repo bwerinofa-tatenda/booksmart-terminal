@@ -29,7 +29,7 @@ from booksmart.research.acceptance_replay import (
     TapeMinute,
 )
 from booksmart.research.acceptance_scoring import Cell, Tally
-from booksmart.research.episode_outcomes import RaceVerdict
+from booksmart.research.episode_outcomes import Bar, RaceVerdict
 from scripts.replay_value_area_acceptance import (
     assemble_bar_sessions,
     assemble_sessions,
@@ -814,3 +814,50 @@ def test_bar_coverage_counts_only_the_contract_a_day_is_replayed_on():
         "the day is replayed on GCZ6, which traded the most, so its 2 bar minutes are the "
         "day's coverage; counting GCQ6's minute as well gives 3 for 2 minutes of clock"
     )
+
+
+def test_a_session_is_raced_on_the_bars_of_its_own_contract():
+    bars = {
+        "GCZ6": [
+            Bar(_MINUTE, 3400.5, 3399.5, 3400.0),
+            Bar(_minute_at(2), 3412.0, 3400.0, 3411.0),
+        ],
+        "GCQ6": [
+            Bar(_MINUTE, 3440.5, 3439.5, 3440.0),
+            Bar(_minute_at(1), 3381.0, 3380.0, 3380.5),
+        ],
+    }
+    sessions = [Session("GCZ6", _DAY, ())]
+    judged = [[Judged(_MINUTE, 3400.0, 3390.0, 3395.0, ())]]
+
+    races = acceptance._session_races(bars, "GC", sessions, judged, 10.0)
+
+    assert races == {_MINUTE: RaceVerdict.UP}, (
+        "GCZ6 closes the minute at 3400 and reaches 3412 two minutes on, which is up by 10; "
+        "pooled with GCQ6, the first bar after the minute is GCQ6's at 3380, and the race reads "
+        "DOWN"
+    )
+
+
+def test_a_kind_is_rescored_at_the_live_gates_and_its_own_fitted_cells():
+    fitted = {
+        "GC": {
+            "cells": {
+                "session|minute|absolute": _cell_entry("minute", "absolute", 3, 0.5, 200),
+                "session|beyond|share": _cell_entry("beyond", "share", 2, 0.25, None),
+                "prior_va|minute|absolute": _cell_entry("minute", "absolute", 4, 1.0, 400),
+                "prior_va|beyond|absolute": None,
+            }
+        }
+    }
+
+    assert acceptance._kind_cells(fitted, "GC", "session") == [
+        Cell("minute", "absolute", 2, 0.0, 150),
+        Cell("beyond", "absolute", 2, 0.0, 150),
+        Cell("minute", "absolute", 3, 0.5, 200),
+        Cell("beyond", "share", 2, 0.25, None),
+    ], "the prior value area's fitted cell at 4 closes is not a cell the session kind is read at"
+    assert acceptance._kind_cells({}, "GC", "session") == [
+        Cell("minute", "absolute", 2, 0.0, 150),
+        Cell("beyond", "absolute", 2, 0.0, 150),
+    ], "with no fit there are only the live gates"
