@@ -1,7 +1,7 @@
 # Fit
 
-- run at: 2026-10-05T05:14:19.264638+00:00
-- commit: acb927e3ef9eb0f85686089c428773a36276d62e
+- run at: 2026-10-05T08:02:37.617578+00:00
+- commit: dc12dbf837e6cceeea62db470c620c6d05c042ab
 - window: 2026-09-01T21:00:00+00:00 to 2026-09-17T21:00:00+00:00, the end exclusive
 
 ## Loaded profile config per product
@@ -238,6 +238,10 @@
 
 ## GC
 
+cross-check: zero mismatches for every kind and rule
+
+fit window 2026-09-01T21:00:00Z to 2026-09-17T21:00:00Z, the end exclusive, contract every contract
+
 median judged-minute volume 69.0, over 1381 New York minutes of day
 
 ### session
@@ -265,7 +269,7 @@ median judged-minute volume 69.0, over 1381 New York minutes of day
 | cell | accepted | rejected | spread |
 | --- | --- | --- | --- |
 
-### arm 0 at 2 closes and 150 contracts
+### the live gates, 2 closes and 150 contracts, under each count rule
 
 | kind | rule | accepted | rejected | spread |
 | --- | --- | --- | --- | --- |
@@ -277,6 +281,10 @@ median judged-minute volume 69.0, over 1381 New York minutes of day
 | prior_extremes | beyond | 13/33 = 0.394 | 10/19 = 0.526 | -0.132 |
 
 ## ES
+
+cross-check: zero mismatches for every kind and rule
+
+fit window 2026-09-01T21:00:00Z to 2026-09-11T21:00:00Z, the end exclusive, contract U6
 
 median judged-minute volume 212.0, over 1366 New York minutes of day
 
@@ -300,7 +308,7 @@ median judged-minute volume 212.0, over 1366 New York minutes of day
 | cell | accepted | rejected | spread |
 | --- | --- | --- | --- |
 
-### arm 0 at 2 closes and 150 contracts
+### the live gates, 2 closes and 150 contracts, under each count rule
 
 | kind | rule | accepted | rejected | spread |
 | --- | --- | --- | --- | --- |
@@ -312,6 +320,10 @@ median judged-minute volume 212.0, over 1366 New York minutes of day
 | prior_extremes | beyond | 13/23 = 0.565 | 6/16 = 0.375 | 0.190 |
 
 ## NQ
+
+cross-check: zero mismatches for every kind and rule
+
+fit window 2026-09-01T21:00:00Z to 2026-09-11T21:00:00Z, the end exclusive, contract U6
 
 median judged-minute volume 130.0, over 1366 New York minutes of day
 
@@ -340,7 +352,7 @@ median judged-minute volume 130.0, over 1366 New York minutes of day
 | cell | accepted | rejected | spread |
 | --- | --- | --- | --- |
 
-### arm 0 at 2 closes and 150 contracts
+### the live gates, 2 closes and 150 contracts, under each count rule
 
 | kind | rule | accepted | rejected | spread |
 | --- | --- | --- | --- | --- |
