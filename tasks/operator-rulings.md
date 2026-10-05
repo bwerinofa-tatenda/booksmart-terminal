@@ -10091,8 +10091,10 @@ the rollback tags).
 Given before 2026-10-05T00:20:02Z, in the session that carries the volume profile go-live. What is
 ruled: nothing. The operator asks what work follows from my recommendations on S1 to S3, and states
 a leaning: the redesigned Intel leaves the volume profile out as a card. Not ruled: S1 to S3, Q1 to
-Q4, or anything about the redesign, which session `booksmart-terminal-e3` carries. The message is
-not a go for a plan or for product code.
+Q4, or anything about the redesign. The operator plans the redesign in a session of its own, by a
+ruling given in `booksmart-terminal-e3` in the same hour ("i will plan for the redesign in a
+different session"); I first wrote here that e3 carries it. The message is not a go for a plan or
+for product code.
 
 My reading, not the operator's words. "It" is the volume profile card, because the card was the
 subject of the reply this message answers. "Thinking about" is a leaning and not a decision.
