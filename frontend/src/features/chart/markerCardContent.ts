@@ -10,6 +10,7 @@ import type { HoverHit, LevelClass, LqmCluster } from './engine/types';
 import type { CardSpan, CardTone, MarkerCardContent } from './MarkerInfoCard';
 import { fmtDeltaFull, fmtPrice } from '../../products/format';
 import { axisClockFormatter } from './engine/axes';
+import type { NewsPinLive } from './overlays/data';
 import { newsStateAt } from './overlays/pins';
 import { reactionBadge } from '../structure/levelReactions';
 
@@ -122,6 +123,26 @@ const LEVEL_LABEL: Record<LevelClass, { label: string; accent: CardTone }> = {
   zg: { label: 'ZERO GAMMA', accent: 'neutral' },
 };
 
+/** The numbers, surprise and state rows under one release's heading; a headline has none. */
+function releaseRows(m: NewsPinLive, nowS: number): CardSpan[][] {
+  if (m.kind === 'headline') return [];
+  const rows: CardSpan[][] = [];
+  const release = [
+    m.actual === null ? null : `Actual ${m.actual}`,
+    m.forecast === null ? null : `Fc ${m.forecast}`,
+    m.previous === null ? null : `Prev ${m.previous}`,
+  ]
+    .filter((s) => s !== null)
+    .join(' · ');
+  if (release !== '') rows.push([{ text: release }]);
+  const surprise = parseRelease(m.actual, m.forecast);
+  if (surprise !== null) rows.push([surprise]);
+  const state = newsStateAt(m, nowS);
+  if (state === 'scheduled') rows.push([{ text: 'awaiting print' }]);
+  if (state === 'noprint') rows.push([{ text: 'no print recorded' }]);
+  return rows;
+}
+
 export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardContent {
   switch (hit.kind) {
     case 'largeTrade': {
@@ -148,6 +169,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       // the state is read from the same function the tablet draws itself from.
       const group = hit.mark;
       const m = group[0];
+      const nowS = Date.now() / 1000;
       const rows: CardSpan[][] = [];
       if (m.kind === 'headline') {
         rows.push([{ text: 'FF breaking news' }]);
@@ -156,19 +178,7 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         // only (S41), and `newsStateAt` keeps the two print rows below off its card.
         const level = m.medium === true ? 'Medium' : 'High';
         rows.push([{ text: [m.country, level].filter((s) => s !== null).join(' · ') }]);
-        const release = [
-          m.actual === null ? null : `Actual ${m.actual}`,
-          m.forecast === null ? null : `Fc ${m.forecast}`,
-          m.previous === null ? null : `Prev ${m.previous}`,
-        ]
-          .filter((s) => s !== null)
-          .join(' · ');
-        if (release !== '') rows.push([{ text: release }]);
-        const surprise = parseRelease(m.actual, m.forecast);
-        if (surprise !== null) rows.push([surprise]);
-        const state = newsStateAt(m, Date.now() / 1000);
-        if (state === 'scheduled') rows.push([{ text: 'awaiting print' }]);
-        if (state === 'noprint') rows.push([{ text: 'no print recorded' }]);
+        rows.push(...releaseRows(m, nowS));
       }
       // The tablet is one mark for the whole bar, so this card is where the rest of the
       // bar exists at all. One line each.
