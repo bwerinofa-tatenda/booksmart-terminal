@@ -10493,3 +10493,59 @@ My readings, not the operator's words.
 `tasks/intel-redesign-2026-10-04.md` (STATUS, DONE, NEXT, and DECIDED); the D627 row of
 `docs/work-inventory.md` (the deploy); `tasks/news-marks-missing-2026-10-04.md` (what a rollback
 puts back, which this deploy changes).
+
+## 2026-10-05, the intel mockup is accepted, and a plan carries no implementation code
+
+<!-- vale off -->
+> this is good, lock it in. lets move to planning, remember we changed our implementation model to sonnet 5.5 high effort so no need to write implementation code during the planning phase
+<!-- vale on -->
+
+Given at 2026-10-05T06:25:32Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-dd`. It answers version 3 of the mockup: `docs/intel-redesign-mockup.html` at
+`5de3f268`, published as the private artifact's Version 4. It also answers my report of that
+version, which listed the open questions Q1 to Q9 of the part 2 log.
+
+What is ruled. Three things. Version 3 of the mockup is accepted and locked. Part 2 of the Intel
+redesign moves to planning. A plan doesn't write the implementation code, because the implementer is
+Sonnet 5.5 at high. The third answers a question that the entry "the implementer is Sonnet 5.5 at
+high" of the same day left for the operator: whether a plan for Sonnet can carry less. Not ruled: a
+go for product code; and the questions the message doesn't mention, which are how often the
+specialists run (Q1), where the bias is computed (Q2), what becomes of the briefs reader (Q3), what
+becomes of Tower (Q7), and whether a run on demand is stored (Q9).
+
+My readings, not the operator's words.
+
+- "Lock it in" makes the mockup the design that the plan builds: the file at `5de3f268`, in the
+  state it opens in. A change to it from here on is a change to an accepted design, so it needs the
+  operator's word.
+- The acceptance covers what the page shows when it opens, so it settles four of my open questions
+  the way the page has them. Q8: the five dimension cards go and the one FUSION line stays. That was
+  my recommendation (D298), and the operator went with it. Q4: the "Regime transitions" table is
+  out. Q5: the DIRECTIVE and MECH rows are out of the Cycles grid. Q6: no turn notifications. The
+  reading most likely to be wrong is that the operator saw each thing left off the page as left off.
+  My report named each one, and the operator took the page with no reservation.
+- The acceptance confirms half of Q3: the Intel page has no tabs and no briefs reader. It doesn't
+  say whether the reader leaves the terminal or moves. Taking it out of the product deletes
+  implemented logic that isn't mine, so the plan carries it as an open item for the operator, and no
+  step deletes it without the operator's word. The same holds for today's specialists page, which
+  the new page replaces.
+- The two controls in the mockup's banner exist only on the mockup. The acceptance doesn't choose
+  between the hourly run of the specialists and a run on every 30-minute close (Q1).
+- "Lets move to planning" is a go for a plan and not for product code (ruling 2026-09-22). The plan
+  ends the work. A worktree, an implementer, and a plan review wait for a go in words.
+- The planner is `opus-planner-xhigh`. The phase count isn't known, and it is likely four or more: a
+  source for the bias in the backend, a store for its runs, the terminal's page, and perhaps the
+  specialists' cadence.
+- "No need to write implementation code" is standing and covers every plan, not this one alone. The
+  reason the message gives is the implementer, and the implementer is the same in every project. So
+  the rule files change: a plan no longer carries the exact text to find and its replacement. It
+  still carries every decision taken, the red test and the assertion that must fail, each step's
+  verification command, and the anti-goals. A step names the file, the symbol, and the behaviour.
+- A literal that is itself a decision stays in a plan: a label the trader reads, an event key, a
+  route, a column name. That is one of the decisions taken, not implementation code.
+- `~/.claude/CLAUDE.md` §5 doesn't say what a plan carries, so it isn't changed.
+
+**Destination:** `AGENTS.md` (Model routing, "The plan carries"); `.claude/agents/`
+`opus-planner.md`, `opus-planner-xhigh.md`, and `fable-planner.md` (the paragraph on who
+implements); `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, DECIDED, NEXT, OPEN, and the open
+questions); `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (the planner's brief).

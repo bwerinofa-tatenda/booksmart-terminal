@@ -6,20 +6,21 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** version 3 of the mockup is published and shown to the operator. It answers the
-  operator's reaction to version 2. The work waits for the reaction to version 3. No plan is
-  written and no product code exists. Part 1 is merged into `main` at `c3786f9a` (D627). Session
-  e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its record
+- **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
+  design that the plan builds. Planning starts with the commit that carries this line: the
+  planner's brief is written, and the planner isn't dispatched yet. No plan is written and no
+  product code exists. Part 1 is merged into `main` at `c3786f9a` (D627). Session e3 reports that
+  its deploy ended at 2026-10-05T06:09:41Z; that is its message and its record
   (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T06:13:49Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that files version 3.
+- **LAST UPDATED:** 2026-10-05T06:36:43Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that files the acceptance and the planner's brief.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
     line of `tasks/priority-order-2026-09-25.md` that names this session for part 2.
   - `35b70147` and `92dd0841`: two updates of this log. The second checks its facts against the
     tree after part 1's merge.
-  - The commit that carries this line: version 3 of the mockup's source; the operator's reaction
+  - `5de3f268`: version 3 of the mockup's source; the operator's reaction
     to version 2 in the register (`tasks/operator-rulings.md`, 2026-10-05, "the operator reacts to
     the intel mockup, and the bias moves left and widens"); and this log. The source is published
     to the same private artifact, <https://claude.ai/artifact/Ks43Rb6CuCepVj55ie73vc>, as the
@@ -27,15 +28,28 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     `1791180003-425b`), published earlier in the same hour, is the same design with a confidence
     number on the specialist cards. The product stores no such number (fact F23), so the second
     publish takes it off.
-- **NEXT:** wait for the operator's reaction to version 3, and record it in the register in the
-  turn it is given. A cold reader first checks that the commit that carries this line is on
-  `origin/main` (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`),
-  and pushes it if it isn't. A change to the mockup is an edit of
-  `docs/intel-redesign-mockup.html`, a run of the check below, and a publish of that same path
-  with the artifact's URL, which keeps the link. Nothing else starts. A plan needs the design
-  settled first, and product code under `frontend/` or `src/` needs a go in words (ruling
-  2026-09-22). A plan for part 2 starts from `main` after `c3786f9a`; the frontend's gate results
-  on that tree are in part 1's log, in the table of gates at `e5975cd9`.
+  - The commit that carries this line: the acceptance in the register (`tasks/operator-rulings.md`,
+    2026-10-05, "the intel mockup is accepted, and a plan carries no implementation code"); the
+    rule that a plan carries no implementation code, in `AGENTS.md` and in the three planner
+    definitions under `.claude/agents/`; the planner's brief,
+    `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`; and this log.
+- **NEXT:** dispatch the planner. It is one Agent call with `subagent_type` set to
+  `opus-planner-xhigh` and this prompt: "Carry out the brief in
+  `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`." The four facts of the dispatch:
+  - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
+  - The commit the planner reads is the one that carries the brief
+    (`git log -1 --format=%H -- tasks/intel-redesign-part2-plan-brief-2026-10-05.md`). The planner
+    puts the HEAD it saw on the plan's `TOOLS` line and cites lines against it.
+  - The scope is the brief: one plan file, read-only on everything else, and nothing heavy on the
+    host.
+  - `ls tasks/intel-redesign-part2-plan-2026-10-05.md` shows whether it left anything, and the
+    file's `STATUS` line says whether it finished.
+
+  When the plan is written: commit it path-scoped, report it to the operator with its open items,
+  and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or
+  `src/` each need a go in words (ruling 2026-09-22). A cold reader first checks that the commit
+  that carries this line is on `origin/main`
+  (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`).
 - **DECIDED:**
   - This session carries part 2, and a mockup comes before anything else (operator, 2026-10-05).
   - The first vision, which the operator calls rough ideas (operator, 2026-10-05T00:29:16Z): the
@@ -58,12 +72,29 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - My readings of that message are in the register entry and in "Design choices in the mockup"
     below (D298). The one that changes the page most: "we can remove bias" in point 4 is read as
     "we can remove briefs", and the operator hasn't confirmed it.
-  - The mockup is a proposal until the operator accepts it, and it is not a visual contract before
-    that.
+  - The operator accepted version 3 (2026-10-05T06:25:32Z: "this is good, lock it in"). The design
+    is `docs/intel-redesign-mockup.html` at `5de3f268`, in the state it opens in. A change to it
+    from here on needs the operator's word.
+  - The same message moves part 2 to planning. It is a go for a plan and not for product code.
+  - A plan doesn't write the implementation code (operator, same message), because the implementer
+    is Sonnet 5.5 at high. A step names the file, the symbol, and the behaviour. That the rule
+    covers every plan and not this one alone is my reading, and the rule files carry it.
+  - My readings of the acceptance are in the register entry (D298). The acceptance settles Q4, Q5,
+    Q6, and Q8 the way the page has them, and it confirms half of Q3: the Intel page has no tabs
+    and no briefs reader. The choices C1 to C12 stay my recommendations that the operator went
+    with.
+  - The planner is `opus-planner-xhigh`: the phase count isn't known, and it is likely four or
+    more.
   - No review is needed for the mockup (rule of 2026-09-23): it is one HTML file under `docs/`
     with sample data, it reaches no running system, and a publish of the earlier file undoes it.
-- **OPEN:** the nine questions in the section "Open questions for the operator". Q1 and Q2 decide
-  how much backend work the redesign carries, so a plan can't be sized before they are answered.
+  - A review of the plan is needed (rule of 2026-09-23), by `opus-plan-reviewer`: the plan reaches
+    the running system through a migration and a model call on a schedule, and both are expensive
+    to undo. It runs after the plan is written, and only on the operator's go.
+- **OPEN:** Q1 (how often the specialists run), Q2 (where the bias is computed), the second half
+  of Q3 (whether the briefs reader leaves the terminal or moves), Q7 (Tower), Q9 (whether a run on
+  demand is stored), and the cells of the delta card at a past close (facts F18 and F24). The
+  planner's brief carries all but Q7. The planner settles the coding decisions among them and
+  brings the operator's ones back under the plan's OPEN, each with a recommendation.
 
 ## The requests
 
@@ -82,6 +113,12 @@ The operator, verbatim, at 2026-10-05T05:10:04Z, after version 2:
 
 <!-- vale off -->
 > a few things: 1. the bias: i) it is meant to be the same as in the app, im referring to the ordering here: reasons for, reasons against then what would change it - also an option to hide the facts and an option to generate a bias on demand, i dont know if i missed it but i dont see the option to expand or contract reasoning ii) the option is to select the 30m or the 4h not have one on top of the other, iii) make the bias section wider, perhaps increase the split to 40/60 bias/main, you might need to arrange the cards like this: 4 at the top a long delta and candles(already there) card 2. swap places for the bias and the specialists, i want the bias on the left 3. in fusion - that first line at the top is enough(FUSION: ) no need for the information below it 4. no need to have tabs at the top we can remove bias, the section with the mock is the only one 5. im considering removing dimensions and fusion - it seems like a repetition of what the cards show
+<!-- vale on -->
+
+The operator, verbatim, at 2026-10-05T06:25:32Z, after version 3:
+
+<!-- vale off -->
+> this is good, lock it in. lets move to planning, remember we changed our implementation model to sonnet 5.5 high effort so no need to write implementation code during the planning phase
 <!-- vale on -->
 
 ## What the mockup shows
@@ -255,6 +292,17 @@ Mistakes of the sample that the checks found, each corrected in the version name
 | Q9 | Is a run on demand stored, and does it show in the Cycles grid? | Choice C5. On the mockup it replaces the card's answer and leaves the grid alone |
 
 The candles card and row are new frontend work whatever the answers are (fact F6).
+
+Where the questions stand after the acceptance of 2026-10-05T06:25:32Z. The readings are mine, and
+the register entry has them.
+
+| # | Status |
+|---|---|
+| Q1, Q2, Q9 | Open. In the planner's brief |
+| Q3 | Half settled: the Intel page has no tabs and no briefs reader. Whether the reader leaves the terminal or moves is open, and no step deletes it without the operator's word |
+| Q4, Q5, Q6 | Settled as the page has them: no "Regime transitions" table, no DIRECTIVE or MECH row, no turn notifications |
+| Q7 | Open, and outside the plan |
+| Q8 | Settled as the page opens: no dimension cards, and the one FUSION line stays |
 
 ## How the mockup was checked
 
