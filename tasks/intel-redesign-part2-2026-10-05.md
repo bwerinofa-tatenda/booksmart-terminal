@@ -7,9 +7,12 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 ## STATUS
 
 - **STATUS:** the first mockup is published and shown to the operator. The work waits for the
-  operator's reaction to it. No plan is written and no product code exists.
-- **LAST UPDATED:** 2026-10-05T01:22:08Z (pasted), session `booksmart-terminal-dd`, after the
-  commit that files the mockup reached `origin/main`.
+  operator's reaction to it. No plan is written and no product code exists. Part 1 is merged into
+  `main` at `c3786f9a` (D627) and isn't deployed; its record is
+  `tasks/intel-redesign-2026-10-04.md`.
+- **LAST UPDATED:** 2026-10-05T02:37:16Z (pasted), session `booksmart-terminal-dd`, after part 1's
+  merge. Before that, 2026-10-05T01:22:08Z, when the commit that files the mockup reached
+  `origin/main`.
 - **DONE:**
   - `8f95adc9`: the mockup's source, `docs/intel-redesign-mockup.html`, with the `.gitignore` line
     that tracks it. It is published as a private artifact,
@@ -21,11 +24,16 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - `8f95adc9` is on `origin/main`. It went up with a peer session's push of `2ca37e3b`
     (measured 2026-10-05: `git ls-remote origin refs/heads/main` returns `2ca37e3b`, and
     `git merge-base --is-ancestor 8f95adc9 origin/main` exits 0).
+  - The facts of this file are checked against the tree after part 1's merge, in the commit that
+    carries this line. None of the cited files changed, fact F9 is now read off the tree, and no
+    design choice or open question changes.
 - **NEXT:** wait for the operator's reaction to the mockup, and record it in the register in the
   turn it is given. A change to the mockup is an edit of `docs/intel-redesign-mockup.html`, a run
   of the check below, and a publish of that same path with the artifact's URL, which keeps the
   link. Nothing else starts. A plan needs the design settled first, and product code under
-  `frontend/` or `src/` needs a go in words (ruling 2026-09-22).
+  `frontend/` or `src/` needs a go in words (ruling 2026-09-22). A plan for part 2 starts from
+  `main` after `c3786f9a`; the frontend's gate results on that tree are in part 1's log, in the
+  table of gates at `e5975cd9`.
 - **DECIDED:**
   - This session carries part 2, and a mockup comes before anything else (operator, 2026-10-05).
   - The vision, which the operator calls rough ideas (operator, 2026-10-05): the SPECS page of the
@@ -114,9 +122,10 @@ All of these are mine (D298).
    reading of "this section" would keep the table.
 2. The page wears the terminal's shell and not Tower's, because Intel stays in the terminal
    (ruling 2026-10-04).
-3. SPECIALISTS is drawn as Intel's first tab, with BRIEFS beside it. The removal plan leaves Intel
-   as a strip over the briefs reader, with the specialists on a detail route (fact F9), so this
-   choice moves the briefs reader one tab away.
+3. SPECIALISTS is drawn as Intel's first tab, with BRIEFS beside it. Part 1 leaves Intel as a
+   strip over the briefs reader, with the specialists on a detail route (fact F9), so this choice
+   moves the briefs reader one tab away. The terminal's strip has two tabs today, INTEL and
+   SPECIALISTS, in that order; the mockup swaps the order and names the briefs tab BRIEFS.
 4. The two bias frames are stacked, 4H over 30m, and not tabbed, so the two permissions are read
    together. The column stays in view while the left side scrolls.
 5. In "Cycles", a column is a candle close of the chosen frame on the New York clock, and the last
@@ -136,8 +145,10 @@ All of these are mine (D298).
 
 ## Facts the mockup rests on
 
-Code lines are cited at `2b87efa9`. The files cited from this repo didn't change between that
-commit and `8ff19e45` (`git diff --stat 2b87efa9 8ff19e45` over them prints nothing).
+Code lines are cited at `2b87efa9`, except fact F9's. The files cited from this repo didn't change
+between that commit and `e2809159`, which is after part 1's merge at `c3786f9a`:
+`git diff --name-only 2b87efa9..e2809159` over the cited paths prints only this mockup's own file,
+and the same command over `frontend` prints 84 files.
 
 | # | Claim | Label | Evidence | Date |
 |---|---|---|---|---|
@@ -149,7 +160,7 @@ commit and `8ff19e45` (`git diff --stat 2b87efa9 8ff19e45` over them prints noth
 | F6 | The terminal's specialists page has one FLOW card that folds `svi` and `cumulative_delta`, four more cards (BOOK-LIQUIDITY, VOLUME-PROFILE, LARGE-PRINTS, OPTIONS/GAMMA), and no candles card or row. Its fusion strip already counts CANDLES as a dimension | measured | `frontend/src/features/intel/specialists/specialistCycle.ts:22-44`, `FusionStrip.tsx:14-17`; `Grep -i candles` under `frontend/src/features/intel` returns one line in `FusionStrip.tsx` and one in its test | 2026-10-05 |
 | F7 | The terminal's timeline has the rows FLOW, LIQ, VP, PRINTS, and OPTIONS, then FUSION and DIRECTIVE, and a MECH row under DIRECTIVE | measured | `specialistCycle.ts:38-44`, `CycleTimeline.tsx:127-132` | 2026-10-05 |
 | F8 | The flow fold's words are COHERENT, INTERNAL_DISAGREE, and INCONCLUSIVE (with WARMING, STALE_CLOCK, and EMERGING for cases the mockup doesn't draw). A healthy neutral leg abstains, opposed legs disagree, and a DIVERGENT delta blocks the vote. The mechanical classifier gives DIVERGENT a neutral bias | measured | `src/booksmart/ai/specialists/fusion.py:79-82`, `96-121`, `124-134`, `259-288`; `src/booksmart/ai/mech_dimensions.py:348-355` | 2026-10-05 |
-| F9 | The removal plan leaves Intel as a summary strip over the briefs reader at full width, and leaves the specialists page untouched as a detail route | observed | `tasks/terminal-signal-removal-plan-2026-10-04.md` at `d7ecc8dc`: line 34 for the first half; row B3, at line 1203, for the second. The branch isn't merged, so this is the plan's text and not the tree | 2026-10-05 |
+| F9 | Part 1 leaves Intel as a summary strip over the briefs reader at full width, and leaves the specialists page untouched as a detail route | measured | At `e2809159`, after the merge at `c3786f9a`: `frontend/src/features/intel/IntelPage.tsx:40-49` (the strip holds the INTEL and SPECIALISTS tabs, the LATEST BRIEF chip, and the killzone chip, over `BriefsReader`); `frontend/src/app/DetailRoute.tsx:24` (the specialists page, at `/{product}/intel/specialists`); `git diff --name-only 2b87efa9..e2809159 -- frontend/src/features/intel/specialists` prints nothing over that directory's 16 files. Before the merge, this row was read off the plan's text and labelled observed | 2026-10-05 |
 | F10 | Every state name on the mockup exists in the backend's vocabulary | measured | A script over the mockup's quoted upper-case names of four letters or more against `ai/specialists/contract.py`, `ai/specialists/fusion.py`, and `indicators/candles/*.py`: 32 of 40 found. The 8 others are labels and not states: ABSTAIN, BUYERS, DEFER, FLOW, HIGH, LIVE, MEDIUM, STATE | 2026-10-05 |
 | F11 | The evidence line on the fusion panel is the one the Tower mockup carries | observed | `docs/tower-mockup.html:602`. The numbers are D595's and aren't measured again here | 2026-10-05 |
 
