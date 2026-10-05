@@ -8,12 +8,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 - **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
   design that the plan builds. The planner is running: `opus-planner-xhigh` was dispatched on the
-  brief just before 2026-10-05T06:38:36Z, in the background of session `booksmart-terminal-dd`. No
+  brief just before 2026-10-05T06:38:36Z, in the background of session `booksmart-terminal-dd`. At
+  2026-10-05T07:23:02Z the operator decided the four things that the brief had kept for the
+  operator, and the running planner was pointed at a delta file that carries them. No
   plan is finished and no product code exists. Part 1 is merged into `main` at `c3786f9a` (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T06:38:36Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that logs the planner's dispatch.
+- **LAST UPDATED:** 2026-10-05T07:28:35Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that records the four decisions and the delta.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -33,22 +35,34 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     rule that a plan carries no implementation code, in `AGENTS.md` and in the three planner
     definitions under `.claude/agents/`; the planner's brief,
     `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`; and this log.
-  - The commit that carries this line: the record of the planner's dispatch, below.
+  - `5040ef1b`: the record of the planner's dispatch, below.
+  - The commit that carries this line: the operator's four decisions in the register
+    (`tasks/operator-rulings.md`, 2026-10-05, "four decisions for the intel plan: the cadence
+    switch stays, the bias is copied"); the delta to the planner's brief,
+    `tasks/intel-redesign-part2-plan-brief-delta-1-2026-10-05.md`; and this log.
 - **NEXT:** wait for the planner, then commit its plan. The dispatch was one Agent call with
   `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its definition) and a
   one-line prompt that points at the brief. The four facts of the dispatch:
   - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
   - The commit the planner reads is `bab53de5`, which carries the brief. The planner puts the HEAD
     it saw on the plan's `TOOLS` line and cites lines against it.
-  - The scope is the brief: one plan file, read-only on everything else, and nothing heavy on the
-    host.
+  - The scope is the brief as the delta changes it: one plan file, read-only on everything else,
+    and nothing heavy on the host.
   - `ls tasks/intel-redesign-part2-plan-2026-10-05.md` shows whether it left anything, and the
-    file's `STATUS` line says whether it finished.
+    file's `STATUS` line says whether it finished. The file existed, unfinished, at
+    2026-10-05T07:27:47Z.
+
+  The delta reached the planner as a message at about 2026-10-05T07:28Z, while it ran; the tool
+  reported it queued for the planner's next tool round. The message points at the delta file in
+  the working tree. Whether the planner applied it shows in the plan: its DECIDED carries the four
+  decisions with the stamp 2026-10-05T07:23:02Z, and its OPEN no longer carries the cadence, the
+  model route, the briefs reader, or the wording. If the plan comes back without them, send the
+  planner back to the delta before the plan is committed.
 
   The planner's definition changed in this session (`bab53de5`), and a running session can hold
   the older body, so the brief says that it wins where the two differ. If this session dies, the
-  planner dies with it. A new `opus-planner-xhigh` run on the same brief continues from the plan
-  file, as its definition tells it to.
+  planner dies with it. A new `opus-planner-xhigh` run continues from the plan file, as its
+  definition tells it to, and its prompt names both the brief and the delta.
 
   When the plan is written: commit it path-scoped, report it to the operator with its open items,
   and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or
@@ -95,11 +109,30 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - A review of the plan is needed (rule of 2026-09-23), by `opus-plan-reviewer`: the plan reaches
     the running system through a migration and a model call on a schedule, and both are expensive
     to undo. It runs after the plan is written, and only on the operator's go.
-- **OPEN:** Q1 (how often the specialists run), Q2 (where the bias is computed), the second half
-  of Q3 (whether the briefs reader leaves the terminal or moves), Q7 (Tower), Q9 (whether a run on
-  demand is stored), and the cells of the delta card at a past close (facts F18 and F24). The
-  planner's brief carries all but Q7. The planner settles the coding decisions among them and
-  brings the operator's ones back under the plan's OPEN, each with a recommendation.
+  - The operator's four decisions of 2026-10-05T07:23:02Z. The specialists can be switched between
+    a run every hour and a run every 30 minutes, as the mockup has it. The business logic of the
+    bias (its generation, its prompt, its routing, "etc") is copied from the half-hour chime
+    application as it is. The briefs are removed. The wording that the mockup doesn't have is my
+    recommendation, on the operator's test: a trader reads it in a live session, so it must be
+    useful and appropriate there.
+  - My readings of those four are in the register entry (D298). The ones that shape the plan: the
+    switch is a real control of the backend's cadence and opens on the hourly run; "as is" covers
+    the fact sheet, the candle states, the prompt, the validation, the model and its route, the
+    frames, the settle delay, and what starts a run, and it doesn't cover how the data is read or
+    where the key lives; "removed" is the reader in the terminal, and the backend's brief and its
+    Telegram delivery stay; today's specialists page is replaced, and the plan lists each file it
+    deletes.
+  - Two lines of my brief are withdrawn by the delta: to prefer a model route and a key that the
+    backend already has, and to build the fact sheet from the backend's own parts. They were my
+    choices, and the operator's second decision overrules them.
+  - The live brief isn't edited while the planner reads it. The change went out as a delta file.
+- **OPEN:** Q7 (Tower), which is outside the plan. Whether a run of the specialists on every
+  30-minute close changes what the signal path reads or emits: the planner finds out, and an
+  effect comes back under the plan's OPEN, because the operator chose the switch from a page that
+  shows the specialists. Two coding decisions stay with the planner: Q9 (whether a run on demand
+  is stored), and the cells of the delta card at a past close (facts F18 and F24). One step is the
+  operator's and isn't a decision: the application's key in `.env.prod`, by the variable's name
+  only.
 
 ## The requests
 
@@ -124,6 +157,12 @@ The operator, verbatim, at 2026-10-05T06:25:32Z, after version 3:
 
 <!-- vale off -->
 > this is good, lock it in. lets move to planning, remember we changed our implementation model to sonnet 5.5 high effort so no need to write implementation code during the planning phase
+<!-- vale on -->
+
+The operator, verbatim, at 2026-10-05T07:23:02Z, after my report of the planner's dispatch:
+
+<!-- vale off -->
+> decisions: 1. i was about to put that in my last message but i noticed the mock allows you to switch between running every hour and running every 30m and i decided to keep it that way 2. these decisions are answered in the project I pasted here in the first message, by the way you are copying the business logic(bias generation prompt routing etc) as is from that app, 3. briefs are removed(i already answered this), 4. ill go with your recommendation the wording is what a trader would read in a live session so it must be useful and appropriate to that extent
 <!-- vale on -->
 
 ## What the mockup shows
@@ -308,6 +347,18 @@ the register entry has them.
 | Q4, Q5, Q6 | Settled as the page has them: no "Regime transitions" table, no DIRECTIVE or MECH row, no turn notifications |
 | Q7 | Open, and outside the plan |
 | Q8 | Settled as the page opens: no dimension cards, and the one FUSION line stays |
+
+Where they stand after the decisions of 2026-10-05T07:23:02Z. The table above is kept as the record
+of the hour before.
+
+| # | Status |
+|---|---|
+| Q1 | Settled by the operator: both cadences, with a switch. That it opens on the hourly run is my reading |
+| Q2 | Settled by the operator: the application's business logic is copied as it is, into the BookSmart backend. Where it sits in the backend is the planner's decision |
+| Q3 | Settled by the operator: the briefs reader is removed from the terminal. That the backend's brief and its Telegram delivery stay is my reading |
+| Q4, Q5, Q6, Q8 | Settled, as above |
+| Q7 | Open, and outside the plan |
+| Q9 | The planner's decision, as the brief has it |
 
 ## How the mockup was checked
 

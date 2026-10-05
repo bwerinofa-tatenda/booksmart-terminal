@@ -10740,3 +10740,74 @@ My readings, not the operator's words.
 **Destination:** `docs/work-inventory.md` (D630); `tasks/delta-profile-scale-2026-10-05.md` (the
 plan) and `tasks/delta-profile-scale-brief-2026-10-05.md` (the brief);
 `tasks/heatmap-look-plan-2026-10-04.md` (STATUS and NEXT, the deploy's hour).
+
+## 2026-10-05, four decisions for the intel plan: the cadence switch stays, the bias is copied
+
+<!-- vale off -->
+> decisions: 1. i was about to put that in my last message but i noticed the mock allows you to switch between running every hour and running every 30m and i decided to keep it that way 2. these decisions are answered in the project I pasted here in the first message, by the way you are copying the business logic(bias generation prompt routing etc) as is from that app, 3. briefs are removed(i already answered this), 4. ill go with your recommendation the wording is what a trader would read in a live session so it must be useful and appropriate to that extent
+<!-- vale on -->
+
+Given at 2026-10-05T07:23:02Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-dd`. It answers my report of the planner's dispatch, which named the decisions
+that the plan would bring back to the operator: how often the specialists run, the model route and
+the volume of the bias, what becomes of the briefs reader, and the wording that the mockup doesn't
+have. "The project I pasted here in the first message" is the half-hour chime application,
+`C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime`.
+
+What is ruled. Four things. The specialists can be switched between a run every hour and a run every
+30 minutes, as the mockup has it. The business logic of the bias is copied from the application as
+it is; the operator names the generation of the bias, the prompt, and the routing, and adds "etc".
+The briefs are removed, and the operator says that this was already answered. On the wording that
+the mockup doesn't have, the operator goes with my recommendation, with one test for it: a trader
+reads it in a live session, so it must be useful and appropriate there. Not ruled: a go for product
+code, for a plan review, or for an implementer; and what becomes of Tower.
+
+My readings, not the operator's words.
+
+- The switch is a real control in the product. It changes how often the backend runs the
+  specialists, and it isn't a filter on what the page shows. This settles Q1 of the part 2 log as
+  "both, and the trader chooses".
+- The switch opens on the hourly run. The mockup opens that way, and it is what the product does
+  today, so a deploy changes no cadence by itself. The operator didn't name a default.
+- On the mockup the control sits in the sample-data banner, which the live page doesn't have. The
+  plan proposes a place for it. That adds to an accepted design, so the plan shows it to the
+  operator before any go.
+- The operator chose the switch from a page that shows the specialists. Whether a run on every
+  30-minute close may change what the signal path reads or emits isn't ruled. The planner is told to
+  find out and to bring an effect back as an open item. A 30-minute run sends no brief to Telegram.
+- A run on every 30-minute close makes the system more active, so it stays flagged. The plan states
+  its measured cost as a fact.
+- "As is" covers the fact sheet, the candle states, the prompt, the validation, the model with its
+  route, the two frames with their closes, the settle delay, and what starts a run. The application
+  refreshes each frame after its close and also runs on request, so the product does both.
+- The copy goes into the BookSmart backend, and the product doesn't depend on the application. That
+  settles Q2. Where the logic sits in the backend is the planner's decision.
+- "As is" doesn't cover the plumbing. The application reads the database through `docker exec psql`
+  from the host, which a product container can't do, so the same reads go through the backend's own
+  database layer. Where the application's candle port and the repo's candle model differ, the
+  application's behaviour wins.
+- The application calls its model with its own key. The product services need that key in their
+  environment, which is a write to `.env.prod`: the operator's step and a staged deploy. The plan
+  names the variable and never its value.
+- The bias runs for all three products, because the terminal has an Intel page for each. The
+  application runs the products chosen in its settings.
+- This reverses two lines of my brief to the planner. It said to prefer a model route and a key that
+  the backend already has, and to build the fact sheet from the backend's own parts. Those were my
+  choices and not the operator's, and the delta withdraws them.
+- "Briefs are removed" is the briefs reader in the terminal's frontend. The backend still writes the
+  hourly brief and sends it to Telegram, and no step touches that. The operator's word covers the
+  deletion of the reader, which is implemented logic that isn't mine. It confirms my reading of
+  point 4 of the message of 05:10:04Z (choice C3), and it settles Q3.
+- The message doesn't mention today's specialists page. I read "the section with the mock is the
+  only one" in that earlier message as covering its replacement. The plan lists every file it
+  deletes under one heading, so the go on the plan covers each of them by name.
+- The wording stays my recommendation after the operator takes it (D298). The plan writes it in one
+  table and it holds no phase. The operator's test is the bar: what is known, as of which close, and
+  what isn't, in the terminal's own words, with no internals.
+- None of this is a go for product code (ruling 2026-09-22). The plan still ends the work.
+
+**Destination:** `tasks/intel-redesign-part2-plan-brief-delta-1-2026-10-05.md` (the delta to the
+planner's brief, which the running planner was pointed at); `tasks/intel-redesign-part2-2026-10-05.md`
+(STATUS, DECIDED, OPEN, the requests, and the open questions);
+`tasks/intel-redesign-part2-plan-2026-10-05.md` (the plan's DECIDED, when the planner has written
+it).
