@@ -24,6 +24,8 @@ export interface ProductChartSettings {
   /** The liquidity heatmap behind the candles (F12). A chart layer, like `type`,
    *  and OFF by default because ON also subscribes the live column. */
   heatmap: boolean;
+  /** Room to the right of the newest bar, at least a tenth of the plot (D629). */
+  shift: boolean;
 }
 
 export const CHART_DEFAULTS: ProductChartSettings = {
@@ -33,6 +35,7 @@ export const CHART_DEFAULTS: ProductChartSettings = {
   wheel: 'zoom',
   markerInfo: true,
   heatmap: false,
+  shift: false,
 };
 const DEFAULTS = CHART_DEFAULTS;
 
@@ -67,6 +70,7 @@ export function withChartDefaults(partial?: Partial<ProductChartSettings>): Prod
     wheel: pick(p.wheel, WHEEL_MODES, CHART_DEFAULTS.wheel),
     markerInfo: bool(p.markerInfo, CHART_DEFAULTS.markerInfo),
     heatmap: bool(p.heatmap, CHART_DEFAULTS.heatmap),
+    shift: bool(p.shift, CHART_DEFAULTS.shift),
   };
 }
 
@@ -86,7 +90,7 @@ function freshByProduct(): Record<ProductId, ProductChartSettings> {
  *  `ProductChartSettings`, because zustand's default merge is shallow: a stored
  *  `byProduct` replaces the default one whole, so a field absent from the blob
  *  rehydrates `undefined` and not its default (D453 F1). */
-export const CHART_SETTINGS_VERSION = 2;
+export const CHART_SETTINGS_VERSION = 3;
 
 /**
  * Map every persisted product through the coercion; a shapeless blob to defaults.

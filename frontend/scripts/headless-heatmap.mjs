@@ -15,7 +15,12 @@
 //   - the other half still draws the book, which is the control
 //   - the scar moved with the window and sits in that half
 // A third runs the window PAST the newest column, which is the shader's other
-// bound, and a fourth is step 1.2's price window, sampling a ladder of rows:
+// bound. Straight after it, one phase reads the same window with a hold (D629),
+// through `sampleRegions` as the chart does:
+//   - a hold the newest column reaches repeats it over every pixel of the gap
+//   - the book before the gap still draws, which is the control
+//   - a hold it does not reach leaves the gap unseeded, as the third found it
+// A fourth is step 1.2's price window, sampling a ladder of rows:
 //   - the rows the pane puts on the book draw it and the rest do not
 //   - the canvas middle drew the book before the window and stops after it
 //   - a pane off either end of the texture is unseeded, not a fetched texel
@@ -467,6 +472,106 @@ try {
         colours.size >= 8,
         `${colours.size} distinct colours across ${past.length}px`,
       );
+    }
+
+    /* -- phase 3b: the held column runs to the plot's right edge (D629) ----- */
+
+    // Phase 3 draws no hold, so it is right that nothing is past the newest column.
+    // The chart's last run carries `holdFromMs` and the shader repeats the newest
+    // column over the gap while that column is still live. This goes through
+    // `sampleRegions`, the path the chart takes: `draw(regions)` builds each window
+    // from the region, and a whole-canvas `setWindow` would not exercise that.
+    if (ahead !== null) {
+      const PERIOD = 50;
+      const winFrom = ahead.firstAbsIdx * PERIOD;
+      const winTo = (ahead.firstAbsIdx + ahead.windowColumns) * PERIOD;
+      const newestAbs = ahead.firstAbsIdx + ahead.firstOffset + ahead.count - 1;
+
+      // One region over the whole canvas width. `holdFromMs` is undefined for the
+      // reference, which is the newest column alone across the pane: the colour the
+      // hold has to repeat, read where no mapping from pixel to column can skip it.
+      const holdRead = (win, holdFromMs) =>
+        page.evaluate(
+          ({ win: w, holdFromMs: hold }) => {
+            const probe = window.__heatProbe;
+            const canvas = document.querySelector('[data-testid="heatmap-dev"] canvas');
+            if (probe === undefined || canvas === null) return null;
+            const regions = [{ x0: 0, x1: canvas.clientWidth, fromMs: w.fromMs, toMs: w.toMs, holdFromMs: hold }];
+            const bottom = probe.sample(0);
+            if (bottom === null) return null;
+            const before = probe.view();
+            const sample = probe.sampleRegions(Math.floor(bottom.height / 2), regions);
+            return { sample, before, after: probe.view() };
+          },
+          { win, holdFromMs },
+        );
+      const reference = await holdRead(
+        { fromMs: newestAbs * PERIOD, toMs: (newestAbs + 1) * PERIOD },
+        undefined,
+      );
+      const held1 = await holdRead({ fromMs: winFrom, toMs: winTo }, winFrom);
+      const unreached = await holdRead({ fromMs: winFrom, toMs: winTo }, winTo);
+      check(
+        'the held-column samples came back',
+        reference?.sample != null && held1?.sample != null && unreached?.sample != null,
+      );
+
+      if (reference?.sample && held1?.sample && unreached?.sample) {
+        const px = (s, i) => [s.pixels[i * 4], s.pixels[i * 4 + 1], s.pixels[i * 4 + 2]];
+        const same = (a, b) => a.every((v, j) => Math.abs(v - b[j]) <= TOL);
+        const { width } = held1.sample;
+        const half = Math.floor(width / 2);
+        const futureH = [];
+        const pastH = [];
+        for (let i = 0; i < width; i += 1) {
+          if (i > half + 2) futureH.push(i);
+          else if (i < half - 2) pastH.push(i);
+        }
+        const newestColour = px(reference.sample, 0);
+        check('gl.getError() is zero on the held reads', held1.sample.error === 0 && unreached.sample.error === 0);
+
+        // Arm 1: every pixel past the newest column carries the newest column.
+        const unlike = futureH.filter(
+          (i) => same(px(held1.sample, i), UNSEEDED) || !same(px(held1.sample, i), newestColour),
+        );
+        check(
+          `a held window repeats the newest column over the gap (${futureH.length}px)`,
+          futureH.length > 0 && unlike.length === 0,
+          unlike
+            .slice(0, 8)
+            .map((i) => `${i}:${px(held1.sample, i)}`)
+            .join(' '),
+        );
+
+        // Arm 2: the hold adds to the drawn columns and does not replace them.
+        const seen = new Set(pastH.map((i) => px(held1.sample, i).join(',')));
+        check(
+          'the held window still draws the book before the gap',
+          seen.size >= 8,
+          `${seen.size} distinct colours across ${pastH.length}px`,
+        );
+
+        // Arm 3, the control: a hold from the window's end is not reached by the
+        // newest column, so the gap is unseeded again, as phase 3 found it.
+        const lit = futureH.filter((i) => !same(px(unreached.sample, i), UNSEEDED));
+        check(
+          `a hold the newest column does not reach leaves the gap unseeded (${futureH.length}px)`,
+          futureH.length > 0 && lit.length === 0,
+          lit
+            .slice(0, 8)
+            .map((i) => `${i}:${px(unreached.sample, i)}`)
+            .join(' '),
+        );
+
+        // `sampleRegions` sets a window per region and puts the held one back, so
+        // the phases below read the state they read before this one existed.
+        check(
+          'the held draws leave the held window alone',
+          JSON.stringify(held1.after) === JSON.stringify(held1.before) &&
+            JSON.stringify(unreached.after) === JSON.stringify(unreached.before),
+          `${JSON.stringify(held1.before)} -> ${JSON.stringify(held1.after)}`,
+        );
+      }
     }
   }
 

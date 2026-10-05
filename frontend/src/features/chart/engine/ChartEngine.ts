@@ -90,6 +90,8 @@ function rowMinPx(): number {
 const RIGHT_EDGE_SLOTS = 4;
 /** Pixel floor for the right-edge gap — keeps it visible on dense views (1M). */
 const RIGHT_EDGE_MIN_PX = 28;
+// One gap slot per nine bars is 10% of the plot (D629).
+const SHIFT_BARS_PER_GAP_SLOT = 9;
 
 /** flash ring lifetime (§2.5 `flashAt`, P6 Locate). */
 const FLASH_MS = 1200;
@@ -164,6 +166,8 @@ export class ChartEngine {
   private priceHidden = false;
   /** D628: the heatmap is painting behind this canvas, so the session veil comes off. */
   private heatmapShown = false;
+  /** D629: the toolbar's chart shift. Widens the right-edge gap; never moves `view.cnt`. */
+  private chartShift = false;
   private decimals = 2;
   /** The product's tick, from the HELLO facts. `0` means it has not arrived yet, which
    *  `rowStep` reads as "use the unfiltered ruled ladder" and which therefore behaves like
@@ -402,8 +406,10 @@ export class ChartEngine {
     this.invalidate();
   }
 
-  setChartShift(_on: boolean): void {
-    // Stub for the red commit; the implementation follows.
+  /** D629: with the shift on, the gap right of the newest bar is a tenth of the plot at least. */
+  setChartShift(on: boolean): void {
+    this.chartShift = on;
+    this.invalidate();
   }
 
   setHistoryState(s: HistoryState): void {
@@ -862,10 +868,12 @@ export class ChartEngine {
    *  closed form from pad·plotW/(vc+pad) ≥ MIN. */
   private rightEdgePad(vo: number, vc: number, n: number): number {
     if (n <= 0 || vo + vc < n) return 0;
+    // pad / (vc + pad) >= 0.1 holds from vc / 9, kept in whole numbers.
+    const shiftSlots = this.chartShift ? Math.ceil(vc / SHIFT_BARS_PER_GAP_SLOT) : 0;
     const paneW = Math.max(1, this.layout().plotW);
-    if (paneW <= RIGHT_EDGE_MIN_PX) return RIGHT_EDGE_SLOTS;
+    if (paneW <= RIGHT_EDGE_MIN_PX) return Math.max(RIGHT_EDGE_SLOTS, shiftSlots);
     const minSlots = Math.ceil((RIGHT_EDGE_MIN_PX * vc) / (paneW - RIGHT_EDGE_MIN_PX));
-    return Math.max(RIGHT_EDGE_SLOTS, minSlots);
+    return Math.max(RIGHT_EDGE_SLOTS, minSlots, shiftSlots);
   }
 
   /** Visible bar count + total x-slots. `slots` includes the right-edge gap
@@ -1232,7 +1240,9 @@ export class ChartEngine {
         // per-session gear gate (P4b): a disabled session shades/labels nothing.
         if (this.sessionEnabled && this.sessionEnabled[band.name] === false) continue;
         const ax = (band.from / slots) * (W - gut);
-        const bx = ((band.to + 1) / slots) * (W - gut);
+        // The band that holds the newest bar runs on over the gap: a session is
+        // still open there, and it is a live graphic (D629).
+        const bx = slots > vn && band.to === vn - 1 ? W - gut : ((band.to + 1) / slots) * (W - gut);
         if (band.index % 2 === 0 && !this.heatmapShown) {
           x.fillStyle = mix(C.mid.startsWith('#') ? C.mid : '#888888', 0.045);
           x.fillRect(ax, 0, bx - ax, H - padB);

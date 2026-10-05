@@ -33,7 +33,7 @@ import { BAND_ROWS, TEX_ROWS, needsReDerive, viewportBaseFor } from './reDerive'
 import { TREATMENT_CODE, carriesAnchor, carriesBook, columnTreatment } from './renderState';
 import { COLUMN_PERIOD_MS, ColumnRing, RING_CAPACITY, absIdxOf, absIdxOfClose } from './ring';
 import { viewForPrices, type PriceWindow, type PriceWindowView } from './priceWindow';
-import { viewForRing, type TimeWindowView } from './timeWindow';
+import { holdsNewest, viewForRing, type TimeWindowView } from './timeWindow';
 import { uploadRange, type ColumnStaging } from './uploadRange';
 import { widenColumn } from './widenColumn';
 
@@ -57,6 +57,7 @@ uniform int uWindowColumns;
 uniform int uFirstOffset;
 uniform int uFirstSlot;
 uniform int uCount;
+uniform int uHold;
 uniform int uCapacity;
 uniform int uTexRows;
 uniform float uRowAtBottom;
@@ -97,6 +98,11 @@ void main() {
   // viewport to a bar run does NOT move it and every run would sample from x=0.
   int w = int((gl_FragCoord.x - uOriginX) / uResolution.x * float(uWindowColumns));
   int k = w - uFirstOffset;
+  // A held window repeats its newest column over the empty tail (D629). The
+  // tail past uCount + uHold is still unseeded.
+  if (k >= uCount && k < uCount + uHold) {
+    k = uCount - 1;
+  }
   if (k < 0 || k >= uCount) {
     fragColor = vec4(uUnseeded, 1.0);
     return;
@@ -196,6 +202,8 @@ export interface DrawRegion {
   x1: number;
   fromMs: number;
   toMs: number;
+  /** From this instant the region holds the newest column across its empty tail. */
+  holdFromMs?: number;
 }
 
 /**
@@ -219,6 +227,7 @@ interface Uniforms {
   firstOffset: WebGLUniformLocation | null;
   firstSlot: WebGLUniformLocation | null;
   count: WebGLUniformLocation | null;
+  hold: WebGLUniformLocation | null;
   capacity: WebGLUniformLocation | null;
   texRows: WebGLUniformLocation | null;
   rowAtBottom: WebGLUniformLocation | null;
@@ -309,7 +318,7 @@ export class HeatmapEngine {
   private columnsSinceRef = 0;
   private readonly refScratch = new Uint16Array(RING_CAPACITY);
 
-  private window: { fromMs: number; toMs: number } | null = null;
+  private window: { fromMs: number; toMs: number; holdFromMs?: number } | null = null;
   private priceWindow: PriceWindow | null = null;
   private viewportBaseTick: number | null = null;
   // Ticks spanned by one row of what the ring holds, off the arriving header.
@@ -579,7 +588,7 @@ export class HeatmapEngine {
   }
 
   /** Drive the render off a wall-clock span, or `null` for everything held. */
-  setWindow(window: { fromMs: number; toMs: number } | null): void {
+  setWindow(window: { fromMs: number; toMs: number; holdFromMs?: number } | null): void {
     this.window = window;
   }
 
@@ -630,16 +639,26 @@ export class HeatmapEngine {
    *
    * @param tMs wall clock at the pointer, anywhere inside the column's bucket.
    * @param price the pane's price at the pointer.
+   * @param holdFromMs the region's hold instant; past the newest column the
+   *   pointer then reads the newest column, as the shader draws it (D629).
    * @returns `null` wherever nothing was drawn from a book: no column, a column
    *   painted from its metadata alone, a bin that is empty, or a bin the volume
    *   filter has painted as ground.
    */
-  sampleAt(tMs: number, price: number): HeatSample | null {
+  sampleAt(tMs: number, price: number, holdFromMs?: number): HeatSample | null {
     const prices = this.priceWindow;
     if (prices === null) {
       return null;
     }
-    const slot = this.ring.read(absIdxOf(tMs, this.periodMs));
+    let idx = absIdxOf(tMs, this.periodMs);
+    if (
+      this.lastAbsIdx !== null &&
+      idx > this.lastAbsIdx &&
+      holdsNewest(this.lastAbsIdx, holdFromMs, this.periodMs)
+    ) {
+      idx = this.lastAbsIdx;
+    }
+    const slot = this.ring.read(idx);
     if (slot === null || !carriesBook(columnTreatment(slot))) {
       return null;
     }
@@ -836,7 +855,7 @@ export class HeatmapEngine {
     const held = this.window;
     for (const region of drawable) {
       const originX = Math.round(region.x0 * dpr);
-      this.setWindow({ fromMs: region.fromMs, toMs: region.toMs });
+      this.setWindow({ fromMs: region.fromMs, toMs: region.toMs, holdFromMs: region.holdFromMs });
       this.drawQuad(gl, originX, Math.round(region.x1 * dpr) - originX, height);
     }
     this.window = held;
@@ -917,6 +936,7 @@ export class HeatmapEngine {
     gl.uniform1i(this.uniforms.firstOffset, view.firstOffset);
     gl.uniform1i(this.uniforms.firstSlot, view.firstSlot);
     gl.uniform1i(this.uniforms.count, view.count);
+    gl.uniform1i(this.uniforms.hold, view.hold);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -930,6 +950,7 @@ export class HeatmapEngine {
       firstOffset: gl.getUniformLocation(this.program, 'uFirstOffset'),
       firstSlot: gl.getUniformLocation(this.program, 'uFirstSlot'),
       count: gl.getUniformLocation(this.program, 'uCount'),
+      hold: gl.getUniformLocation(this.program, 'uHold'),
       capacity: gl.getUniformLocation(this.program, 'uCapacity'),
       texRows: gl.getUniformLocation(this.program, 'uTexRows'),
       rowAtBottom: gl.getUniformLocation(this.program, 'uRowAtBottom'),

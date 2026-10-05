@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Crosshair, Flame, Info, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
+import { ArrowLeftToLine, ChevronDown, Crosshair, Flame, Info, MousePointer2, MoveHorizontal, SlidersHorizontal, ZoomIn } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import { Popover } from '../../components/Popover';
 import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode, type WheelMode } from '../../store/chartSettings';
@@ -153,6 +153,18 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         value={chart.wheel}
         onChange={(v) => setChart(product, { wheel: v })}
       />
+      <div className="seg tf" role="group" aria-label="Chart shift">
+        <button
+          type="button"
+          aria-pressed={chart.shift}
+          title="Shift end of chart from right border"
+          onClick={() => {
+            setChart(product, { shift: !chart.shift });
+          }}
+        >
+          <ArrowLeftToLine size={12} strokeWidth={1.6} />
+        </button>
+      </div>
       {/* The zoom pair moved to the bottom control bar (U1, `ChartControlBar.tsx`). */}
       <div id="ohlc" className="mono">
         <span>

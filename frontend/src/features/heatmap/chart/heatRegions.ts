@@ -18,6 +18,9 @@ export interface HeatRegion {
   toMs: number;
   /** how much of `toMs` is empty right-edge slots, which no fetch should ask for. */
   padMs?: number;
+  /** Set on the last run when it ends at the newest bar: from this instant the
+   *  engine holds the newest column across the pad (D629). */
+  holdFromMs?: number;
 }
 
 export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
@@ -52,6 +55,7 @@ export function heatRegions(frame: PlotFrame, tfSec: number): HeatRegion[] {
     last.x1 = plotW;
     last.padMs = pad * tfSec * 1000;
     last.toMs += last.padMs;
+    last.holdFromMs = opens[opens.length - 1] * 1000;
   }
   return out;
 }

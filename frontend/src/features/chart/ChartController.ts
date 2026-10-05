@@ -365,8 +365,9 @@ export class ChartController {
     this.engine.setHeatmapShown(shown);
   }
 
-  setChartShift(_on: boolean): void {
-    // Stub for the red commit; the implementation follows.
+  /** D629: room to the right of the newest bar. */
+  setChartShift(on: boolean): void {
+    this.engine.setChartShift(on);
   }
 
   setSessions(sessions: readonly SessionSpec[]): void {

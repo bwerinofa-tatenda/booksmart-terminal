@@ -392,6 +392,7 @@ export function useChartHeatmap(options: ChartHeatmapOptions): boolean {
       const sample = engine.sampleAt(
         region.fromMs + span * (region.toMs - region.fromMs),
         price,
+        region.holdFromMs,
       );
       if (sample === null) {
         hideInfo();

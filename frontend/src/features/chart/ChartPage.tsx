@@ -101,6 +101,9 @@ export function ChartPage() {
     controller?.setMarkerInfo(chart.markerInfo);
   }, [controller, chart.markerInfo]);
   useEffect(() => {
+    controller?.setChartShift(chart.shift);
+  }, [controller, chart.shift]);
+  useEffect(() => {
     // Watermark ONLY when explicitly closed — null (no killzone frame seen for this
     // product yet) is neutral, so a product switch never flashes MARKET CLOSED.
     controller?.setMarketClosed(marketOpen === false);

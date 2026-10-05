@@ -15,7 +15,19 @@
  * leave the rest unseeded.
  */
 
-import { COLUMN_PERIOD_MS, absIdxOf } from './ring';
+import { COLUMN_PERIOD_MS, absIdxOf, absIdxOfClose } from './ring';
+
+/**
+ * Whether the newest column is still the live one at `holdFromMs`, the instant
+ * from which a graphic holds it (D629). A column's `ts` is its bucket close.
+ */
+export function holdsNewest(
+  newest: number,
+  holdFromMs: number | undefined,
+  periodMs: number,
+): boolean {
+  return holdFromMs !== undefined && newest >= absIdxOfClose(holdFromMs, periodMs);
+}
 
 export interface TimeWindowQuery {
   /** Inclusive left edge of the chart's visible span, epoch ms. */
@@ -29,6 +41,8 @@ export interface TimeWindowQuery {
   capacity: number;
   /** Milliseconds per grid column. Defaults to the live period. */
   periodMs?: number;
+  /** Epoch ms from which the window's empty tail holds the newest column (D629). */
+  holdFromMs?: number;
 }
 
 export interface TimeWindowView {
@@ -42,6 +56,8 @@ export interface TimeWindowView {
   firstSlot: number;
   /** Columns drawn, left to right. Zero when the window misses the ring. */
   count: number;
+  /** Window columns after the newest drawn one that repeat it. Zero unless held. */
+  hold: number;
 }
 
 export interface RingExtent {
@@ -61,7 +77,7 @@ export interface RingExtent {
  * the dev route.
  */
 export function viewForRing(
-  window: { fromMs: number; toMs: number } | null,
+  window: { fromMs: number; toMs: number; holdFromMs?: number } | null,
   ring: RingExtent,
 ): TimeWindowView {
   const { oldestDrawable, newest, capacity, periodMs } = ring;
@@ -72,6 +88,7 @@ export function viewForRing(
       firstAbsIdx: oldestDrawable,
       firstSlot: oldestDrawable % capacity,
       count: 0,
+      hold: 0,
     };
   }
   if (window === null) {
@@ -82,6 +99,7 @@ export function viewForRing(
       firstAbsIdx: oldestDrawable,
       firstSlot: oldestDrawable % capacity,
       count,
+      hold: 0,
     };
   }
   return resolveTimeWindow({ ...window, oldestDrawable, newest, capacity, periodMs });
@@ -89,7 +107,7 @@ export function viewForRing(
 
 /** Resolve `[fromMs, toMs)` against what the ring holds. */
 export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
-  const { fromMs, toMs, oldestDrawable, newest, capacity, periodMs = COLUMN_PERIOD_MS } = query;
+  const { fromMs, toMs, oldestDrawable, newest, capacity, holdFromMs, periodMs = COLUMN_PERIOD_MS } = query;
 
   // Both edges resolved against the grid rather than the duration divided by it.
   // A window whose edges are not on the grid spans one more bucket than its own
@@ -105,6 +123,13 @@ export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
   const lastAbsIdx = Math.min(windowFirst + windowColumns - 1, newest);
   const count = Math.max(0, lastAbsIdx - firstAbsIdx + 1);
 
+  // Only a window that reaches the newest column can hold it forward; one that
+  // ends earlier shows past data and has no live edge to run to.
+  const hold =
+    count > 0 && lastAbsIdx === newest && holdsNewest(newest, holdFromMs, periodMs)
+      ? windowLast - lastAbsIdx
+      : 0;
+
   return {
     windowColumns,
     firstOffset: firstAbsIdx - windowFirst,
@@ -113,5 +138,6 @@ export function resolveTimeWindow(query: TimeWindowQuery): TimeWindowView {
     // is never negative and JS sign-of-the-dividend cannot bite here.
     firstSlot: firstAbsIdx % capacity,
     count,
+    hold,
   };
 }
