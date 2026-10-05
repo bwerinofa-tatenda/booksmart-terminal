@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
+- **LAST UPDATED:** 2026-10-05T08:22:30Z, at the end of the phase re-runs and the start of the
+  full suite. Before that, 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
   re-run. Before that, 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
   dispatch of leg L2l. Before that, 2026-10-05T07:17:32Z, at leg L2j's verification and the
   dispatch of leg L2k. Before that, 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
@@ -325,7 +326,49 @@ whose code is identical to `ecb4f21f` (premise 44).
   removed) failed `test_the_holdout_scores_only_minutes_from_the_first_held_out_day`; S8
   (`_on_contract` returns `True`) failed the two contract tests. After each revert `git status`
   printed nothing, and the two files then gave 94 passed. The leg's OPEN is empty.
-- **NEXT (2026-10-05T07:48:18Z):** nothing is dispatched and no leg runs. **The phase re-runs go on
+  **The phase re-runs are done** (2026-10-05T08:21Z). Each ran from `bs-vp-verify` in the
+  foreground, with the overflow counter 0 before and after and session e0 told. (a) **Parity**,
+  07:50:36Z to 07:57:22Z at `7caf110c`, exit 0, `PARITY: PASS`. Recall, precision, and every count
+  inside the universe are the committed report's: GC 0.958 and 0.945 on 623 of 665, ES 0.972 and
+  0.958 on 471 of 549, NQ 0.994 and 0.973 on 332 of 533. New are the cross-check line and the
+  unmatched replayed episodes per day. One column moved, `stored out`: GC 5 to 18, ES 5 to 11,
+  NQ 6 to 12. Measured at 07:58Z: the stored-episode query has no upper bound, and between the
+  two runs the live system opened 13 GC, 6 ES, and 6 NQ `BREAK_ACCEPT` episodes, all after the
+  window's end at 2026-10-04T21:00Z. Committed `dc12dbf8`. (b) **The fit**, 07:59:15Z to
+  08:02:37Z at `dc12dbf8`, exit 0. `fit.json` is the committed file: `git diff --quiet` exits 0
+  and `git hash-object` gives the blob at HEAD, `5cb13abe` (the working file carries CRLF under
+  `core.autocrlf`). Its last commit is still `720eccee`, so the holdout's fit stands. `fit.md`
+  changes in the run stamp, the cross-check line, the window line, and one heading, and in no
+  figure. Committed `b480e9f0`. (c) **The bar tier**, three runs at `b480e9f0`, each exit 0: GC
+  08:03:36Z to 08:07:01Z, ES 08:10:14Z to 08:13:27Z, NQ 08:13:43Z to 08:15:57Z, joined in product
+  order into `bar-tier.md`, three parts that each keep their own header. Runs accepted at 2
+  closes and 150 contracts: GC 1,312 from trades, 1,298 from bars, 977 shared, which is 0.745 of
+  the trade tier's and 0.753 of the bar tier's, agreement 0.745. ES 1,154, 1,181, and 893, which
+  is 0.774 and 0.756, agreement 0.756. NQ 1,225, 1,291, and 959, which is 0.783 and 0.743,
+  agreement 0.743. Each is below 0.90, so no product is re-scored from bars. Before the fix GC
+  read 0.727 one way on ungated runs (2,350, 2,292, and 1,708). The coverage table now names
+  each day's contract, and no day holds more than 1,381 bar minutes. Committed `6e118c72`. Before
+  the ES run NQ's queue read 234 at 08:06Z, and the run waited three minutes for it. (d) **The
+  R8 overlap**, 08:16:38Z to 08:20:51Z at `6e118c72`, exit 0. Every WAIT row and every standing
+  acceptance is the committed report's. The cross-check line is new, and gold's signals read
+  grow from 99 to 101. Committed `ca70fac2`. **The branch is at `ca70fac2`**, pushed, 74 commits
+  ahead of `main`, and contract check 10 prints 0 there. The five phase reports of deliverable 7
+  are all on the branch.
+- **NEXT (2026-10-05T08:22:30Z):** RUNNING in the background since 08:22:09Z: **the full suite
+  and ruff on the branch head**, `<scratchpad>\run_full_suite.ps1 -Label branch`, in
+  `bs-vp-verify` at `ca70fac23375bffd9e28120a7d70df0cecaf0f19`. It reads the whole tree at that
+  commit and writes nothing to it. It holds `graphify-out/.update.lock` for the run and removes
+  it after. Output: `<scratchpad>\suite-branch.txt` and `ruff-branch.txt`. Whether it finished:
+  `Get-Content <scratchpad>\suite-branch.rc`, which holds pytest's exit code; if the file is
+  missing the run died, and the lock directory may be left to remove by hand. **Then the same
+  script with `-Label merged`** on a trial merge: `git merge --no-edit main` on the detached
+  head of `bs-vp-verify`, which makes a commit no branch names and is the tree the merge would
+  put on `main`. The worktree goes back to `ca70fac2` after it. Both runs keep the host rules
+  below. **Then the close as far as the merge:** the decision row in `docs/work-inventory.md`
+  with every verdict and its counts, both STATUS blocks, the verdict rows in
+  `tasks/vp-go-live-2026-10-04.md`, and the ask for the merge, which the session doesn't make
+  without the operator's go in words. The ask names the three `src/` files, e0's deploy, and
+  D627. Earlier text of this line (2026-10-05T07:48:18Z): nothing is dispatched and no leg runs. **The phase re-runs go on
   from `bs-vp-verify`, now at `7caf110c`**, the branch head, one at a time: parity, then the fit,
   then the bar phase for GC, ES, and NQ (one product per run, joined in product order into
   `bar-tier.md`), then the R8 overlap if the host allows. The only script change since `2facc1f0`
