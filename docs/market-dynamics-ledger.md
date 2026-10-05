@@ -8442,3 +8442,56 @@ a dozen signals carries a standard error of about 14 points, so no gap here is a
 widest, the 13 points that separate GC's signals with the lean from those against it, has 9
 signals on one side. The replay shows what the two rules would
 have done to the signals that existed, not that either one separates winners from losers.
+
+## 8.76 Out of sample, a break that passes the acceptance test continues no more often than one that fails it, and at the session's own value edge it continues less often
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/vp-acceptance-replay/holdout.md` on
+branch `vp-upgrade` at `2facc1f0`; the decision is D633. **Date:** 2026-10-05.
+
+What was tested. A run starts at the first one-minute close beyond a reference edge. It is accepted
+when it holds a set number of closes in a row beyond the edge with a set volume traded beyond it
+(8.66). It is rejected when a close comes back inside, or the other edge is taken, before that.
+Each event is then followed for 60 minutes, and the question is which came first: travel of the
+product's distance in the direction of the break, or the same distance against it. The distance is
+6.1 points on gold, 5.375 on the S&P, and 20 on the Nasdaq. An accepted run is followed from the
+close that accepted it, and a rejected run from the close that ended it. The number of closes and
+the volume were chosen per product on earlier days (2026-09-02 to 2026-09-17 on gold, 2026-09-02 to
+2026-09-11 on the index futures) and weren't changed afterwards. The base rate is what each
+accepted event's direction was worth at its own hour of the day, over every judged minute of the
+held-out days.
+
+*measured*, 2026-10-05, on the held-out trading days, 2026-09-18 and later, on tape that ends at
+2026-10-04T21:00Z, 12 sessions per product. Each figure is the events that continued over the
+events whose race was decided.
+
+| Reference | Product | Accepted | Rejected | Base rate |
+| --- | --- | --- | --- | --- |
+| The session's own value area | Gold | 63 of 108, 0.583 | 132 of 214, 0.617 | 0.513 |
+| The session's own value area | S&P | 42 of 85, 0.494 | 135 of 220, 0.614 | 0.512 |
+| The session's own value area | Nasdaq | 42 of 76, 0.553 | 162 of 259, 0.625 | 0.507 |
+| The prior day's value area | Gold | 24 of 49, 0.490 | 56 of 110, 0.509 | 0.511 |
+| The prior day's value area | S&P | 41 of 71, 0.577 | 16 of 28, 0.571 | 0.507 |
+| The prior day's value area | Nasdaq | 20 of 35, 0.571 | 35 of 63, 0.556 | 0.517 |
+| The prior day's high and low | Gold | 32 of 65, 0.492 | 14 of 27, 0.519 | 0.508 |
+| The prior day's high and low | S&P | 32 of 51, 0.627 | 13 of 21, 0.619 | 0.461 |
+| The prior day's high and low | Nasdaq | 16 of 33, 0.485 | 5 of 7, 0.714 | 0.486 |
+
+No reference passes on all three products. At the session's own value area the accepted breaks
+continued less often than the rejected ones on every product. Where an accepted break did beat a
+rejected one, the gap is 0.006, 0.008, and 0.016, on 28, 21, and 35 events on the smaller side,
+which is far inside what chance gives at that size. On four of the nine rows (both prior-day
+references on the S&P, and the prior day's high and low on gold and the Nasdaq) the earlier days
+were too thin to choose a gate, so those rows were read at two closes and 150 contracts.
+
+So acceptance, as time and volume beyond an edge, did not separate the breaks that went on from
+the ones that didn't in this fortnight. That is in line with 8.62 and 8.67, where filing an
+accepted break for either side added no edge.
+
+*not measured and it matters*: whether the rejected rate at the session's own value area is a
+result. It reads 0.617, 0.614, and 0.625 against base rates near 0.51, the same on all three
+products: after a break of the session's edge fails and a minute closes back inside, price went on
+to travel the distance in the break's direction about six times in ten. Three things stand against
+reading it as an edge. It isn't the question the test fixed in advance. The events of one session
+aren't independent, there are 12 sessions, and the S&P and the Nasdaq move together, so three
+products are fewer than three samples. And the test had no split by time of day. It is a candidate
+for a study with its own held-out days, and 8.71's failed auction is the nearest thing measured.
