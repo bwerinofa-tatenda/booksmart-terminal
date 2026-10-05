@@ -1,6 +1,6 @@
 ---
 name: opus-implementer-high
-description: "The implementer on Opus 5.5 at HIGH effort, used ONLY where the operator names Opus 5.5 at high for a task (operator ruling 2026-09-27, Tower's U17). opus-implementer is the same body at medium. The default implementer stays DeepSeek V4.1 Flash through Cline. Carries out one brief file in its own worktree: red then green, file-scoped tests, mutation pinning where the brief asks, a report on disk. Never deploys, never writes the database, never touches a path the brief doesn't name."
+description: "The implementer on Opus 5.5 at HIGH effort, used ONLY where the operator names Opus 5.5 at high for a task (operator ruling 2026-09-27, Tower's U17). opus-implementer is the same body at medium. The default implementer is sonnet-implementer-high, Sonnet 5.5 at high (operator ruling 2026-10-05). Carries out one brief file in its own worktree: red then green, file-scoped tests, mutation pinning where the brief asks, a report on disk. Never deploys, never writes the database, never touches a path the brief doesn't name."
 model: claude-opus-5-5
 effort: high
 tools: Glob, Grep, Read, Write, Edit, Bash, PowerShell

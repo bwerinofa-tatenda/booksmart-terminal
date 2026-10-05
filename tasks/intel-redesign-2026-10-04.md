@@ -2,12 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** part 1, the removal, is PLANNED and waits for the operator. No product code is
-  written, and none starts without the operator's go in words (ruling 2026-09-22). Nothing runs: no
-  agent, leg, or background job. Part 2, the redesign, is not started and opens with a discussion
-  after part 1.
-- **LAST UPDATED:** 2026-10-04T20:57:36Z (pasted), session `booksmart-terminal-e3`, when the plan
-  was filed. Before that, 20:25:59Z, at the planner's dispatch.
+- **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. No product
+  code is written yet: the plan is back with the planner for a revision against the merged base.
+  Part 2, the redesign, is the operator's to plan in a different session (same ruling), and this
+  session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T00:24:53Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of the planner's revision. Before that, 2026-10-04T20:57:36Z, when the plan was filed.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -19,19 +19,36 @@
     STATUS is complete and its CONTRACT is unfrozen. It left nothing else in the tree: the only
     other change `git status` showed at 20:54Z was another session's `.gitignore` line. I changed
     five places in it for the prose linter (four serial commas and one ellipsis), and one heading
-    lost its comma with them.
-- **NEXT:** the operator rules on the list under OPEN and gives or withholds a go. On a go in
-  words:
-  1. Date the plan's `**FROZEN:**` line, and record the go in the register.
-  2. Make the worktree the plan names, `D:\bs-worktrees\bs-signal-removal` on branch
-     `terminal-signal-removal`, with the `node_modules` junction of its D-14.
-  3. Run the plan's step 0 there: the three headless pictures and the `README.md` of
-     `tasks/signal-card-reference-2026-10-04/`, committed alone, before any delete.
-  4. Run the plan's step 1P. Any output means the news marks fix has landed in the chart files, and
-     Phase 1's two steps go back to `opus-planner` for a revision against the new base before an
-     implementer sees them.
-  5. Dispatch each phase to DeepSeek V4.1 Flash through Cline from a brief file, with this
-     session running the gates after each green commit.
+    lost its comma with them (`5af211e1`).
+  - The operator's go is in the register (the commit that carries this line).
+  - The worktree `D:\bs-worktrees\bs-signal-removal` exists on branch `terminal-signal-removal` at
+    `15ce7af2`, with `frontend\node_modules` as a junction to the main tree's. No commit is on the
+    branch yet.
+  - The plan's step 1P was run at `15ce7af2` and printed 15 files, 317 insertions and 85 deletions:
+    the news marks fix merged at `0ee80444`. By the plan's own rule, Phase 1 goes back to the
+    planner.
+- **NEXT:** RUNNING from this line's commit, three things.
+  1. `opus-planner` (Opus 5.5 at high), dispatched by this session, revises the plan against the
+     merged base.
+     - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, edited in
+       place and left uncommitted; this session commits it.
+     - Commit it reads: `15ce7af2`, through the worktree. Its citations resolve with
+       `git show 15ce7af2:<path>`.
+     - Scope: section "Planner brief, revision 1" below. It writes that one file.
+     - Shows whether it left anything: `git status --short -- tasks/terminal-signal-removal-plan-2026-10-04.md`,
+       then the plan's `STATUS` line; `git -C D:\bs-worktrees\bs-signal-removal status --short`
+       shows what it left in the worktree, which should be nothing.
+  2. A background run in this session measures the four baselines in the worktree: `npx tsc -b`,
+     `npx vitest run`, `npx eslint .`, and `npm run -s knip`. Its output files are in the session
+     scratchpad, named `base-{tsc,vitest,eslint,knip}-e3.txt`; the numbers go into section
+     "Baselines at `15ce7af2`" below. If the section is missing, the run didn't finish: run the
+     four again from `frontend\` in the worktree.
+  3. This session then runs the plan's step 0 in the worktree: the three headless pictures and the
+     `README.md` of `tasks/signal-card-reference-2026-10-04/`, committed alone on the branch.
+  - When the planner returns: read its changes, date the plan's `**FROZEN:**` line, commit the plan,
+    and dispatch Phase 1 to `sonnet-implementer-high` from a brief file under `tasks/`. This session
+    runs the gates after each green commit. After Phase 3: one `opus-code-reviewer` run on the
+    branch, the fixes, the merge into `main`, and the `Dnnn` row. The deploy waits for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -57,35 +74,44 @@
     mine: B4 and B6 to B11, B13, and B14 of the plan. B13 is the one with a shape to it: the
     contract file keeps every signal key, because the server still publishes them, and gains a
     `terminal_unused` list that names the four the terminal no longer reads.
+  - The go for the implementation (operator, 2026-10-05). My reading (D298): it covers the plan
+    through the code review and the merge into `main`, and not the deploy.
+  - The five borderline items and the wording that I put to the operator are carried out as I
+    recommended them: B1, B2, B3, B5, B12, and W1 to W6 of the plan. The operator gave the go with
+    that table in the report and ruled on none of it, so these stay recommendations of mine that
+    the operator went with (D298).
+  - The order is the one I recommended: after the news merge, the chart first. The merge was on
+    `main` before the go, so nothing waited.
+  - The implementer is `sonnet-implementer-high`, Sonnet 5.5 at high (operator, 2026-10-05; the
+    standing ruling is recorded in the register by the session that carries the heatmap). That
+    session edited the agent's definition after this session started, and the Agent tool here
+    still lists the old description, so a leg from this session may run the older body. The briefs
+    therefore carry what the new body adds: the worktree as the boundary, red before green,
+    path-scoped commits, and the commit message rules.
+  - Part 2 is planned by the operator in a different session (operator, 2026-10-05). The question
+    of what becomes of Tower goes with it: Tower is paused since 2026-09-28 at `fd70f529` on
+    `tower/integration` (`tasks/tower-port-2026-09-27.md`), and the removal doesn't touch it.
 - **OPEN:**
-  - For the operator, each with the planner's recommendation, which I share: B1 (the killzone chip
-    stays), B2 (the brief's own fields stay), B3 (the specialists page stays untouched), B5 (a news
-    tablet that a capsule covered now draws whole), B12 (the options page's UOA "signal type" words
-    stay), and the wording W1 to W6, where W1 is the only new string a trader reads (`Event pins`
-    in place of `Event + signal pins`).
-  - The order against the news marks fix. Its branch `news-marks-fix` held 13 unmerged commits at
-    20:55Z and edits the chart files Phase 1 edits. The plan puts the news merge first. The
-    alternative is Intel first and the chart last, which the plan allows and which reverses the
-    operator's order.
-  - A go in words for the implementation, and later a separate go for the deploy.
+  - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
+    runs, so the two peer sessions are told at the merge.
   - Not measured: whether the three headless pictures show every card state. Step 0 checks it by
     eye and adds a picture where one is missing.
-  - What becomes of Tower. It is paused since 2026-09-28 at `fd70f529` on `tower/integration`
-    (`tasks/tower-port-2026-09-27.md`), and it was designed to carry Intel outside the terminal. The
-    operator's words say this work isn't that removal; they don't say Tower is cancelled. It is a
-    question for the part 2 discussion, and the removal plan doesn't touch Tower.
-  - Part 2's content. Nothing is decided.
 
 ## The request
 
-The operator, 2026-10-04, verbatim (`tasks/operator-rulings.md`, "the intel redesign is two parts,
-and the removal is planned first"):
+The operator, verbatim. The first two messages are of 2026-10-04 (`tasks/operator-rulings.md`, "the
+intel redesign is two parts, and the removal is planned first"):
 
 <!-- vale off -->
 > I want to do 2 things: take signals out of the terminal completely, from the charts and then from intel. this is the first part: cleaning up. is this task so big that it needs its own planning or we can just implement directly? answer first
 
 > everything signal related goes, proceed to planning. so the old intel removal was the complete removal here we are redesigning it. I like the design of the signal cards keep that somewhere. but lets start here the removal comes first then we will do the redesign
+
+> the implementation model is now sonnet, you can proceed to implementation. i will plan for the redesign in a different session
 <!-- vale on -->
+
+The third message is the go, given on 2026-10-05 in answer to the report of the plan (same register,
+"the signal removal has its go, and the redesign is planned in another session").
 
 The second message answers two questions of mine. The first asked what counts as signals in Intel:
 the signal board certainly, and whether the gated attempts table and the decision and placement
@@ -184,3 +210,72 @@ specialists page. The operator's order is the chart first and Intel second.
 `alembic/`, `services/` or `deploy/`. No change to Telegram delivery. No edit to a Tower worktree
 or branch. No removal of anything on the chart that isn't signal-related: the large trades, the
 news marks, the heatmap, the key levels and the profile stay as they are.
+
+## Planner brief, revision 1
+
+**Why.** The operator gave the go on 2026-10-05. The plan's step 1P, run at `15ce7af2`, printed
+output, so by the plan's own rule its Phase 1 comes back to you. The news marks fix merged into
+`main` at `0ee80444`, and between `c54a948f` and `15ce7af2` it changed these 15 files under
+`frontend/src`, 317 lines added and 85 removed:
+
+- `features/chart/OverlayPopover.tsx` and `OverlayPopover.test.tsx`
+- `features/chart/engine/types.ts` and `engine/ChartEngine.test.ts`
+- `features/chart/markerCardContent.ts` and `markerCardContent.test.ts`
+- `features/chart/overlays/pins.ts`, `overlays/data.ts`, and `overlays/draw.test.ts`
+- `features/chart/useOverlayData.ts`, `useOverlayData.test.ts`, and
+  `useOverlayData.hydrate.test.tsx`
+- `store/overlaySettings.ts` and `store/overlaySettings.test.ts`
+- `types/events.ts`
+
+Nothing else under `frontend/` changed between the two commits
+(`git diff --stat c54a948f 15ce7af2 -- frontend`).
+
+**Deliverable.** The same plan file, `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main
+tree (`C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal`), edited in place so that every step
+applies to the tree at `15ce7af2`. Read the code in the worktree
+`D:\bs-worktrees\bs-signal-removal`, which is the implementation worktree, on branch
+`terminal-signal-removal` at `15ce7af2`. Write only the plan file. Write nothing in the worktree,
+and commit nothing anywhere. The orchestrating session may add one commit to the worktree's branch
+while you work, holding only `tasks/signal-card-reference-2026-10-04/`; it doesn't concern you.
+
+**What to revise.**
+
+1. Steps 1R and 1G: every find text, replacement, line hint, and test list, against the new base.
+2. Steps 2R, 2G, 3R, and 3G wherever they name one of the 15 files. Phase 2 edits
+   `store/overlaySettings.ts` and its test, and Phase 3 edits `types/events.ts`.
+3. The stored settings. D-5 said the news plan carried its own version bump. Measure what the
+   merged code does: the store's version, its `migrate`, and whether `withOverlayDefaults` still
+   rebuilds `pinsGear` field by field (P8, P21). Keep D-5 if it still holds, and change it with its
+   reason if it doesn't.
+4. The news tablet. The fix gave news marks their own master switch and a lesser mark for a medium
+   release. Measure again where the tablet's draw code reads capsule state, and whether the five
+   borrowed constants of D-8 still exist under those names (P12, D-8, B5).
+5. The numbers that name the base: C1's count and file count, C2's stay-list, the import graph, the
+   "Test blocks that go" ranges, and the test count table. The CONTRACT is not frozen yet. Change
+   in it only what the new base forces, and list each change under a short heading "Revision 1"
+   below the CONTRACT block. The orchestrating session dates the freeze when you return.
+6. The Premises table: measure again each row whose evidence is a line in one of the 15 files or a
+   count over the tree, and date it again. P19 has expired, because the branch merged.
+7. The implementer. It is now `sonnet-implementer-high`, Sonnet 5.5 at high, dispatched with the
+   Agent tool (operator ruling 2026-10-05, in `tasks/operator-rulings.md`). The 30,000 ms command
+   limit went with the Cline route. The gates still belong to the orchestrating session. Change the
+   Risks line that names the limit, and keep the steps as literal as they are.
+
+**What comes back to the operator.** The operator went with my recommendations on B1 to B14 and W1
+to W6. Compare W1 and W6 with the menu as it is now: `OverlayPopover.tsx` has a `news` master row
+beside `pins`, and the `pins` row's label is still `Event + signal pins`. If a string a trader
+reads would differ from the W table as the operator saw it, or a borderline item's recommendation
+no longer fits the code, put it in its table marked NEW and don't settle it. Leave the rest of the
+two tables as they are.
+
+**Baselines.** Don't run `npx tsc -b`, a whole `npx vitest run`, `npx eslint .`, `npm run -s knip`,
+or any headless script. The host is short of memory and another session's deploy is due. The
+orchestrating session measures the four at `15ce7af2` and writes them into section "Baselines at
+`15ce7af2`" of this file. When you reach the test count table, read the base from that section; if
+it isn't there yet, give the table as deltas from the base. A file-scoped `npx vitest run <file>`
+from `frontend\` in the worktree is yours to run where a count or a red assertion needs it.
+
+**Unchanged.** Everything in the first brief that this one doesn't replace: the constraints, the
+anti-goals, and the rule that a decision whose product is text the operator reads is listed and not
+settled. Keep the plan's `STATUS` block current as you go, and end it with `STATUS: complete,
+revision 1` or with what blocks you under OPEN.

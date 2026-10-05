@@ -10084,6 +10084,112 @@ My readings, not the operator's words.
 `docs/work-inventory.md` (the landing); `tasks/queue-overflow-fix-2026-10-04.md` (the recreate and
 the rollback tags).
 
+## 2026-10-05, the signal removal has its go, and the redesign is planned in another session
+
+<!-- vale off -->
+> the implementation model is now sonnet, you can proceed to implementation. i will plan for the redesign in a different session
+<!-- vale on -->
+
+Given before 00:21:07Z, in session `booksmart-terminal-e3`. It answered my report of the removal
+plan (`5af211e1`), which ended on three things I needed: a ruling on a table of nine items, the
+order against the news marks fix, and a go.
+
+What is ruled. Three things. The removal plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`,
+has its go for product code. The implementer is Sonnet. The redesign, part 2 of the work, is planned
+by the operator in a different session.
+
+My readings, not the operator's words.
+
+- The go covers the plan from its step 0 through the code review of the branch and the merge into
+  `main`. It doesn't cover the deploy: my report said the deploy takes a go of its own, and the
+  answer didn't change that.
+- The nine items of my table are carried out as I recommended them: five borderline items (the
+  killzone chip, the brief's own fields, the specialists page, a news tablet that a capsule covered,
+  the options page's "signal type" words) and the wording. The operator gave the go with the table
+  in the report and ruled on none of it. These are recommendations of mine that the operator went
+  with (D298), not rulings.
+- The order is the one I recommended: after the news merge, the chart first. The news fix was on
+  `main` at `0ee80444` before the go, so nothing waited. That merge changed 15 files the plan's
+  first phase edits, so the plan went back to the planner for a revision before any implementer leg.
+- "Sonnet" is the standing ruling of the same day, the entry above this one, recorded by the session
+  that carries the heatmap: `sonnet-implementer-high`, Sonnet 5.5 at high. This entry adds nothing
+  to the routing.
+- Part 2 leaves this session. It carries the removal to its end and doesn't open the redesign
+  discussion. The open question of what becomes of Tower goes with part 2.
+
+**Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, DECIDED, and OPEN);
+`tasks/terminal-signal-removal-plan-2026-10-04.md` (the contract's freeze date, set when the
+planner's revision returns); `tasks/priority-order-2026-09-25.md` (the line for item 4).
+
+## 2026-10-05, the implementer is Sonnet 5.5 at high
+
+<!-- vale off -->
+> finish off the implementation of the plan if anything is still undone, change the implementation model to sonnet 5.5 at high
+<!-- vale on -->
+
+Given before 00:18:35Z, in the session that carries the heatmap and the news marks. It answered my
+table saying the news fix was merged (`0ee80444`) and that the deploy waited for 00:46Z.
+
+What is ruled. Two things. Whatever the plan still lacks is finished. The implementation model is
+Sonnet 5.5 at high.
+
+My readings, not the operator's words.
+
+- "The plan" is the news fix plan, `tasks/news-marks-fix-plan-2026-10-04.md`: it is the one in hand
+  and the one partly carried out. Its five phases are on `main` and its contract checks 1 to 5
+  passed, so no code is left to write and no implementer leg is dispatched. What is undone is the
+  deploy (steps 3.8 to 3.10) and checks 6, 7, and 8; the second half of 7 and all of 8 wait for the
+  first release after the deploy. I did not read the sentence as a go for the heatmap look plan,
+  which has not been started and waits for its ruling on the look and for its own go.
+- The model change is standing and covers every project. This session already had Sonnet 5.5 at
+  high as its implementer, by the request of 2026-10-04 ("for this session only"), so words that
+  changed this session alone would change nothing. The global rule also says that routing is the
+  same in every project.
+- It covers the fixes that come back from a review, which the routing has always kept on the
+  implementer's route.
+- It ends both Cline routes: the standing DeepSeek V4.1 Flash route of 2026-09-25 and the
+  list-scoped Gemini 3.8 Flash route of 2026-09-28. The order names no exception. This is the
+  reading most likely to be wrong; if the free route was meant to stay for the priority list, the
+  operator says so and that one line comes back.
+- The agent is `sonnet-implementer-high`, which already pins `claude-sonnet-5-5` at `effort: high`.
+  Its body is brought up to the contract `opus-implementer` carries (one worktree, red before
+  green, path-scoped commits, mutation pinning where the brief asks). It was written for one
+  frontend task, and it is now the default for product code.
+- The gates stay with the dispatching session: the full Python suite, `npx tsc -b`, a whole
+  `npx vitest run`, builds, and deploys. Cline's 30,000 ms command kill left with Cline, but the
+  dispatching session runs those gates whoever implemented, and this host can't carry two heavy
+  runs at once (OPEN 11 of `tasks/queue-overflow-fix-2026-10-04.md`).
+- Not changed, and now in tension with two routing rulings: `~/.claude/CLAUDE.md` §5 still says
+  Sonnet is for the simplest, most mechanical tasks only. It is the operator's sentence. I asked
+  about rewording it on 2026-10-04 and have no answer, so it stays as written.
+- Not changed: the plan still carries the exact text to find and its replacement, as it did for a
+  weaker implementer. Whether a plan for Sonnet can carry less is a question for the operator; it
+  bears on what the planner costs.
+
+The superseded route's mechanics, kept here for reading old plans and briefs. They left
+`AGENTS.md` with this ruling.
+
+- Dispatch was `cline -c <worktree> -m cline-free/deepseek-v4.1-flash --thinking xhigh
+  --auto-approve true "<one-line prompt pointing at the brief file>"`, with the task's own
+  worktree as `-c`. `xhigh` is the top of `--thinking`.
+- Cline saves the last `-m` as the default for every session, so every run named `-m`. Running
+  `cline` also updates the CLI in place, and its shim is missing for about 40 seconds while that
+  runs; `cline is not recognized` in that window is the update, not a broken install.
+- Cline kills any command its leg starts at 30,000 ms, and no CLI flag raises it (measured
+  2026-09-12). A plan written before 2026-10-05 keeps its commands under that cap for this reason.
+- The brief went in as an untracked file copied into the worktree, with a one-line prompt pointing
+  at it, because PowerShell splits a multi-line argument and strips its inner quotes.
+- The Claude Code auto-mode classifier can refuse a Cline dispatch as an unsafe agent launch
+  (2026-09-25). The rule was to hand the command to the operator and not work around it.
+- The `cline-free` tier has a daily limit per account, and no retention or training terms were
+  found for it (checked 2026-09-25): its model page says nothing, and the CLI's notice defers to
+  the upstream provider.
+
+**Destination:** `AGENTS.md` (Model routing); `~/.claude/CLAUDE.md` §5; `.claude/agents/`
+`sonnet-implementer-high.md`, `opus-implementer.md`, `opus-implementer-high.md`, `opus-planner.md`,
+`opus-planner-xhigh.md`, and `fable-planner.md`; `tasks/news-marks-missing-2026-10-04.md` (STATUS
+and NEXT, for the first half).
+
 ## 2026-10-05, the operator asks for the work list and leans to no volume profile card
 
 > okay given the suggestion above what work actually needs to be done now. also im redesigning intel, im thinking about leaving it out as a card
