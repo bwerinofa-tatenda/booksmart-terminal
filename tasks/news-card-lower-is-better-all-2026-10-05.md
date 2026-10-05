@@ -1,14 +1,19 @@
 # News card: the lower-is-better reading goes to inflation and policy rates
 
 ```
-STATUS: IMPLEMENTER DISPATCHED, NOTHING ON MAIN YET. The operator's go is "fix it everywhere the fix applies", in `tasks/operator-rulings.md` (2026-10-05, the entry "the lower-is-better reading goes to every release it applies to"). It is a go for the code and not for a deploy.
-LAST UPDATED: 2026-10-05T11:32:41Z, by the dispatching session (`booksmart-terminal-0d`), at the dispatch.
+STATUS: ON MAIN AT `2bc63abb`, NOT DEPLOYED. Every check of the contract passed. The operator's go is "fix it everywhere the fix applies", in `tasks/operator-rulings.md` (2026-10-05, the entry "the lower-is-better reading goes to every release it applies to"). It is a go for the code and not for a deploy.
+LAST UPDATED: 2026-10-05T11:42:48Z (pasted), by the dispatching session (`booksmart-terminal-0d`), after the merge. Before that, 11:32:41Z, at the dispatch.
 DONE:
 - The ruling entry, and the read of the name rule, its tests, the other surfaces, and the stored releases; the Premises below.
 - `ed020810`: D634 is in `docs/work-inventory.md`. That commit is a peer session's ("mark D633 as merged into main"); it took my new row with its own edit to D633, because both sat uncommitted in the shared tree.
 - `37d1adaa`: the ruling entry, this plan, and the brief.
-- The worktree `D:\bs-worktrees\bs-news-lower-all` on the new branch `news-lower-is-better-all`, cut from `37d1adaa`, with `frontend\node_modules` a junction to the main tree's.
-NEXT: the implementer leg, `sonnet-implementer-high`, is running on `tasks/news-card-lower-is-better-all-brief-2026-10-05.md`, dispatched at 2026-10-05T11:32:41Z. Its report goes to `tasks/news-card-lower-is-better-all-report-2026-10-05.md`. It reads `37d1adaa`, so a line it cites resolves with `git show 37d1adaa:<path>`. Its scope is two files in the worktree, `frontend/src/features/chart/markerCardContent.ts` and its test, in three commits, then one mutant with no commit. What it left: `git -C "D:\bs-worktrees\bs-news-lower-all" log --oneline 37d1adaa..HEAD`, and `ls` of the report path. When it returns: read the diff against the brief, bring the branch up to `main`, run the contract's checks in the worktree, fast-forward `main`, complete D634, push, and remove the junction, the worktree, and the branch.
+- The worktree `D:\bs-worktrees\bs-news-lower-all` on the new branch `news-lower-is-better-all`, cut from `37d1adaa`, with `frontend\node_modules` a junction to the main tree's. All three are removed now.
+- `4f1ecd02`: the dispatch of the implementer leg (`sonnet-implementer-high`, on `tasks/news-card-lower-is-better-all-brief-2026-10-05.md`, 11:32:41Z), logged here. It read `37d1adaa`, so a line its report cites resolves with `git show 37d1adaa:<path>`.
+- The leg's three commits, on `main` since 2026-10-05T11:41:37Z by a fast-forward: fixture `8ea82f7d` (73 passed), red `3a6c89d9` (4 failed, 74 passed, each on the first case of its test), green `2bc63abb` (78 passed). The leg measured those counts at `3cd7b3f0`, `8e06615c`, and `eb2d89c6`. I rebased the branch twice onto `main`, across commits under `tasks/` only, and `git diff` shows the two files unchanged by it. Its mutant, a rule that takes any name holding `rate`, failed one test, the Capacity Utilization Rate one, and was reverted. Its report is `tasks/news-card-lower-is-better-all-report-2026-10-05.md`; I read the three diffs against the brief and they match it.
+- My gates in the worktree at `4dad7d99`, the tip after the first rebase, whose two files are those of `2bc63abb`: the card's test file 78 passed, `npx tsc -p tsconfig.app.json --noEmit` exit 0, ESLint on the two files exit 0, and the whole `npx vitest run` 185 files and 2,537 tests passed (11:38:05Z to 11:41:05Z). `git diff --stat` over the branch named the two files.
+- `2a4fc7ca`: D634's row carries the commits, the counts, and the revert command, and D632's row points at D634.
+- The deploy handover names D634: `tasks/heatmap-and-large-trades-2026-10-04.md`, NEXT item 4.
+NEXT: nothing in this plan. D634 reaches the served page at the next `scripts/deploy.ps1` from any session, which builds from `main`. After it, a news card reads a CPI print above its forecast as `missed fc by` in red. Reverting is `git revert 2bc63abb 3a6c89d9`, newest first.
 DECIDED:
 - The design decisions N1 to N8 in `## Decisions` (mine). The operator ruled that the reading goes everywhere it applies; which releases count, and how the tests change, are my decisions.
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the function and its tests were read in this session for D631 and D632, and the plan is three steps.
@@ -17,7 +22,7 @@ DECIDED:
 - No prefactor commit, because no product code moves. The first commit renames a test fixture and is test support (N6).
 - No deploy by this session. Nothing heavy runs here from 20:55Z until a deploying session says its deploy ended, or until 22:00Z.
 OPEN:
-- Nothing blocks the work.
+- Nothing. The leg's report notes that `npx prettier --check` warns on the two files. Prettier is not a gate in this repo: `frontend/node_modules` holds no `prettier`, and neither `frontend/package.json`, the ESLint config, nor `scripts/hooks/` names it (read 2026-10-05). Nothing follows from the warning.
 ```
 
 ## CONTRACT
