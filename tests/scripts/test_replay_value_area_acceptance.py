@@ -115,6 +115,21 @@ def _pooling_result() -> ReplayResult:
     return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
 
 
+def _split_volume_result() -> ReplayResult:
+    """Two closes above a level of 110, with most of each minute's volume inside it.
+
+    Each minute prints 100 contracts at 100 and 60 at 112, so the run holds 320
+    contracts counted by the minute and 120 counted beyond the edge.
+    """
+    closes = (112.0, 112.0, 100.0, 100.0)
+    session = [
+        Judged(_minute_at(offset), close, 110.0, 110.0, (Print(100.0, 100), Print(112.0, 60)))
+        for offset, close in enumerate(closes)
+    ]
+    judged = {kind: [session] for kind in acceptance.KINDS}
+    return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
+
+
 def _wait(offset: int) -> datetime:
     """Half a second into a minute, which is where a directive cycle stamps a WAIT."""
     return _minute_at(offset) + timedelta(seconds=0.5)
@@ -465,14 +480,16 @@ def test_a_verdict_kind_pools_its_member_levels_each_on_its_away_side():
     assert scored[("prior_extremes", "minute", "absolute")][arm] == (Tally(0, 0), Tally(0, 0))
 
 
-def test_a_verdict_kind_keys_only_the_runs_it_scores():
+def test_the_bar_tier_keys_only_the_runs_accepted_at_the_live_gates():
     keys = acceptance._run_keys(_pooling_result())
 
     assert {key for key in keys if key[:2] == ("prior_va", "minute")} == {
         ("prior_va", "minute", "above", _minute_at(1)),
-        ("prior_va", "minute", "above", _minute_at(6)),
         ("prior_va", "minute", "below", _minute_at(4)),
-    }, "a fixed level keys its away-side runs only"
+    }, (
+        "the high's one-close run at minute 6 never reaches 2 closes and 150 contracts, so it "
+        "is not a run at the live gates; a fixed level still keys its away side only"
+    )
 
 
 def test_fit_medians_read_the_slots_back_as_new_york_minutes():
@@ -754,4 +771,45 @@ def test_a_relative_out_is_read_against_the_repository_root(monkeypatch, tmp_pat
     assert seen["out"] == tmp_path / "repo" / "reports", (
         "the holdout asks git about fit.json from the repository root, so a relative --out read "
         "against the working directory writes one file and checks another"
+    )
+
+
+def test_a_run_short_of_the_floor_under_one_count_rule_is_keyed_only_under_the_other():
+    keys = acceptance._run_keys(_split_volume_result())
+
+    assert {key for key in keys if key[0] == "prior_va"} == {
+        ("prior_va", "minute", "above", _minute_at(0)),
+    }, (
+        "the run holds 320 contracts counted by the minute and 120 counted beyond the edge, "
+        "so it reaches 150 under `minute` only"
+    )
+
+
+def test_bar_agreement_is_the_smaller_share_of_the_two_tiers():
+    exact = {("session", "minute", "above", _minute_at(n)) for n in range(4)}
+    bars = {("session", "minute", "above", _minute_at(n)) for n in range(2, 12)}
+
+    assert acceptance._agreement(exact, bars) == (2, 0.5, 0.2, 0.2), (
+        "2 of the 4 runs from trades are in the bar tier and 2 of the bar tier's 10 are in the "
+        "trade tier; the smaller share is the agreement"
+    )
+
+
+def test_bar_agreement_is_unmeasured_when_a_tier_has_no_run():
+    one = {("session", "minute", "above", _minute_at(0))}
+
+    assert acceptance._agreement(set(), one) == (0, None, None, None)
+    assert acceptance._agreement(one, set()) == (0, None, None, None)
+
+
+def test_bar_coverage_counts_only_the_contract_a_day_is_replayed_on():
+    rows = [
+        _bar_row("GCQ6", _STAMP, 3400.2, 3400.0, 3400.1, 5),
+        _bar_row("GCZ6", _STAMP, 3400.2, 3400.0, 3400.1, 60),
+        _bar_row("GCZ6", _SECOND_STAMP, 3400.2, 3400.0, 3400.1, 60),
+    ]
+
+    assert acceptance._coverage(rows) == [("2026-09-10", "GCZ6", "2")], (
+        "the day is replayed on GCZ6, which traded the most, so its 2 bar minutes are the "
+        "day's coverage; counting GCQ6's minute as well gives 3 for 2 minutes of clock"
     )

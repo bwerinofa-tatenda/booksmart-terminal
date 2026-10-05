@@ -1483,6 +1483,13 @@ def _run_keys(result: ReplayResult) -> set[tuple[str, str, str, datetime]]:
     return keys
 
 
+def _agreement(
+    exact: set, bars: set
+) -> tuple[int, float | None, float | None, float | None]:
+    """The shared keys, the share of each tier they are, and the smaller share."""
+    raise NotImplementedError
+
+
 def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str]]:
     counts: dict[date, int] = defaultdict(int)
     for row in bars:
