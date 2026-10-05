@@ -1,24 +1,40 @@
 # Heatmap look: session shading without the veil, and a marker strip for unconfirmed columns
 
 ```
-STATUS: complete
-LAST UPDATED: 2026-10-04T15:50:32Z (pasted), after `python scripts/vale_changed.py` returned 0 alerts. HEAD was 7a6ba78e by then; the two commits since e64694ff changed no file under `frontend/`, `scripts/deploy.ps1` or `scripts/hooks` (`git diff --name-only e64694ff HEAD -- ...` returned 0 paths), so every `file:line` in Premises still resolves. On disk: CONTRACT, Premises, Decisions, For the operator's eye, Steps (phases A, B, C), Risks and escalation, Working notes. The plan is written; nothing is implemented and nothing is committed.
-DONE: the plan, filed in the commit that carries this line. The dispatching session re-read P1, P5, P10, P11, P18, P30 and `frontend/DESIGN.md:252` against `7a6ba78e` at 2026-10-04T15:51:39Z (pasted), and all seven hold. No product code exists for it.
-NEXT: the operator rules on the look and the legend wording in "For the operator's eye". The CONTRACT names the look, so the caller dates its FROZEN line after that ruling and not before. Then the caller allocates the phase A decision number and waits for the operator's go in words before dispatching step A1. Phase B waits for Monday 2026-10-05's D622 measurement and its own go.
+STATUS: PHASE A HAS ITS GO (2026-10-05, "continue with 1") AND IS READY TO DISPATCH; NO PRODUCT CODE EXISTS YET. The contract is dated 2026-10-05. The brief is `tasks/heatmap-look-phase-a-brief-2026-10-05.md`. The dispatch waits for a peer session's deploy of the signal removal (D627), which started at 2026-10-05T06:01:09Z, because the implementer's worktree reaches the main tree's `frontend/node_modules`. Phase B waits for Monday's D622 measurement, the legend wording, and a go of its own.
+LAST UPDATED: 2026-10-05T06:02:07Z (pasted), by the dispatching session, before the dispatch. Before that 2026-10-04T15:50:32Z (pasted), after `python scripts/vale_changed.py` returned 0 alerts. HEAD was 7a6ba78e by then; the two commits since e64694ff changed no file under `frontend/`, `scripts/deploy.ps1` or `scripts/hooks` (`git diff --name-only e64694ff HEAD -- ...` returned 0 paths), so every `file:line` in Premises still resolves. On disk: CONTRACT, Premises, Decisions, For the operator's eye, Steps (phases A, B, C), Risks and escalation, Working notes. The plan is written; nothing is implemented and nothing is committed.
+DONE:
+- The plan, filed 2026-10-04 (`6733c62d`). The dispatching session re-read P1, P5, P10, P11, P18, P30 and `frontend/DESIGN.md:252` against `7a6ba78e` at 2026-10-04T15:51:39Z (pasted), and all seven hold.
+- The go for phase A, given at 2026-10-05T05:34:35Z: "continue with 1". It is in `tasks/operator-rulings.md` with my readings (`06fa3ca0`).
+- D628, the decision row of phase A (`8034e6d9`).
+- The find texts of steps A1 and A2, read against `be1398a6` at 2026-10-05T05:42Z: each is present once, and no `heatmapShown` exists. The three baselines, measured again in one run at 05:42:17Z (P35). The counts in steps A1 and A2 are re-based on them, and `D-A` reads `D628` in phase A's text.
+- The contract's date, the brief, and this block, in the commit that carries this line.
+NEXT: no agent and no job of this session is running. In order:
+  1. Wait for the peer session's "finished" on its deploy. The check that needs no message: `@(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*deploy[.]ps1*' }).Count` from PowerShell prints 0 when no deploy is armed or running (it printed 3 at 06:02Z, during the deploy), and `docker inspect booksmart-caddy-1 --format '{{.Created}}'` is later than `2026-10-05T00:47:29Z` once that deploy has swapped the SPA.
+  2. Cut the worktree from the commit that carries the brief: `git worktree add -b heatmap-look-a D:\bs-worktrees\bs-heatmap-look <sha>`, then `cmd /c mklink /J D:\bs-worktrees\bs-heatmap-look\frontend\node_modules "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\frontend\node_modules"`. Take the whole-suite baseline there (`npx vitest run` from its `frontend/`) if the host has the memory for it.
+  3. Tell the peer session "implementer started", then dispatch `sonnet-implementer-high` with one line that points at the brief. The four facts of that dispatch: its report is `tasks/heatmap-look-phase-a-report-2026-10-05.md` in the main tree, untracked until this session commits it; the commit it reads is `git merge-base main heatmap-look-a`; its scope is the six files of steps A1 and A2 and the report; `git -C D:\bs-worktrees\bs-heatmap-look log --oneline main..heatmap-look-a` shows what it left (two commits when it is done), beside an `ls` of the report path.
+  4. When it returns: tell the peer "implementer done"; run step A3 (the two type checks, the whole suite, the legacy check, the one mutant); merge onto `main`; `npx tsc -b --force` in the main tree; push; `graphify update .`.
+  5. Deploy with `scripts/deploy.ps1` (steps C1 and C2), before about 13:00Z or after 20:00Z on 2026-10-05, because track C measures the cash session in between (`tasks/queue-overflow-fix-2026-10-04.md`, OPEN 11). Then the look on ES, GC, and NQ, and the shas here.
 TOOLS: Bash returned empty for `git rev-parse HEAD` at 15:30Z; PowerShell answered e64694ff9fa14ab23c8a1f5dc5addd12f6266673 at 2026-10-04T15:30:41Z and 39217950f5f21039f41a53ea95fa4b3b30338b3b at 15:46:44Z (the caller committed in between). PowerShell is the shell for this run.
 DECIDED:
 - (given by the dispatching session, not re-argued) Phase A, the session shading, is unconditional. Phase B, the marker strip, is written in full and its implementation waits for Monday 2026-10-05's measurement of D622 and for the operator's go. Each phase ships on its own.
 - The design decisions DA1 to DA5, DB1 to DB9 and DX1 to DX4 in `## Decisions`.
 - Review need check (DX2): none for phase A; one `opus-code-reviewer` pass on phase B's range before its deploy, because B changes the shader and its only pixel gate in one change.
+- 2026-10-05, at the go (mine). The contract is dated on the go for phase A. The look of both phases was my recommendation and the operator went with it (DX3). Phase B has no go: the contract's last anti-goal keeps it unimplemented until it has one, and a change to its look after today goes in by `**AMENDED:**`.
+- The go is read as covering phase A through its deploy, which is the contract's deliverable 3. My reply to the operator names the deploy and its time, so the operator can hold it.
+- D628 was allocated before the dispatch, and not immediately before the green commit as DX3 says, because the brief's comment text cites the number. The implementer doesn't touch `docs/work-inventory.md`.
+- The implementer is `sonnet-implementer-high` (the routing of 2026-10-05), in the worktree `D:\bs-worktrees\bs-heatmap-look` on the branch `heatmap-look-a`. The worktree's `frontend\node_modules` is a junction to the main tree's. Remove the junction with `cmd /c rmdir` before the worktree is ever removed or cleaned.
+- No implementer run while a deploy is armed or running. A vitest run through the junction holds files open in the main tree's `frontend/node_modules`, and the deploy's `npm ci` rewrites that directory (mechanism; the collision was not run). The peer session that deploys the signal removal agreed the order on 2026-10-05: its deploy first, then the implementer, and no deploy and no `npm ci` in `frontend/` between my "implementer started" and "implementer done".
+- The type checks before the merge are `npx tsc -p tsconfig.app.json --noEmit` and the same for `tsconfig.node.json`, run in the worktree. `npx tsc -b --force` (G1) runs in the main tree after the merge, because `tsc -b` writes build info that both trees share through the junction.
 OPEN:
-- For the operator: the legend wording (proposed in "For the operator's eye").
+- For the operator: the legend wording. Three wordings were put to the operator on 2026-10-05, after "4 what are the options"; the pick is theirs and phase B waits for it.
 - For the operator, reported and not decided: once the dim is gone, the roughly 30 s `empty` stripe at the start of each distrusted stretch and the scheduled-break `empty` stripes are the only flat grey left on the map, so they are likely to stand out more than they do today. Phase B leaves them alone (anti-goal).
 - Not re-measured: Friday 2026-10-02's stretch list and the 2026-10-10 retention date come from `tasks/heatmap-grey-bands-2026-10-04.md`. Step C3 re-runs that file's query before the look.
 ```
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-05
 
 Goal: the heatmap reads smooth and visually clean on all three products (the operator's priority 1).
 
@@ -93,6 +109,7 @@ Every row was established in this run, on 2026-10-04, at `39217950` unless the r
 | P32 | A reason for not doing work: the strip is not drawn on the chart's 2D canvas, because that canvas has no access to per-column flags. | mechanism | the flags live in the heatmap engine's ring and metadata texture (`uploadRange.ts`, `HeatmapEngine.ts:118`); `ChartEngine` holds none of it (P4). | 2026-10-04 |
 | P33 | A reason for not doing work: the strip colour is not read live from the `--warn` token, because the token follows the app theme and the strip has to follow the heatmap's own ground (P17). | mechanism | P17, P18 | 2026-10-04 |
 | P34 | A reason for not doing work: no setter-only prefactor for phase A. A setter whose field nothing reads fails `tsc -b` (P6), and the read that would satisfy it is the behaviour change itself. | mechanism | P6 | 2026-10-04 |
+| P35 | Vitest baselines for phase A on `be1398a6`, all passing: `ChartEngine.test.ts` 149, `ChartController.test.ts` 38, `ChartPage.settings.test.tsx` 9. P27's 153 for the first file was measured a day earlier on `39217950`. | measured | `npx vitest run` on the three files in one call from `frontend/`: 196 passed, exit 0, 40 s | 2026-10-05 |
 
 ## Decisions
 
@@ -129,6 +146,14 @@ Both phases:
 
 **Proposed legend line in the heatmap popover** (the wording is yours to change): `ORANGE LINE ON THE TOP EDGE: BOOK NOT CONFIRMED`.
 
+**Wordings put to the operator on 2026-10-05**, after "4 what are the options". The pick is the operator's, and step B2.4 takes whichever is picked. The test of step B1.2 pins the element and that it has text, not the words.
+
+| # | wording | what it tells the trader |
+|---|---|---|
+| 1 | `ORANGE LINE ON THE TOP EDGE: BOOK NOT CONFIRMED` | Where the mark is. "Not confirmed" is the platform's own term and doesn't say what to do about it. |
+| 2 | `Orange line on top: some book updates were missed here, so sizes may be off.` | The cause and what follows from it. A sentence, like the one other note the popovers carry ("Showing the session profile; this window could not be built."). Mine to recommend. |
+| 3 | `ORANGE TOP LINE: SIZES MAY BE OFF` | The shortest. What follows, and no cause. |
+
 **Rejected alternatives:**
 
 | alternative | why not |
@@ -143,7 +168,7 @@ Both phases:
 
 ## Steps
 
-Every command below runs from `frontend/`. The implementer runs only the file-scoped `npx vitest run <file>` commands; each took 4.2 to 6.8 s warm (P28). `npx tsc -b --force`, the whole `npx vitest run`, `node scripts/headless-heatmap.mjs` and the deploy are the caller's. `D-A` and `D-B` stand for the decision numbers the caller allocates (DX3). Commit path-scoped (`git commit --only -- <paths>`), with no em dash in the message.
+Every command below runs from `frontend/`. The implementer runs only the file-scoped `npx vitest run <file>` commands; each took 4.2 to 6.8 s warm (P28). `npx tsc -b --force`, the whole `npx vitest run`, `node scripts/headless-heatmap.mjs` and the deploy are the caller's. Phase A's decision number is D628, allocated on 2026-10-05; `D-B` stands for the number the caller allocates for phase B (DX3). Commit path-scoped (`git commit --only -- <paths>`), with no em dash in the message.
 
 ### Phase A: session shading without the veil
 
@@ -282,7 +307,7 @@ Find the last two lines of the file, `  });` then `});`, which close the arm "pu
 ```tsx
 
   /*
-   * The session veil (D-A) is the seventh wire. It is gated on the heatmap PAINTING,
+   * The session veil (D628) is the seventh wire. It is gated on the heatmap PAINTING,
    * the same way hide candles is: a map that is on and cannot draw must keep the veil.
    */
   it('tells the engine the heatmap is shown while it paints', () => {
@@ -329,7 +354,7 @@ Find the last two lines of the file, `  });` then `});`, which close the arm "pu
 
 | command | must print |
 |---|---|
-| `npx vitest run src/features/chart/engine/ChartEngine.test.ts` | `2 failed \| 154 passed (156)`. The two failures are "drops the veil and keeps the label while the heatmap is shown" and "brings the veil back on its own when the heatmap stops painting", both with `engine.setHeatmapShown is not a function`. The control arm "draws the veil and the label while the heatmap is not shown" must PASS. |
+| `npx vitest run src/features/chart/engine/ChartEngine.test.ts` | `2 failed \| 150 passed (152)` (re-based on P35). The two failures are "drops the veil and keeps the label while the heatmap is shown" and "brings the veil back on its own when the heatmap stops painting", both with `engine.setHeatmapShown is not a function`. The control arm "draws the veil and the label while the heatmap is not shown" must PASS. |
 | `npx vitest run src/features/chart/ChartController.test.ts` | `1 failed \| 38 passed (39)`. The failure is "forwards the value it was given"; the spy can't attach to a method that doesn't exist. |
 | `npx vitest run src/features/chart/ChartPage.settings.test.tsx` | `4 failed \| 9 passed (13)`. Each of the four new arms fails at its first `expect(setHeatmapShown).toHaveBeenCalledWith(...)` with `Number of calls: 0`. |
 
@@ -352,7 +377,7 @@ Replace with:
 
 ```ts
   private priceHidden = false;
-  /** D-A: the heatmap is painting behind this canvas, so the session veil comes off. */
+  /** D628: the heatmap is painting behind this canvas, so the session veil comes off. */
   private heatmapShown = false;
   private decimals = 2;
 ```
@@ -366,7 +391,7 @@ Find:
 Insert above it:
 
 ```ts
-  /** D-A: session shading keeps its labels and drops its fill while the heatmap paints. */
+  /** D628: session shading keeps its labels and drops its fill while the heatmap paints. */
   setHeatmapShown(shown: boolean): void {
     this.heatmapShown = shown;
     this.invalidate();
@@ -397,7 +422,7 @@ A2.2. `src/features/chart/ChartController.ts`. Find:
 Add after it, with one blank line between:
 
 ```ts
-  /** D-A: tells the engine the heatmap is painting behind it. */
+  /** D628: tells the engine the heatmap is painting behind it. */
   setHeatmapShown(shown: boolean): void {
     this.engine.setHeatmapShown(shown);
   }
@@ -414,15 +439,15 @@ Add after it:
 
 ```tsx
   useEffect(() => {
-    // D-A: gated on the heatmap PAINTING, as above. A map that is on and cannot
+    // D628: gated on the heatmap PAINTING, as above. A map that is on and cannot
     // draw keeps the session veil, which is then the only shading there is.
     controller?.setHeatmapShown(heatLive);
   }, [controller, heatLive]);
 ```
 
--> verify: the same three commands print `156 passed (156)`, `39 passed (39)` and `13 passed (13)`.
+-> verify: the same three commands print `152 passed (152)`, `39 passed (39)` and `13 passed (13)`.
 
-Commit the three product files with the `D-A` row: `feat(chart): drop the session veil under the heatmap`.
+Commit the three product files alone: `feat(chart): drop the session veil under the heatmap`. The D628 row is already filed (`8034e6d9`).
 
 **A3 (caller's gates, after A2).**
 
