@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
+- **LAST UPDATED:** 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
+  that, 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
   start of the fit phase. Before that, 2026-10-05T01:22:10Z, at the stop of the second fit run for
   host memory. Before that, 2026-10-05T01:20:27Z, at leg L2h's verification and the second start of the
   fit phase. Before that, 2026-10-05T01:12:48Z, at the fit phase's crash and leg L2h's dispatch. Before
@@ -149,7 +150,26 @@ whose code is identical to `ecb4f21f` (premise 44).
   `vp_phase` process is alive. The overflow counter read 0 on each product before, and 0 at
   01:22:10Z. Host at 01:21:51Z: 1.76 GB of 15.7 GB physical memory free; the WSL machine that runs
   the stack holds 3.26 GB.
-- **NEXT (2026-10-05T05:11:21Z):** RUNNING from the push of this line, on the operator's "continue
+  **The fit**, run 2026-10-05T05:12:23Z to 05:14:19Z at `acb927e3`, exit 0, committed on the
+  branch as `720eccee` (pushed): `fit.json` and `fit.md`. Window 2026-09-01T21:00Z to
+  2026-09-17T21:00Z. GC is fitted on 12 sessions, ES and NQ on the 8 their September contract
+  holds. Median judged-minute volume: GC 69, ES 212, NQ 130. A fitted cell exists for `session` on
+  all three and for `prior_va` on GC and NQ; `prior_extremes` on all three and `prior_va` on ES
+  have no cell that clears the fit's minimum of decided events, so the holdout scores those at 2
+  closes and 150 contracts. The fitted `beyond` absolute cells: GC `session` 5 closes and 138, GC
+  `prior_va` 8 and 552, ES `session` 6 and 1,696, NQ `session` 10 and 1,040, NQ `prior_va` 6 and
+  520. In-sample spreads are in `fit.md` and aren't a verdict. The overflow counter read 0 on each
+  product before and after.
+- **NEXT (2026-10-05T05:15:09Z):** RUNNING from the push of this line: **the holdout phase**, at
+  `720eccee`, with `<scratchpad>\run_vp_phase.ps1 -Phase holdout`, in the foreground. It reads
+  `fit.json` as committed in `720eccee` and writes `tasks/vp-acceptance-replay/holdout.md`. Then
+  `r8` and `bar`, each report committed on the branch before the next phase, and no phase between
+  13:25Z and 20:00Z. Which phases are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 720eccee..HEAD`. What an
+  interrupted phase left: the same `git -C` with `status --short tasks/vp-acceptance-replay`. No
+  tuning once the holdout is read. Then the layer 2 close, which stops before the merge and asks
+  for its go. Earlier text of this line (2026-10-05T05:11:21Z): RUNNING from the push of this
+  line, on the operator's "continue
   until finish" (`tasks/operator-rulings.md`, 2026-10-05): **the fit phase, third start**, at
   `acb927e3`, with `<scratchpad>\run_vp_phase.ps1 -Phase fit`, this time in the foreground, because
   Claude Code stops a background run when the host is short of memory and the session is idle
