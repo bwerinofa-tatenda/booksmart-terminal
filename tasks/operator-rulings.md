@@ -11029,3 +11029,34 @@ My readings, not the operator's words.
 
 **Destination:** the STATUS block of `tasks/chart-shift-2026-10-05.md`, and D629 in
 `docs/work-inventory.md`, which gets the commits.
+
+## 2026-10-05, the news card session takes track C's count of lost floor prints
+
+<!-- vale off -->
+> yes this session can take it
+<!-- vale on -->
+
+Given at 2026-10-05T12:20:11Z, the stamp the message carries in the session's transcript, in session
+`3653297c` (`booksmart-terminal-0d`). It answers the line my report left with the operator. Session
+`booksmart-terminal-da` had asked which session holds track C's Monday readings, now that the
+session that scheduled them has closed. It took the 13:25Z probe and the `system_metrics` reading
+itself, and said it does not run `tape-vs-alerts.sql`, so that query had no owner. My report ended:
+"Say if you want this session to take it; it is read-only."
+
+What is ruled. This session runs `tasks/queue-overflow-diagnosis-2026-10-04/tape-vs-alerts.sql` for
+the cash session of 2026-10-05.
+
+My readings, not the operator's words.
+
+- "It" is that one query, after 20:00Z, with `-v from=2026-10-05 -v to=2026-10-06`, as NEXT item 2
+  of `tasks/queue-overflow-fix-2026-10-04.md` gives it. It is read-only, so it needs no plan and no
+  further go (ruling 2026-09-23).
+- It is not a go to carry track B, to plan it, or to act on the number. The count goes to the
+  operator beside the three-session baseline, and what follows from it is theirs.
+- The probe at 13:25Z and the reading of depth, drops, and feed age stay with session da, by its own
+  message.
+- The run depends on this session being open and idle at 20:07Z, where it has a wake. If the session
+  is gone by then, someone runs the query by hand; the command is in the header of the SQL file.
+
+**Destination:** NEXT item 2 of `tasks/queue-overflow-fix-2026-10-04.md`, which names the owners
+and the wake, and later carries the count.
