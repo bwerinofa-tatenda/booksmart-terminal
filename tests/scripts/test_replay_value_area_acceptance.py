@@ -115,6 +115,30 @@ def _pooling_result() -> ReplayResult:
     return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
 
 
+def _rescored(monkeypatch, cells) -> tuple[list[str], list[str]]:
+    """The bar re-score over two stored minutes, and every query it sent."""
+    stamps = (_STAMP, _SECOND_STAMP)
+    tapes = {
+        "sum(volume)": [_print_row("GCZ6", stamp, 3400.0, 5) for stamp in stamps],
+        "array_agg": [_close_row("GCZ6", stamp, 3400.0) for stamp in stamps],
+        "minute_bars": [_bar_row("GCZ6", stamp, 3400.2, 3400.0, 3400.1, 6) for stamp in stamps],
+    }
+    sent: list[str] = []
+
+    def fake_query(sql: str) -> list[dict[str, str]]:
+        sent.append(sql)
+        return next(rows for marker, rows in tapes.items() if marker in sql)
+
+    monkeypatch.setattr(acceptance, "query", fake_query)
+    monkeypatch.setattr(acceptance, "load_bars", lambda since=None: {})
+    window = (
+        datetime(2026, 9, 9, 21, 0, tzinfo=timezone.utc),
+        datetime(2026, 9, 10, 21, 0, tzinfo=timezone.utc),
+    )
+    lines = asyncio.run(acceptance._rescore("GC", window, cells, 0.0, {}))
+    return lines, sent
+
+
 def test_a_live_close_is_preferred_over_the_bar_close():
     sessions = assemble_sessions(
         [_print_row("GCZ6", _STAMP, 3400.0, 10)],
@@ -401,3 +425,22 @@ def test_fit_medians_read_the_slots_back_as_new_york_minutes():
 def test_fit_medians_refuse_a_product_the_fit_does_not_carry():
     with pytest.raises(KeyError):
         acceptance._fit_medians({}, "GC")
+
+
+def test_the_bar_rescore_never_reads_the_trades_table(monkeypatch):
+    _, sent = _rescored(monkeypatch, [Cell("minute", "absolute", 2, 0.0, 150)])
+
+    assert [sql for sql in sent if "public.trades" in sql] == [], (
+        "the bar tier's re-score read public.trades; before September that table holds "
+        "synthetic backfill prints or nothing"
+    )
+
+
+def test_the_bar_rescore_scores_a_cell_only_on_its_own_count_rule(monkeypatch):
+    lines, _ = _rescored(monkeypatch, [Cell("minute", "absolute", 2, 0.0, 150)])
+
+    kinds = [line.split("|")[1].strip() for line in lines[2:]]
+    assert kinds == ["session", "prior_va", "prior_extremes"], (
+        "one minute cell gives one row per verdict kind; a second row per kind is that "
+        "cell scored on the runs the beyond rule counted"
+    )
