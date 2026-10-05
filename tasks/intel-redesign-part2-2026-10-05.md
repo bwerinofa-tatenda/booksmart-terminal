@@ -12,12 +12,13 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (`opus-planner-xhigh`, dispatched just before 06:38:36Z) ended at about 10:40Z on the account's
   session limit, which reset at 11:10Z. It left the CONTRACT, the Premises, the Decisions, and the
   steps of phases 1 and 2 of six on disk, with delta 1 applied. A second run of the same agent
-  finishes the file from a continuation brief. No product code exists. Part 1 is merged into
+  is running: it was dispatched on the continuation brief just before 2026-10-05T11:14:30Z, in
+  the background of session `booksmart-terminal-dd`. No product code exists. Part 1 is merged into
   `main` at `c3786f9a` (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T11:13:05Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that carries the half-written plan and the continuation brief.
+- **LAST UPDATED:** 2026-10-05T11:14:30Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that logs the second run's dispatch.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -42,17 +43,18 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     (`tasks/operator-rulings.md`, 2026-10-05, "four decisions for the intel plan: the cadence
     switch stays, the bias is copied"); the delta to the planner's brief,
     `tasks/intel-redesign-part2-plan-brief-delta-1-2026-10-05.md`; and this log.
-  - The commit that carries this line: the plan as the first run left it,
+  - `1d86790f`: the plan as the first run left it,
     `tasks/intel-redesign-part2-plan-2026-10-05.md` (3,707 lines, its status block saying "in
     progress"); the continuation brief,
     `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md`; and this log.
-- **NEXT:** dispatch the second planner run, wait for it, then commit the finished plan. The
-  dispatch is one Agent call with `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh,
-  pinned in its definition) and a one-line prompt that points at the continuation brief. The four
-  facts of the dispatch:
+  - The commit that carries this line: the record of the second run's dispatch, below.
+- **NEXT:** wait for the second planner run, then commit the finished plan. The dispatch was one
+  Agent call with `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its
+  definition) and a one-line prompt that points at the continuation brief. The four facts of the
+  dispatch:
   - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
-  - The commit the planner reads is the one that carries this line: it holds the plan as the first
-    run left it, the brief, and both deltas. The plan cites code lines against `bab53de5`.
+  - The commit the planner reads is `1d86790f`: it holds the plan as the first run left it, the
+    brief, and both deltas. The plan cites code lines against `bab53de5`.
   - The scope is the continuation brief: finish that one file in place, read-only on everything
     else, nothing heavy on the host, and no second try at the read that was refused.
   - `git diff --stat HEAD -- tasks/intel-redesign-part2-plan-2026-10-05.md` shows how much the
