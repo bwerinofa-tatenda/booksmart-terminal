@@ -293,16 +293,15 @@ try {
     { name: 'options', path: '/gc/options' },
     { name: 'flow/delta', path: '/gc/flow/delta' },
     { name: 'kitchen-sink', path: '/dev/kitchen-sink' },
-    // The overlay popover is not reachable by URL; it is mounted by the chart toolbar's
-    // OVERLAYS chip and holds six segmented controls, more than any page but Settings.
+    // The settings popover is not reachable by URL; the TopBar's Settings button mounts it,
+    // here over the chart page, and it holds five segmented controls in stretched groups.
     {
-      name: 'chart/overlay-popover',
+      name: 'chart/settings-popover',
       path: '/gc/chart',
       open: async (p) => {
-        // By its text, not by `[aria-haspopup="dialog"]`: the TopBar settings button carries
-        // that attribute too, so the bare selector opens the wrong popover and then times out
-        // waiting for a control that was never mounted.
-        await p.click('button.chip:has-text("OVERLAYS")');
+        // By its label, not by `[aria-haspopup="dialog"]`: the OVERLAYS chip carries that
+        // attribute too, and its popover holds no segmented control until a gear is opened.
+        await p.click('button[aria-label="Settings"]');
         await p.waitForSelector('.seg[aria-label="Chart text size"]', { timeout: 10_000 });
       },
     },
@@ -406,8 +405,8 @@ try {
   );
   // ...and the arm that stops the line above passing for the wrong reason. If `setControl`
   // silently stopped applying on these later page loads, every surface would compare equal to
-  // itself and the assertion would be green while measuring nothing. The overlay popover
-  // mounts the chart toolbar, so it MUST move.
+  // itself and the assertion would be green while measuring nothing. The settings popover
+  // surface is the chart page, whose toolbar U2 was aimed at, so it MUST move.
   check(
     'the chart-bearing surface DID move, so the control is still being applied after navigation' +
       (movedSurfaces.length > 0 ? ` (moved: ${movedSurfaces.map((m) => m.name).join(', ')})` : ''),
@@ -445,7 +444,7 @@ try {
   // the labels must slide. Without this, a page where every group happened to be content-sized
   // would pass the check above while measuring nothing at all.
   await page.goto(`${base}/gc/chart`, { waitUntil: 'networkidle' });
-  await page.click('button.chip:has-text("OVERLAYS")');
+  await page.click('button[aria-label="Settings"]');
   await page.waitForSelector('.seg[aria-label="Chart text size"]', { timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
@@ -453,7 +452,7 @@ try {
   await page.waitForTimeout(200);
   const unjustified = await coverRows();
   const shippedDx = new Map(
-    (coverage.find((c) => c.name === 'chart/overlay-popover')?.rows ?? []).map((r) => [`${r.kind}:${r.key}`, r.dx]),
+    (coverage.find((c) => c.name === 'chart/settings-popover')?.rows ?? []).map((r) => [`${r.kind}:${r.key}`, r.dx]),
   );
   const slid = unjustified.filter((r) => {
     const s = shippedDx.get(`${r.kind}:${r.key}`);
