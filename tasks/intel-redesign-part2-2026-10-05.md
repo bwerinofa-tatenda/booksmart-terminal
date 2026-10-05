@@ -8,18 +8,19 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 - **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
   design that the plan builds. At 2026-10-05T07:23:02Z the operator decided the four things that
-  the brief had kept for the operator. The plan is half written. The first planner run
-  (`opus-planner-xhigh`, dispatched just before 06:38:36Z) ended at about 10:40Z on the account's
-  session limit, which reset at 11:10Z. It left the CONTRACT, the Premises, the Decisions, and the
-  steps of phases 1 and 2 of six on disk, with delta 1 applied. A second run of the same agent
-  is running: it was dispatched on the continuation brief just before 2026-10-05T11:14:30Z, in
-  the background of session `booksmart-terminal-dd`. No product code exists. Part 1 is merged into
-  `main` at `c3786f9a` (D627).
+  the brief had kept for the operator. The plan is written as far as phase 5 of six. The first
+  planner run (`opus-planner-xhigh`, dispatched just before 06:38:36Z) ended at about 10:40Z on
+  the account's session limit. The second run, dispatched just before 11:14:30Z, ended at 13:53Z
+  on a network error: the API server couldn't be reached. Its last write was at 13:45:15Z. On
+  disk: the CONTRACT, the Premises, the Decisions, and the 82 steps of phases 1 to 5, with delta 1
+  applied. A third run of the same agent is dispatched on delta 3 straight after the commit that
+  carries this line, in the background of session `booksmart-terminal-dd`. No product code
+  exists. Part 1 is merged into `main` at `c3786f9a` (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T11:15:46Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that corrects the deploy hold after session e0 closed. The second run's dispatch is logged at
-  `ba47fb76`.
+- **LAST UPDATED:** 2026-10-05T14:25:39Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that carries the plan as the second run left it, delta 3, and the record of the third run's
+  dispatch.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -48,32 +49,43 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     `tasks/intel-redesign-part2-plan-2026-10-05.md` (3,707 lines, its status block saying "in
     progress"); the continuation brief,
     `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md`; and this log.
-  - The commit that carries this line: the record of the second run's dispatch, below.
-- **NEXT:** wait for the second planner run, then commit the finished plan. The dispatch was one
+  - `ba47fb76`: the record of the second run's dispatch.
+  - `89760e0e`: the deploy hold in this log, corrected after session e0 closed.
+  - The commit that carries this line: the plan as the second run left it (6,358 lines, with
+    phases 1 to 5 of six); the second continuation brief,
+    `tasks/intel-redesign-part2-plan-brief-delta-3-2026-10-05.md`; and this log.
+- **NEXT:** wait for the third planner run, then commit the finished plan. The dispatch is one
   Agent call with `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its
-  definition) and a one-line prompt that points at the continuation brief. The four facts of the
-  dispatch:
+  definition) and a one-line prompt that points at delta 3. It is made straight after the commit
+  that carries this line. The four facts of the dispatch:
   - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
-  - The commit the planner reads is `1d86790f`: it holds the plan as the first run left it, the
-    brief, and both deltas. The plan cites code lines against `bab53de5`.
-  - The scope is the continuation brief: finish that one file in place, read-only on everything
-    else, nothing heavy on the host, and no second try at the read that was refused.
+  - The commit the planner reads is the one that carries this line.
+    `git log -1 --format=%h -- tasks/intel-redesign-part2-plan-brief-delta-3-2026-10-05.md`
+    prints it. It holds the plan as the second run left it, the brief, and the three deltas. The
+    plan cites code lines against `bab53de5`.
+  - The scope is delta 3: finish that one file in place, read-only on everything else, nothing
+    heavy on the host, no second try at the read that was refused, and no command against a
+    container between 20:55Z and 22:10Z.
   - `git diff --stat HEAD -- tasks/intel-redesign-part2-plan-2026-10-05.md` shows how much the
-    second run has added, and the first lines of the file say which phase it wrote last.
+    third run has added, and the first lines of the file say which section it wrote last. If the
+    command prints nothing and no agent runs in session `booksmart-terminal-dd`, the third run
+    left nothing: dispatch it again on delta 3.
 
-  What the first run left, measured at 2026-10-05T11:11Z. The file's status block was written at
-  10:17:05Z and says that phase 1 is the last phase written; the file was last written at about
-  10:40Z, and phase 2 (steps 2.1 to 2.15) is on disk too. Delta 1 is applied: the plan's DECIDED
-  line carries the four decisions with the stamp 2026-10-05T07:23:02Z. Missing: phases 3 to 6,
-  the deploy steps, the Risks section (eight R numbers are cited and none is defined), the
-  premises P117 to P123 (cited, with no row), and the last pass. The first run ended while it was
-  about to write "the amendments and premises for what I just measured", so those measurements
-  are lost and the second run takes them again.
+  What the second run left, measured at 2026-10-05T14:22:50Z. The file's status block was written
+  at 13:41:59Z and says that phase 5 is on disk as far as step 5.24; the file was last written at
+  13:45:15Z, and steps 5.25 to 5.32 with the caller's gates after phase 5 are on disk too. A
+  census of the file's identifiers gives what is cited and not defined: the premises P117 to P124;
+  the decisions K45, K47, and K48; the rows M17 to M19 and A17 to A19; eight R numbers; and step
+  6.5. Also missing: phase 6, the deploy steps, the Risks section, three amendments for phase 5,
+  and the last pass. The second run had begun to check steps 5.25 to 5.32 against the mockup when
+  it ended, and wrote nothing of what it found, so the third run does that check again. The
+  remark in the run's failure notice about fixes to phase 3 is from 11:30Z; the run's transcript
+  shows that it made those fixes then.
 
   A run that ends on the session limit can't be retried before the reset that its notice names.
-  After the reset, dispatch a new run on the continuation brief; don't resume the dead one, since
-  a resume replays its whole context. If the second run dies too, write a delta 3 with the new
-  line index and what is still missing, commit the file as it stands, and dispatch again.
+  After the reset, dispatch a new run on the newest continuation brief; don't resume the dead
+  one, since a resume replays its whole context. If the third run dies too, write a delta 4 with
+  the new line index and what is still missing, commit the file as it stands, and dispatch again.
 
   When the plan is written: commit it path-scoped, report it to the operator with its open items,
   and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or

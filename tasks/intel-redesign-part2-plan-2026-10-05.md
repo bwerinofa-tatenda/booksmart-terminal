@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: 2026-10-05T10:17:05Z, the Steps section now holds its conventions, the worktree, the implementer's rules, the dispatches, the baselines table, the key table and phase 1 (steps 1.1 to 1.10). CONTRACT, Premises (P1 to P116), Decisions (K1 to K38, tables A, M and W, the component map, "Deletions that the go covers") and Working notes N1 to N44 are in this file. Phases 2 to 6, the deploy steps and the Risks section aren't written yet, so a step number above 1.10 and every R identifier that another section cites don't resolve yet; P117, which step 1.8 cites, isn't in the Premises yet either. N44 amended K7 (two helpers in `schedule.py`, and where `SheetInputs` lives), K8 (one import under `TYPE_CHECKING`) and K15 (the late-tick rule), and records a production read that was refused, so one quantity is not measured. N39 corrects N26: a half-hour run isn't free of effect on what the signal slot reads. N40 supersedes N35's reading of the FUSION line's `dimensions`. N41 amended K24 (the cadence module is `core/specialist_cadence.py`) and K26 (a forward helper in `main.py` carries the cycle event from the specialist bus to the main bus), and supersedes the step designs that named `tests/ai/test_mech_bias_cycle.py` as the harness. N43 amended the `frontend/package.json` row of the deletions: the `react-markdown` line is removed by hand and the lock follows through a lock-only install, because a worktree's `node_modules` is a junction to the main tree's
-TOOLS: Bash answered `git rev-parse HEAD` with bab53de5805dcb38cfa8b4d455a116e43fec6f2d at 2026-10-05T06:38Z, 5040ef1b at 06:43Z to 07:02Z, 211d6751 at 07:07Z and 07:11Z (PowerShell gave the same sha at 07:10Z), d0b3a520 at 07:18Z, 7f84347a at 07:31Z, 943f072a at 07:38:33Z, 4e04f5401d7621ebf178c967a27e96823ec619b1 at 07:52:09Z, 7d8a159ed88b6d85e2113dc9b9921294d75e1c2d at 08:26:40Z, 27b712ed3b2a7c5c5b274e95789c48679d8e1f35 at 08:33:52Z, ba67fa9d26b26d78f043a9f2fc7016782adcf1a2 at 08:44:24Z, and 283fa66ad19451808198a0b9b2da785b6ec8502f at 09:00:27Z, 09:14:16Z, 09:19:17Z, 09:24:23Z, 09:25:35Z, 09:33:27Z, 09:36:11Z, 09:43:21Z, 09:47:51Z, 09:52:51Z, 09:53:46Z and 09:55:30Z. One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). `git diff --name-only bab53de5 HEAD -- src tests frontend docs/intel-redesign-mockup.html alembic` at 09:00Z (run with `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example` added to the path list) lists the same seven files as at 07:52Z, `frontend/src/components/KitchenSink.tsx` and six under `frontend/src/features/chart/`, so line citations against bab53de5 hold for every file this plan cites
+LAST UPDATED: 2026-10-05T13:41:59Z, by the second planner run (the first ended at about 10:40Z on the account's session limit, inside the Steps; `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md` is its continuation brief), after steps 5.19 to 5.24 (the hooks `useCycleWindow`, `useOutlook` with `useOutlookRun`, and `useCadence` with `CadenceSeg`) and notes N54 to N56 were written. On disk: the Steps section's conventions, the worktree, the implementer's rules, the dispatches, the baselines table, the key table, phase 1 (steps 1.1 to 1.10), phase 2 (steps 2.1a to 2.15), phase 3 (steps 3.1 to 3.11) and phase 4 (steps 4.1 to 4.14), each with the caller's gates after it, and phase 5 as far as step 5.24, with the caller's gates between its two dispatches and the opening of the second dispatch. CONTRACT, Premises (P1 to P116), Decisions (K1 to K38, tables A, M and W, the component map, "Deletions that the go covers", and K39 to K44 under "Decisions taken while phases 3 to 6 were written") and Working notes N1 to N56 are in this file. Corrections of this stretch, each in N54 or N56: step 5.17 adds 46 tests and step 5.18 ends at 67 (a duplicate number formatter went, and `biasView` gained `empty`); M16 is amended in place (a deferred finding is never blank, so a card with no stored finding draws no vote chip). Not on disk: steps 5.25 to 5.32 (the components; phase 5 says so at its end) and the caller's gates after phase 5, phase 6, the deploy steps, and `## Risks and escalation`, so a step number above 5.24 and every R identifier that another section cites don't resolve yet. Steps 5.20 to 5.24 cite K48, which isn't written yet. Phase 5's own decisions (K45 onward), M17 to M19, and the amendments it needs to the baselines table, the Dispatches paragraph and the component map aren't written yet either. Cited and without a row: premises P117 to P123 (steps 1.8, 2.1a, 2.4, 2.5, 2.6 and 2.7 cite them; N45 holds the measurements for P122 and P123 and a new P124), and departures A17, A18 and A19 (steps 2.6, 2.7 and 2.9 cite them; table A ends at A16). N44 amended K7 (two helpers in `schedule.py`, and where `SheetInputs` lives), K8 (one import under `TYPE_CHECKING`) and K15 (the late-tick rule), and records a production read that was refused, so one quantity is not measured. N39 corrects N26: a half-hour run isn't free of effect on what the signal slot reads. N40 supersedes N35's reading of the FUSION line's `dimensions`. N41 amended K24 (the cadence module is `core/specialist_cadence.py`) and K26 (a forward helper in `main.py` carries the cycle event from the specialist bus to the main bus), and supersedes the step designs that named `tests/ai/test_mech_bias_cycle.py` as the harness. N43 amended the `frontend/package.json` row of the deletions: the `react-markdown` line is removed by hand and the lock follows through a lock-only install, because a worktree's `node_modules` is a junction to the main tree's
+TOOLS: Bash answered `git rev-parse HEAD` with bab53de5805dcb38cfa8b4d455a116e43fec6f2d at 2026-10-05T06:38Z, 5040ef1b at 06:43Z to 07:02Z, 211d6751 at 07:07Z and 07:11Z (PowerShell gave the same sha at 07:10Z), d0b3a520 at 07:18Z, 7f84347a at 07:31Z, 943f072a at 07:38:33Z, 4e04f5401d7621ebf178c967a27e96823ec619b1 at 07:52:09Z, 7d8a159ed88b6d85e2113dc9b9921294d75e1c2d at 08:26:40Z, 27b712ed3b2a7c5c5b274e95789c48679d8e1f35 at 08:33:52Z, ba67fa9d26b26d78f043a9f2fc7016782adcf1a2 at 08:44:24Z, and 283fa66ad19451808198a0b9b2da785b6ec8502f at 09:00:27Z, 09:14:16Z, 09:19:17Z, 09:24:23Z, 09:25:35Z, 09:33:27Z, 09:36:11Z, 09:43:21Z, 09:47:51Z, 09:52:51Z, 09:53:46Z and 09:55:30Z. One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). `git diff --name-only bab53de5 HEAD -- src tests frontend docs/intel-redesign-mockup.html alembic` at 09:00Z (run with `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example` added to the path list) lists the same seven files as at 07:52Z, `frontend/src/components/KitchenSink.tsx` and six under `frontend/src/features/chart/`, so line citations against bab53de5 hold for every file this plan cites. Second run: Bash answered `git rev-parse HEAD` with a2dd534a89007feab988e06f1e91b9a79ce816c9 at 2026-10-05T11:14:33Z and ba47fb76e4e1ef6bbe4580bc3d0c15238a52fe3c at 11:15:06Z. The same path check at 11:15:06Z lists 14 files: the seven above, and seven that the merge `91e011f3` brought, `src/booksmart/indicators/volume_profile/acceptance.py`, `src/booksmart/research/acceptance_replay.py`, `src/booksmart/research/acceptance_scoring.py` and four test files under `tests/` (`research/test_acceptance_replay.py`, `research/test_acceptance_scoring.py`, `scripts/test_replay_value_area_acceptance.py`, `test_value_area_acceptance.py`). `Grep` for `acceptance` over this file finds no citation of any of the seven, and `ls alembic/versions` still ends at `0049_news_items_event_time_utc.py`, so the citations against bab53de5 still hold for every file this plan cites. Later answers of the second run (other sessions are committing): e032ddef at 11:20:14Z, ed0b145e at 11:26:45Z, 8761096a at 11:31:09Z, 4f1ecd02e185884aaec0529dc2d380fd1db914d2 at 11:33:59Z, 9c13b09e30536ce64f17616ab7c37195126f3bc8 at 11:37:58Z, fbbc982d6da6697b3d0c76e4448541045fc715ea at 11:39:48Z, 6b482a51c599781f614d6ba6e2ad8bcb1b24a6de at 11:45:40Z, 17866330aa62301b3be0a06ef5536ab9902cb85d at 11:52:33Z, 003105d8edad899cd8d85623fe599269f5630b6b at 11:57:08Z e7423cb41ecffa04515c8f08f967ca1eda47b087 at 12:03:32Z and 12:13:57Z, 56bebeaf036d0c1736910f750c96ef7c08bbd366 at 12:24:59Z and 12:25:49Z, 09f881f2213a9a89544367dd8809287f5024f118 at 12:39:33Z, 6c2d08707fdec4ecf5f8834a6d5d8b4b106b8a49 at 12:52:45Z, 98761dcc734a8ccbf3be2c578826dc46358404c6 at 13:08:18Z, 01fa627b15b57b96d15a092740a9666036a05354 at 13:20:11Z, and cc55758fad2824c64d964727865a51d922836f52 at 13:33:27Z and 13:41:59Z. The path check hasn't been run again since 11:15:06Z; it is run once more in the last pass
 DECIDED: four operator rulings of 2026-10-05T07:23:02Z (delta 1, N21): (1) the hourly / every-30m-close switch for the specialists is kept as a real control, opening on hourly; (2) the bias's business logic is copied from the half-hour chime application as it is; (3) the briefs reader is removed from the terminal, the backend's brief untouched; (4) the wording the mockup lacks is decided in the plan, as a recommendation of the session that the operator went with. The planner's decisions K5 to K38 are locked by the Decisions section: the code name `outlook`; the bias computed in each product's process from a port of the application; the store `outlook_runs` with every run stored; the application's schedule gated to scheduled closes; one run at a time on the service's own lock; a run on demand stored and marked; two trigger events, one history domain and four keyed actions; cells stored on the finding rows; the half-hour run as the panel stage only, never installed; the cadence in `user_settings`, one per product; one window load for the grid; the FUSION line on the backend's fields; fixtures as the port's proof; the copied-file rule (K31); six phases on one branch with one merge and one deploy. Review need check (K38): a review is needed, because the change reaches the running system through two migrations, a cron job and a loop task in `main.py`, and a prefactor of the live cycle function
-OPEN: the Steps and Risks sections aren't written; next is `## Steps`, then `## Risks and escalation`, each inserted above `## Working notes`. For the operator, so far: a ruling on the half-hour run's effect on what the signal slot reads (K35, N39)
+OPEN: next is the rest of phase 5 (steps 5.25 to 5.32, the components `SpecialistCard`, `FusionLine`, `DeltaCard`, `CandlesCard`, `CycleGrid` and `BiasCard`, and the caller's gates after the phase), inserted above `## Working notes` in place of the sentence that says they aren't written; then K45 onward, M17 to M19 and the three amendments; then phase 6, the deploy steps, `## Risks and escalation`, the rows P117 to P123 and A17 to A19, and a last pass over every cited identifier. For the operator, so far: a ruling on the half-hour run's effect on what the signal slot reads (K35, N39); the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read the permission system refused at about 09:35Z and that isn't to be retried by any route (N44)
 ```
 
 Brief: `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (committed at `bab53de5`), amended by
@@ -794,7 +794,7 @@ runs no missed one (`app/app.py:112`, `:788`, read 2026-10-05).
 | M13 | GENERATE NOW is off while the market isn't open. | A run then can only answer that there is no bias to give, and it would replace the last answer on the card. |
 | M14 | Over a weekend the next-run text keeps the mockup's one format, for example "next run 18:32 NY, in 49 h 15 min". | The mockup never crosses a day; a second format would be an element it lacks. |
 | M15 | The page sits inside the terminal's shell and `.dash`, not the mockup's own top bar. | Brief ruling 6: Intel stays in the terminal. |
-| M16 | The `options` card of a product with no options read shows the terminal's "no reading" and a `DEFER` chip. | The mockup draws gold only. |
+| M16 | A specialist that deferred draws the `DEFER` chip over its stored state and its stored sentence, and the `options` card of a product with no options read is that case. A card whose run stored no finding for it draws the terminal's "no reading" and no vote chip. (Amended 2026-10-05 by the second run, N56. The first wording was: "The `options` card of a product with no options read shows the terminal's "no reading" and a `DEFER` chip." It ran two cases together: a deferred finding always carries a state and a sentence, `src/booksmart/ai/mech_dimensions.py:122-136`.) | The mockup draws gold only. |
 
 ### Facts for the operator: the 30m setting
 
@@ -935,6 +935,51 @@ detail route (P73).
 
 Line numbers are hints once phase 5 has added lines to these files; the implementer anchors on
 the identifier.
+
+### Decisions taken while phases 3 to 6 were written (the second run, N45)
+
+Each is a working choice inside this plan. None changes a decision above; where one fills a gap
+that a decision left, it says which.
+
+- **K39. `OutlookService` takes its four outside-world calls as constructor arguments with
+  defaults:** `load` (the loader's reads), `ask` (the network call), `clock` (the wall clock) and
+  `sleep` (the timer). `main.py` passes none of them. The tests of steps 3.1 and 3.3 pass fakes,
+  so they need no socket, no sleep and no wall clock, and they don't depend on how the service
+  imports a name. Rejected: `monkeypatch` on the service module's names (each test would then be
+  tied to the module's import lines, and the wall clock has no name to replace); the real loader
+  over a fake repository in the service's tests (step 2.6 already pins the loader, and a captured
+  fixture gives a real sheet in one line).
+- **K40. The `outlook_runs` history domain projects its ten wire columns** through
+  `_WIRE_COLUMNS`, the mechanism `specialist_findings` uses (`websocket/history_api.py:1015`,
+  `:1447-1456`). It fills in K19: without it a page would select the `facts`, `answer` and
+  `attempts` of every run and drop them. Rejected: a plain `select(model)` with a lean
+  normalizer.
+- **K41. The tests of the two trigger events share one new file,
+  `tests/websocket/test_trigger_events.py`**, with its own server builder and client attach, as
+  five files under `tests/websocket/` already have their own. Rejected: adding the tests to
+  `tests/websocket/test_subscriptions.py`, which would put one more file in the caller's
+  baselines for two steps.
+- **K42. The panel stage returns a frozen dataclass, `PanelStage`,** with the thirteen names that
+  the directive half reads (measured, N41), and `_build_specialist_bias_cycle` binds them back
+  under the same names, so the prefactor edits no line of the directive half. It fills in K23's
+  "a frozen record". Rejected: a tuple of thirteen (the one call site would name them by
+  position); a mapping (a misspelt key fails at run time, and a missing dataclass field fails in
+  ruff); `SpecialistBiasCycleBuild` reused (it carries what the directive half produces).
+- **K43. `SpecialistCycleStored` and its publish land in the pair 4.2 and 4.3, with the half-hour
+  method,** and the WebSocket half follows in 4.4 and 4.5, because the factory of step 4.4 builds
+  an instance of the class. The tests of step 4.2 import the class inside one helper, so the
+  existing test file still collects at the red commit. Rejected: the type in the WebSocket pair
+  (the publish would then have no red test at the orchestrator, which is where its order against
+  the fusion write is decided).
+- **K44. The cadence module's edges.** `write_cadence` doesn't validate, because the action owns
+  the error name `bad_cadence` and `read_cadence` reads any unknown value as `hour`; the tick
+  returns `ran` whatever the run returned, because the panel stage logs its own failure; and a
+  run that raises isn't caught, because `async with` frees the lock and the scheduler logs a
+  job's exception. A free `asyncio.Lock` with no waiter is taken without a suspension (the host's
+  Python 3.12.10, `asyncio/locks.py:98-101`, read at 11:52Z), so no other task runs between the
+  `locked()` check and the `async with`; if a waiter is queued, the tick waits its turn behind
+  it, which costs nothing but the order. Rejected: a `try` around the run that returns a fifth
+  reason (nothing reads it).
 
 ## Steps
 
@@ -1494,6 +1539,1402 @@ the column `as_of` (the test fails).
 check --no-cache src scripts tests`; `python scripts/comment_budget.py` as the pre-commit hook
 runs it, read for the copied files (K31). No frontend gate: this phase touches nothing under
 `frontend/`.
+
+### Phase 3: the bias service, its schedule, and the WebSocket surface
+
+Written by the second planner run (N45). After this phase the three products compute and store a
+bias on the application's schedule and on request, and the server serves it. Nothing under
+`frontend/src` changes: the contract's two new entries sit in `terminal_unused` until phase 5
+(K21, P62).
+
+**Fixed values for the service's tests.** `NOW` is `2026-10-02T14:02:31Z` and `CLOSE` is
+`2026-10-02T14:00:00Z`, both aware. `MH` is `get_product_by_root("GC").market_hours`. `VALID` is
+the mapping `{"permission": "LONG", "confidence": "MEDIUM", "summary": "s", "reasons": ["F1"],
+"would_change": "w"}`. `ANSWERED` is `{"answer": VALID, "model": "DeepSeek V4.1 Flash",
+"attempts": ["DeepSeek V4.1 Flash: valid on attempt 1 (3 s)"]}`.
+
+**3.1 R.** New file `tests/outlook/test_outlook_service.py`, on the `bd_session` fixture. Its
+first import is `from booksmart.outlook.service import OutlookService`; it also imports
+`OutlookRunCompleted` from `booksmart.core.types`, `OutlookUnavailable` and `build` from
+`booksmart.outlook.facts`, and `OutlookRunModel`. Its harness:
+
+- The fixture helper of step 2.4 (one function that opens a `.json.gz` under
+  `tests/fixtures/outlook/` and builds a `SheetInputs`), copied into this file.
+- A fake `load`: an async function that records its keyword arguments and returns the inputs it
+  was given, or raises the exception it was given. A fake `ask`: a plain function that records
+  its positional arguments and returns the mapping it was given, or raises.
+- A real `EventBus`, with one plain handler subscribed to `OutlookRunCompleted` that appends each
+  event to a list.
+- A builder that returns `OutlookService(root="GC", bar_repo=None, pg_session_factory=None,
+  market_hours=MH, event_bus=<the bus>, load=<fake>, ask=<fake>, clock=<a function returning
+  NOW>)`. Rows are read back with a `select` of `OutlookRunModel` ordered by `id`.
+
+Every test below awaits `service.run_scheduled("30m", CLOSE)` once, over the `gc_30m` inputs and
+`ANSWERED` unless its row says otherwise.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_an_answered_run_is_stored_and_announced` | | one row: `instrument == "GC"`, `frame == "30m"`, `trigger == "scheduled"`, `status == "answered"`, `permission == "LONG"`, `confidence == "MEDIUM"`, `answer == VALID`, `model == "deepseek-v4.1-flash"`, `error is None`, and `contract` equal to `build("GC", <the inputs>, "30m").contract`. One event: `id` equal to the row's `id`, `frame == "30m"`, `trigger == "scheduled"`, `status == "answered"`, `timestamp == NOW` |
+| `test_the_model_is_asked_with_the_rendered_sheet_and_its_fact_ids` | | the fake `ask` has one recorded call, `("GC", <the fixture's sheet>, <the fixture's ids>, "30m")`; the fake `load` has one, with `root == "GC"`, `as_of == NOW` and `frame == "30m"` |
+| `test_the_stored_facts_are_the_sheets_head_and_its_facts` | | `row.facts["head"]` equals the first line of the fixture's `sheet`; the mapping of `id` to `lean` over `row.facts["facts"]` equals the fixture's `ids`; every stored fact's `text` is a non-empty string that the fixture's `sheet` contains |
+| `test_a_scheduled_run_stores_its_close_and_the_moment_it_describes` | | `row.close_at` with its zone dropped is `2026-10-02 14:00:00`, and `row.as_of` with its zone dropped is `2026-10-02 14:02:31` (SQLite gives the value back with no zone, P122) |
+| `test_no_key_stores_no_answer_with_the_facts` | `monkeypatch.delenv("OPENCODE_API_KEY", raising=False)`, and the service built with no `ask` argument, so the real one runs | `status == "no_answer"`; `attempts == ["OPENCODE_API_KEY is not set."]`; `facts is not None`; `answer`, `permission`, `confidence`, `model` and `error` are each None; the event's `status == "no_answer"` |
+| `test_a_sheet_the_loader_refuses_is_stored_as_unavailable` | `load` raises `OutlookUnavailable("No GC minute bars in the 24 hours before the request.")` | `status == "unavailable"`; `error` equals that sentence; `facts`, `contract` and `attempts` are each None; the fake `ask` has no recorded call; the event's `status == "unavailable"` |
+| `test_a_sheet_the_builder_refuses_is_stored_as_unavailable` | the `gc_30m` inputs with `resolved["ref_epoch"]` replaced by `resolved["last_bar_epoch"] + 60 + 1200` | `status == "unavailable"`; `error` equals the stale-bar sentence of step 2.4 with the fixture's `resolved["instrument"]`; the fake `ask` has no recorded call |
+| `test_an_unexpected_error_is_stored_as_failed` | `load` raises `RuntimeError("boom")` | nothing is raised; `status == "failed"`; `error is None`; `facts is None`; the event's `status == "failed"` |
+| `test_a_model_call_that_raises_is_stored_as_failed_with_the_facts` | `ask` raises `RuntimeError("boom")` | `status == "failed"`; `error is None`; `model is None`; `row.facts["head"]` equals the first line of the fixture's `sheet` |
+| `test_a_run_the_store_refuses_is_still_announced` | `bd_ready` of `booksmart.outlook.store` replaced to return False, as step 2.12 does | nothing is raised; the table holds no row; one event, with `id is None` and `status == "answered"` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/outlook/test_outlook_service.py -q` ends in a
+collection error, `ModuleNotFoundError: No module named 'booksmart.outlook.service'`.
+
+**3.2 G.** Two changes (K6, K12, K13, K16, K39).
+
+`OutlookRunCompleted` in `src/booksmart/core/types.py`, after `SignalUpdated` (`:833`): a plain
+`@dataclass` with the fields `id` (an integer or None), `frame`, `trigger`, `status`,
+`timestamp`, in that order.
+
+New file `src/booksmart/outlook/service.py` with the class `OutlookService`.
+
+| part | the behaviour it must have |
+|---|---|
+| constructor | keyword-only: `root`, `bar_repo`, `pg_session_factory`, `market_hours`, `event_bus`, and four seams with defaults, `load` (`load_inputs`), `ask` (`models.ask`), `clock` (the aware UTC now) and `sleep` (`asyncio.sleep`). It holds one `asyncio.Lock` and the frame of the run in flight, None at the start (K39) |
+| `async run_scheduled(frame, close_at)` | waits for the lock, then does one run with the trigger `scheduled`. It returns nothing and raises nothing but a cancellation |
+| a run, in this order | (1) the frame in flight is set. (2) `as_of` is read from the clock once the lock is held. (3) `inputs = await load(root=..., as_of=..., frame=..., bar_repo=..., pg_session_factory=..., market_hours=...)`. (4) `sheet = build(root, inputs, frame)` and `facts_text = sheet.render()`. (5) `result = await asyncio.to_thread(ask, sheet.product, facts_text, sheet.ids(), frame)`. This is the application's `service.run` order (`app/bias/service.py`, N44) |
+| the status | `answered` when `result["answer"]` isn't None, else `no_answer`. `OutlookUnavailable` from (3) or (4) gives `unavailable`, with the exception's text as `error`. Any other `Exception` gives `failed`, logged as `outlook.run_failed` with the traceback, and `error` stays None |
+| what is stored | one `save_run` call, with `generated_at` read from the clock after (5): `instrument` is the root; `contract` is `sheet.contract`, or None with no sheet; `permission` and `confidence` are the answer's, set only when answered; `answer` is the answer mapping; `facts` is `{"head": <the first line of facts_text>, "facts": [{"id", "lean", "text"} for each fact of the sheet, in the sheet's order]}` whenever the sheet was built, else None; `model` is the `id` of the `MODELS` entry whose `label` equals `result["model"]`, or None (A6); `attempts` is `result["attempts"]`, or None when `ask` wasn't reached; `error` as above |
+| the end of a run | the frame in flight is cleared and the lock released in a `finally`. Then, outside the lock, `OutlookRunCompleted(id=<what save_run returned>, frame, trigger, status, timestamp=<generated_at>)` is published on the bus, and `outlook.run_completed` is logged with the root, the frame, the trigger, the status and the id. A cancelled run stores nothing and publishes nothing |
+| imports | `build` and `OutlookUnavailable` from `.facts`, `load_inputs` from `.loader`, `save_run` from `.store`, `MODELS` and `ask` through `from . import models`. Nothing from `booksmart.ai`, `booksmart.signals` or `booksmart.websocket` (the anti-goal) |
+
+-> verify: the 3.1 command prints `10 passed`.
+Mutations: store `answered` whatever `ask` returned (`test_no_key_stores_no_answer_with_the_facts`
+fails on `status`); let the general handler take `OutlookUnavailable` too (the two `unavailable`
+tests fail on `status`); store the model's label
+(`test_an_answered_run_is_stored_and_announced` fails on `model`); skip the publish when
+`save_run` returns None (`test_a_run_the_store_refuses_is_still_announced` fails: no event).
+
+**3.3 R.** Ten more tests in `tests/outlook/test_outlook_service.py`. Two additions to the
+harness: a fake `ask` that sets a `threading.Event` named `entered` when it is called and then
+waits on a second one, `release`, before it returns `ANSWERED`; and a handler that sets an
+`asyncio.Event` on each completion, which a test awaits under `asyncio.wait_for(..., 5)`. No test
+sleeps: a test waits for `entered` with `await asyncio.to_thread(entered.wait, 5)`, and yields
+with `await asyncio.sleep(0)`. The fake `load` returns the `gc_30m` inputs for `30m` and the
+`gc_4h` inputs for `4h`. `T(text)` reads a UTC time of 2026-10-02 unless the row gives a date.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_request_is_accepted_and_stored_as_on_demand` | `service.request_run("30m")`, then the completion is awaited | the call returned `(True, None)`; one row with `trigger == "on_demand"`, `close_at is None` and `frame == "30m"`; one event with `trigger == "on_demand"` |
+| `test_a_request_is_refused_while_a_run_is_in_flight` | the blocking `ask`; `request_run("30m")`, then at once, with no `await` between, `request_run("4h")`; then `entered` is awaited and `request_run("4h")` is called again; then `release` is set and the completion awaited; then `request_run("4h")` a third time and its completion awaited | the four return values, in order, are `(True, None)`, `(False, "30m")`, `(False, "30m")` and `(True, None)`; two rows, with frames `30m` then `4h` |
+| `test_a_request_is_refused_while_a_scheduled_run_is_in_flight` | the blocking `ask`; `run_scheduled("4h", CLOSE)` started as a task; `entered` awaited; `request_run("30m")`; `release` set; the task awaited | the request returned `(False, "4h")`; one row |
+| `test_a_scheduled_run_waits_for_a_run_in_flight` | the blocking `ask`; `request_run("30m")`; `entered` awaited; `run_scheduled("30m", CLOSE)` started as a task; three yields | before `release`: the task isn't done and no event has arrived. After `release` and both completions: two events, with triggers `on_demand` then `scheduled`, and two rows |
+| `test_the_first_tick_arms_and_runs_nothing` | `await service.tick(T("14:10:00Z"))` on a new service | the return value is `2026-10-02T14:32:30Z`; no event, no row, and the fake `load` has no recorded call |
+| `test_a_tick_at_the_armed_time_runs_the_due_frame_once` | the arming tick at `14:10:00Z`, then `tick(T("14:32:30Z"))`, then the same tick again | the second tick returned `2026-10-02T15:02:30Z`; after the third, one event in all, with `frame == "30m"` and `trigger == "scheduled"`; the row's `close_at` with its zone dropped is `2026-10-02 14:30:00` |
+| `test_a_tick_runs_both_frames_in_order_when_both_are_due` | the arming tick at `13:50:00Z`, then `tick(T("14:02:30Z"))` | two events, with frames `30m` then `4h`; the tick returned `2026-10-02T14:32:30Z` |
+| `test_a_tick_inside_the_daily_break_runs_nothing` | the arming tick at `2026-10-01T21:20:00Z`, then `tick` at `2026-10-01T21:32:30Z` | no event; the second tick returned `2026-10-01T22:02:30Z` |
+| `test_the_loop_sleeps_to_the_earliest_armed_time` | the clock returns `14:10:00Z`; the fake `sleep` records its argument and raises `asyncio.CancelledError` | `await service.schedule_loop()` raises `asyncio.CancelledError`, and the recorded arguments are `[1350.0]` |
+| `test_an_error_in_one_pass_of_the_loop_does_not_stop_it` | the clock raises `RuntimeError` on its first call and returns `14:10:00Z` after it; the fake `sleep` records each argument and raises `asyncio.CancelledError` on its second call | the recorded arguments are `[30, 1350.0]` |
+
+-> verify: the 3.1 command prints `10 failed, 10 passed`; each failure is an `AttributeError`
+naming `request_run`, `tick` or `schedule_loop`.
+
+**3.4 G.** Three methods on `OutlookService`, and one constant (K15, K16, K17).
+
+| name | the behaviour it must have |
+|---|---|
+| `request_run(frame)` | a plain method, not a coroutine, so that the check and the claim can't be split by another task. When a frame is in flight it returns `(False, <that frame>)`. Otherwise it sets the frame in flight, starts one background task that takes the lock and does one run with the trigger `on_demand` and no `close_at`, keeps a reference to the task until it ends, and returns `(True, None)` |
+| `async tick(now)` | The first call arms both frames with `next_refresh(now, frame, tz=market_hours.tz)`, logs `outlook.schedule_armed` with the root and the two times, and runs nothing. A later call takes `due_runs(now, <the armed times>, market_hours)`, keeps the armed times it returns, and awaits `run_scheduled(frame, close_at)` for each run in the order given. Every call returns the earliest armed time |
+| `async schedule_loop()` | forever: read the clock once, `wake = await tick(<that reading>)`, then `await sleep(max(0, <seconds from the reading to wake>))`. An `Exception` in a pass is logged as `outlook.schedule_error` with the traceback, the loop sleeps `SCHEDULE_ERROR_WAIT_S`, and it goes on. A cancellation ends it |
+| `SCHEDULE_ERROR_WAIT_S` | 30, a module constant |
+
+-> verify: the 3.1 command prints `20 passed`.
+Mutations: drop the in-flight check from `request_run`
+(`test_a_request_is_refused_while_a_run_is_in_flight` fails on its second value); set the frame
+in flight inside the background task and not before it (the same test fails on its second
+value); keep the old armed times in `tick`
+(`test_a_tick_at_the_armed_time_runs_the_due_frame_once` fails: two events); remove the catch in
+`schedule_loop` (`test_an_error_in_one_pass_of_the_loop_does_not_stop_it` fails with the
+`RuntimeError`).
+
+**3.5 R.** The history domain, red (K19, K21). Three files.
+
+`frontend/contract/ws_contract.json`: `history` gains `"outlook_runs": ["id", "generated_at",
+"as_of", "frame", "close_at", "trigger", "status", "permission", "confidence", "model"]`, and
+`terminal_unused.history` gains `"outlook_runs"`.
+
+`tests/websocket/test_frontend_contract.py`: `_history_model_instances()` (`:227`) gains the key
+`"outlook_runs"`, an `OutlookRunModel` with every one of its sixteen columns set (`id=7`, the
+three times set to the file's `TS`, `attempts=["x"]`, `error="e"`).
+
+New file `tests/websocket/test_history_outlook.py`, with the `store` fixture and the autouse
+`_pin_active_root` of `tests/websocket/test_history_specialists.py:41-72` copied, and a row
+builder `_run(generated_at, **overrides)` that defaults to an answered scheduled `30m` run for
+`GC` with an answer, a facts mapping and an attempts list. `BASE` is a fixed aware UTC time on a
+whole second; every request passes `before` one hour after the newest row.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_page_holds_the_lean_row_and_nothing_else` | one row | `set(row)` equals the ten names of the contract's list; `row["id"]` is the stored id; `frame == "30m"`, `trigger == "scheduled"`, `status == "answered"`, `permission == "LONG"`, `confidence == "MEDIUM"`, `model == "deepseek-v4.1-flash"`; `row["generated_at"]`, `row["as_of"]` and `row["close_at"]` each parse with `datetime.fromisoformat` to the stored instant when a value with no zone is read as UTC |
+| `test_a_run_on_demand_has_a_null_close` | one row with `trigger="on_demand"`, `close_at=None` | `row["close_at"] is None` and `row["trigger"] == "on_demand"` |
+| `test_rows_are_scoped_to_the_products_root` | one row each for `GC`, `ES` and `NQ` | a request with no instrument returns `out["instrument"] == "GC"` and only the `GC` row's id; with `"instrument": "ES"` it returns only the `ES` row's id |
+| `test_rows_come_back_oldest_first` | three `GC` rows, at `BASE`, 30 minutes later and 60 minutes later | the ids of `out["rows"]` are in that order |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_history_outlook.py
+tests/websocket/test_frontend_contract.py -q` prints `6 failed`: the four new tests with
+`BadRequestError: unknown_domain`, `test_every_contract_history_domain_is_registered` on its set
+comparison, and `test_every_history_normalizer_emits_contract_fields[outlook_runs]` with
+`KeyError: 'outlook_runs'`. Every other test of the contract file passes.
+
+**3.6 G.** In `src/booksmart/websocket/history_api.py` (K19):
+
+| name | the behaviour it must have |
+|---|---|
+| `normalize_outlook_run_history(row)` | after `normalize_fusion_panel_history` (`:742`). It returns the ten lean fields and no other key: `id`, the three times through `_iso`, and the six text columns as stored. It reads no other attribute of the row |
+| `DOMAINS["outlook_runs"]` | a `_DomainSpec` in the form of the staging domains (`:943-976`): `OutlookRunModel`, `"generated_at"`, `"bd"`, the normalizer, `keying="optional"`, `product_stamped=True` (P65) |
+| `_WIRE_COLUMNS["outlook_runs"]` (`:1015`) | the same ten names, so that a page never selects `answer`, `facts` or `attempts` |
+
+-> verify: the 3.5 command prints no failure, and the contract file's count is one more than
+before step 3.5 (the new parameter); the new file prints 4 passed.
+Mutations: add `"facts": row.facts` to the normalizer
+(`test_a_page_holds_the_lean_row_and_nothing_else` fails: the projected row has no such
+attribute); set `product_stamped=False` (`test_rows_are_scoped_to_the_products_root` fails: the
+first request returns three ids).
+
+**3.7 R.** The `OUTLOOK` event, red (K18, K21). Four files.
+
+`frontend/contract/ws_contract.json`: `events` gains `"OUTLOOK": ["ts", "id", "frame", "trigger",
+"status"]`, and `terminal_unused.events` gains `"OUTLOOK"`.
+
+`tests/websocket/_events.py`: a factory `make_outlook_run_completed()` beside
+`make_killzone_update` (`:308`), returning `OutlookRunCompleted(id=7, frame="30m",
+trigger="scheduled", status="answered", timestamp=<the file's fixed time>)`.
+
+`tests/websocket/test_frontend_contract.py`: `_serializer_event_payloads()` (`:83`) gains
+`"OUTLOOK": S.serialize(E.make_outlook_run_completed())`.
+
+New file `tests/websocket/test_trigger_events.py`, with a server builder in the form of
+`tests/websocket/test_subscriptions.py:18-26`, a client attached as
+`tests/websocket/test_heat_stream.py:59-75` attaches one, a reply capture as
+`test_subscriptions.py` has, and a helper `_queued_frames(server, ws)` that returns the parsed
+JSON of each message queued for the client, on the pattern of `_queued_types`
+(`test_subscriptions.py:45`).
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_subscribe_naming_outlook_is_accepted` | `await server._handle_subscribe(ws, {"topics": ["OUTLOOK"]}, "r1")` | the reply's `ok is True` and its `data["topics"] == ["OUTLOOK"]` |
+| `test_a_published_bias_run_reaches_a_subscribed_client` | `server._install_subscriptions()`; the client subscribed to `["OUTLOOK"]`; `await server._event_bus.publish(E.make_outlook_run_completed())` | `_queued_frames` holds one frame, with `eventType == "OUTLOOK"`, `id == 7`, `frame == "30m"`, `trigger == "scheduled"`, `status == "answered"`, and `ts` equal to the factory time's `isoformat()` |
+| `test_a_run_the_store_refused_is_sent_with_a_null_id` | the same, with the event's `id` set to None | the frame's `id is None` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_trigger_events.py
+tests/websocket/test_frontend_contract.py -q` fails in two groups. In the new file, 3 failed: the
+subscribe test on `ok` (the reply is `unknown_topic`), and the two publish tests with no frame
+queued. In the contract file, every case of `test_every_event_serializer_emits_contract_fields`
+(32 with the new one, on today's 31 events) and `test_every_contract_event_has_a_fixture` fail
+with `ValueError: No serializer registered for OutlookRunCompleted`, because the payload map is
+built whole on each call (`:83-139`, `websocket/serializers.py:67-68`). The history tests of the
+contract file pass.
+
+**3.8 G.** In `src/booksmart/websocket/serializers.py`, a serializer registered for
+`OutlookRunCompleted` in the form of `KillzoneUpdate`'s (`:1010-1041`), returning `eventType`
+`"OUTLOOK"`, `ts` through `_serialize_datetime`, and `id`, `frame`, `trigger`, `status` as they
+are. In `src/booksmart/websocket/server.py`: `OutlookRunCompleted` joins `EVENT_TYPES` (`:110`)
+and `"OUTLOOK"` joins `VALID_TOPICS` (`:149`). It joins neither `_LATEST_ONLY_TYPES` nor
+`_HISTORY_TYPES` (P60). -> verify: the 3.7 command prints no failure; the new file prints 3
+passed, and the contract file's count is one more than before step 3.7.
+Mutations: take `OutlookRunCompleted` out of `EVENT_TYPES`
+(`test_a_published_bias_run_reaches_a_subscribed_client` fails: no frame); take `"OUTLOOK"` out
+of `VALID_TOPICS` (`test_a_subscribe_naming_outlook_is_accepted` fails).
+
+**3.9 R.** The two bias actions, red (K20). New file `tests/websocket/test_outlook_actions.py`,
+with the `settings_api` fixture of `tests/websocket/test_settings_actions.py:10-27` copied under
+the name `history_api`, a server built as `:79-99` builds one, and every action called as
+`await server._dispatch_history_action(<action>, <message>)`. A fake service is a small class
+with `request_run(frame)` that records the frame and returns the pair the test gave it. Rows are
+stored through `bd.get_bd_session`.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_get_outlook_run_returns_the_full_row` | one answered row with an answer, a facts mapping, an attempts list and `contract="GCZ6"` | `reply["run"]` has exactly the fourteen keys of the full row (the ten lean names and `contract`, `answer`, `facts`, `error`); `answer` and `facts` equal the stored mappings; `"attempts"` isn't a key |
+| `test_get_outlook_run_gives_null_for_an_unknown_id` | an empty table, `{"id": 99}` | `reply == {"run": None}` |
+| `test_get_outlook_run_refuses_a_bad_id`, for `{}`, `{"id": "7"}`, `{"id": 7.5}` and `{"id": True}` | | `BadRequestError` whose text is `bad_id` |
+| `test_generate_outlook_hands_the_frame_to_the_service` | `server.set_outlook_service(<fake returning (True, None)>)`, `{"frame": "4h"}` | `reply == {"accepted": True, "running_frame": None}`, and the fake recorded `["4h"]` |
+| `test_generate_outlook_reports_the_run_in_flight` | the fake returns `(False, "30m")` | `reply == {"accepted": False, "running_frame": "30m"}` |
+| `test_generate_outlook_refuses_a_bad_frame`, for `{}`, `{"frame": "1h"}` and `{"frame": 30}` | a fake service set | `BadRequestError` whose text is `bad_frame`, and the fake recorded nothing |
+| `test_generate_outlook_without_a_service_is_unavailable` | no service set, `{"frame": "30m"}` | `BadRequestError` whose text is `outlook_unavailable` |
+| `test_a_bad_frame_is_reported_before_a_missing_service` | no service set, `{"frame": "1h"}` | `BadRequestError` whose text is `bad_frame` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_outlook_actions.py -q` prints
+`13 failed`: the five cases that call `set_outlook_service` with `AttributeError`, and the eight
+others with the server's unknown-action error (`_UnknownAction`, `server.py:1586`).
+
+**3.10 G.** Three changes (K19, K20).
+
+| where | the behaviour it must have |
+|---|---|
+| `HistoryApi.get_outlook_run(msg)` in `history_api.py`, beside `get_settings` (`:1578`) | `msg["id"]` must be an `int` and not a `bool`; anything else raises `BadRequestError("bad_id")`. With no store, or when the read fails (logged as `outlook.load_failed`), it returns `{"run": None}`, as `get_settings` degrades. It reads the one row with that `id`, whatever its instrument (K19), and returns `{"run": <the full row>}`, or `{"run": None}` when there is none |
+| `normalize_outlook_run_full(row)` in `history_api.py` | the lean fields of `normalize_outlook_run_history` plus `contract`, `answer`, `facts` and `error` as stored. Never `attempts` |
+| `WebSocketServer` in `server.py` | `__init__` sets the service to None beside the brief dependencies (`:423-431`). `set_outlook_service(service)` stores it, in the form of `set_brief_deps` (`:433`). The type name comes from an import under `TYPE_CHECKING` (`:63-72`) |
+| `_dispatch_history_action` (`:1460`), two branches before the final `raise` (`:1586`) | `get_outlook_run`: with no `HistoryApi` it returns `{"run": None}`, else the method's reply. `generate_outlook`: a `frame` that isn't a key of `schedule.CLOSES` raises `BadRequestError("bad_frame")`, checked first; then no service raises `BadRequestError("outlook_unavailable")`; then `accepted, running = service.request_run(frame)` and the reply is `{"accepted": accepted, "running_frame": running}` |
+
+-> verify: the 3.9 command prints `13 passed`.
+Mutations: add `attempts` to the full normalizer (`test_get_outlook_run_returns_the_full_row`
+fails on its key set); accept a `bool` as an id (`test_get_outlook_run_refuses_a_bad_id` fails on
+`{"id": True}`); check the service before the frame
+(`test_a_bad_frame_is_reported_before_a_missing_service` fails: the text is
+`outlook_unavailable`); reply `accepted` True whatever the service returned
+(`test_generate_outlook_reports_the_run_in_flight` fails).
+
+**3.11 G.** The wiring in `src/booksmart/main.py`, and the key's name. There is no red step: the
+lines sit inside `main()`, which no test can import a closure from (P99), and every piece of
+logic they call was pinned in steps 3.1 to 3.10.
+
+| where | the change |
+|---|---|
+| after the server is built (`:3285-3295`) | when `bar_repo is not None` (K6, P91): one `OutlookService(root=product_spec.root_symbol, bar_repo=bar_repo, pg_session_factory=get_pg_session, market_hours=active_market_hours, event_bus=event_bus)`, then `ws_server.set_outlook_service(...)`. Otherwise the name holds None and nothing is set |
+| beside `manual_brief_task` (`:6832-6834`) | when the service exists, `outlook_task = asyncio.create_task(outlook_service.schedule_loop())`; otherwise `outlook_task = None` |
+| the shutdown block, beside the cancel of `manual_brief_task` (`:6873-6874`) | `if outlook_task: outlook_task.cancel()` |
+| `.env.example`, after `OPENROUTER_API_KEY=` (`:134`) | one comment line saying that the key is OpenCode Go's and that the terminal's bias reads it, and that without it each bias run is stored with no answer; then `OPENCODE_API_KEY=` with no value (C9) |
+
+-> verify, each from the worktree's root:
+`PYTHONPATH=src python -c "import booksmart.main"` exits 0 and prints nothing;
+`Grep` for `OutlookService\(|set_outlook_service\(|schedule_loop\(\)|outlook_task\.cancel\(\)` over
+`src/booksmart/main.py` finds four lines, one for each;
+`Grep` for `^OPENCODE_API_KEY=$` over `.env.example` finds one line;
+`Grep` for `outlook`, case-insensitive, over `src/booksmart` finds lines in `outlook/`, `main.py`,
+`core/types.py`, `core/booksmart_data_models.py`, `websocket/` and `news/calendar.py` (one line
+there today, N45) and in no other file, so nothing under `ai/`, `signals/` or `telegram/` names
+it (the anti-goal);
+and the 3.1, 3.7 and 3.9 commands print `20 passed`, no failure, and `13 passed`.
+No edit to `docker-compose.yml`: the three products get every key of `.env.prod` through
+`env_file` (`docker-compose.yml:4`, `:104`, `:168`).
+
+**Caller's gates after phase 3:** `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff
+check --no-cache src scripts tests`; in `frontend/`, after the guard, `npx vitest run
+src/services/mock/fixtures/contract.test.ts` prints its baseline with no failure, which is the
+check that the two new contract entries sit in `terminal_unused` (P62). No other frontend gate:
+this phase touches nothing under `frontend/src`.
+
+### Phase 4: the panel stage, the half-hour run, the cadence, and the cycle event
+
+Deliverables C5 (the `SPECIALIST_CYCLE` event and the two cadence actions) and C6. Fourteen steps.
+Steps 4.1 and 4.3 edit the function the hourly brief runs, and steps 4.7 and 4.14 add a second
+holder of `brief_generation_lock`; both are high-risk surfaces (R1, R3, and the Risks section).
+Nothing here changes the hourly cycle's stored rows, its directive, its brief, or what it installs.
+The one thing the hourly cycle gains is a publish after its fusion row (step 4.3).
+
+Fixed values used by the tests of this phase:
+
+| value | what it is |
+|---|---|
+| `"GCM6"` | the instrument of the harness in `tests/ai/test_mech_directive_wiring.py` (`:222-225`) |
+| `2026-10-02T14:30:00Z` | a Friday, 10:30 New York: `is_open` is True for GC, ES and NQ (measured, N46) |
+| `2026-10-03T14:30:00Z` | a Saturday: `is_open` is False (measured, N46) |
+| `2026-10-01T21:30:00Z` | a Thursday, 17:30 New York, inside the daily break: `is_open` is False (measured, N46) |
+| the calendar | `get_product_by_root("GC").market_hours`, the real one (`products/registry.py:33`) |
+| the cadence key | `specialist_cadence.GC`, holding the bare JSON string `"hour"` or `"half"` (K24) |
+
+**4.1 P.** The prefactor of the cycle function (K23, K42). One file,
+`src/booksmart/ai/orchestrator.py`, and no test file.
+
+| symbol | the behaviour it must have |
+|---|---|
+| `PanelStage` | a dataclass with `frozen=True, slots=True`, placed after `SpecialistBiasCycleBuild` (`:373`). Thirteen fields, in this order and with these annotations: `cycle_id: str`, `log_scope: str`, `ctx: dict`, `cycle_now: datetime`, `ladder: dict`, `panel: "SpecialistPanel"`, `effective_panel: "SpecialistPanel"`, `fusion: "FusionPanel"`, `panel_latency_ms: int`, `degraded_count: int`, `call_count: int`, `cache_hit_count: int`, `retry_total: int`. `SpecialistPanel` is imported under `TYPE_CHECKING`, beside `FusionPanel` (`:48`), from `.specialists.runtime` |
+| `_run_panel_stage(self, instrument, *, cycle_mode)` | an `async` method placed directly above `_build_specialist_bias_cycle`. It holds, moved and not copied, every line of that function from `if self._specialist_runtime is None:` (`:2665`) to the `return None` that follows the fusion write (`:2750`), with phase 1's `build_cells(ctx)` and its `cells=` argument. Each `return None` stays a `return None`. After the fusion write succeeds it returns a `PanelStage` built from the thirteen local names. It returns `PanelStage | None` |
+| `_build_specialist_bias_cycle` | its signature doesn't change. Its first statement after its imports awaits `self._run_panel_stage(instrument, cycle_mode=cycle_mode)`; a None result returns None; otherwise the thirteen names are bound from the record, under the same names, so that no line of the directive half (`:2752-2939`) is edited |
+| the function-level imports (`:2660-2663`, `:2671`) | each goes with the lines that use it: `uuid`, `fuse_panel` and `load_ai_config` to the stage; `render_panel_block` and `validate_directive` stay; the repository as `_repo` is imported in both |
+
+The thirteen names are the measured set of N41: the names assigned in the moved lines that the
+directive half reads. The eight other names assigned there (`panel_provider`, `panel_model`,
+`invoked_keys`, `cache_hit_keys`, `findings_written`, `findings_parity`, `specialists_enabled`,
+`panel_start`) stay local to the stage. `log_scope` keeps its two values in this step.
+
+-> verify, each from the worktree's root:
+`PYTHONPATH=src python -m pytest tests/ai/test_mech_directive_wiring.py -q` prints its baseline
+with no failure (the count after step 1.8);
+`PYTHONPATH=src python -m pytest tests/ai/test_mech_bias_cycle.py
+tests/ai/test_mech_directive_cutover.py tests/ai/test_specialist_shadow_lineage.py
+tests/ai/test_specialist_digest.py -q` prints its baseline with no failure;
+`python -m ruff check --no-cache src/booksmart/ai/orchestrator.py` prints `All checks passed!`
+(a name the directive half reads and the record lacks is an `F821` here);
+`git show --stat --format= HEAD` lists `src/booksmart/ai/orchestrator.py` and no other file;
+`Grep` over that file finds one line for `def _run_panel_stage`, one for `class PanelStage`, two
+for `save_staging_specialist_findings\(` and two for `save_staging_fusion_panel\(` (one of each
+in the stage and one in the shadow-compare pipeline, P117), so the lines were moved and no copy
+was left.
+If a test file needs an edit for these commands to pass, the implementer stops and reports it:
+either the move changed behaviour or a test was pinned to the function's structure, and the
+caller decides which.
+
+**4.2 R.** The half-hour run and the cycle event, red (K23, K26, K43). One file,
+`tests/ai/test_mech_directive_wiring.py`. Two helpers beside `_run_bias_cycle`:
+
+| helper | what it does |
+|---|---|
+| `_run_half_hour(orch)` | awaits `orch.generate_specialist_half_hour("GCM6")` and returns the result |
+| `_cycle_events(orch)` | imports `SpecialistCycleStored` from `booksmart.core.types` inside its own body (so that the file still collects at this commit), subscribes a new list's `append` to that class on `orch.event_bus`, and returns the list |
+
+Every test below takes `_init_bd` and `monkeypatch` and runs the production shape, as `:859-860`
+does: `AI_SPECIALIST_ENABLED` set to `false` in the body, then `_specialist("mech", _code_dims(),
+mech_dimensions_enabled=True)`. `bd` is the store that `_init_bd` yields. Fusion rows are read in
+`id` order.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_half_hour_run_stores_the_panel_and_its_fusion_and_nothing_else` | `_run_half_hour(orch)` | it returns True; the finding rows' `specialist_key` values, sorted, equal `sorted(SPECIALISTS)` (seven); there is one fusion row, with `cycle_mode == "half_hour"` and `cycle_complete is False`; every finding row's `cycle_id` equals the fusion row's; `_mech_rows(bd) == []`; `_brief_rows(bd) == []`. Each assertion carries a message that names the row kind |
+| `test_a_half_hour_run_leaves_the_installed_snapshot_as_it_was` | `build = await _run_bias_cycle(orch)`; `orch.install_live_specialist_bias(build.snapshot)`; then `_run_half_hour(orch)` | `orch.get_live_specialist_bias() is build.snapshot`; the fusion rows' modes are `["live_bias", "half_hour"]`; one mech row and one brief row, both from the hourly cycle |
+| `test_a_half_hour_run_with_no_panel_source_stores_nothing` | the orchestrator built with `mech_dimensions_enabled=False`, the LLM switch still `false` | `_run_half_hour` returns False; no finding row and no fusion row |
+| `test_a_half_hour_run_announces_its_stored_cycle` | `events = _cycle_events(orch)`; `_run_half_hour(orch)` | one event; its `cycle_mode == "half_hour"`; its `cycle_id` equals the fusion row's; its `timestamp.tzinfo is not None` |
+| `test_the_hourly_cycle_announces_its_stored_cycle` | `events = _cycle_events(orch)`; `build = await _run_bias_cycle(orch)` | one event; its `cycle_mode == "live_bias"`; its `cycle_id == build.snapshot.cycle_id` |
+| `test_a_cycle_whose_fusion_row_is_not_stored_announces_nothing` | `booksmart.signals.repository.save_staging_fusion_panel` replaced, through `monkeypatch.setattr`, by an `async` function that returns -1; `events = _cycle_events(orch)`; `_run_half_hour(orch)` | it returns False, and `events == []` |
+| `test_the_cycle_event_arrives_after_its_fusion_row_is_readable` | an `async` handler subscribed to `SpecialistCycleStored` on `orch.event_bus` that appends `len(await _fusion_rows(bd))` to a list (the class imported inside the test body); `_run_half_hour(orch)` | the list equals `[1]` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive_wiring.py -q` prints the
+baseline passed and `7 failed`: the first three with `AttributeError` naming
+`generate_specialist_half_hour`, and the last four with `ImportError` naming
+`SpecialistCycleStored`.
+
+**4.3 G.** Three changes (K23, K26).
+
+| where | the behaviour it must have |
+|---|---|
+| `src/booksmart/core/types.py`, after `OutlookRunCompleted` | a plain `@dataclass` `SpecialistCycleStored` with `cycle_id: str`, `cycle_mode: str` and `timestamp: datetime`, in that order, no default |
+| `_run_panel_stage` in `ai/orchestrator.py` | `log_scope` is `specialist_live` for `live_bias`, `specialist_half_hour` for `half_hour`, and `specialist_shadow` otherwise. After the fusion write has succeeded, and before the record is returned, it awaits `self.event_bus.publish(...)` of one `SpecialistCycleStored` with the stage's `cycle_id`, its `cycle_mode` and `timestamp=cycle_now`. No `try` around the publish (P82, P112). The class joins the import at `:21` |
+| `generate_specialist_half_hour(self, instrument) -> bool` in `ai/orchestrator.py`, after `generate_specialist_live_bias` (`:2941`) | it awaits `self._run_panel_stage(instrument, cycle_mode="half_hour")` and returns whether a record came back. It builds no directive, calls no brief function, doesn't call `mark_specialist_cycle_complete`, and doesn't call `install_live_specialist_bias` |
+
+-> verify: the 4.2 command prints the baseline plus 7 passed, and the four-file command of step
+4.1 prints its baseline with no failure.
+Mutations (the live cycle and the half-hour run's anti-goals; each undone before the next):
+move the publish above the fusion write
+(`test_the_cycle_event_arrives_after_its_fusion_row_is_readable` fails with `[0]`, and
+`test_a_cycle_whose_fusion_row_is_not_stored_announces_nothing` fails with one event);
+remove the publish (`test_a_half_hour_run_announces_its_stored_cycle` and
+`test_the_hourly_cycle_announces_its_stored_cycle` fail with no event);
+make the half-hour method await `_build_specialist_bias_cycle` with `cycle_mode="half_hour"` and
+install its snapshot (`test_a_half_hour_run_stores_the_panel_and_its_fusion_and_nothing_else`
+fails on the mech rows, and `test_a_half_hour_run_leaves_the_installed_snapshot_as_it_was` fails
+on identity);
+make the half-hour method call `mark_specialist_cycle_complete`
+(`..._and_nothing_else` fails on `cycle_complete`);
+pass `cycle_mode="live_bias"` from the half-hour method (`..._and_nothing_else` fails on
+`cycle_mode`).
+
+**4.4 R.** The `SPECIALIST_CYCLE` event, red (K26, K41). Four files, in the form of step 3.7.
+
+`frontend/contract/ws_contract.json`: `events` gains `"SPECIALIST_CYCLE": ["ts", "cycleId",
+"cycleMode"]`, and `terminal_unused.events` gains `"SPECIALIST_CYCLE"`.
+
+`tests/websocket/_events.py`: a factory `make_specialist_cycle_stored()` beside
+`make_outlook_run_completed`, returning `SpecialistCycleStored(cycle_id="c-1",
+cycle_mode="half_hour", timestamp=TS)`.
+
+`tests/websocket/test_frontend_contract.py`: `_serializer_event_payloads()` gains
+`"SPECIALIST_CYCLE": S.serialize(E.make_specialist_cycle_stored())`.
+
+`tests/websocket/test_trigger_events.py` (created in step 3.7) gains two tests on its own helpers:
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_subscribe_naming_specialist_cycle_is_accepted` | `await server._handle_subscribe(ws, {"topics": ["SPECIALIST_CYCLE"]}, "r1")` | the reply's `ok is True` and its `data["topics"] == ["SPECIALIST_CYCLE"]` |
+| `test_a_stored_cycle_reaches_a_subscribed_client` | `server._install_subscriptions()`; the client subscribed to `["SPECIALIST_CYCLE"]`; `await server._event_bus.publish(E.make_specialist_cycle_stored())` | `_queued_frames` holds one frame, with `eventType == "SPECIALIST_CYCLE"`, `cycleId == "c-1"`, `cycleMode == "half_hour"`, and `ts` equal to `TS.isoformat()` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_trigger_events.py
+tests/websocket/test_frontend_contract.py -q` fails in two groups. In the trigger file, `2 failed,
+3 passed`: the subscribe test on `ok` (the reply is `unknown_topic`) and the publish test with no
+frame queued. In the contract file, every case of
+`test_every_event_serializer_emits_contract_fields` (33 with the new one) and
+`test_every_contract_event_has_a_fixture` fail with `ValueError: No serializer registered for
+SpecialistCycleStored`. The history tests of the contract file pass.
+
+**4.5 G.** In `src/booksmart/websocket/serializers.py`, a serializer registered for
+`SpecialistCycleStored` in the form of `OutlookRunCompleted`'s (step 3.8), returning `eventType`
+`"SPECIALIST_CYCLE"`, `ts` through `_serialize_datetime`, `cycleId` from `cycle_id` and
+`cycleMode` from `cycle_mode`. In `src/booksmart/websocket/server.py`: the class joins
+`EVENT_TYPES` (`:110`) and `"SPECIALIST_CYCLE"` joins `VALID_TOPICS` (`:149`). It joins neither
+`_LATEST_ONLY_TYPES` nor `_HISTORY_TYPES` (P60). -> verify: the 4.4 command prints no failure; the
+trigger file prints `5 passed`, and the contract file's count is one more than before step 4.4.
+Mutations: take the class out of `EVENT_TYPES` (`test_a_stored_cycle_reaches_a_subscribed_client`
+fails: no frame); take `"SPECIALIST_CYCLE"` out of `VALID_TOPICS`
+(`test_a_subscribe_naming_specialist_cycle_is_accepted` fails).
+
+**4.6 R.** The cadence store and the tick, red (K24, K25, K44). New file
+`tests/core/test_specialist_cadence.py` (`tests/core/` is a package and holds one test file
+today, N46). The store tests take `bd_session`; rows are written and read through
+`bd.get_bd_session` with `UserSettingModel`. The tick's tests pass the real GC calendar, a fixed
+`now`, a new `asyncio.Lock()`, and a `run` that is an `async` function recording its calls in a
+list and returning True.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_missing_row_reads_as_hour` | an empty store | `await read_cadence("GC") == "hour"` |
+| `test_a_saved_cadence_is_read_back_for_its_own_product` | `await write_cadence("GC", "half")` | the write returned True; `read_cadence("GC") == "half"`; `read_cadence("ES") == "hour"` |
+| `test_the_cadence_is_stored_under_the_products_key_as_a_bare_string` | the same write; then a row stored directly with key `specialist_cadence.ES` and value `"half"` | the store holds a row whose `key == "specialist_cadence.GC"` and whose `value == "half"`; and `read_cadence("ES") == "half"` |
+| `test_a_second_save_replaces_the_first` | `half`, then `hour`, for `GC` | `read_cadence("GC") == "hour"`, and the store holds one row for that key |
+| `test_an_unknown_stored_value_reads_as_hour` | rows stored directly: `specialist_cadence.GC` with `"weekly"`, `specialist_cadence.ES` with `{"cadence": "half"}` | both read `hour` |
+| `test_a_store_that_is_not_ready_reads_as_hour_and_saves_nothing` | no `bd_session`; `await bd.close_booksmart_data()` first, so the test doesn't depend on what ran before it | `read_cadence("GC") == "hour"`, and `write_cadence("GC", "half") is False` |
+| `test_a_store_that_fails_reads_as_hour_and_saves_nothing` | no `bd_session`; `await bd.init_booksmart_data("sqlite+aiosqlite://")` with no table created, closed again in a `finally` | the same two assertions |
+| `test_the_tick_is_closed_outside_market_hours`, for the Saturday and for the break | the tick called with no row stored, then again after `write_cadence("GC", "half")` | both calls return `"closed"`, and `run` recorded no call |
+| `test_the_tick_does_nothing_at_cadence_hour` | the open instant, no row; called once with the lock free and once with the lock held | both calls return `"cadence_hour"`, and `run` recorded no call |
+| `test_the_tick_is_busy_while_a_brief_is_generating` | the open instant, `half` stored, `await lock.acquire()` before the call; the tick awaited through `asyncio.wait_for(..., timeout=1.0)`, so that a tick which waits for the lock fails in a second and not at the 30 s budget | it returns `"busy"`; `run` recorded no call; `lock.locked()` is still True |
+| `test_the_tick_runs_under_the_lock_and_frees_it` | the open instant, `half` stored, a `run` that appends `lock.locked()` | it returns `"ran"`; the list equals `[True]`; `lock.locked()` is False afterwards |
+| `test_a_run_that_raises_leaves_the_lock_free` | the same, with a `run` that raises `RuntimeError("boom")` | the tick raises that `RuntimeError`, and `lock.locked()` is False afterwards |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/core/test_specialist_cadence.py -q` fails at
+collection with `ModuleNotFoundError: No module named 'booksmart.core.specialist_cadence'`, and
+runs no test.
+
+**4.7 G.** New module `src/booksmart/core/specialist_cadence.py` (K24, K25, K44). It imports
+nothing from `booksmart.ai` or `booksmart.websocket`. Its logger is a `structlog` logger, created
+as `core/market_holidays.py:15-19` creates one.
+
+| name | the behaviour it must have |
+|---|---|
+| `CADENCES` | the tuple `("hour", "half")` |
+| `async read_cadence(root) -> str` | when `bd_ready()` is false it returns `"hour"`. Otherwise it reads the `UserSettingModel` row whose key is `specialist_cadence.{root}` through `get_bd_session`, and returns the stored value when that value is a `str` in `CADENCES`, and `"hour"` in every other case: no row, any other value, or a read that raises (logged as `cadence.read_failed` with the root). It never raises |
+| `async write_cadence(root, value) -> bool` | when `bd_ready()` is false it returns False. Otherwise it upserts the row under that key with `session.merge`, as `set_settings` does (`websocket/history_api.py:1603-1608`), with the value as given and `updated_at` set to the current UTC time, and returns True. A write that raises is logged as `cadence.write_failed` with the root and returns False. It doesn't validate the value: `set_specialist_cadence` does (step 4.11), and `read_cadence` reads an unknown value as `hour` |
+| `async half_hour_tick(*, root, market_hours, now, lock, run) -> str` | in this order: `"closed"` when `market_hours.is_open(now)` is false; `"cadence_hour"` when `await read_cadence(root)` isn't `"half"`; `"busy"` when `lock.locked()`; otherwise it awaits `run()` inside `async with lock` and returns `"ran"`, whatever `run` returned. A `run` that raises is not caught. Each return is logged first as `specialist.half_hour_tick` with the root and the reason |
+
+-> verify: the 4.6 command prints `13 passed`.
+Mutations (the lock is the one the hourly brief takes, `main.py:4176`; each undone before the
+next): await `run()` without taking the lock (`test_the_tick_runs_under_the_lock_and_frees_it`
+fails with `[False]`); take the lock with `acquire` and release it after `run()` returns, with no
+`finally` (`test_a_run_that_raises_leaves_the_lock_free` fails); take the lock without the
+`locked()` check (`test_the_tick_is_busy_while_a_brief_is_generating` fails with a timeout);
+read the cadence before the market check (`test_the_tick_is_closed_outside_market_hours` fails on
+its first call with `"cadence_hour"`); drop the market check (the same test fails on its second
+call with `"ran"`); return the stored value without the `CADENCES` check
+(`test_an_unknown_stored_value_reads_as_hour` fails).
+
+**4.8 R.** The dossier script, red (K28). New file `tests/scripts/test_signal_review_dossiers.py`.
+It loads `scripts/signal_review_dossiers.py` by path, as
+`tests/scripts/test_failed_auction_census.py:22-27` loads its script, and replaces the module's
+`query` (`:43`, the one function that reaches a container) with a stub that returns the rows the
+test gives it. Each row is a mapping of strings, as `csv.DictReader` gives them, with `id`,
+`panel_id`, `cycle_mode`, `generated_at` (for example `2026-10-02T14:00:05+00:00`) and
+`instrument` (`GCZ6:COMEX`).
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_the_fallback_never_returns_a_half_hour_panel` | `p-hour` with `cycle_mode` `live_bias` at 14:00:05Z, and `p-half` with `half_hour` at 14:30:05Z; `by_id, find = load_panels("2026-10-02T00:00:00+00:00")` | `find("GCZ6:COMEX", <14:45:00Z, aware>)["panel_id"] == "p-hour"`, with a message naming the panel returned; and `set(by_id) == {"p-hour"}` |
+| `test_the_fallback_returns_the_latest_hourly_panel` | two `live_bias` panels, `p-1` at 14:00:05Z and `p-2` at 15:00:05Z | the lookup at 15:10:00Z returns `p-2`, and at 14:45:00Z returns `p-1` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/scripts/test_signal_review_dossiers.py -q`
+prints `1 failed, 1 passed`: the first test fails because the lookup returns `p-half`.
+
+**4.9 G.** In `scripts/signal_review_dossiers.py`, `load_panels` (`:170`) drops every row whose
+`cycle_mode` is `half_hour` before it builds `by_id` and the latest-before index. Nothing else in
+the script changes; `COLS["panels"]` already selects the column (`:35`). -> verify: the 4.8
+command prints `2 passed`, and `python -m ruff check --no-cache
+scripts/signal_review_dossiers.py` prints `All checks passed!`.
+
+**4.10 R.** The two cadence actions, red (K20, K24). New file
+`tests/websocket/test_cadence_actions.py`, with the `settings_api` fixture of
+`tests/websocket/test_settings_actions.py:10-27` copied under the name `history_api`, and an
+autouse fixture that pins the product as `tests/websocket/test_history_specialists.py:66-72` does
+(`_active_root` returns `"GC"`). A server is built as `test_settings_actions.py:86-94` builds one.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_the_cadence_reads_hour_before_any_save` | an empty store | `await api.get_specialist_cadence({}) == {"cadence": "hour"}` |
+| `test_a_saved_cadence_is_returned_and_read_back` | `await api.set_specialist_cadence({"cadence": "half"})` | the reply is `{"cadence": "half"}`, and `get_specialist_cadence({})` then returns the same |
+| `test_the_cadence_is_saved_for_the_active_product_only` | the same save; then `_active_root` pinned to `"ES"` | `get_specialist_cadence({}) == {"cadence": "hour"}` |
+| `test_a_bad_cadence_is_refused_and_nothing_is_saved`, for `{"cadence": "weekly"}`, `{}`, `{"cadence": 1}` and `{"cadence": "HALF"}` | | `BadRequestError` whose text is `bad_cadence`, and `get_specialist_cadence({})` still returns `{"cadence": "hour"}` |
+| `test_a_save_the_store_refuses_is_reported` | `await bd.close_booksmart_data()` in the body, before the save | `set_specialist_cadence({"cadence": "half"})` raises `BadRequestError` whose text is `cadence_not_saved`, and `get_specialist_cadence({})` returns `{"cadence": "hour"}` |
+| `test_the_cadence_actions_route_through_the_server_dispatch` | a server with the API | `await server._dispatch_history_action("set_specialist_cadence", {"cadence": "half"})` returns `{"cadence": "half"}`, and the `get_specialist_cadence` action then returns the same |
+| `test_the_cadence_actions_without_a_history_api` | a server built with no `history_api` | the `get_specialist_cadence` action returns `{"cadence": "hour"}`, and the `set_specialist_cadence` action raises `BadRequestError` whose text is `cadence_not_saved` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_cadence_actions.py -q` prints
+`10 failed`: the eight cases that call the API's methods with `AttributeError`, and the two that
+go through the server with its unknown-action error (`_UnknownAction`, `server.py:1586`).
+
+**4.11 G.** Two changes (K20, K24).
+
+| where | the behaviour it must have |
+|---|---|
+| `HistoryApi.get_specialist_cadence(msg)` in `websocket/history_api.py`, beside `get_settings` (`:1578`) | returns `{"cadence": await read_cadence(self._active_root())}`. It never raises |
+| `HistoryApi.set_specialist_cadence(msg)` | `msg.get("cadence")` must be a `str` in `CADENCES`; anything else raises `BadRequestError("bad_cadence")`, checked before any write. Then `await write_cadence(self._active_root(), <the value>)`; a False result raises `BadRequestError("cadence_not_saved")`. It returns `{"cadence": <the value>}`. The three names are a module-level import from `..core.specialist_cadence` |
+| `_dispatch_history_action` in `websocket/server.py`, two branches before the final `raise` (`:1586`), after the two of step 3.10 | `get_specialist_cadence`: with no `HistoryApi` it returns `{"cadence": "hour"}`, else the method's reply. `set_specialist_cadence`: with no `HistoryApi` it raises `BadRequestError("cadence_not_saved")`, else the method's reply |
+
+-> verify: the 4.10 command prints `10 passed`.
+Mutations: save before the check (`test_a_bad_cadence_is_refused_and_nothing_is_saved` fails:
+nothing is raised, or the cadence read back isn't `hour`); use a fixed root in place of
+`_active_root()` (`test_the_cadence_is_saved_for_the_active_product_only` fails); reply
+`{"cadence": "half"}` whatever `write_cadence` returned
+(`test_a_save_the_store_refuses_is_reported` fails).
+
+**4.12 R.** The forward helper, red (K26, P93, P95). New file
+`tests/test_main_cycle_event_forward.py`. It imports `_forward_specialist_cycle_events` from
+`booksmart.main` at module level, as `tests/test_main_snapshot_scheduling.py:8` imports names of
+that module. Each test builds two `EventBus()` instances, `specialist_bus` and `main_bus`, and
+calls `_forward_specialist_cycle_events(specialist_bus, main_bus)`.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_stored_cycle_on_the_specialist_bus_reaches_the_main_bus` | a list's `append` subscribed to `SpecialistCycleStored` on `main_bus`; one such event published on `specialist_bus` | the list holds that one event, by identity |
+| `test_a_signal_event_does_not_cross_from_the_specialist_bus` | a list's `append` subscribed to `SignalGenerated` on `main_bus`; `SignalGenerated(signal_id="sig-1", instrument="GCM6", signal_type="LONG", timestamp=<a fixed aware time>)` published on `specialist_bus` | the list is empty |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/test_main_cycle_event_forward.py -q` fails at
+collection with `ImportError: cannot import name '_forward_specialist_cycle_events'`, and runs no
+test.
+
+**4.13 G.** In `src/booksmart/main.py`, a module-level function
+`_forward_specialist_cycle_events(specialist_bus, main_bus) -> None`, placed with the module's
+other helpers above `main()`. It subscribes `main_bus.publish`, the bound method itself and no
+wrapper, to `SpecialistCycleStored` on `specialist_bus`, and to no other class. (A plain function
+that calls `publish` would be run as a synchronous handler, and its coroutine would never be
+awaited: `core/event_bus.py:70-73`.) `SpecialistCycleStored` joins the module's import from
+`.core.types`. -> verify: the 4.12 command prints `2 passed`.
+Mutations: subscribe a `lambda` that calls `main_bus.publish(event)`
+(`test_a_stored_cycle_on_the_specialist_bus_reaches_the_main_bus` fails: the list is empty); add a
+second subscription for `SignalGenerated`
+(`test_a_signal_event_does_not_cross_from_the_specialist_bus` fails).
+
+**4.14 G.** The wiring in `src/booksmart/main.py`. There is no red step, for the reason step 3.11
+gives (P99): every piece of logic these lines call was pinned in steps 4.2 to 4.13.
+
+| where | the change |
+|---|---|
+| right after `specialist_event_bus = EventBus()` (`:3558`) | `_forward_specialist_cycle_events(specialist_event_bus, event_bus)` |
+| a closure `half_hour_specialist_run()`, defined directly after `generate_hourly_brief` (`:4814`) | it returns at once when `specialist_shadow_orchestrator is None`. Otherwise it awaits `half_hour_tick(root=product_spec.root_symbol, market_hours=active_market_hours, now=<the current aware UTC time>, lock=brief_generation_lock, run=<a zero-argument callable>)`. The callable returns the awaitable of `specialist_shadow_orchestrator.generate_specialist_half_hour(active_instrument)`, and reads `active_instrument` when it is called, because a roll rebinds that name (`:2858`, `:2924`). The closure returns None |
+| right after the hourly brief's registration (`:5199-5204`) | `scheduler.add_cron_job(half_hour_specialist_run, hour=_HOURLY_MARKET_BRIEF_CRON_HOURS, minute=30, job_id="half_hour_specialist_run")` |
+
+Nothing is added to `_on_brief_job_missed` (`:4235`): a half-hour job that the scheduler missed
+starts no catch-up, and the next :30 is the retry (K25, N46).
+
+-> verify, each from the worktree's root:
+`PYTHONPATH=src python -c "import booksmart.main"` exits 0 and prints nothing;
+`Grep` over `src/booksmart/main.py` finds two lines for `_forward_specialist_cycle_events\(` (the
+definition and the call), one for `half_hour_tick\(`, one for `generate_specialist_half_hour\(`,
+and one for `job_id="half_hour_specialist_run"`;
+`Grep` for `half_hour` over `src/booksmart/telegram` and `src/booksmart/signals` finds nothing
+(the anti-goal: a half-hour run reaches neither);
+`python -m ruff check --no-cache src/booksmart/main.py` prints `All checks passed!`;
+and the commands of steps 4.2, 4.6, 4.10 and 4.12 print the baseline plus 7 passed, `13 passed`,
+`10 passed` and `2 passed`.
+
+**Caller's gates after phase 4:** `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff
+check --no-cache src scripts tests`; in `frontend/`, after the guard, `npx vitest run
+src/services/mock/fixtures/contract.test.ts` prints its baseline with no failure (the new event
+sits in `terminal_unused`, P62). No other frontend gate: this phase touches nothing under
+`frontend/src`. The mutations of steps 4.3 and 4.7 are in the phase report before the caller
+reads this phase as done.
+
+### Phase 5: the page's data layer and its components, built beside the old page
+
+The route doesn't change in this phase: `/gc/intel` draws today's page until phase 6 (K36). Paths
+are under `frontend/src` unless a step says otherwise, and every vitest command runs from
+`frontend/` after the guard.
+
+- **Two dispatches.** Steps 5.1 to 5.18 are pure modules: no React, no data source. Steps 5.19 to
+  5.32 are the hooks and the components. The caller runs `npx tsc -b` between the two.
+- **A red step whose module is new** fails as a whole file: vitest prints `Test Files  1 failed
+  (1)` and runs no test, and the error is vite's `Failed to resolve import "<specifier>" from
+  "<the test file>". Does the file exist?` (N51). **A red step that adds tests to a module that
+  exists** fails test by test, because a name the module doesn't export yet is `undefined` at run
+  time.
+- **A test count** counts each row of an `it.each` as one test, as vitest does.
+- **Words.** Every string a trader reads is the mockup's or table W's. A step gives it in quotes,
+  and the implementer copies it by character: `…` is U+2026, `−` is U+2212, `·` is U+00B7, `×` is
+  U+00D7, and `—` is U+2014. Every clock text is HH:MM.
+- **Components** take props and read no store and no data source; `CadenceSeg` is the one
+  exception (step 5.24). They carry `itl-` class names and import no stylesheet; phase 6 writes
+  the rules. A component test finds an element by its role, its accessible name or its text, and
+  asserts two classes only: `itl-low` on a dim delta cell (step 5.27) and `itl-hl` on a
+  highlighted card (step 5.25, and the page's test in phase 6). Each is a state the trader sees
+  that no text or role carries, so the class is its only seam in jsdom (N54).
+- **Numbers** on a card go through `products/format.ts`, as every other page's do: `fmtDeltaFull`
+  for a delta, `fmtSigned(value, 1)` for a price change in points, and `fmtPrice(value,
+  decimals)` for a level. Where that differs from the mockup's own text it is departure M18.
+- **No mutation routine.** The page isn't the emission path, sizing or data integrity, so the
+  committed red and green pair is the bar. Step 5.20 lists one mutation anyway, because phase 6
+  deletes the old tests of `pageRange`.
+
+**Fixtures.** `features/intel/testFixtures.ts` is test support: a `.ts` file, so the react-refresh
+lint rule doesn't scan it (N52). Each name is added in the red step that first uses it. A row
+builder returns a wire row (snake-case keys, times as ISO text), and `over` replaces fields.
+
+| name | what it gives | first used |
+|---|---|---|
+| `NY_CAL` | `{tz: 'America/New_York', open: '18:00', close: '17:00', holidays: []}` | 5.7 |
+| `NOW_S` | `1790954220`, Friday 2026-10-02 at 11:17 New York (`15:17:00Z`) | 5.7 |
+| `iso(s)` | the ISO-8601 UTC text of an epoch second, as `toISOString` writes it | 5.11 |
+| `leanRun(id, frame, closeS, over?)` | the ten lean fields: `id`, `frame`, `close_at: iso(closeS)`, `as_of: iso(closeS + 151)`, `generated_at: iso(closeS + 170)`, `trigger: 'scheduled'`, `status: 'answered'`, `permission: 'LONG'`, `confidence: 'MEDIUM'`, `model: 'm-1'` | 5.11 |
+| `onDemandRun(id, frame, asOfS, over?)` | `leanRun` with `close_at: null`, `as_of: iso(asOfS)`, `generated_at: iso(asOfS + 20)`, `trigger: 'on_demand'` | 5.11 |
+| `fullRun(id, frame, closeS, over?)` | `leanRun` plus `contract: 'GCZ6'`, `error: null`, `answer: {permission: 'LONG', confidence: 'MEDIUM', summary: 'Buyers hold the 30m.', reasons: [{stance: 'FOR', text: 'r1', facts: ['C1', 'F2']}, {stance: 'AGAINST', text: 'r2', facts: ['B1']}], would_change: [{text: 'w1', facts: ['C1']}]}` and `facts: {head: 'FACTS for GC (GCZ6) on the 30m frame as of 2026-10-02 10:02 New York time', facts: [{id: 'C1', lean: 'UP', text: 'f1'}, {id: 'F2', lean: 'NONE', text: 'f2'}, {id: 'B1', lean: 'DOWN', text: 'f3'}]}` | 5.11 |
+| `findingRow(cycleId, atS, key, over?)` | every field of `history.specialist_findings`: `generated_at: iso(atS)`, `cycle_id` and `panel_id` the id, `specialist_key: key`, `bias: 'NEUTRAL'`, `state: 'BALANCED'`, `one_line: 'two-sided'`, `degraded: false`, `cells: null`, and null for the rest | 5.15 |
+| `fusionRow(cycleId, atS, over?)` | every field of `history.fusion_panels`: `generated_at: iso(atS)`, the two ids, `cycle_mode: 'live_bias'`, `cycle_complete: true`, `dominant_side: 'LONG'`, `long_alignment_score: 3`, `short_alignment_score: 1`, `dimensions_aligned: 3`, `alignment_score: 3`, `shared_level_weight: null`, `flow_vote: {direction: 'LONG', vote: 1, agreement: 'COHERENT', quality: null}` | 5.15 |
+| `cycleRows(cycleId, atS, over?)` | `{findings, fusion}`: one `findingRow` for each of `svi`, `cumulative_delta`, `liquidity`, `large_trades`, `options`, `candles`, and one `fusionRow`. `over.bias[key]` sets that finding's `bias`. `over.deferred[key]` sets `degraded: true`, `state: 'DEFER'` and `failure_class` to the value given (text or null). `over.dominant` and `over.mode` set the fusion row's `dominant_side` and `cycle_mode` | 5.15 |
+| `cyclesOf(...sets)` | the cycles of any number of `cycleRows` sets: the rows go through `normalizeHistoryRows(rows, 'generated_at')`, then `normalizeFinding` and `normalizeFusion`, then `buildCycles(findings, fusions, [])` | 5.15 |
+| `C0900` | `cycleRows('c-0900', 1790946005, {dominant: 'NONE'})` | 5.15 |
+| `C1000` | `cycleRows('c-1000', 1790949605, {bias: {svi: 'LONG', cumulative_delta: 'LONG'}, deferred: {options: 'options_stale'}, dominant: 'LONG'})` | 5.15 |
+| `C1030` | `cycleRows('c-1030', 1790951405, {mode: 'half_hour', dominant: 'NONE'})` | 5.15 |
+| `C1100` | `cycleRows('c-1100', 1790953205, {bias: {svi: 'SHORT'}, deferred: {options: 'options_stale'}, dominant: 'SHORT'})` | 5.15 |
+
+The clock values behind every assertion below are worked in N49 and N51. At `NOW_S` the 30m
+columns run from index 0 at 1790911800 (Thursday 23:30 New York) to index 23 at 1790953200 (11:00);
+index 19 is 09:00, 20 is 09:30, 21 is 10:00 and 22 is 10:30. The four sample cycles are stored five
+seconds after the 09:00, 10:00, 10:30 and 11:00 closes.
+
+**5.1 P.** `pageRange` moves to its own module. New file
+`features/intel/specialists/pageRange.ts` holds, unchanged, what
+`features/intel/specialists/useSpecialistCycles.ts` has at `:57-58` (`MAX_PAGES`, `PAGE_LIMIT`),
+`:75-78` (`DomainRows`) and `:93-134` (`pageRange`), with its own private `CURSOR` of the same
+value. `pageRange` and `DomainRows` are exported; the three constants aren't. The old hook imports
+the two names from `./pageRange`, keeps its own `CURSOR` for `fetchLive`, and loses the imports
+only `pageRange` used. No test file is touched. -> verify: `cd frontend; npx vitest run
+src/features/intel src/app` prints its baseline with no failure.
+
+**5.2 P.** The cache stops depending on the old hook, so that phase 6 can delete the hook.
+`SpecialistCyclesResult` and `Status` move, unchanged, from `useSpecialistCycles.ts:65-71` into
+`features/intel/specialists/specialistCache.ts`: the interface exported, `Status` not. The cache
+imports the type `SpecialistCycle` from `./specialistCycle` in place of its import at `:20`, and
+the old hook imports `SpecialistCyclesResult` as a type from `./specialistCache`. The cache's
+header comment isn't touched here. No test file is touched. -> verify: the 5.1 command prints the
+same baseline.
+
+**5.3 R.** The three new names leave the unused lists (K21). In
+`frontend/contract/ws_contract.json`, `terminal_unused.events` loses `OUTLOOK` and
+`SPECIALIST_CYCLE`, and `terminal_unused.history` loses `outlook_runs`. Nothing else in the file
+changes and no test file is edited. -> verify: `cd frontend; npx vitest run
+src/services/mock/fixtures/contract.test.ts` prints `2 failed` and the rest of its baseline passed.
+The two are 'event types plus the declared-unused ones equal the contract event keys' and 'history
+domains plus the declared-unused ones equal the contract history keys'.
+
+**5.4 G.** The terminal declares the three names, and the mock can build each.
+
+| where | the behaviour it must have |
+|---|---|
+| `types/events.ts`, `CONTRACT_EVENT_TYPES` (`:24-54`) | gains `'OUTLOOK'` and `'SPECIALIST_CYCLE'` after `'NEWS_STATE'` |
+| `types/events.ts`, two interfaces on the model of `KillzoneUpdateEvent` (`:429`), each with a one-line doc comment as that one has | `OutlookEvent`: `eventType: 'OUTLOOK'`, `ts: number`, `id: number or null`, `frame: '30m' or '4h'`, `trigger: 'scheduled' or 'on_demand'`, `status`: one of `answered`, `no_answer`, `unavailable`, `failed`. `SpecialistCycleEvent`: `eventType: 'SPECIALIST_CYCLE'`, `ts: number`, `cycleId: string`, `cycleMode: string` |
+| `types/events.ts`, `WireEventMap` (`:536-566`) | one line for each of the two |
+| `types/history.ts`, `CONTRACT_HISTORY_DOMAINS` (`:17`) | gains `'outlook_runs'` at its end |
+| `services/mock/fixtures/events.ts`, `EVENT_BUILDERS` (`:1125-1155`) and two builders beside the others | `OUTLOOK`: `ts`, an integer `id`, `frame: '30m'`, `trigger: 'scheduled'`, `status: 'answered'`. `SPECIALIST_CYCLE`: `ts`, a `cycleId` text, `cycleMode: 'live_bias'`. Each builds exactly the contract's fields for its event |
+| `services/mock/history.ts` | for `outlook_runs`: `CURSOR_FIELD` `'generated_at'`, a line in `ISO_CURSOR_DOMAINS`, `STEP` 1,800, and a `ROW_BUILDERS` entry that returns exactly the ten lean fields of K19, with `as_of` and `close_at` written as ISO text by the builder itself (the series writes ISO for the cursor field alone) |
+
+`services/mock/orchestrator.ts` gets no entry, so the mock emits neither event on a timer (N52).
+-> verify: the 5.3 command prints its baseline plus 3 passed and no failure. The contract test
+makes one test for each event name and each domain name (N51), so three names add three tests.
+
+**5.5 R.** The mock's four actions, red (K20). In
+`services/datasource/MockDataSource.test.ts`, a new `describe('intel actions')` whose tests use
+the file's own `ds()`.
+
+| test | the assertion |
+|---|---|
+| 'the cadence reads hour before any save' | `get_specialist_cadence` on `gc` replies `{cadence: 'hour'}` |
+| 'a saved cadence is read back for its product only' | `set_specialist_cadence {cadence: 'half'}` on `gc` replies `{cadence: 'half'}`; then `get_specialist_cadence` replies `{cadence: 'half'}` on `gc` and `{cadence: 'hour'}` on `es` |
+| 'generate_outlook is accepted and announces a run on demand' | with a listener subscribed to `OUTLOOK` on `gc`: `generate_outlook {frame: '4h'}` replies `{accepted: true, running_frame: null}`, and the listener then holds one frame whose `eventType` is `'OUTLOOK'`, `frame` is `'4h'` and `trigger` is `'on_demand'` |
+| 'get_outlook_run finds no stored run' | `get_outlook_run {id: 1}` replies `{run: null}` |
+
+-> verify: `cd frontend; npx vitest run src/services/datasource/MockDataSource.test.ts` prints `4
+failed` and its baseline passed; each failure is `MockDataSource: no handler for action
+"<action>"`.
+
+**5.6 G.** In `services/datasource/MockDataSource.ts`: the four action names join `MOCK_ACTIONS`
+(`:29-41`), and `handle` (`:159-200`) gets four cases.
+
+| action | the behaviour it must have |
+|---|---|
+| `get_specialist_cadence` | replies `{cadence}`, the value held for the product; `hour` until one is saved |
+| `set_specialist_cadence` | holds `hour` or `half` for the product, in memory, for the life of the instance, and replies `{cadence}`. Any other value throws an `Error` whose text is `bad_cadence` |
+| `generate_outlook` | replies `{accepted: true, running_frame: null}`, and inside `handle`, before the reply, emits one `OUTLOOK` frame for the product through the instance's own `emit` (`:71-75`): the payload of `buildEvent('OUTLOOK', ...)` with `frame` the requested one and `trigger: 'on_demand'`. No timer is used, so the disposed check that `request` already makes (`:127`) is the only guard it needs |
+| `get_outlook_run` | replies `{run: null}` |
+
+-> verify: the 5.5 command prints its baseline plus 4 passed.
+
+**5.7 R.** The page's clock rules, red (K29, K30, K33). New file
+`features/intel/intelTime.test.ts`; it imports from `./intelTime` and `./testFixtures` (which
+this step creates with `NY_CAL` and `NOW_S`). Every call below takes `NY_CAL` unless the row says
+otherwise.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'clock text is HH:MM on each clock' | 1 | `nyHm(1790949750) === '10:02'`, `nyHm(1790953649) === '11:07'`, `utcHm(1790949750) === '14:02'` |
+| 'a close is scheduled when the market was open one second before it' | 8 | `isScheduledClose` is true for 1790888400, 1790893800, 1790974800 and 1791153000, and false for 1790890200, 1790892000, 1790976600 and 1791151200 |
+| 'every grain gives 24 columns that end at the newest 30m close' | 3 | for `30m`, `1h` and `4h`: `gridColumns(NY_CAL, NOW_S, grain)` has length 24 and its last value is 1790953200 |
+| 'the 30m columns are consecutive half hours' | 1 | index 0 is 1790911800 and index 22 is 1790951400 |
+| 'the 1h columns skip the closed hour' | 1 | index 0 is 1790866800; the list holds 1790888400 and 1790895600 and doesn't hold 1790892000 |
+| 'the 4h columns sit on the six four-hour closes' | 1 | index 0 is 1790629200, index 1 is 1790647200 and index 22 is 1790949600 |
+| 'the latest close of a frame includes a close at that very second' | 1 | `latestFrameClose(NY_CAL, '30m', NOW_S) === 1790953200`; for `'4h'` it is 1790949600; `latestFrameClose(NY_CAL, '4h', 1790949600) === 1790949600`; and on a Saturday, `latestFrameClose(NY_CAL, '30m', 1791039600) === 1790974800` |
+| 'the next run is the close plus the settle delay' | 5 | `nextRunAt` gives 1790955150 for (`30m`, `NOW_S`), 1790964150 for (`4h`, `NOW_S`), 1790953350 for (`30m`, 1790953300), 1790955150 for (`30m`, 1790953350) and 1791153150 for (`30m`, 1790975820) |
+| 'the window starts 4,500 seconds before the 24th four-hour close' | 1 | `windowStart(NY_CAL, NOW_S) === 1790613900` |
+| 'a day label follows the trading day or the calendar day' | 1 | `tradingDayParts(1790911800)` equals `{dow: 'FRI', day: 2, mon: 'OCT'}`; `calendarDayParts(1790911800)` equals `{dow: 'THU', day: 1, mon: 'OCT'}`; `tradingDayParts(1790629200)` equals `{dow: 'MON', day: 28, mon: 'SEP'}` |
+| 'a calendar closed for a month gives no column and no next run' | 1 | with `holidays` holding every date from `2026-09-01` to `2026-10-31`: `gridColumns` for `1h` equals `[]`; `latestFrameClose` for `30m` is null; `nextRunAt` for `30m` is null; `windowStart` is `NOW_S - 4500` |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/intelTime.test.ts` prints `Test Files
+1 failed (1)` with vite's unresolved-import error for `./intelTime`, and runs no test.
+
+**5.8 G.** New file `features/intel/intelTime.ts`: pure functions, no React, no `Date.now`. Every
+New York reading goes through `etFields` of `products/tradingDay.ts`, and the open test is
+`isOpenIgnoringBreaks` of `products/tradingCalendar.ts`, which takes milliseconds (N50).
+
+| name | the behaviour it must have |
+|---|---|
+| `OUTLOOK_SETTLE_S`, `SPECIALIST_VALID_S`, `STALE_AFTER_S` | exported constants 150, 4,500 and 450 |
+| `Grain`, `Frame` | the types `'30m'`, `'1h'`, `'4h'` and `'30m'`, `'4h'` |
+| `nyHm(epochS)`, `utcHm(epochS)` | HH:MM on the New York clock and on UTC, truncated to the minute |
+| `isScheduledClose(cal, closeS)` | true when `isOpenIgnoringBreaks(cal, closeS - 1 s)` is true and the New York minute of the day of `closeS - 1 s` isn't inside `[cal.close, cal.open)` (K30) |
+| on a grain or a frame | a close is on `30m` when its New York minute of the day is a multiple of 30, on `1h` when a multiple of 60, and on `4h` when it is one of 120, 360, 600, 840, 1,020 and 1,320 (02:00, 06:00, 10:00, 14:00, 17:00 and 22:00) |
+| `gridColumns(cal, nowS, grain)` | epoch seconds, ascending. The last is the newest scheduled 30m close at or before `nowS`; before it, the 23 newest scheduled closes on the grain that are earlier than it |
+| `latestFrameClose(cal, frame, atS)` | the newest scheduled close on the frame at or before `atS`, or null |
+| `nextRunAt(cal, frame, nowS)` | for the earliest scheduled close `c` on the frame with `c + 150 > nowS`, the value `c + 150`; or null |
+| `windowStart(cal, nowS)` | the 24th newest scheduled four-hour close at or before `nowS`, less 4,500 s (K29) |
+| `tradingDayParts(epochS)`, `calendarDayParts(epochS)` | `{dow, day, mon}` of the New York date: three upper-case letters, the day number with no leading zero, three upper-case letters. The trading day is the date of the instant plus six hours, so 18:00 starts the next day; the calendar day is the date of the instant itself |
+| the bound | every walk moves in 1,800 s steps and stops after 1,008 of them (21 days). Past the bound `gridColumns` returns what it found, `latestFrameClose` and `nextRunAt` return null, and `windowStart` returns the oldest four-hour close it found less 4,500 s, or `nowS - 4500` when it found none |
+
+-> verify: the 5.7 command prints `Test Files  1 passed (1)` and `Tests  24 passed (24)`.
+
+**5.9 R.** The cells on a finding, red (K22). In
+`features/intel/specialists/specialistCycle.test.ts`, a new `describe('cells')`. Each test calls
+`normalizeFinding` on a row with the `specialist_key` and the `cells` value named.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'a cumulative_delta row carries its delta cells' | 1 | with `cells: {timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', below_floor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', below_floor: true}], session_delta: 1250}`: `deltaCells` equals `{timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', belowFloor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', belowFloor: true}], sessionDelta: 1250}`, and `candleCells` is null |
+| 'a candles row carries its candle cells' | 1 | with `cells: {timeframes: [{tf: '15m', state: 'BUYERS_IN_CONTROL', flow: 'FLOW_WITH', lean: 'UP'}, {tf: '30m', state: 'SELLERS_IN_CONTROL', flow: 'FLOW_AGAINST', lean: 'DOWN'}]}`: `candleCells` equals `{timeframes: [<the same two entries>]}`, and `deltaCells` is null |
+| 'a row with no cells has neither' | 1 | a `cumulative_delta` row with `cells: null`, and one with no `cells` key: `deltaCells` is null for both |
+| 'cells on another specialist are ignored' | 1 | an `svi` row carrying the delta cells of the first test: `deltaCells` and `candleCells` are both null |
+| 'a malformed cells value never throws' | 4 | a `cumulative_delta` row whose `cells` is `'x'`, `[]`, `{timeframes: 'x'}` or `{}`: `deltaCells` is null |
+| 'a verdict outside the four words reads as null, and an entry without a name is dropped' | 1 | with `timeframes: [{tf: '5m', delta: 1, points: 1, verdict: 'ODD', below_floor: false}, {delta: 2}]`: `deltaCells.timeframes` equals `[{tf: '5m', delta: 1, points: 1, verdict: null, belowFloor: false}]` |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/specialistCycle.test.ts`
+prints `9 failed` and its baseline passed; the first test fails with `deltaCells` being
+`undefined`.
+
+**5.10 G.** In `features/intel/specialists/specialistCycle.ts`: four exported types and two fields
+(the data shapes of the Decisions section give the wire form).
+
+| where | the behaviour it must have |
+|---|---|
+| `DeltaCell`, `DeltaCells` | `{tf, delta, points, verdict, belowFloor}` and `{timeframes, sessionDelta}`. `delta`, `points` and `sessionDelta` are a finite number or null; `verdict` is an `AxisRVerdict` (`types/events.ts:593-594`) or null; `belowFloor` is true only for a stored `true` |
+| `CandleCell`, `CandleCells` | `{tf, state, flow, lean}` and `{timeframes}`. `state` is text or null; `flow` is one of `FLOW_WITH`, `FLOW_AGAINST`, `FLOW_FLAT` or null; `lean` is one of `UP`, `DOWN`, `NONE` or null |
+| `SpecialistFinding` and `normalizeFinding` (`:147-170`) | gain `deltaCells`, which is non-null on a `cumulative_delta` row only, and `candleCells`, non-null on a `candles` row only. Either is null unless the stored `cells` is an object whose `timeframes` is a list. An entry that isn't an object with a text `tf` is dropped. The order of the entries is the stored order. Nothing throws |
+
+Every `SpecialistFinding` in `frontend/src` is built through `normalizeFinding` (N53), so the two
+new fields break no literal. -> verify: the 5.9 command prints its
+baseline plus 9 passed.
+
+**5.11 R.** A stored bias run, red (K19). New file
+`features/intel/outlook/outlookRun.test.ts`; `testFixtures.ts` gains `iso`, `leanRun`,
+`onDemandRun` and `fullRun`.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'a lean row becomes a run with its times in epoch seconds' | 1 | `normalizeLeanRun(leanRun(7, '30m', 1790949600))` equals `{id: 7, generatedAt: 1790949770, asOf: 1790949751, frame: '30m', closeAt: 1790949600, trigger: 'scheduled', status: 'answered', permission: 'LONG', confidence: 'MEDIUM', model: 'm-1'}` |
+| 'a time already in epoch seconds is kept' | 1 | the same row with `generated_at: 1790949770` gives `generatedAt === 1790949770` (the page's reader has turned the cursor field into a number by then, N48) |
+| 'a run on demand has no close' | 1 | `normalizeLeanRun(onDemandRun(8, '4h', 1790953500))` has `closeAt === null`, `asOf === 1790953500` and `trigger === 'on_demand'` |
+| 'a row the page cannot place is dropped' | 8 | `normalizeLeanRun` returns null for: `'x'`; a row with `id: 'a'`; with `frame: '1h'`; with `status: 'odd'`; with `trigger: 'odd'`; with `as_of: 'not a time'`; with `generated_at: null`; and a scheduled row with `close_at: null` |
+| 'a run with no answer carries no permission' | 1 | `leanRun(9, '30m', 1790949600, {status: 'no_answer'})` gives `permission === null` and `confidence === null`, whatever the row holds |
+| 'an answered run with an unknown permission is dropped' | 1 | `{status: 'answered', permission: 'UP'}` gives null |
+| 'a full row carries the answer, the facts and the contract' | 1 | `normalizeRun(fullRun(7, '30m', 1790949600))` has `contract === 'GCZ6'`, `error === null`, `answer.summary === 'Buyers hold the 30m.'`, `answer.reasons` equal to `[{stance: 'FOR', text: 'r1', facts: ['C1', 'F2']}, {stance: 'AGAINST', text: 'r2', facts: ['B1']}]`, `answer.wouldChange` equal to `[{text: 'w1', facts: ['C1']}]`, `facts.head` equal to the fixture's head, and `facts.facts` equal to the fixture's three entries |
+| 'a malformed answer or fact sheet reads as null and the run is kept' | 1 | with `answer: 'x'` and `facts: []`: the result isn't null, `answer` is null and `facts` is null |
+| 'a reason with an unknown stance and a fact with no id are dropped' | 1 | with a third reason `{stance: 'MAYBE', text: 'r3', facts: []}` and a fourth fact `{lean: 'UP', text: 'f4'}`: `answer.reasons` has length 2 and `facts.facts` has length 3 |
+| 'the error sentence of a run that could not start is kept' | 1 | `fullRun(7, '30m', 1790949600, {status: 'unavailable', answer: null, error: 'The market is closed.'})` gives `error === 'The market is closed.'` and `answer === null` |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/outlook/outlookRun.test.ts` prints
+`Test Files  1 failed (1)` with vite's unresolved-import error for `./outlookRun`, and runs no
+test.
+
+**5.12 G.** New file `features/intel/outlook/outlookRun.ts`: types and two pure functions.
+
+| name | the behaviour it must have |
+|---|---|
+| `OutlookRunLean` | `id`, `generatedAt`, `asOf`, `frame`, `closeAt` (a number or null), `trigger`, `status`, `permission` (`LONG`, `SHORT`, `NONE` or null), `confidence` (`LOW`, `MEDIUM`, `HIGH` or null), `model` (text or null) |
+| `OutlookRun` | the lean fields plus `contract` (text or null), `error` (text or null), `answer` (`{summary, reasons: [{stance, text, facts}], wouldChange: [{text, facts}]}` or null) and `facts` (`{head, facts: [{id, lean, text}]}` or null) |
+| `normalizeLeanRun(row)` | returns a run or null. A time is accepted as a finite number of epoch seconds or as ISO text, and is stored as whole epoch seconds. It returns null when the row isn't an object; when `id` isn't an integer; when `frame`, `status` or `trigger` is outside its list; when `generated_at` or `as_of` isn't a time; when a scheduled row has no `close_at`; or when an answered row's `permission` or `confidence` is outside its list. `permission` and `confidence` are null unless the status is `answered` |
+| `normalizeRun(row)` | the same rules for the lean part, then the four full fields. An `answer` or a `facts` value that doesn't have the shape reads as null and the run is kept. A reason whose `stance` isn't `FOR` or `AGAINST` is dropped; a fact with no text `id` is dropped; a `facts` list inside a reason keeps its text entries. `attempts` is never read |
+
+-> verify: the 5.11 command prints `Test Files  1 passed (1)` and `Tests  17 passed (17)`.
+
+**5.13 R.** The words of table W, red. New file `features/intel/wording.test.ts`. Each test
+compares one export of `./wording` with the literal text of its row in "Wording the mockup doesn't
+have"; the implementer copies the text from that table, not from this step.
+
+| test (one per row of W, W5 has none) | the export and its value |
+|---|---|
+| W1 | `noAnswerYet('30m') === 'No 30m answer yet.'` and `noAnswerYet('4h') === 'No 4H answer yet.'`; `frameLabel('4h') === '4H'` and `frameLabel('30m') === '30m'` |
+| W2 | `staleSuffix('11:00') === ' · no answer yet for the 11:00 close'` |
+| W3 | `noValidAnswer('10:30', '10:32') === 'No valid answer for the 10:30 NY close. The facts below are as of 10:32 NY.'` |
+| W4 | `noValidAnswerOnDemand('11:05') === 'No valid answer on demand. The facts below are as of 11:05 NY.'` |
+| W6 | `runDidNotFinish('10:30') === 'The run for the 10:30 NY close did not finish. There is no answer for this close.'` |
+| W7 | `RUN_ON_DEMAND_DID_NOT_FINISH === 'The run on demand did not finish. There is no answer from it.'` |
+| W8 | `marketSuffix('closed') === ' · market closed'`, `marketSuffix('break') === ' · scheduled break'`, and `''` for `'open'` and for null |
+| W9 | `NO_RUN_IN_FORCE === 'no specialist run in force'`, `NO_READING === 'no reading'`, `NO_FUSED_PANEL === 'no fused panel for this cycle'`, `DASH === '—'` |
+| W10 | `NO_CELLS === 'No timeframe cells for this run.'` |
+| W11 | `REQUEST_FAILED_SUFFIX === ' · the request did not go through'` |
+| W12 | `noStoredAnswer('06:00') === 'No stored answer for the 06:00 NY close.'` |
+| W13 | `CADENCE_NOT_CHANGED === 'Specialist cadence not changed.'` |
+| W14 | `LOADING_ANSWER === 'loading the last answer…'`, `LOADING_CYCLES === 'loading specialist cycles…'`, `LOADING_CYCLES_NOTE === 'hydrating the newest panels'` |
+| W15 | `BIAS_QUERY_FAILED === 'bias query failed'`, `SPECIALIST_QUERY_FAILED === 'specialist query failed'` |
+| W16 | `OLDER_NOT_LOADED_SUFFIX === ' · older columns not loaded'` |
+| W17 | `NO_CYCLES_YET === 'no specialist cycles yet'` |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/wording.test.ts` prints `Test Files  1
+failed (1)` with vite's unresolved-import error for `./wording`, and runs no test.
+
+**5.14 G.** New file `features/intel/wording.ts` with the exports of step 5.13 and nothing else. A
+function takes clock text that its caller has already formatted. W5 has no export: the card draws
+the stored run's `error` text as it is. -> verify: the 5.13 command prints `Test Files  1 passed
+(1)` and `Tests  16 passed (16)`.
+
+**5.15 R.** The grid's model, red (K30). New file `features/intel/intelView.test.ts`;
+`testFixtures.ts` gains `findingRow`, `fusionRow`, `cycleRows`, `cyclesOf` and the four sample
+sets. Unless a row says otherwise, a test calls `gridModel({cal: NY_CAL, nowS: NOW_S, grain,
+cycles, runs, truncated: false})` with `grain: '30m'`, `cycles: cyclesOf(C0900, C1000, C1100)` and
+`runs: []`, and reads one row's cells as a list of `{start, span, vote}`. A run in `runs` is a
+`normalizeLeanRun` of a fixture row.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the rows are the six specialists, fusion and the two bias frames' | 1 | the row labels equal `['svi', 'cumulative_delta', 'liquidity', 'large_trades', 'options', 'candles', 'fusion', 'bias 4H', 'bias 30m']` |
+| 'a read that held across two closes is one wide cell' | 1 | the `svi` row equals `[{start: 0, span: 19, vote: null}, {start: 19, span: 2, vote: '·'}, {start: 21, span: 2, vote: 'L'}, {start: 23, span: 1, vote: 'S'}]` |
+| 'a half-hour run splits the cell at its close' | 1 | with `C1030` added: the `svi` row equals `[{0, 19, null}, {19, 2, '·'}, {21, 1, 'L'}, {22, 1, '·'}, {23, 1, 'S'}]` |
+| 'at the 1h grain a half-hour run between two columns is not drawn' | 1 | with `C1030` added and `grain: '1h'`: the `svi` row equals `[{0, 21, null}, {21, 1, '·'}, {22, 1, 'L'}, {23, 1, 'S'}]` |
+| 'two deferred runs stay two cells and are counted by run' | 1 | the `options` row equals `[{0, 19, null}, {19, 2, '·'}, {21, 2, 'D'}, {23, 1, 'D'}]`, and `deferred` equals `['options_stale × 2 (options)']` |
+| 'nothing deferred gives an empty list' | 1 | with `cycles: cyclesOf(C0900)`: `deferred` equals `[]` |
+| 'a deferred finding with no class is listed as unlabelled' | 1 | with one cycle `cycleRows('c-1100', 1790953205, {deferred: {options: null}})`: `deferred` equals `['unlabelled × 1 (options)']` |
+| 'the fusion row follows the dominant side, and a tie reads as neutral' | 1 | the `fusion` row equals `[{0, 19, null}, {19, 2, '·'}, {21, 2, 'L'}, {23, 1, 'S'}]`; with `C1100`'s `dominant` set to `'TIE'` its last cell's vote is `'·'` |
+| 'the 4H bias row holds a run until the next four-hour close' | 1 | with scheduled 4h runs for the closes 1790935200 (`permission: 'SHORT'`) and 1790949600 (`LONG`): the `bias 4H` row equals `[{0, 13, null}, {13, 8, 'S'}, {21, 3, 'L'}]` |
+| 'a 30m run with no answer draws as defer, and a close with no run stays blank' | 1 | with scheduled 30m runs for 1790949600 (answered, `LONG`) and 1790951400 (`status: 'no_answer'`): the `bias 30m` row equals `[{0, 21, null}, {21, 1, 'L'}, {22, 1, 'D'}, {23, 1, null}]` |
+| 'a run on demand fills no cell' | 1 | the runs of the test before plus `onDemandRun(9, '30m', 1790953500, {permission: 'SHORT'})`: the `bias 30m` row is the same list |
+| 'a cell names its run, its word and its span' | 1 | the `svi` cell at 21 has the aria text `'svi, run at 10:00 New York, long, in force for 2 columns'`; the `options` cell at 23 has `'options, run at 11:00 New York, defer'`; the `fusion` cell at 19 has `'fusion, run at 09:00 New York, none, in force for 2 columns'`; with the 4h runs above, the `bias 4H` cell at 21 has `'bias 4H, run at 10:02 New York, long, in force for 3 columns'`; and a blank cell's aria text is null |
+| 'a column is labelled by its New York hour, and the last one is NOW' | 1 | `columns[23].label === 'NOW'`, `columns[22].label === ''`, `columns[21].label === '10'`, `columns[21].aria === 'Open the 10:00 New York close'`, `columns[21].closeS === 1790949600`; at `grain: '1h'`, `columns[22].label === '10'` |
+| 'the day header is the trading day, shortened when it is narrow' | 4 | `dayGroups` as a list of `{label, span}`: for `1h`, `[{'THU 1 OCT', 7}, {'FRI 2 OCT', 17}]`; for `4h`, `[{'MON', 1}, {'TUE 29 SEP', 6}, {'WED 30 SEP', 6}, {'THU 1 OCT', 6}, {'FRI 2 OCT', 5}]`; for `30m`, `[{'FRI 2 OCT', 24}]`; and for `1h` at `nowS: 1790903820`, `[{'THU 1 OCT', 21}, {'FRI 2', 3}]` |
+| 'the span line starts at the first column' | 1 | for `1h`: `spanLine === '24 columns · from THU 1 OCT 11:00 NY'`; for `30m`: `'24 columns · from THU 1 OCT 23:30 NY'`; for `1h` with `truncated: true`: `'24 columns · from THU 1 OCT 11:00 NY · older columns not loaded'` |
+| 'the rule line names the grain' | 1 | for `4h`: `rule === 'One column per 4h candle close on the New York clock; the last column is now. Each cell is the read in force at that close. A read that held across several closes is drawn as one wide cell.'` |
+| 'the NOW column reads up to now and not past the validity window' | 1 | `cycleInForce(cyclesOf(C0900), {closeS: 1790953200, isNow: true}, NOW_S)` is null (the run is older than `NOW_S - 4500`, which is 1790949720); and with a cycle `cycleRows('c-late', 1790954100)` it returns the cycle whose `cycleId` is `'c-late'` (a run stored after the close plus 150 s still shows at `NOW`) |
+| 'a selection that is not a column moves to the newest column before it' | 1 | with the `1h` columns: `resolveSelection(columns, 1790951400) === 1790949600`; `resolveSelection(columns, 1790953200)` is null; `resolveSelection(columns, 1790800000) === 1790866800`; `resolveSelection(columns, null)` is null |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/intelView.test.ts` prints `Test Files
+1 failed (1)` with vite's unresolved-import error for `./intelView`, and runs no test.
+
+**5.16 G.** New file `features/intel/intelView.ts`, pure, with these exports. It imports the clock
+rules from `./intelTime`, the words from `./wording`, and types only from the two data modules.
+
+| name | the behaviour it must have |
+|---|---|
+| `Vote` | `'L'`, `'S'`, `'·'` or `'D'` |
+| `voteOf(finding)` | `'D'` when the finding is degraded; else `'L'` for the bias `LONG`, `'S'` for `SHORT`, and `'·'` for anything else |
+| `cycleInForce(cycles, column, nowS)` | the cycle with the greatest `generatedAt` such that `generatedAt <= closeS + 150` and `generatedAt >= closeS - 4500`; for the `NOW` column the bounds are `<= nowS` and `>= nowS - 4500`. A cycle with no `generatedAt` is never in force. Null when there is none. No cycle is left out for its mode |
+| `biasRunAt(runs, cal, frame, atS)` | the scheduled run of the frame whose `closeAt` equals `latestFrameClose(cal, frame, atS)`; with two, the one with the greater `generatedAt`; null with none. A run on demand is never returned |
+| `resolveSelection(columns, selectedCloseS)` | the mockup's `curIdx` (`:777-784`); `columns` is the list of close seconds that `gridColumns` returns. Null stays null. A value that is a column is kept; a value that isn't becomes the newest column at or before it, or the first column when there is none. A result that is the last column becomes null, which is the live view |
+| `gridModel({cal, nowS, grain, cycles, runs, truncated})` | returns `columns`, `dayGroups`, `rows`, `spanLine`, `deferred` and `rule`, as the next rows say |
+| `columns` | one `{closeS, isNow, label, aria}` for each value of `gridColumns`. `label` is `NOW` for the last column; otherwise the New York hour as two digits, and the empty text on a :30 column at the `30m` grain. `aria` is 'Open the {HH:MM} New York close' |
+| `dayGroups` | adjacent columns with the same trading day, as `{label, span}`. The label is `{DOW} {D} {MON}` when the span is 5 or more, `{DOW} {D}` when it is 2 to 4, and `{DOW}` when it is 1 (the mockup, `:796`) |
+| `rows` | nine `{label, cells}` in the order of the first test. Each cell is `{start, span, vote, aria}`. For a specialist row a column's value is `voteOf` of that key's finding in the cycle in force, or blank when there is no cycle or no such finding. For `fusion` it is `'L'` or `'S'` by the fusion row's `dominantSide` and `'·'` for any other value, or blank with no fusion row. For a bias row it comes from `biasRunAt` at the column's close (the `NOW` column included): `'L'`, `'S'` or `'·'` by `permission` for an answered run, `'D'` for a run that isn't answered, blank with no run |
+| merging | adjacent columns of a row are one cell when they hold the same run (the same cycle key, or the same run id), and adjacent blank columns are one blank cell. Two different runs with the same vote stay two cells |
+| a cell's `aria` | null for a blank cell. Otherwise '{label}, run at {HH:MM} New York, {word}' and then ', in force for {n} columns' when the span is above 1. The time is the cycle's `generatedAt`, or the bias run's `asOf`. The word is `long`, `short`, `defer`, and for `'·'` it is `neutral` on a specialist row and `none` on `fusion` and the two bias rows (the mockup, `:822`) |
+| `spanLine` | '{n} columns · from {DOW} {D} {MON} {HH:MM} NY', on the calendar day of the first column; then W16's suffix when `truncated` is true. With no column it is the empty text |
+| `deferred` | over the distinct cycles in force across the columns (the mockup counts runs, `:830-832`): for each specialist key with at least one degraded finding, in the order of the rows, one text for each failure class, '{class} × {n} ({key})', where the class of a finding that has none is `unlabelled`. An empty list when nothing is deferred; the component then draws "none in view" |
+| `rule` | 'One column per {30m, 1h or 4h} candle close on the New York clock; the last column is now. Each cell is the read in force at that close. A read that held across several closes is drawn as one wide cell.' |
+
+-> verify: the 5.15 command prints `Test Files  1 passed (1)` and `Tests  21 passed (21)`.
+
+**5.17 R.** The cards' texts and the BIAS card's view, red (K17, K32, K33). Added to
+`features/intel/intelView.test.ts`, in three `describe` blocks. `c1000` is the cycle of `C1000`
+from `cyclesOf`, and so on. A bias test calls `biasView` through one local helper that fills these
+defaults and takes overrides: `cal: NY_CAL`, `nowS: NOW_S`, `frame: '30m'`, `runs: []`,
+`selectedCloseS: null`, `generating: null`, `generatingSinceMs: null`, `busyFrame: null`,
+`requestFailed: false`, `phase: 'open'`. `r(closeS, over)` below is a scheduled 30m run for that
+close, `normalizeLeanRun(leanRun(closeS, '30m', closeS, over))`: its id is the close's own value,
+so two runs never share one.
+
+*The strip and the specialists' cards.*
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the strip shows the run in force on both clocks' | 1 | `stripModel({cycle: c1000, closeS: 1790949600, live: false})` equals `{cycT: '10:00 NY', cycS: '14:00Z · hourly run', viewing: 'VIEWING FRI 2 · 10:00 NY CLOSE'}` |
+| 'a run still in force at a later close says so' | 1 | with `closeS: 1790951400`: `cycS === '14:00Z · hourly run · in force at 10:30'` |
+| 'a half-hour run is named as one' | 1 | `c1030` at `closeS: 1790951400`: `cycT === '10:30 NY'` and `cycS === '14:30Z · half-hour run'` |
+| 'the word follows the stored mode, not the minute' | 1 | a cycle `cycleRows('c-x', 1790951405)` (mode `live_bias`) at `closeS: 1790951400`: `cycS === '14:30Z · hourly run'` |
+| 'an unknown mode shows the time alone' | 1 | `cycleRows('c-y', 1790949605, {mode: 'shadow_compare'})` at `closeS: 1790949600`: `cycS === '14:00Z'` |
+| 'no run in force' | 1 | `stripModel({cycle: null, closeS: 1790953200, live: true})` equals `{cycT: '—', cycS: 'no specialist run in force', viewing: null}` |
+| 'the viewing chip names the calendar day of the close' | 1 | `stripModel({cycle: null, closeS: 1790911800, live: false}).viewing === 'VIEWING THU 1 · 23:30 NY CLOSE'` |
+| 'the fusion line reads the stored fields' | 1 | `fusionLine(c1000.fusion)` equals `{long: '3', short: '1', dominant: 'L', dimensions: '3 / 5', flow: 'COHERENT'}` |
+| 'a score keeps one decimal only when it is not whole' | 1 | with `long_alignment_score: 2.5`: `long === '2.5'`; with `3.0`: `'3'` |
+| 'a tie, none and a missing side read as no side, and a missing field draws a dash' | 1 | `dominant === '·'` for `TIE`, `NONE` and null; with `long_alignment_score: null`, `long === '—'`; with `flow_vote: null`, `flow === '—'`; with `dimensions_aligned: null`, `dimensions === '— / 5'` |
+| 'the counted line leaves out flat cells, cells under the floor and cells with no verdict' | 1 | for five cells with the verdicts `REWARDED`, `FLAT`, `UNREWARDED` with `belowFloor: true`, null, and `DIVERGENT`: `deltaCount(cells) === 'counted 2 of 5 timeframes'` |
+| 'the H12 sentence follows the 15m state' | 3 | `h12Sentence` for a 15m cell in state `BUYERS_IN_CONTROL` is `'H12 reads the 15m candle: BUYERS_IN_CONTROL refuses a SHORT. A LONG passes.'`; in `SELLERS_IN_CONTROL`, `'H12 reads the 15m candle: SELLERS_IN_CONTROL refuses a LONG. A SHORT passes.'`; in `SELLERS_LEAN`, `'H12 reads the 15m candle: SELLERS_LEAN refuses nothing. Both sides pass.'` |
+| 'no 15m cell, no H12 sentence' | 1 | `h12Sentence` of cells with no `15m` entry, and of a `15m` entry whose state is null, is null |
+| 'the vote line reads the 30m lean' | 3 | `candleVote` for a 30m cell with the lean `UP` is `'votes the 30m lean: ▲ up'`; `DOWN`, `'votes the 30m lean: ▼ down'`; `NONE`, `'votes the 30m lean: ○ none'` |
+| 'no 30m cell, no vote line' | 1 | `candleVote` of cells with no `30m` entry, and of one whose lean is null, is null |
+
+*The BIAS card, live and at a past close.*
+
+| test | rows | the assertion |
+|---|---|---|
+| 'live shows the newest run of the frame, whatever started it' | 1 | with `r(1790951400)`, `r(1790953200)` and `onDemandRun(2, '30m', 1790953500, {permission: 'SHORT'})`: `shown.id === 2` and `status === 'as of 11:05 NY · on demand'` (the 11:00 close has its run, so nothing is stale) |
+| 'a scheduled run names its close' | 1 | with `r(1790953200)`: `status === 'as of 11:02 NY · after the 11:00 close'` |
+| 'a past close shows the scheduled run of that close, never a run on demand' | 1 | the runs of the first test and `selectedCloseS: 1790951400`: `shown.closeAt === 1790951400`, `status === 'as of 10:32 NY · return to live to generate'`, `next` is null, `canGenerate` is false and `live` is false |
+| 'a past close with no run' | 1 | `runs: []`, `selectedCloseS: 1790951400`: `shown` is null and `status === 'return to live to generate'` |
+| 'with no run to show, the card is told which words to draw' | 1 | `runs: []`: `empty === 'No 30m answer yet.'`; with `frame: '4h'`: `'No 4H answer yet.'`; with `selectedCloseS: 1790951400`: `'No stored answer for the 10:30 NY close.'`; with `frame: '4h'` and `selectedCloseS: 1790947800`: `'No stored answer for the 06:00 NY close.'`; and with `r(1790953200)`: `empty` is null |
+| 'the 4H frame at a past close reads its own latest close' | 1 | `frame: '4h'`, a scheduled 4h run for 1790935200, `selectedCloseS: 1790947800`: `shown.closeAt === 1790935200` |
+| 'each frame button carries its own answer' | 1 | with `r(1790953200, {permission: 'SHORT'})` and a 4h run for 1790949600 with `status: 'no_answer'`: `glyphs` equals `{'30m': '▼', '4h': null}` |
+| 'the next run is told in minutes, then in hours' | 3 | `next` is `'next run 11:32 NY, in 15 min'` for the defaults; `'next run 14:02 NY, in 2 h 45 min'` for `frame: '4h'`; `'next run 18:32 NY, in 49 h 15 min'` for `nowS: 1790975820` |
+| 'a close with no run after 450 seconds says so' | 1 | with `r(1790951400)`: at `nowS: 1790953650`, `status === 'as of 10:32 NY · after the 10:30 close · no answer yet for the 11:00 close'`; at `nowS: 1790953649`, `'as of 10:32 NY · after the 10:30 close'` |
+| 'a run that did not finish still answers for its close' | 1 | with `r(1790953200, {status: 'failed'})` at `nowS: 1790953650`: `status === 'as of 11:02 NY · after the 11:00 close'` |
+| 'with no run the line starts at its first part' | 1 | `runs: []`, `nowS: 1790953650`: `status === 'no answer yet for the 11:00 close'`; and with `phase: 'closed'`: `'no answer yet for the 11:00 close · market closed'` |
+| 'a run on this frame counts its seconds' | 1 | `generating: '30m'`, `generatingSinceMs: (NOW_S - 7) * 1000`: `status === 'Reading the tape and asking the model… 7s'`, `buttonText === 'GENERATING…'`, `canGenerate` is false |
+| 'a run on the other frame is named' | 1 | with `r(1790953200)` and `generating: '4h'`: `status === 'as of 11:02 NY · after the 11:00 close · a 4H run is in progress'`, `buttonText === 'GENERATE NOW'`, `canGenerate` is false; and with `generating: null`, `busyFrame: '30m'`: the line ends `' · a 30m run is in progress'` and `canGenerate` is false |
+| 'a request that did not go through says so' | 1 | with `r(1790953200)` and `requestFailed: true`: `status === 'as of 11:02 NY · after the 11:00 close · the request did not go through'` and `canGenerate` is true |
+| 'GENERATE NOW is off while the market is not open' | 4 | with `r(1790953200)`: `phase: 'closed'` ends the line with `' · market closed'` and `canGenerate` is false; `'break'` ends it with `' · scheduled break'`, false; null adds nothing, false; `'open'` adds nothing, true |
+
+*The since line.* Each test sets `nowS: 1790949900` (10:05 New York), so the 10:00 close is the
+latest one and its run is the one shown.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'a streak of two names its first run' | 1 | `r(1790947800)`, `r(1790949600)`: `since === 'Longs only for 2 closes, since 09:32 NY'` |
+| 'a turn names the answer before it' | 1 | `r(1790944200)`, `r(1790946000)`, `r(1790947800)`, then `r(1790949600, {permission: 'SHORT'})`: `since === 'Turned from Longs only at 10:02 NY, after 3 closes long'` |
+| 'a run with no answer neither extends nor breaks a streak' | 1 | `r(1790946000)`, `r(1790947800, {status: 'no_answer'})`, `r(1790949600)`: `since === 'Longs only for 2 closes, since 09:02 NY'` |
+| 'a run on demand and the other frame do not count' | 1 | the first test's runs plus `onDemandRun(8, '30m', 1790948700, {permission: 'SHORT'})` and a scheduled 4h run for 1790949600 with `permission: 'SHORT'`: the same text as the first test |
+| 'stand aside reads as aside' | 1 | `r(1790947800, {permission: 'NONE'})`, `r(1790949600, {permission: 'NONE'})`: `since === 'Stand aside for 2 closes, since 09:32 NY'`; and `r(1790946000, {permission: 'NONE'})`, `r(1790947800, {permission: 'NONE'})`, `r(1790949600)`: `'Turned from Stand aside at 10:02 NY, after 2 closes aside'` |
+| 'a first run, and every past close, names the close' | 1 | `r(1790949600)` alone: `since === 'Run on the 10:00 NY close'`; the second test's runs with `selectedCloseS: 1790947800`: `'Run on the 09:30 NY close'` |
+| 'no since line under a run on demand or a run with no answer' | 1 | with `onDemandRun(2, '30m', 1790949800)` as the newest run: `since` is null; with `r(1790949600, {status: 'no_answer'})` alone: null |
+
+-> verify: the 5.15 command prints `46 failed` and `21 passed` (19, 20 and 7 by the three tables;
+N54 and N56); the first new test fails with `stripModel is not a function`.
+
+**5.18 G.** `features/intel/intelView.ts` gains these exports.
+
+| name | the behaviour it must have |
+|---|---|
+| `stripModel({cycle, closeS, live})` | `cycT` is '{HH:MM} NY', the New York time of the cycle's `generatedAt`. `cycS` is '{HH:MM}Z' on UTC, then ' · hourly run' when the fusion row's `cycleMode` is `live_bias`, ' · half-hour run' when it is `half_hour`, and nothing for any other value or with no fusion row (M5); then ' · in force at {HH:MM}' when the cycle's New York HH:MM differs from that of `closeS`. With no cycle, `cycT` is `—` and `cycS` is W9's `no specialist run in force`. `viewing` is null when `live` is true, else 'VIEWING {DOW} {D} · {HH:MM} NY CLOSE' on the calendar day of `closeS` |
+| `fusionLine(fusion)` | `long` and `short` are the two alignment scores, drawn with no decimals when whole and with one otherwise; `dominant` is `'L'`, `'S'` or `'·'`; `dimensions` is '{dimensionsAligned} / 5'; `flow` is the flow vote's `agreement`. A missing number or word draws `—` (K32) |
+| `deltaCount(cells)` | 'counted {n} of {m} timeframes': `m` is the number of stored cells, and `n` counts the cells whose verdict isn't null, isn't `FLAT`, and that aren't below their floor |
+| `h12Sentence(cells)` | the three sentences of the mockup (`:890`) on the `15m` cell's state: `BUYERS_IN_CONTROL` refuses a SHORT, `SELLERS_IN_CONTROL` refuses a LONG, any other state refuses nothing. Null with no `15m` cell or no state |
+| `candleVote(cells)` | 'votes the 30m lean: ' and then `▲ up`, `▼ down` or `○ none`, by the `30m` cell's stored `lean`. Null with no `30m` cell or no lean |
+| `FAMILY` | the fact family of each specialist key: `svi` and `cumulative_delta` are `F`, `liquidity` is `B`, `large_trades` is `P`, `candles` is `C`, and `options` has none |
+| `biasView(input)` | returns `{live, shown, glyphs, status, next, since, empty, canGenerate, buttonText}`, as the next rows say. `input` is the helper's eleven fields |
+| `empty` | null when `shown` isn't null. Otherwise the words the card draws in place of the verdict: live, W1 for the frame; at a past close, W12 with the HH:MM of `latestFrameClose(cal, frame, selectedCloseS)`, or W1 when there is no such close |
+| `live`, `shown` | `live` is true when `selectedCloseS` is null. Live, `shown` is the frame's run with the greatest `generatedAt`, whatever its trigger and status (K17). At a past close it is `biasRunAt` at that close |
+| `glyphs` | for each of the two frames, by the same rule as `shown`: `▲`, `▼` or `○` by the permission of an answered run, and null for anything else (M11) |
+| `status`, at a past close | 'as of {HH:MM} NY · return to live to generate', the time being the run's `asOf`; with no run, 'return to live to generate' |
+| `status`, live | when `generating` is this frame: 'Reading the tape and asking the model… {n}s', where `n` is the whole seconds from `generatingSinceMs` to `nowS`, never below 0. Otherwise a base and then suffixes. The base is 'as of {HH:MM} NY · on demand' for a run on demand, 'as of {HH:MM} NY · after the {HH:MM} close' for a scheduled one (its `asOf`, then its `closeAt`), and nothing with no run. The suffixes, in this order: W2 with the frame's latest close, when `nowS` is at or past that close plus 450 s and no scheduled run of the frame is stored for it; ' · a {frame} run is in progress', for `generating` when it is the other frame, else for `busyFrame` when it is set; W11 when `requestFailed`; W8 by `phase`. A line with no base starts at its first suffix without the leading ' · ' |
+| `next` | null at a past close, and null when `nextRunAt` is null. Otherwise 'next run {HH:MM} NY, in {m} min' when the run is under 60 minutes away, and 'next run {HH:MM} NY, in {h} h {m} min' from 60 minutes on; the minutes are floored (M14) |
+| `since` | null unless `shown` is an answered scheduled run. At a past close: 'Run on the {HH:MM} NY close', on its `closeAt`. Live, over the frame's answered scheduled runs up to `shown`, in close order (a run that isn't answered, a run on demand and the other frame's runs are skipped): when the last two or more carry the same permission, '{Head} for {k} closes, since {HH:MM} NY', on the `asOf` of the first run of that streak; when `shown` differs from the run before it, 'Turned from {Head} at {HH:MM} NY, after {j} closes {long, short or aside}', where the head, `j` and the word describe the streak that ended, and the time is `shown`'s `asOf`; with no run before it, 'Run on the {HH:MM} NY close' (K33). `{Head}` is `Longs only`, `Shorts only` or `Stand aside` |
+| `canGenerate`, `buttonText` | `canGenerate` is true only when live, `phase` is `'open'`, and `generating` and `busyFrame` are both null (M13). `buttonText` is `GENERATING…` when `generating` is this frame, else `GENERATE NOW` |
+
+-> verify: the 5.15 command prints `Test Files  1 passed (1)` and `Tests  67 passed (67)`.
+
+**Caller's gates between the two dispatches of phase 5:** in `frontend/`, after the guard, `npx
+tsc -b`, then `npx vitest run src/features/intel src/services` with no failure.
+
+**The second dispatch: the hooks, then the components.** What steps 5.19 to 5.32 share:
+
+- **The test double** is `createFakeDataSource()` from `test/shellHarness.tsx` (N54), the real
+  hooks and the real pure modules of steps 5.1 to 5.18 on top of it. Nothing is mocked. A hook
+  test renders with `renderHook(..., {wrapper: wrapper(ds)})` and waits with `waitFor`. A
+  component test renders with `render`; `CadenceSeg`'s renders with `renderShell`, because it
+  needs the toast.
+- **Test support.** New file `features/intel/testSupport.tsx`, created in step 5.19. It exports
+  four functions and no component: `wrapper(ds)` returns a component that provides
+  `DataSourceContext` (`app/dataSourceContext.ts:5`) with `ds`; `startDisconnected(ds)` replaces
+  the fake's `connectionState` with one that answers `{state: 'connecting', since: 0, topics: [],
+  lastError: null}`; `connect(product)` sets that product's snapshot in `useConnectionStore` to
+  `{state: 'connected', since: 0, topics: [], lastError: null}`; `dropAndReconnect(product)` sets
+  it to `connecting` and then to `connected`. A test calls the last two inside `act`.
+  `testFixtures.ts` gains `serve(rows, pageSize?)` in step 5.19: a reply function for
+  `setHistoryReply` that returns `{instrument: '', rows}`, holding the rows whose `generated_at`
+  is under `params.before` and at or over `params.since`, oldest first, and only the newest
+  `pageSize` of them when a size is given.
+- **Each hook test file** resets the connection store in an `afterEach`
+  (`useConnectionStore.getState().reset()`), and `useCycleWindow.test.tsx` also clears the
+  specialist cache in a `beforeEach` (`useSpecialistCache.getState().clear()`), because the shared
+  test setup doesn't know that cache (N54).
+- **The clock.** A hook takes `nowMs: () => number` as its last argument, `Date.now` by default.
+  A test file passes one module-level `clock` that returns `NOW_S * 1000`.
+- **A read, not a request.** The pager always asks for one more page after a page that held rows
+  (N55). So a test never asserts a total number of requests. `reads(ds, domain)`, a local function
+  of a hook test file, counts the `get_history` requests of that domain whose `params.before` is
+  1790954520 (`NOW_S + 300`): one for each read. The five-page tests are the exception, and they
+  say so.
+- **An event** is sent with `ds.emit('gc', name, payload)` inside `act`. An `OUTLOOK` payload is
+  `{eventType: 'OUTLOOK', ts: NOW_S, id: 2, frame: '30m', trigger: 'scheduled', status:
+  'answered'}` with the fields that a row names replaced; a `SPECIALIST_CYCLE` payload is
+  `{eventType: 'SPECIALIST_CYCLE', ts: NOW_S, cycleId: 'c-1100', cycleMode: 'live_bias'}`.
+- **A test that asserts that nothing happened** first lets the pending promises settle (an empty
+  asynchronous `act`), and its row names the test that is its control.
+- **The calendar's identity.** A hook starts its read again when the calendar object that it is
+  given changes. Each HELLO gives a product a new facts object (N56), so the page hands both
+  hooks one calendar value whose identity holds while its content does. That is phase 6's step
+  and phase 6's test; a hook test passes the constant `NY_CAL`.
+- **Class names** are the mockup's own with the prefix `itl-` (`.verdict` becomes `itl-verdict`),
+  so that phase 6 carries the mockup's rules over by name (K36).
+- **A parked reply** is a reply function that returns a promise which the test settles later; a
+  **rejected reply** returns `Promise.reject(Object.assign(new Error('boom'), {name:
+  'RpcTimeoutError', code: 'timeout', reqId: 'r-9'}))`. A test with a rejected reply spies on
+  `console.error` with an empty implementation, as the old hook's tests do.
+
+**5.19 R.** The cycles of the grid's window, red (K29). New files
+`features/intel/specialists/useCycleWindow.test.tsx` and `features/intel/testSupport.tsx`;
+`testFixtures.ts` gains `serve`. Unless a row says otherwise, `specialist_findings` replies
+`serve([...C1000.findings, ...C1100.findings])`, `fusion_panels` replies `serve([C1000.fusion,
+C1100.fusion])`, and the hook is rendered as `useCycleWindow('gc', NY_CAL, clock)`.
+
+| test | the assertion |
+|---|---|
+| 'the first page of each domain asks for the whole window' | once the status is `done`: the first `get_history` request for `specialist_findings` has the params `{domain: 'specialist_findings', before: 1790954520, since: 1790613900, limit: 1000}`; the first for `fusion_panels` has the same with its own domain; the findings request comes first; and no `get_history` request names any other domain |
+| 'the rows become cycles, oldest first' | `cycles.map((c) => c.cycleId)` equals `['c-1000', 'c-1100']`, each cycle has six findings and a fusion row, `truncated` is false and `status` is `'done'` |
+| 'an older page is read until the window is covered' | with `specialist_findings` replying `serve(the same twelve rows, 7)`: the `c-1000` cycle has six findings (the first page holds one of them, N55) |
+| 'the read stops at five pages and says so' | with `specialist_findings` answering every request with one `findingRow('c-p', params.before - 3600, 'svi')`: `truncated` is true, and the requests for that domain number exactly five |
+| 'a SPECIALIST_CYCLE event brings the new cycle in' | the replies start with the `C1000` rows alone; once `done`, the replies become the default ones and the event is sent: straight after the event `status` is still `'done'`, and then the ids become `['c-1000', 'c-1100']` |
+| 'an OUTLOOK event starts no read' | once `done`, an `OUTLOOK` event is sent: `reads(ds, 'specialist_findings')` stays 1 (control: the test above) |
+| 'nothing is read until the product is connected' | after `startDisconnected(ds)` and the render: no request at all and `status` is `'idle'`; after `connect('gc')` the two cycles arrive |
+| 'a reconnect reads again' | the replies start with the `C1000` rows alone; once `done`, the replies become the default ones and `dropAndReconnect('gc')` runs: the ids become `['c-1000', 'c-1100']` |
+| 'with no calendar nothing is read' | rendered with `null` for the calendar: `ds.requests` stays empty and `status` is `'idle'` (control: the second test) |
+| 'a first read that fails shows the error state' | with a rejected reply for `specialist_findings`: `status` becomes `'error'`, `cycles` is empty, and `console.error` was called with `'[specialists] query failed'` and an object that contains `{product: 'gc', name: 'RpcTimeoutError', code: 'timeout', reqId: 'r-9'}` |
+| 'a later read that fails keeps the cycles' | once `done` with two cycles, the findings reply becomes a rejected one and a `SPECIALIST_CYCLE` event is sent: after `console.error` has been called, `status` is `'done'` and the two cycles are still returned |
+| 'a return to the page shows the cached cycles at once' | the hook is rendered until `done` and unmounted; both replies become parked ones; a second render of the hook on the same `ds` returns `status: 'done'` and the two cycles from its first render on |
+| 'another product starts empty' | after `gc` is `done`, both replies become parked ones and the hook is rendered for `'es'`: its `cycles` is empty and its `status` isn't `'done'` |
+| 'events that land during a read give one more read, not one each' | the first findings reply is parked; three `SPECIALIST_CYCLE` events are sent; the reply is released: `reads(ds, 'fusion_panels')` becomes 2, and after the promises settle `reads(ds, 'specialist_findings')` is 2 |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/useCycleWindow.test.tsx`
+prints `Test Files  1 failed (1)` with vite's unresolved-import error for `./useCycleWindow`, and
+runs no test.
+
+**5.20 G.** New file `features/intel/specialists/useCycleWindow.ts`, on the model of the old hook
+(`useSpecialistCycles.ts:136-238`, N54), which this step doesn't touch.
+
+| what | the behaviour it must have |
+|---|---|
+| `useCycleWindow(product, cal, nowMs = Date.now)` | returns the cache's `SpecialistCyclesResult` (`cycles`, `status`, `truncated`): the entry of `useSpecialistCache` under the key `{product}|WINDOW`, or the idle result when there is none. With a null calendar it reads nothing |
+| one read | at its start `nowS` is the floor of `nowMs() / 1000`, `since` is `windowStart(cal, nowS)` and `before` is `nowS + 300`. It calls `pageRange` for `specialist_findings` and then for `fusion_panels`, one after the other, and stores `buildCycles(findings through normalizeFinding, fusions through normalizeFusion, [])` with `truncated` true when either domain was cut short. No other domain is read, and no cycle is left out for its mode |
+| when it reads | a hard read at each connect, through `onEachConnect`; a soft read at each `SPECIALIST_CYCLE` event, through `ds.subscribe`. Nothing else starts one |
+| the loading state | shown only by a hard read that finds no `done` entry in the cache. A soft read, and a hard read over a `done` entry, replace the cycles when they finish and show nothing before |
+| one read at a time | a read asked for while one is in flight isn't started; when the one in flight ends, one soft read follows, however many were asked for |
+| a failure | logs `console.error('[specialists] query failed', {product, soft, name, message, reqId, code})`. The error state is stored only when the cache holds no `done` entry; otherwise the entry is kept as it is |
+| unmount | the subscriptions are dropped, and a read that is still in flight stores nothing |
+
+-> verify: the 5.19 command prints `Test Files  1 passed (1)` and `Tests  14 passed (14)`.
+Mutation, run after this step's commit, because phase 6 deletes the old tests of `pageRange`: in
+`features/intel/specialists/pageRange.ts`, make the loop stop after its first page. 'an older page
+is read until the window is covered' must fail, with one finding in the `c-1000` cycle where six
+are expected. Undo with `git checkout -- frontend/src/features/intel/specialists/pageRange.ts` and
+run the command again for 14 passed.
+
+**5.21 R.** The stored bias runs and a run on demand, red (K17, K18, K19). New file
+`features/intel/outlook/useOutlook.test.tsx`, in two `describe` blocks. Unless a row says
+otherwise, `outlook_runs` replies `serve([leanRun(1, '30m', 1790951400), leanRun(2, '30m',
+1790953200)])`, `generate_outlook` replies `{accepted: true, running_frame: null}`, and the hook
+is rendered as `useOutlook('gc', NY_CAL, clock)`.
+
+*`useOutlook`: the list and the request.*
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the list is read over the grid's window' | 1 | once `done`: the first `get_history` request has the params `{domain: 'outlook_runs', before: 1790954520, since: 1790613900, limit: 1000}`; `runs.map((r) => r.id)` equals `[1, 2]`; `truncated` is false |
+| 'a row the page cannot place is left out' | 1 | with a third row `leanRun(3, '30m', 1790949600, {frame: '1h'})`: the ids equal `[1, 2]` |
+| 'the read stops at five pages and says so' | 1 | with the domain answering every request with one `leanRun(n, '30m', params.before - 3600)`, `n` counting up from 1: `truncated` is true, and the requests for the domain number exactly five |
+| 'an OUTLOOK event re-reads the list' | 1 | the reply starts with run 1 alone; once `done`, the reply becomes the default one and an `OUTLOOK` event is sent: the ids become `[1, 2]` |
+| 'a SPECIALIST_CYCLE event starts no bias read' | 1 | once `done`, the event is sent: `reads(ds, 'outlook_runs')` stays 1 (control: the test above) |
+| 'nothing is read until the product is connected' | 1 | after `startDisconnected(ds)`: no request and `status` is `'idle'`; after `connect('gc')` the ids are `[1, 2]` |
+| 'with no calendar nothing is read' | 1 | rendered with `null`: `ds.requests` stays empty, `status` is `'idle'` and `runs` is empty |
+| 'a first load that fails shows an error' | 1 | with a rejected reply: `status` becomes `'error'`, and `console.error` was called with `'[outlook] query failed'` and an object that contains `{product: 'gc', name: 'RpcTimeoutError', code: 'timeout', reqId: 'r-9'}` |
+| 'a failed re-read keeps the runs' | 1 | once `done`, the reply becomes a rejected one and an `OUTLOOK` event is sent: after `console.error` has been called, `status` is `'done'` and the ids are still `[1, 2]` |
+| 'generate marks the frame at the click and sends the request' | 1 | `generate('4h')` inside `act`: `generating === '4h'` and `generatingSinceMs === 1790954220000`; `ds.requests` holds `{product: 'gc', action: 'generate_outlook', params: {frame: '4h'}}`; and after the accepted reply has settled, `generating` is still `'4h'` |
+| 'the run's own event ends the wait' | 1 | after an accepted `generate('4h')`, an `OUTLOOK` event with `trigger: 'on_demand'` and `frame: '4h'`: `generating` and `generatingSinceMs` become null |
+| 'a scheduled run's event does not end the wait' | 1 | after an accepted `generate('4h')`, an `OUTLOOK` event with `trigger: 'scheduled'`: once `reads(ds, 'outlook_runs')` is 2, `generating` is still `'4h'` |
+| 'a refusal names the frame in flight' | 1 | with the reply `{accepted: false, running_frame: '30m'}`: `generating` becomes null, `busyFrame` is `'30m'` and `requestFailed` is false |
+| 'a refusal that names no frame reads as a request that did not go through' | 2 | for the replies `{accepted: false, running_frame: null}` and `{}`: `generating` becomes null, `busyFrame` is null and `requestFailed` is true |
+| 'a rejected request reads the same way' | 1 | with a rejected reply for `generate_outlook`: `generating` becomes null and `requestFailed` is true |
+| 'the next event clears a busy frame' | 1 | after the refusal that names `'30m'`, an `OUTLOOK` event: `busyFrame` becomes null |
+| 'the next event clears a failed request' | 1 | after a rejected request, an `OUTLOOK` event: `requestFailed` becomes false |
+| 'a new request clears a failed request at the click' | 1 | after a rejected request, the reply becomes a parked one and `generate('30m')` runs inside `act`: `requestFailed` is false and `generating` is `'30m'` |
+| 'a second generate while one waits sends nothing' | 1 | with a parked reply, `generate('4h')` and then `generate('30m')`: one `generate_outlook` request in `ds.requests`, and `generating` is `'4h'` |
+| 'a reconnect re-reads the list and ends the wait' | 1 | after an accepted `generate('4h')`, `dropAndReconnect('gc')`: `reads(ds, 'outlook_runs')` becomes 2 and `generating` becomes null |
+
+*`useOutlookRun`: one full run by id.* Unless a row says otherwise, `get_outlook_run` replies
+through a function that returns `{run: fullRun(params.id, '30m', 1790949600)}`, and the hook is
+rendered as `useOutlookRun('gc', id)` with `id` as a render prop.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'fetches the full run by id' | 1 | with id 7: `status` becomes `'done'`, `run.id === 7`, `run.answer.summary === 'Buyers hold the 30m.'`, and `ds.requests` holds `{product: 'gc', action: 'get_outlook_run', params: {id: 7}}` |
+| 'asks once for a run it already holds' | 1 | the id goes 7, 8, and back to 7, each waited to `done`: the `get_outlook_run` requests with `id: 7` number one |
+| 'a new id never shows the run of the id before' | 1 | the hook's callback records, at every render, the id asked for and the id of the run returned; the id goes from 7 (waited to `done`) to 8 with a parked reply: no record pairs 8 with 7, and the last one has a null run and `status: 'loading'` |
+| 'a reply with no usable run reads as an error' | 2 | for the replies `{run: null}` and `{run: {id: 'x'}}`: `status` becomes `'error'` and `run` is null |
+| 'a rejected fetch shows an error' | 1 | with a rejected reply: `status` becomes `'error'` and `run` is null |
+| 'no id, no request' | 1 | with a null id: `status` is `'idle'`, `run` is null and `ds.requests` stays empty |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/outlook/useOutlook.test.tsx` prints
+`Test Files  1 failed (1)` with vite's unresolved-import error for `./useOutlook`, and runs no
+test.
+
+**5.22 G.** New file `features/intel/outlook/useOutlook.ts` with the two hooks.
+
+| what | the behaviour it must have |
+|---|---|
+| `useOutlook(product, cal, nowMs = Date.now)` | returns `{runs, status, truncated, generating, generatingSinceMs, busyFrame, requestFailed, generate}`. `runs` is a list of `OutlookRunLean`, oldest first by `generatedAt`; `status` is `idle`, `loading`, `done` or `error`. With a null calendar it reads nothing |
+| one read of the list | `nowS`, `since` and `before` as in step 5.20; one `pageRange` over `outlook_runs`; each row through `normalizeLeanRun`, and a null result is dropped |
+| when it reads | a hard read at each connect, through `onEachConnect`; a soft read at each `OUTLOOK` event. One read at a time with one soft read after it, as in step 5.20 |
+| loading and failure | the loading state shows only while there is no list to keep. A failure logs `console.error('[outlook] query failed', {product, soft, name, message, reqId, code})` and shows the error state only when there is no list to keep |
+| where the list lives | in the hook's own state. It isn't cached across a remount (K48) |
+| `generate(frame)` | does nothing while `generating` isn't null. Otherwise, at the call: `generating` is the frame, `generatingSinceMs` is `nowMs()`, `busyFrame` is null and `requestFailed` is false; then it sends `generate_outlook {frame}` |
+| the reply to `generate_outlook` | `accepted: true` changes nothing: the wait goes on until the event. `accepted: false` with a `running_frame` of `30m` or `4h` ends the wait and sets `busyFrame` to that frame. Any other reply, and a rejected request, ends the wait and sets `requestFailed` (K48) |
+| an `OUTLOOK` event | clears `busyFrame` and `requestFailed`; when its `trigger` is `on_demand` it also ends the wait; then the soft read. A scheduled run's event never ends the wait |
+| a reconnect | ends the wait and clears `busyFrame`, then the hard read |
+| `useOutlookRun(product, id)` | returns `{run, status}`, `run` an `OutlookRun` or null. With a null id: `idle` and no request. Otherwise it sends `get_outlook_run {id}` through `onEachConnect` and puts the reply's `run` through `normalizeRun`. `done` always carries a run: a reply whose run is null or doesn't normalize is `error`, and so is a rejected request, which also logs `console.error('[outlook] run fetch failed', {product, id, name, message, reqId, code})` |
+| a run already fetched | is kept by its id for the life of the hook and returned without a request, because a stored run is written once (K14). The run returned always has the id asked for: from the first render with a new id, the hook returns the kept run of that id, or null with `loading` |
+
+-> verify: the 5.21 command prints `Test Files  1 passed (1)` and `Tests  28 passed (28)`.
+
+**5.23 R.** The cadence switch, red (K24, M1, W13). New file
+`features/intel/specialists/CadenceSeg.test.tsx`. Each test renders `<CadenceSeg product="gc" />`
+through `renderShell` with a fake data source. Unless a row says otherwise,
+`get_specialist_cadence` replies `{cadence: 'hour'}` and `set_specialist_cadence` replies through
+a function that returns `{cadence: params.cadence}`. The two options are the buttons named `ON THE
+HOUR` and `EVERY 30m CLOSE` inside the group named "Specialist run cadence".
+
+| test | the assertion |
+|---|---|
+| 'shows the saved cadence' | with the reply `{cadence: 'half'}`: `EVERY 30m CLOSE` becomes pressed (`aria-pressed="true"`) and `ON THE HOUR` isn't |
+| 'both options are off until the cadence is known' | with a parked reply: both buttons are disabled and neither is pressed |
+| 'a malformed reply leaves the switch off' | with the reply `{cadence: 'daily'}`: after the promises settle both buttons are disabled and neither is pressed (control: the first test) |
+| 'a click saves and shows the new cadence' | once `ON THE HOUR` is pressed, a click on `EVERY 30m CLOSE`: it becomes pressed, and `ds.requests` holds `{product: 'gc', action: 'set_specialist_cadence', params: {cadence: 'half'}}` |
+| 'both options are off while a save is in flight' | with a parked reply for the save, after the click: both buttons are disabled and `ON THE HOUR` is still the pressed one |
+| 'a save that fails leaves the switch and says so' | with a rejected reply for the save, after the click: the text `Specialist cadence not changed.` appears, `ON THE HOUR` is still pressed, and both buttons are enabled again |
+| 'a click on the pressed option sends nothing' | a click on `ON THE HOUR`: no `set_specialist_cadence` request (control: the click test) |
+| 'a SPECIALIST_CYCLE event reads the cadence again' | once `ON THE HOUR` is pressed, the read's reply becomes `{cadence: 'half'}` and the event is sent: `EVERY 30m CLOSE` becomes pressed |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/CadenceSeg.test.tsx`
+prints `Test Files  1 failed (1)` with vite's unresolved-import error for `./CadenceSeg`, and runs
+no test.
+
+**5.24 G.** New files `features/intel/specialists/useCadence.ts` and
+`features/intel/specialists/CadenceSeg.tsx`. The hook has no test file of its own: the component's
+tests are its seam.
+
+| what | the behaviour it must have |
+|---|---|
+| `useCadence(product)` | returns `{cadence, saving, save}`. `cadence` is `'hour'`, `'half'` or null; it is null until a reply carries one of the two words, and a reply that carries neither leaves it as it was |
+| when it reads | `get_specialist_cadence {}` at each connect, through `onEachConnect`, and at each `SPECIALIST_CYCLE` event, which is how a change made on another screen arrives |
+| `save(next)` | sends `set_specialist_cadence {cadence: next}` with `saving` true until it settles. It resolves true and sets `cadence` when the reply carries one of the two words; it resolves false and leaves `cadence` when the reply carries neither or the request is rejected. The switch never shows a cadence that the backend hasn't confirmed |
+| `CadenceSeg({product})` | draws the existing `Seg` with the label "Specialist run cadence" and the options `ON THE HOUR` (`hour`) and `EVERY 30m CLOSE` (`half`), in that order; its value is `cadence`. Both options are disabled while `cadence` is null or `saving` is true. A click on the option that isn't pressed calls `save`, and a false result shows W13 through `useToast()`. It is the one component of the page that reads the data source |
+
+-> verify: the 5.23 command prints `Test Files  1 passed (1)` and `Tests  8 passed (8)`.
+
+**5.25 R.** The four top-row cards and the FUSION line, red (K32, K47, M6, M16, W9). New files
+`features/intel/specialists/SpecialistCard.test.tsx` and
+`features/intel/specialists/FusionLine.test.tsx`. `testFixtures.ts` gains `finding(key, over?)`:
+the `SpecialistFinding` that `normalizeFinding` gives for `findingRow('c-1100', 1790953205, key,
+over)` once the row has gone through `normalizeHistoryRows(..., 'generated_at')`. A card is found
+as the region named by its key, and the line as the region named "Fusion".
+
+*`SpecialistCard`*, rendered with `specialistKey: 'svi'`, `decimals: 1` and `hl: false` unless a
+row says otherwise.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'draws the key, the state, the vote and the sentence' | 1 | with `finding('svi', {bias: 'LONG', state: 'BUYERS_IN_CONTROL', one_line: 'buyers lift the offer'})`: the card's text contains `svi`, `BUYERS_IN_CONTROL`, `▲ LONG` and 'buyers lift the offer' |
+| 'the vote chip follows the bias, and a deferred finding reads DEFER' | 4 | `bias: 'LONG'` draws `▲ LONG`; `'SHORT'` draws `▼ SHORT`; `'NEUTRAL'` draws `· NEUTRAL`; and `{degraded: true, bias: 'NEUTRAL', state: 'DEFER', one_line: 'No read this cycle (options_stale).'}` draws `DEFER` with that state and that sentence, and no `NEUTRAL` |
+| 'a card with no stored finding draws no reading and no vote' | 1 | with `specialistKey: 'options'` and a null finding: the card's text contains `options` and `no reading`, and none of `DEFER`, `NEUTRAL`, `LONG`, `SHORT` |
+| 'a level is drawn in the product's decimals with its role' | 2 | with `{primary_level: 4298.5, primary_level_role: 'support'}`: at `decimals: 1` the card contains '4298.5 support'; at `decimals: 2`, '4298.50 support' |
+| 'no level, no level chip' | 1 | with `{primary_level: null, primary_level_role: 'support'}`: the card's text doesn't contain `support` (control: the test above) |
+| 'a highlighted card carries the highlight class' | 1 | with `hl: true` the region has the class `itl-hl`; with `hl: false` it doesn't |
+
+*`FusionLine`*, rendered with `fusion` the fusion row of `cyclesOf(C1000)[0]` and `model:
+'mech-dimensions-v1'` unless a row says otherwise.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'draws the five stored fields in the mockup's order' | 1 | the heading `Fusion` is drawn, and the region's text contains 'long 3 · short 1 · dominant ▲ LONG · dimensions 3 / 5 · flow COHERENT' |
+| 'a short side, and no side' | 2 | with `dominant_side: 'SHORT'` the text contains 'dominant ▼ SHORT'; with `'NONE'`, 'dominant NONE' |
+| 'the chip names the engine that the run stored' | 1 | the text `mech-dimensions-v1` is drawn; with `model: null` and the same fusion row, the region's text ends at `COHERENT` |
+| 'with no fusion row the line says so and keeps its head' | 1 | with `fusion: null`: the heading `Fusion` and the text `no fused panel for this cycle` are drawn, and the region's text doesn't contain `dominant` |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/SpecialistCard.test.tsx
+src/features/intel/specialists/FusionLine.test.tsx` prints `Test Files  2 failed (2)`, each with
+vite's unresolved-import error for its own module, and runs no test.
+
+**5.26 G.** New files `features/intel/specialists/SpecialistCard.tsx` and
+`features/intel/specialists/FusionLine.tsx`.
+
+| what | the behaviour it must have |
+|---|---|
+| `SpecialistCard({specialistKey, finding, decimals, hl})` | a `section` whose accessible name is the key. It draws the key. With a null finding it draws W9's `no reading` after the key and nothing else (M16). Otherwise: the stored state, or `—` when there is none; the vote chip; the stored sentence when there is one; and, when `primaryLevel` isn't null, a level chip that reads `fmtPrice(primaryLevel, decimals)` and then a space and the role when there is one. `hl` adds the class `itl-hl`. It draws no confidence, no latency and no `from cache` chip (M3) |
+| the state's text | is the stored text unchanged. It may break after an underscore, as the mockup's does (`:465`); the break adds no character |
+| `VoteChip({vote})`, exported from `SpecialistCard.tsx` | the mockup's `CHIP` (`:763`) on `voteOf`'s letter: `L` draws `▲ LONG`, `S` draws `▼ SHORT`, `·` draws `· NEUTRAL`, and `D` draws `DEFER`. The delta card, the candles card and the FUSION line reuse it |
+| `FusionLine({fusion, model})` | a `section` named "Fusion" with the heading `Fusion`. With a null `fusion` it draws W9's `no fused panel for this cycle` in place of the line. Otherwise, from `fusionLine(fusion)`: 'long {long} · short {short} · dominant {chip} · dimensions {dimensions} · flow {flow}', where the chip is `VoteChip` for `L` and `S` and the text `NONE` for `·` (`:928`). After the line, a chip with `model` when it isn't null (K47) |
+
+-> verify: the 5.25 command prints `Test Files  2 passed (2)` and `Tests  15 passed (15)`.
+
+**5.27 R.** The delta card and the candles card, red (K22, K47, M2, W10). New files
+`features/intel/specialists/DeltaCard.test.tsx` and
+`features/intel/specialists/CandlesCard.test.tsx`. Each card is the region named by its key, and
+each timeframe cell is a list item named by its timeframe.
+
+*`DeltaCard`*, rendered with `hl: false` and, unless a row says otherwise, `finding('cumulative_delta',
+{bias: 'LONG', state: 'REWARDED', one_line: 'delta paid', cells})`, where `cells` is
+`{timeframes: [{tf: '5m', delta: 1250, points: 6, verdict: 'REWARDED', below_floor: false}, {tf:
+'10m', delta: -40, points: -0.3, verdict: 'UNREWARDED', below_floor: true}, {tf: '15m', delta: 0,
+points: 0, verdict: 'FLAT', below_floor: false}, {tf: '30m', delta: 300, points: -2, verdict:
+'DIVERGENT', below_floor: false}, {tf: '1h', delta: null, points: null, verdict: null,
+below_floor: false}], session_delta: 2100}`.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'draws the key, the state, the vote, the counted line and the sentence' | 1 | the card's text contains `cumulative_delta`, `REWARDED`, `▲ LONG`, 'counted 2 of 5 timeframes' and 'delta paid' |
+| 'a cell shows the delta, the price change and the reward check' | 1 | the `5m` cell contains '+1,250', '+6.0 pts' and '✓ REWARDED' |
+| 'a negative delta, a flat cell and a divergent one' | 3 | the `10m` cell contains '−40', '−0.3 pts' and '~ UNREWARDED'; the `15m` cell contains '+0', '+0.0 pts' and `·`, and not the word `FLAT`; the `30m` cell contains '+300', '−2.0 pts' and '✗ DIVERGENT' |
+| 'a cell with no stored values draws dashes and no unit' | 1 | the `1h` cell's text holds `—` three times and doesn't contain `pts` |
+| 'a cell that the card does not count is dim' | 1 | the `10m`, `15m` and `1h` cells have the class `itl-low`; the `5m` and `30m` cells don't |
+| 'the session cell shows the session delta and is not scored' | 1 | the `session` cell contains '+2,100' and 'not scored', and doesn't contain `pts` (M2) |
+| 'a run that stored no cells says so' | 1 | with `cells: null`: the card contains 'No timeframe cells for this run.', `REWARDED` and 'delta paid', and doesn't contain `counted`; no list item is drawn |
+| 'a card with no stored finding draws no reading' | 1 | with a null finding: the card contains `cumulative_delta` and `no reading`, and none of `counted`, `per timeframe` |
+| 'the fine line explains a cell' | 1 | the card contains "per timeframe: the delta, the price change over the same window, then the reward check: ✓ rewarded · ~ unrewarded · ✗ divergent. A dim cell is under its delta floor: it keeps its word and the card doesn't count it." |
+
+*`CandlesCard`*, rendered with `hl: false` and, unless a row says otherwise, `finding('candles',
+{bias: 'SHORT', state: 'SELLERS_IN_CONTROL', cells})`, where `cells` is `{timeframes: [{tf:
+'15m', state: 'SELLERS_LEAN', flow: 'FLOW_FLAT', lean: 'NONE'}, {tf: '30m', state:
+'SELLERS_IN_CONTROL', flow: 'FLOW_WITH', lean: 'DOWN'}, {tf: '1h', state: 'BUYERS_IN_CONTROL',
+flow: 'FLOW_AGAINST', lean: 'UP'}, {tf: '4h', state: 'BALANCED', flow: null, lean: null}, {tf:
+'daily', state: null, flow: 'FLOW_FLAT', lean: 'NONE'}]}`.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'draws the key, the state, the vote and the vote line' | 1 | the card's text contains `candles`, `SELLERS_IN_CONTROL`, `▼ SHORT` and 'votes the 30m lean: ▼ down' |
+| 'a cell shows the candle state, then the flow and the lean' | 3 | the `15m` cell contains `SELLERS_LEAN` and '· flat · ○ none'; the `30m` cell, `SELLERS_IN_CONTROL` and '◆ with · ▼ down'; the `1h` cell, `BUYERS_IN_CONTROL` and '◇ against · ▲ up' |
+| 'the cells are named in the stored order, daily as 1d, with their tags' | 1 | the list items' names equal `['15m', '30m', '1h', '4h', '1d']`; the `15m` cell contains `H12`; the `30m` and `4h` cells contain `STATE`; the `1h` and `1d` cells contain neither |
+| 'a missing word draws a dash' | 1 | the `4h` cell contains `BALANCED` and '— · —'; the `1d` cell contains `—` and '· flat · ○ none' |
+| 'the H12 sentence follows the 15m cell' | 1 | the card contains 'H12 reads the 15m candle: SELLERS_LEAN refuses nothing. Both sides pass.' |
+| 'a run that stored no cells says so' | 1 | with `cells: null`: the card contains 'No timeframe cells for this run.' and `SELLERS_IN_CONTROL`, and none of `votes the 30m lean`, `H12 reads`; no list item is drawn |
+| 'a card with no stored finding draws no reading' | 1 | with a null finding: the card contains `candles` and `no reading`, and doesn't contain `candle state, then flow` |
+| 'the fine line explains a cell' | 1 | the card contains "candle state, then flow: ◆ with · ◇ against · · flat, then lean: ▲ up · ▼ down · ○ none" |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/DeltaCard.test.tsx
+src/features/intel/specialists/CandlesCard.test.tsx` prints `Test Files  2 failed (2)`, each with
+vite's unresolved-import error for its own module, and runs no test.
+
+**5.28 G.** New files `features/intel/specialists/DeltaCard.tsx` and
+`features/intel/specialists/CandlesCard.tsx`. Each takes `{finding, hl}`, is a `section` named by
+its key, adds `itl-hl` when `hl` is true, and with a null finding draws its key and W9's `no
+reading` and nothing else.
+
+| what | the behaviour it must have |
+|---|---|
+| `DeltaCard`, the head and the sentence | the key, the stored state (or `—`), `VoteChip`, and `deltaCount(cells)` when the finding has cells; then the stored sentence when there is one (`:378-388`) |
+| `DeltaCard`, a timeframe cell | a list item named by its `tf`, in the stored order. It draws the name; the delta through `fmtDeltaFull`, or `—` when it is null; the price change through `fmtSigned(points, 1)` and then ' pts', or `—` with no unit when it is null; and the reward check: `✓ REWARDED`, `~ UNREWARDED`, `✗ DIVERGENT`, `·` for `FLAT`, and `—` for no verdict (`:770`, `:893-910`). It carries `itl-low` when it is below its floor, when its verdict is `FLAT`, or when it has no verdict: the cells that `deltaCount` leaves out |
+| `DeltaCard`, the session cell | the last list item, named `session`: the session delta through `fmtDeltaFull`, or `—`, and the words 'not scored'. No price change (M2) |
+| `DeltaCard`, no cells | with `deltaCells` null it draws W10 in place of the list and no counted line |
+| `DeltaCard`, the fine line | the text of the ninth test, after the cells or after W10 |
+| `CandlesCard`, the head | the key, the stored state (or `—`), `VoteChip`, and `candleVote(cells)` when it isn't null. The card draws no sentence, as the mockup's doesn't (`:397-410`) |
+| `CandlesCard`, a timeframe cell | a list item named by its `tf`, with `daily` named and drawn as `1d`, in the stored order. It draws the name and its tag (`H12` on `15m`, `STATE` on `30m` and `4h`, none on the others); the stored candle state, or `—`; and then '{flow} · {lean}', where the flow word is `◆ with`, `◇ against` or `· flat`, the lean word is `▲ up`, `▼ down` or `○ none`, and a null one is `—` (`:766-767`) |
+| `CandlesCard`, under the cells | `h12Sentence(cells)` when it isn't null, then the fine line of the last test |
+| `CandlesCard`, no cells | with `candleCells` null it draws W10 in place of the list, no vote line and no H12 sentence, and keeps the fine line |
+
+-> verify: the 5.27 command prints `Test Files  2 passed (2)` and `Tests  21 passed (21)`.
+
+**5.29 R.** The Cycles grid, red (K30, W16). New file
+`features/intel/specialists/CycleGrid.test.tsx`. A local helper renders the component with
+`model: gridModel({cal: NY_CAL, nowS: NOW_S, grain: '30m', cycles: cyclesOf(C0900, C1000, C1100),
+runs: [], truncated: false})`, `grain: '30m'`, `selectedCloseS: null` and two `vi.fn()` callbacks,
+`onGrain` and `onSelect`, and takes replacements. The clock values are step 5.15's: at this grain
+column 21 is the 10:00 close, 1790949600, and column 23 is the 11:00 close, labelled `NOW`.
+
+| test | the assertion |
+|---|---|
+| 'draws the head, the frame switch and the span line' | the heading `Cycles`; the group "Cycle frame" holds the buttons `4H`, `1H` and `30m`, and `30m` is the pressed one; the text '24 columns · from THU 1 OCT 23:30 NY' is drawn |
+| 'a click on a frame asks for that grain' | a click on `1H` calls `onGrain` with `'1h'`; a click on `4H`, with `'4h'` |
+| 'the day header and the corner label are drawn' | the texts `FRI 2 OCT` and 'close · NY' |
+| 'the nine row labels are drawn' | each of `svi`, `cumulative_delta`, `liquidity`, `large_trades`, `options`, `candles`, `fusion`, `bias 4H` and `bias 30m` is the whole text of one element |
+| 'a column button opens its close' | a click on the button named 'Open the 10:00 New York close' calls `onSelect` with 1790949600 |
+| 'the NOW column returns to live' | the button named 'Open the 11:00 New York close' reads `NOW`, and a click on it calls `onSelect` with null |
+| 'the selected column is the pressed one' | with `selectedCloseS: 1790949600` the 10:00 column's button has `aria-pressed="true"` and the 11:00 one `"false"`; with `selectedCloseS: null` it is the other way round |
+| 'a cell is a button that carries its vote' | the button named 'svi, run at 10:00 New York, long, in force for 2 columns' reads `L`; the button named 'options, run at 11:00 New York, defer' reads `D` |
+| 'a click on a cell opens the first close of its span' | a click on that `svi` cell calls `onSelect` with 1790949600; a click on that `options` cell, which sits in the `NOW` column, calls it with null |
+| 'a blank stretch is not a button' | the region holds 48 buttons: the 3 of the switch, the 24 columns, and the 21 cells that carry a run (three in each of the six specialist rows and in `fusion`, none in the two bias rows) |
+| 'the legend names the five marks' | each of 'long', 'short', 'neutral, or stand aside', 'defer' and 'one run, still in force' is drawn |
+| 'the rule line names the grain' | the text 'One column per 30m candle close on the New York clock; the last column is now. Each cell is the read in force at that close. A read that held across several closes is drawn as one wide cell.' |
+| 'deferred in view lists each class' | the term 'Deferred in view' and the text 'options_stale × 2 (options)' |
+| 'nothing deferred says none in view' | with the model built from `cyclesOf(C0900)`: the text 'none in view' |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/specialists/CycleGrid.test.tsx` prints
+`Test Files  1 failed (1)` with vite's unresolved-import error for `./CycleGrid`, and runs no test.
+
+**5.30 G.** New file `features/intel/specialists/CycleGrid.tsx`. It draws a model and holds no
+state. Its `model` prop has the type `ReturnType<typeof gridModel>`; no new type is exported for
+it.
+
+| what | the behaviour it must have |
+|---|---|
+| `CycleGrid({model, grain, onGrain, selectedCloseS, onSelect})` | a `section` named "Cycles" (`:426-447`). The head: the heading `Cycles`, the existing `Seg` with the label "Cycle frame" and the options `4H` (`4h`), `1H` (`1h`) and `30m` (`30m`), its value `grain` and its change `onGrain`; and `model.spanLine` |
+| the day headers and the column buttons | one header for each of `model.dayGroups`, drawn across its span; the corner label 'close · NY'; and one button for each of `model.columns`, whose text is the column's `label`, whose accessible name is its `aria`, and whose `aria-pressed` is true for the selected column: the one whose `closeS` equals `selectedCloseS`, or the `NOW` column when `selectedCloseS` is null. A click calls `onSelect(closeS)`, and `onSelect(null)` on the `NOW` column |
+| the rows | the nine of `model.rows`, each with its label, and one separator between `candles` and `fusion` (`:629-635`). A cell with a vote is a button across its span: its text is the vote letter, its accessible name the cell's `aria`, and a click selects the first column of its span by the rule of the column buttons. A blank cell is drawn across its span and isn't a button |
+| the spans | a day header and a cell carry their span as an inline `gridColumn`, which is a count (N54, N56). The component uses no other inline style |
+| under the grid | the legend's five entries (`:439-445`): `L` 'long', `S` 'short', `·` 'neutral, or stand aside', `D` 'defer', and a wide `L` 'one run, still in force'; then `model.rule`; then the term 'Deferred in view' with `model.deferred` as its list, or 'none in view' when the list is empty (`:832`) |
+| what it never draws | W14, W15 and W17. Those take the place of the whole right column, and the page draws them (phase 6) |
+
+-> verify: the 5.29 command prints `Test Files  1 passed (1)` and `Tests  14 passed (14)`.
+
+**5.31 R.** The BIAS card, red (K17, K33, K48, M11 to M13, M17, W1 to W7, W12, W14, W15). New file
+`features/intel/outlook/BiasCard.test.tsx`. The tests share one local helper, `draw(over?)`. Its
+defaults: the lean row `leanRun(7, '30m', 1790953200)` and the full row `fullRun(7, '30m',
+1790953200)`; the view is `biasView` of the normalized lean row with step 5.17's defaults; and the
+props are `frame: '30m'`, that view, `run` the normalized full row, `runStatus: 'done'`,
+`listStatus: 'done'`, `symbol: 'GC'`, `contract: 'GCZ6'` and three `vi.fn()` callbacks,
+`onFrame`, `onGenerate` and `onFamily`. `over.row` replaces fields of both rows; `over.onDemandAtS`
+makes both rows a run on demand at that second (`close_at: null`, `trigger: 'on_demand'`, `as_of:
+iso(s)`, `generated_at: iso(s + 20)`); `over.runs` replaces the list of lean rows; `over.view`
+replaces fields of the `biasView` input; `over.props` replaces props. The helper's result carries
+`redraw(over)`, which renders the same card again with other values.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the head names the product, the contract and the two frames' | 1 | the heading `BIAS`; the texts `GC` and `GCZ6`; in the group "Bias frame" the first button reads '30m▲' and is pressed, and the second reads exactly `4H` (M11: no answered 4H run, no glyph) |
+| 'a click on a frame asks for it' | 1 | a click on the `4H` button calls `onFrame` with `'4h'` |
+| 'the contract chip follows the run shown' | 2 | `draw({row: {contract: 'GCV6'}})` draws `GCV6` and no element whose text is `GCZ6`; `draw({runs: [], props: {run: null, runStatus: 'idle'}})` draws `GCZ6` |
+| 'the card says what its frame reads' | 2 | the default draws 'The last closed 30m candle carries the answer, with 15m, 1h and 4h around it.'; `draw({runs: [], view: {frame: '4h'}, props: {frame: '4h', run: null, runStatus: 'idle'}})` draws 'The last closed 4h candle carries the answer, with 1h and day around it.' |
+| 'GENERATE NOW asks for a run' | 1 | the button `GENERATE NOW` is enabled, and a click calls `onGenerate` once |
+| 'GENERATE NOW is off when the view says so' | 1 | `draw({view: {phase: 'closed'}})`: the button is disabled, and the status line (the element with the role `status`) reads 'as of 11:02 NY · after the 11:00 close · market closed' |
+| 'while a run is asked for, the button and the line say so' | 1 | `draw({view: {generating: '30m', generatingSinceMs: (NOW_S - 7) * 1000}})`: the button reads `GENERATING…` and is disabled, and the status line reads 'Reading the tape and asking the model… 7s' |
+| 'the status line and the next run are the view's' | 1 | the status line reads 'as of 11:02 NY · after the 11:00 close', and the text 'next run 11:32 NY, in 15 min' is drawn |
+| 'an answered run draws the verdict, the confidence, the since line and the summary' | 1 | the texts '▲ Longs only', `confidence`, `MEDIUM`, 'Run on the 11:00 NY close' and 'Buyers hold the 30m.' |
+| 'the verdict follows the permission' | 2 | `draw({row: {permission: 'SHORT'}})` draws '▼ Shorts only'; `draw({row: {permission: 'NONE'}})` draws '○ Stand aside' |
+| 'the Reasoning fold is open and counts its parts' | 1 | the button whose name contains `Reasoning` has `aria-expanded="true"` and contains '1 for · 1 against · 1 would change it' and `HIDE`; the texts 'Reasons for', 'Reasons against', 'What would change it', `r1`, `r2` and `w1` are drawn |
+| 'a click closes a fold' | 1 | after a click on that button: `aria-expanded="false"`, it contains `SHOW`, and `r1` is no longer in the document |
+| 'the Facts fold is closed and counts the sheet' | 1 | the button whose name contains `Facts` has `aria-expanded="false"` and contains '3 on the fact sheet' and `SHOW`, and `f1` isn't in the document. After a click, the list named "Facts" holds three items: the first contains `C1`, `UP` and `f1`; the second `F2`, `NONE` and `f2`; the third `B1`, `DOWN` and `f3` |
+| 'the byline and the disclaimer' | 1 | the texts 'via m-1 • FACTS for GC (GCZ6) on the 30m frame as of 2026-10-02 10:02 New York time' and 'Decision support only. Confidence measures how consistently the facts agree, not the chance of a winning trade.' |
+| 'a fact chip opens its fact' | 1 | with a spy on `Element.prototype.scrollIntoView`: the buttons named 'Open fact C1' number two and the one named 'Open fact B1' one; a click on the latter gives the Facts button `aria-expanded="true"`, and the spy is then called with `{block: 'nearest'}` on an element whose text contains `f3` |
+| 'a fact chip marks its family while the pointer or the focus is on it' | 1 | on the chip 'Open fact B1', through `fireEvent`: the pointer entering calls `onFamily` with `'B'` and leaving calls it with null; a focus calls it with `'B'` and a blur with null |
+| 'the folds return to their defaults when another run is shown' | 1 | after a click on each fold, `redraw` with the rows of id 8 for the close 1790951400 and `view: {selectedCloseS: 1790951400}`: the Reasoning button has `aria-expanded="true"` and the Facts button `"false"` (M17) |
+| 'a run with no valid answer says so and opens the facts' | 2 | `draw({row: {status: 'no_answer', answer: null, permission: null, confidence: null}})` draws 'No valid answer for the 11:00 NY close. The facts below are as of 11:02 NY.'; the same with `onDemandAtS: 1790953500` draws 'No valid answer on demand. The facts below are as of 11:05 NY.' In both the Facts button has `aria-expanded="true"` and `f1` is drawn, and there is no button whose name contains `Reasoning`, no text `confidence` and no disclaimer |
+| 'a run that could not start shows its stored sentence' | 1 | `draw({row: {status: 'unavailable', answer: null, facts: null, error: 'The market is closed.', permission: null, confidence: null}})` draws 'The market is closed.', and no button whose name contains `Facts` or `Reasoning` |
+| 'a run that did not finish says so' | 2 | with `status: 'failed'`, `answer: null`, `facts: null`, `error: null`: the scheduled run draws 'The run for the 11:00 NY close did not finish. There is no answer for this close.'; the run on demand at 1790953500 draws 'The run on demand did not finish. There is no answer from it.' |
+| 'with no run the card draws the view's words' | 2 | `draw({runs: [], props: {run: null, runStatus: 'idle'}})` draws 'No 30m answer yet.'; the same with `view: {selectedCloseS: 1790951400}` draws 'No stored answer for the 10:30 NY close.' |
+| 'while the list loads, and when its read fails' | 3 | with `runs: []`, `run: null` and `runStatus: 'idle'`: `listStatus: 'loading'` draws 'loading the last answer…' and not 'No 30m answer yet.'; `'idle'` draws the same; `'error'` draws 'bias query failed' |
+| 'while the full run loads, and when its fetch fails' | 2 | with the default lean row and `run: null`: `runStatus: 'loading'` draws 'loading the last answer…'; `'error'` draws 'bias query failed'. Neither draws 'Longs only' |
+| 'at a past close the card shows the stored run and cannot generate' | 1 | the rows of id 7 for the close 1790951400 with `view: {selectedCloseS: 1790951400}`: the status line reads 'as of 10:32 NY · return to live to generate', `GENERATE NOW` is disabled, no text starts with `next run`, and 'Run on the 10:30 NY close' is drawn |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/outlook/BiasCard.test.tsx` prints `Test
+Files  1 failed (1)` with vite's unresolved-import error for `./BiasCard`, and runs no test.
+
+**5.32 G.** New file `features/intel/outlook/BiasCard.tsx`. It reads no store, no data source and
+no clock: every time-dependent text is the view's, which the page builds again each second. Its
+`view` prop has the type `ReturnType<typeof biasView>`.
+
+| what | the behaviour it must have |
+|---|---|
+| `BiasCard({frame, view, run, runStatus, listStatus, symbol, contract, onFrame, onGenerate, onFamily})` | the mockup's column `:327-372`, without the PLANNED tag and the design note (M7) |
+| the head | the heading `BIAS`; one chip whose key is `symbol` and whose value is the contract of the run drawn, or `contract` when no run is drawn or the run stored none; and the existing `Seg` with the label "Bias frame" and the options `30m` and `4H`, each followed by `view.glyphs` for its frame when that isn't null (M11). Its value is `frame` and its change `onFrame` |
+| the card's top | `frameLabel(frame)` and the frame's hint (`:686`, `:724`, the two texts of the fourth test); the button, whose text is `view.buttonText`, disabled unless `view.canGenerate`, and whose click calls `onGenerate`; `view.status` in an element with the role `status`; and `view.next` when it isn't null. While the button reads `GENERATING…` the body under it carries `itl-wait` |
+| the body, with no run to show (`view.shown` is null) | W14's `loading the last answer…` while `listStatus` is `idle` or `loading`; W15's `bias query failed` when it is `error`; otherwise `view.empty` |
+| the body, while the full run isn't there (`view.shown` isn't null and `run` is null) | W15 when `runStatus` is `error`, otherwise W14 |
+| the body, an answered run | the verdict '{glyph} {Head}' (`▲ Longs only`, `▼ Shorts only`, `○ Stand aside`), with the mockup's class for its side (`:1005`); the word `confidence`, three pips filled up to the confidence (one for `LOW`, two for `MEDIUM`, three for `HIGH`; decoration, hidden from the accessibility tree) and the stored confidence word; `view.since` when it isn't null; the summary; the Reasoning fold; the byline; the disclaimer; the Facts fold. An answered run whose stored answer didn't normalize draws W15 |
+| the Reasoning fold | open by default. Its button carries `aria-expanded`, `▾` when open and `▸` when closed, the word `Reasoning`, the count '{a} for · {b} against · {c} would change it', and `HIDE` or `SHOW` (`:936-942`, `:1020`). Its body: 'Reasons for' with the reasons whose stance is `FOR`, 'Reasons against' with those that are `AGAINST`, and 'What would change it' with `wouldChange`; each entry is its text and then a fact chip for each of its fact ids |
+| the Facts fold | drawn whenever the run has a fact sheet; closed by default, and open by default for a run with no answer (W3). Its button reads `Facts`, '{n} on the fact sheet', and `HIDE` or `SHOW`. Its body is a list named "Facts": one item for each fact, with its id, its lean word (`UP`, `DOWN` or `NONE`) and its text (`:1024-1031`) |
+| a closed fold | doesn't render its body |
+| the folds' state | returns to the defaults when the id of the run drawn changes (M17) |
+| a fact chip | a button whose text is the fact's id and whose accessible name is 'Open fact {id}'. A click opens the Facts fold, then calls `scrollIntoView({block: 'nearest'})` on that fact's item once it is drawn, and gives the item `itl-flash` for 1,600 ms (`:944-960`); the timer is cleared on unmount. A pointer entering it, and a focus, call `onFamily` with the id's first letter; a pointer leaving it, and a blur, call `onFamily(null)` |
+| the byline | 'via {model} • {head}', from the run's `model` and its fact sheet's `head`; a part that isn't stored is left out with its separator. Drawn for an answered run only, as is the disclaimer |
+| a run with no answer | W3 for a scheduled run, with the HH:MM of its `closeAt` and of its `asOf`; W4 for a run on demand, with the HH:MM of its `asOf`. No verdict, no pips, no since line, no Reasoning fold (M12) |
+| a run that couldn't start | the stored `error` sentence as it is (W5). With no stored sentence it is drawn as a run that didn't finish |
+| a run that didn't finish | W6 for a scheduled run, with the HH:MM of its `closeAt`; W7 for a run on demand |
+| the clock texts | every HH:MM the card formats itself goes through `nyHm` of `intelTime.ts`, and every sentence through `wording.ts` |
+
+-> verify: the 5.31 command prints `Test Files  1 passed (1)` and `Tests  33 passed (33)`.
+
+**Caller's gates after phase 5:** in `frontend/`, after the guard: `npx tsc -b`; `npx vitest run`
+with no failure; `npm run lint`. `npm run knip` isn't a gate here: until phase 6 mounts the new
+page, every module of this phase is an unused file to it, so it is judged after phase 6 only.
 
 ## Working notes
 
@@ -3704,3 +5145,1214 @@ HEAD printed `283fa66ad19451808198a0b9b2da785b6ec8502f` at 09:36:11Z, 09:43:21Z,
   service's constructor takes no `get_instrument`: the root is fixed per process. (7) The service
   reads `as_of` after it takes the lock, and publishes after it releases the lock, so a request
   sent on hearing the event is accepted.
+
+### N45. The second planner run: reads and measurements (2026-10-05, from 11:14Z)
+
+HEAD printed `a2dd534a` at 11:14:33Z, `ba47fb76` at 11:15:06Z and
+`e032ddef7b63ed0e5b0bb845f814e28f7624adfc` at 11:20:14Z (stamps pasted from `date -u`). The plan
+file had 3,706 lines at 11:20:14Z.
+
+- **The first run's step designs for phases 3 to 6 were never on disk** (N38's last bullet says
+  so). This run designs them from the Decisions section, N26, N32, N35, N37, N38, N40, N41, N43
+  and N44, and the code. The step numbers that other sections cite fix part of the layout: 3.5 to
+  3.8 touch `tests/websocket/test_frontend_contract.py`; 4.1 is the prefactor; 4.2 and 4.3 are
+  the half-hour run; 4.4 and 4.5 touch the contract test; 4.9 is the dossier script; 5.1 and 5.2
+  are prefactors; 6.2 and 6.3 touch `topics.test.ts`; 6.5 is the caller's lock-only install.
+- **Cited and undefined, beyond delta 2's list:** departures A17 (step 2.9), A18 and A19 (steps
+  2.6 and 2.7). Table A ends at A16. Their rows are written with the premises.
+- **MEASURED at 11:22:46Z, for P122.** In-memory `sqlite+aiosqlite`, SQLAlchemy 2.0.37, a
+  `DateTime(timezone=True)` column, host UTC offset 7,200 s. The aware value
+  `2026-10-02T14:02:30+00:00` came back as `datetime.datetime(2026, 10, 2, 14, 2, 30)` with
+  `tzinfo` None, and `int(value.timestamp())` printed `1790942550` against the true epoch
+  `1790949750`: 7,200 s early, the host's offset. Command: a `python -` heredoc run with
+  `PYTHONPATH=src`, inserting three rows and selecting them back.
+- **MECHANISM, read 11:23Z, for P124 (new).** The bar repository computes a bar's epoch in Python
+  from the datetime the driver returns: `feeds/bars/repository.py:443` is
+  `epoch=int(row.timestamp.timestamp())`. With the measurement above, a real repository over
+  SQLite gives epochs that are wrong by the host's offset, which is why step 2.6 uses a fake
+  repository.
+- **MEASURED at 11:22:46Z and 11:23Z, for P123.** The same run selected
+  `cast(func.extract("epoch", col), BigInteger)`, which SQLAlchemy compiles for SQLite as
+  `CAST(CAST(STRFTIME('%s', t.ts) AS INTEGER) AS BIGINT)`. For the row stored as
+  `14:02:30+00:00` it printed `1790949750` (right). For `14:02:30.900000+00:00` it printed
+  `1790949750` (the fraction is cut). For the same instant stored as `16:02:30+02:00` it printed
+  `1790956950` (7,200 s late: SQLite keeps the wall time and drops the offset). On Postgres,
+  `select extract(epoch from timestamptz '2026-10-02 14:02:30.9+00')::bigint, ...'30.4+00'...,
+  ...'30+00'...` through the documented `docker compose ... exec -T timescaledb psql` printed
+  `1790949751|1790949750|1790949750`: the cast rounds, where SQLite cuts. So the two engines
+  agree on a UTC stamp on a whole second, and on nothing else that the tests could store. The
+  Postgres query read no table.
+- **Read for phase 3** (`file:line` against `e032ddef`; `git diff --name-only bab53de5 HEAD`
+  showed none of these files at 11:15:06Z, so the lines equal `bab53de5`'s):
+  `websocket/server.py:63-72` (the `TYPE_CHECKING` imports), `:110-142` (`EVENT_TYPES`),
+  `:149-184` (`VALID_TOPICS`), `:433-444` (`set_brief_deps`), `:460-463` (one subscription per
+  entry of `EVENT_TYPES`), `:1059-1087` (`_on_event` serializes, buffers and broadcasts, and
+  catches every exception), `:1303-1359` (`BadRequestError` becomes `error=str(e)`,
+  `_UnknownAction` becomes `unknown_action`), `:1460-1586` (`_dispatch_history_action`; its last
+  branches are `get_settings` and `set_settings`, then `raise _UnknownAction(action)`).
+  `websocket/serializers.py:1010-1041` (`KillzoneUpdate` and its registered serializer, the form
+  of an event whose only time is `ts`). `websocket/history_api.py:742-761`
+  (`normalize_fusion_panel_history`), `:811-824` (`_DomainSpec`), `:943-976` (the four staging
+  domains: store `"bd"`, `keying="optional"`, `product_stamped=True`), `:1333-1338` (the key is
+  `f"{root}%"`), `:1368-1372` (`_active_root`), `:1578-1612` (`get_settings`, `set_settings`).
+  `tests/websocket/test_frontend_contract.py:83-139` (the event payload map), `:204-221`,
+  `:227-387` (the history model instances), `:390-402`. `tests/websocket/_events.py:308`
+  (`make_killzone_update`). `tests/websocket/test_settings_actions.py:10-27` and `:79-99` (a
+  server built on `EventBus()` with `port=0` and a `HistoryApi` over the in-memory store, and
+  `server._dispatch_history_action(...)` called directly). `tests/websocket/
+  test_history_specialists.py:41-72` (the `store` fixture and the autouse `_pin_active_root`).
+  `core/types.py:832-840` (`SignalUpdated`, a plain `@dataclass`). `main.py:2376`
+  (`product_spec = get_product(instance.product)`), `:2389` (`active_market_hours`), `:2706`
+  (`bar_repo`), `:3269-3294` (`HistoryApi` and the server are built), `:3748`
+  (`ws_server.set_brief_deps(...)`), `:6832-6834` (`manual_brief_task`), `:6873-6874` (its
+  cancel in the shutdown block). `.env.example:130-140` (the model keys, `OPENROUTER_API_KEY` at
+  `:134`). The application's `bias/service.py` (41 lines) and `bias/models.py` (133 lines).
+- **`frontend/contract/ws_contract.json` today**, by a read-only `python -c` print: 31 events, 30
+  history domains, `terminal_unused` is `{"events": ["SIGNAL_CREATED", "SIGNAL_UPDATED"],
+  "history": ["signal_events", "signal_attempts"]}`, and `KILLZONE_UPDATE` is `['ts', 'name',
+  'phase', 'resumesAt']`.
+
+### N46. Reads for phase 4 (2026-10-05, 11:33Z to 11:40Z, the second run after a compaction)
+
+HEAD printed `4f1ecd02e185884aaec0529dc2d380fd1db914d2` at 11:33:59Z,
+`9c13b09e30536ce64f17616ab7c37195126f3bc8` at 11:37:58Z and
+`fbbc982d6da6697b3d0c76e4448541045fc715ea` at 11:39:48Z (stamps pasted from `date -u`; other
+sessions are committing). Python is 3.12.10.
+
+- **MEASURED at 11:35Z, for P117.** `Grep` for
+  `save_staging_specialist_findings|save_staging_fusion_panel|mark_specialist_cycle_complete` over
+  `src` prints two call sites of the findings write, `ai/orchestrator.py:2710` and `:3038`, and
+  two of the fusion write, `:2738` and `:3068`. `:3038` and `:3068` are inside
+  `generate_specialist_shadow_cycle` (defined at `:2967`), which returns None at `:3003-3004`
+  unless `load_ai_config().specialist_enabled`. That pipeline is a second copy of the panel
+  lines, not a caller of the live cycle's lines, so the prefactor of step 4.1 and the publish of
+  step 4.3 don't reach it.
+- **The cycle function, read again.** `ai/orchestrator.py:2650-2659` is the signature of
+  `_build_specialist_bias_cycle`; `:2660-2663` its function-level imports (`uuid`, the
+  repository as `_repo`, and `fuse_panel, render_panel_block, validate_directive`); `:2665-2750`
+  the panel lines, ending at the `return None` after the fusion write; `:2752` (`directive_repaired
+  = False`) starts the directive half, which ends at `:2939`. `:354-355` is
+  `SpecialistBiasSnapshot` and `:373-374` `SpecialistBiasCycleBuild`, both dataclasses in this
+  file. `:427` and `:474`: `event_bus: EventBus` is a required constructor argument, held as
+  `self.event_bus`. `:21` is `from ..core.types import SignalGenerated, SignalUpdated`.
+  `:701-707`: `get_live_specialist_bias` and `install_live_specialist_bias`.
+- **The harness, read again.** `tests/ai/test_mech_directive_wiring.py:37` imports `SPECIALISTS`;
+  `ai/specialists/registry.py:29-37` lists seven keys, and `ai/mech_dimensions.py:1064-1072`
+  (`CLASSIFIERS`) lists the same seven, and `classify_panel_findings` (`:1116-1142`) returns
+  every one of them, so a mechanical panel in this harness has seven findings.
+  `signals/repository.py:683-767`: `save_staging_fusion_panel` returns the row id, or -1 when the
+  store isn't ready or the write fails, and writes `cycle_complete=False`.
+- **The scheduler.** `core/scheduler.py:42-44`: every job has `coalesce` True, `max_instances` 1
+  and a `misfire_grace_time` of 60 s. `:147-176`: `add_cron_job(func, *, hour, minute,
+  day_of_week, job_id, args, kwargs)`. `main.py:4235-4282`: `_on_brief_job_missed` acts on five
+  job ids and returns None for any other, so a missed half-hour job starts no catch-up.
+  `main.py:5217-5238`: the live-bias catch-up skips when `brief_generation_lock.locked()`
+  (`:5222`). `main.py:4831`: the hourly brief's gate is `active_market_hours.is_open(now)`.
+- **The dossier script.** `scripts/signal_review_dossiers.py:35`: `COLS["panels"]` already
+  selects `cycle_mode`. `:43-51` `query`; `:106-120` `index_latest_before`; `:170-186`
+  `load_panels`, which returns `(by_id, find)`. `Grep signal_review_dossiers` over every `.py`
+  file finds nothing, and `Glob tests/**/test_signal_review*.py` finds nothing: the script has
+  no test and no importer today. `tests/scripts/test_failed_auction_census.py:22-27` loads a
+  script by path; `tests/scripts/` holds 28 tracked files and no `__init__.py`.
+- **The store for the cadence.** `core/booksmart_data_models.py:696-712`: `UserSettingModel`
+  (`key` Text primary key, `value` JSONB not null, `updated_at`), with `__table_args__ =
+  (_SCHEMA,)`, so the `bd_session` fixture of `tests/conftest.py:78-98`, which creates the
+  tables of the `booksmart_data` schema, creates it. `websocket/history_api.py:1603-1608`:
+  `set_settings` upserts with `session.merge`. `core/booksmart_data.py:138-159`:
+  `get_bd_session` and `bd_ready`.
+- **The broadcast.** `websocket/server.py:1089-1104`: `_broadcast` puts the message on each
+  client's queue and awaits no send. With `core/event_bus.py:60-86` (a publish awaits each
+  handler and logs a handler's exception), a publish from the panel stage costs the forward
+  helper, one serializer call and one enqueue per client, inside the cycle.
+- **Names free for new test files**, by `ls` and `git ls-files` at 11:37:58Z: `tests/core/`
+  holds `__init__.py` and `test_market_holidays.py`; the files named `tests/test_main_*.py` are
+  `candles_refresh`, `failed_auction_install`, `options_degradation` and `snapshot_scheduling`;
+  no tracked file is named `test_specialist_cadence*.py`, `test_cadence*.py` or
+  `test_main_cycle*.py`.
+- **MEASURED at 11:40:28Z, the half-hour gate on the real calendars.** A `python -` heredoc with
+  `PYTHONPATH=src` called `get_product_by_root(root).market_hours.is_open(...)` for `GC`, `ES`
+  and `NQ`. All three printed the same: True at `2026-10-02T14:30:00Z` (Friday 10:30 New York);
+  False at `2026-10-03T14:30:00Z` (Saturday); False at `2026-10-01T21:30:00Z` (Thursday 17:30,
+  inside the daily break); True at `2026-10-01T22:30:00Z` (18:30); True at
+  `2026-10-02T20:30:00Z` (Friday 16:30); False at `2026-10-02T21:30:00Z` (Friday 17:30). Of the
+  24 instants at :30 from `2026-10-01T21:30:00Z` on, 23 are open, for each product. That is
+  K25's 23 runs per full session, measured on one session and not on a holiday week.
+
+### N47. Reads taken while phase 4 was written (2026-10-05, 11:40Z to 11:53Z)
+
+HEAD printed `6b482a51c599781f614d6ba6e2ad8bcb1b24a6de` at 11:45:40Z,
+`17866330aa62301b3be0a06ef5536ab9902cb85d` at 11:52:33Z and
+`003105d8edad899cd8d85623fe599269f5630b6b` at 11:57:08Z. These reads were used by phase 4 and
+K42 to K44 and were written here one write late, after a compaction; each was opened in this run.
+
+- **One caller of the cycle function.** `Grep _build_specialist_bias_cycle` over `src`:
+  `ai/orchestrator.py:2650` defines it and `:2941-2965` (`generate_specialist_live_bias`) is its
+  one caller, with `cycle_mode="live_bias"`, followed by `mark_specialist_cycle_complete`.
+  `generate_specialist_shadow_cycle` (`:2967`) is a second copy of the panel lines and writes
+  `cycle_mode="shadow_compare"` at `:3071`.
+- **`cycle_mode` carries no constraint.** `alembic/versions/0014_booksmart_data_schema.py:191`
+  and `core/booksmart_data_models.py:248`: a nullable `Text` column, no check, no enum.
+  `signals/repository.py:1459` reads `p.cycle_mode or "shadow_compare"`. `Grep half_hour` over
+  `src/booksmart` finds nothing, where a value already written by the product would show as a
+  match, so the value `half_hour` is new and needs no migration.
+- **Types the record of step 4.1 names.** `ai/orchestrator.py:307`: `_elapsed_ms(start_perf) ->
+  int`. `:2577`: `_read_regime_ladder(self, instrument) -> dict`. `:2584-2612`:
+  `_build_mech_panel` imports `SpecialistPanel` from `.specialists.runtime`. `:48`: `FusionPanel`
+  is imported from `.specialists.fusion` under `TYPE_CHECKING`. `:15-18`: `time`, `dataclass,
+  replace`, `datetime, timedelta, timezone`, `TYPE_CHECKING, Awaitable, Callable` are already
+  imported.
+- **The harness of step 4.2.** `tests/ai/test_mech_directive_wiring.py:48-51`: `_init_bd` yields
+  `bd_session`. `:222-225`: `_run_bias_cycle`. `:228` `_mech_rows`, `:246` `_fusion_rows` (no
+  `order_by`), `:253` `_brief_rows`. `:859-860`: the production shape.
+- **The store's "not ready" arm.** `core/booksmart_data.py:157-159`: `bd_ready()` is
+  `_bd_session_factory is not None`. `:182-189`: `close_booksmart_data()` sets the engine and the
+  factory to None and is a no-op when nothing is open, so a test reaches "store not ready"
+  through it, with no monkeypatch of an import.
+- **The handler rule of the bus.** `core/event_bus.py:41-86`: `publish` runs a handler as a task
+  only when `inspect.iscoroutinefunction(handler)` is true (`:70-73`), and calls any other
+  handler synchronously, dropping what it returns. A bound `async` method passes that test; a
+  `lambda` that returns a coroutine doesn't, and its coroutine would never be awaited. That is
+  why step 4.13 subscribes the bound `main_bus.publish` itself.
+- **The lock.** `C:\Users\Tatenda Bwerinofa\AppData\Local\Programs\Python\Python312\Lib\asyncio\locks.py:92-101`
+  (Python 3.12.10): `acquire` returns at once, without a suspension, when the lock is free and
+  no live waiter is queued. K44's wording rests on it.
+- **`main.py`.** `:2389`: `active_market_hours = product_spec.market_hours`. `:2612-2624`:
+  `active_instrument` is assigned, and it is rebound on a roll (`nonlocal` at `:2858` and
+  `:2924`), so the closure of step 4.14 reads it at call time. `:3558`: `specialist_event_bus =
+  EventBus()`. `:4159-4233`: `generate_bias_brief`, `async with brief_generation_lock` at
+  `:4176`, `orchestrator.install_live_specialist_bias(build.snapshot)` at `:4232`. `:4814`:
+  `generate_hourly_brief`. `:5199-5204`: the hourly cron registration; `:5205-5210`: the
+  session-open briefs at 22:00 and 23:00.
+- **The dossier script.** `scripts/signal_review_dossiers.py:31-40` `COLS`; `:77-92` `convert`
+  (reads with `row.get(k, "")`); `:249-260` `_resolve_panel`, whose fallback is
+  `ctx["latest_panel"](inst, at)`; `:323` `main()` and `:365` the `__main__` guard, so loading
+  the module by path runs no query.
+- **The settings actions, as the model for step 4.10.** `tests/websocket/test_settings_actions.py`
+  (read in full): the fixture `settings_api` at `:10-27`, the server built at `:86-94`, the
+  dispatch at `:95-98`. `websocket/history_api.py:1578-1612`: `get_settings` and `set_settings`.
+  `websocket/server.py:1578-1586`: the settings branches, then `raise _UnknownAction(action)`.
+- **Test support.** `tests/websocket/_events.py:48`: `TS = datetime(2026, 6, 20, 12, 0, 0,
+  tzinfo=timezone.utc)`. `:211-217`: `make_signal_created()` builds `SignalGenerated(signal_id=
+  "sig-1", instrument="GCQ6", signal_type="LONG", timestamp=TS)`. `:308`:
+  `make_killzone_update`.
+- **Others.** `products/registry.py:33`: `get_product_by_root(root_symbol) -> ProductSpec`.
+  `products/base.py:52`: `is_open`. `core/market_holidays.py:15-19`: the structlog logger
+  pattern that `core/specialist_cadence.py` follows.
+
+### N48. Frontend reads for phases 5 and 6 (2026-10-05, 11:57Z to 12:04Z)
+
+HEAD printed `003105d8edad899cd8d85623fe599269f5630b6b` at 11:57:08Z and
+`e7423cb41ecffa04515c8f08f967ca1eda47b087` at 12:03:32Z. Each file below was opened in this run.
+Paths are under `frontend/src/` unless they start with another directory. The first part of this
+note was written one write late, after a compaction; nothing of phase 5 was on disk before it.
+
+- **The window hook that phase 6 deletes.** `features/intel/specialists/useSpecialistCycles.ts`
+  (241 lines): `CURSOR = 'generated_at'` `:56`, `MAX_PAGES = 5` `:57`, `PAGE_LIMIT = 1000` `:58`;
+  `type Status = 'idle' | 'loading' | 'done' | 'error'` `:65`; `SpecialistCyclesResult {cycles,
+  status, truncated}` `:67-71`; `DomainRows {rows, truncated}` `:75-78`; `fetchLive` `:81-90`,
+  which reads `CURSOR`; `pageRange(ds, product, domain, sinceS, beforeS, isAborted)` `:93-134`,
+  which asks `get_history` with `{domain, before, since, limit: PAGE_LIMIT}`, returns `{rows: [],
+  truncated: false}` when aborted, stops on an empty page or a page of boundary rows, sets
+  `truncated` on the page of index `MAX_PAGES - 1`, and takes the next cursor from
+  `nextHistoryCursor(rawRows[0], CURSOR)`. The hook `:136-241`: the key is
+  `{product}|{sinceS}-{beforeS}` or `{product}|LIVE`; it reads four domains one after another;
+  it logs `[specialists] query failed`; it re-reads through `onEachConnect(ds, product, ...)`
+  `:231` and on `ds.subscribe(product, 'MARKET_BRIEF', ...)` `:232`.
+- **Its test file holds the test support.** `useSpecialistCycles.test.tsx` (303 lines): `ISO`
+  `:12`; `makeDs(rowsByDomain, initialState = 'connected')` `:24-83`, which returns `{ds, emit,
+  requestCount, setFailing, hold, release, setConnState}` and answers a request by
+  `params.domain` alone with `{instrument: '', rows}`; `wrapper(ds)` `:85-89`, a
+  `DataSourceContext.Provider`. `makeDs` reads no `action`, so it can't answer `get_outlook_run`,
+  `generate_outlook` or the two cadence actions as it stands.
+- **The cache's type comes from that hook.** `specialists/specialistCache.ts` (33 lines) imports
+  the type `SpecialistCyclesResult` from `./useSpecialistCycles`. The component map marks the
+  cache "reused", and the hook is deleted in phase 6, so the type needs a home that outlives it.
+- **`specialists/specialistCycle.ts`** (396 lines): `Bias` `:19`; `FLOW_LEG_KEYS` `:22`, private;
+  `DIMENSION_CARDS` `:30-35`; `TIMELINE_DIMENSION_ROWS` `:38-44`; `NOT_BUILT_CLASS` and
+  `isNotBuilt` `:49-53`; `SpecialistFinding` `:55-74`, with no `cells` field; `FlowVote` `:76-81`;
+  `FusionPanel` `:83-97`; `CycleBrief` `:99-111`; `CycleMech` `:119-128`; `SpecialistCycle`
+  `:130-140`, with `brief` and `mech`; `normalizeFinding` `:147-170`; `parseFlowVote` `:178-195`;
+  `normalizeFusion` `:197-215`; `parseDirectiveBias` `:227-239`; `normalizeMech` `:241-254`;
+  `normalizeBrief` `:256-271`; `buildCycles(findings, fusions, briefs, mechs = [])` `:279-331`,
+  ascending by `generatedAt`; `HealthRow` and `aggregateHealth` `:333-379`, the one user of
+  `FLOW_LEG_KEYS`; `BiasVariant`, `biasGlyph` (`▲`, `▼`, `●`) and `biasVariant` `:383-396`.
+- **`specialists/PanelNow.tsx`** (175 lines): the state as `finding.state ?? '—'`; the level as
+  `fmtPrice(finding.primaryLevel, decimals)` then a space and `primaryLevelRole`; the empty card's
+  text `no reading`; `EmptyState title="no specialist cycles yet"`. W9 and W17 take their words
+  from here.
+- **`features/flow/axisR.ts`** (70 lines): `axisRLong` returns `—` for null, `✓ REWARDED`,
+  `~ UNREWARDED ({side})`, `✗ DIVERGENT ({side})` and `·`. It needs a `side`; the stored cells
+  carry none (the data shapes), so the delta card can't call it.
+- **`products/tradingCalendar.ts`** (105 lines): `minutes(hm)` `:18-20`, private;
+  `isOpenIgnoringBreaks(cal, ms)` `:39-49`; `lastCloseMs` `:52-74`; `presetRange` `:95-105`. It
+  imports `etFields` and `etWallClockToMs` from `./tradingDay`.
+- **`services/mock/fixtures/contract.test.ts`** (194 lines), the four rules a new event or domain
+  has to meet: the event list and the history list each equal the contract's keys less
+  `terminal_unused`, with the length derived (`:35-39`, `:50-54`); for every event in the list,
+  `buildEvent(eventType, 'gc', ...)` has `payload.eventType === eventType` and its other keys
+  equal `contract.events[eventType]` (`:67-75`); for every domain in the list,
+  `getMockHistory(domain, 'gc', {limit: 5})` is exactly `{instrument, rows}` with at least one
+  row, and every row's keys equal the contract's field list (`:85-97`). `:56-64` hold part 1's
+  two tests for a removed surface ('the terminal declares no signal event', '... no signal
+  history domain').
+- **`services/datasource/MockDataSource.ts`** (355 lines): `MOCK_ACTIONS` `:29-41` holds `login,
+  subscribe, get_hello, get_history, get_bars, get_large_trades, get_settings, set_settings,
+  list_briefs, get_brief, generate_brief`; `request` throws `MockDataSource: no handler for
+  action "<action>"` for a name outside the set (`:123-125`); `handle` is a switch `:159-200`
+  with the brief cases at `:190-196`; `emit(product, eventType, payload)` `:71-75`; `listBriefs`
+  `:250-260`; `getBrief` `:268-278`; `FIVE_SECTION_BRIEF_MD` from `:282`, and `WEEKLY_BRIEF_MD`.
+- **`types/history.ts`** (88 lines): `CONTRACT_HISTORY_DOMAINS` `:17-56`; `'market_briefs'` `:42`;
+  `'specialist_findings'` `:45`; `'fusion_panels'` `:46`; `'staging_market_briefs'` `:47`; the
+  comment `:48` and `'mech_directives'` `:49`.
+- **`services/mock/history.ts`** (786 lines; `:1-200` read so far): `HISTORY_ANCHOR_S =
+  1_780_000_000`; `CURSOR_FIELD` `:32-61`; `ISO_CURSOR_DOMAINS` `:115-138` under a comment
+  `:66-114`; `STEP` `:150-164`; `SPECIALIST_KEYS` `:174-181` holds `svi, cumulative_delta,
+  liquidity, options, large_trades, volume_profile` and no `candles`.
+- **The mockup**, `docs/intel-redesign-mockup.html`: the body `:288-456`; `brk` `:465`; `sgn`
+  `:466`; `SPEC` `:509-516`; `TOPROW` `:517`; `ROWS` `:629-635`; `HEAD`, `GLY`, `CONF` `:682-683`;
+  `CHIP`, `voteEl`, `FLOWW`, `LEANW`, `WORD`, `AXR` `:763-770`; `curIdx` `:777-784`; `buildGrid`
+  `:788-838`; `renderStrip` `:840-853`; `renderCards` `:855-891`; `renderDelta` `:893-910`;
+  `renderFusion` `:912-931`; the bias card `:934-1035`; Esc returns to live `:1065`. Phase 5
+  quotes the words from these lines.
+- **The application's stances.** `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime\halfhour_chime\bias\validate.py:11`:
+  `STANCES = {"FOR", "AGAINST"}`; `:93` `reasons` is 2 to 6 items with a stance; `:94`
+  `would_change` is 1 to 3 items without one.
+- **File sizes** at `003105d8`, by `wc -l`: `BriefsReader.tsx` 121, `IntelPage.test.tsx` 27,
+  `IntelPage.tsx` 58, `format.ts` 11, `intelHistory.test.tsx` 61, `parseBrief.test.ts` 118,
+  `parseBrief.ts` 133, `useBriefs.ts` 172, `CycleTimeline.test.tsx` 317, `CycleTimeline.tsx` 247,
+  `FusionStrip.test.tsx` 151, `FusionStrip.tsx` 113, `HealthTiles.tsx` 68, `IntelTabs.tsx` 29,
+  `PanelNow.test.tsx` 77, `PanelNow.tsx` 175, `SpecialistsPage.test.tsx` 145,
+  `SpecialistsPage.tsx` 92, `specialistCache.ts` 33, `specialistCycle.test.ts` 269,
+  `specialistCycle.ts` 396, `specialists.css` 108, `useSpecialistCycles.test.tsx` 303,
+  `useSpecialistCycles.ts` 241, `MockDataSource.ts` 355, `mock/history.ts` 786,
+  `mock/fixtures/events.ts` 1167, `contract.test.ts` 194, `types/events.ts` 781,
+  `types/history.ts` 88, `tradingCalendar.ts` 105, `tradingDay.ts` 233, `topics.ts` 106,
+  `topics.test.ts` 105, `sections.ts` 116, `DetailRoute.tsx` 26, `SectionRoute.tsx` 58.
+
+Reads added to this note as they are taken follow under "N48, continued".
+
+### N48, continued. More frontend reads for phases 5 and 6 (2026-10-05, 12:04Z to 12:14Z)
+
+HEAD printed `e7423cb41ecffa04515c8f08f967ca1eda47b087` at 12:13:57Z. This part was written one
+write late too, after a second compaction; nothing of phase 5 was on disk before it. Paths are
+under `frontend/src/` unless they start with another directory.
+
+- **The page of today.** `features/intel/IntelPage.tsx` (58 lines) imports `Chip`,
+  `SummaryStrip`, `marketStripProps` and `useMarketState` from `../../shell/useMarketState`,
+  `KillzoneChip` from `../../shell/KillzoneChip`, `useProduct`, `BriefsReader`, `IntelTabs`,
+  `ageLabel` from `./format`, `useBriefs`, `./intel.css` and `./specialists/specialists.css`.
+  `IntelDashboard({product})` keeps a 1 s clock and draws `<section className="page">`, then
+  `<div className="dash">`, then `<SummaryStrip title="INTEL" {...marketStripProps(market)}>`
+  holding `IntelTabs`, a `Chip k="LATEST BRIEF" goto="m-briefs"` and `<KillzoneChip
+  key={product} />`, then `<div className="grid">` with the briefs reader. `IntelPage()` reads
+  `useProduct().active` and keys the dashboard by it.
+- **Its test.** `features/intel/IntelPage.test.tsx` (27 lines) calls `renderShell(<IntelPage />,
+  {ds: createFakeDataSource(), product: {active: 'gc', section: 'intel'}})`. Two tests under
+  'IntelPage carries briefs and nothing signal-related': 'renders the briefs reader and no signal
+  module' (`#m-briefs` isn't null; `#m-signals` and `#m-gated` are) and 'keeps the brief chip on
+  the strip and drops the two signal chips' (the `.chip .k` texts hold 'LATEST BRIEF' and neither
+  'ACTIVE' nor 'LAST OUTCOME').
+- **The subscription.** `services/ws/topics.ts` (106 lines): `BASE_TOPICS` `:13-20`;
+  `SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]>`, with `intel:
+  ['MARKET_BRIEF']` at `:48`; `topicsForSection` `:52`. `services/ws/topics.test.ts` (105 lines):
+  the test 'subscribes to no signal topic, on the base set or on any section' `:97-104`, whose
+  control is `expect(all).toContain('MARKET_BRIEF')` at `:103`.
+- **The routes.** `app/DetailRoute.tsx` (26 lines): the import `:9`, the comment `:11-14` ("P12
+  the intel specialists tab"), the branch `:24`, and the fallthrough `<Navigate to="/gc/chart"
+  replace />` `:25`. `app/sections.ts:101-109`: the intel entry has `description: 'Briefs reader
+  and the specialists cycle.'`, `chips: ['Market briefs (killzone / daily / weekly)', 'Specialist
+  cycle']` and `phase: 'P9'`. `app/SectionRoute.tsx:32` returns `<IntelPage />` before
+  `PlaceholderSection` (`:33`, `:38-58`), and `Grep` for `\.description|\.chips|\.phase` over
+  `frontend/src` finds `def.description`, `def.chips` and `def.phase` at `SectionRoute.tsx:51-53`
+  alone, inside the placeholder. So the intel entry's description and chips are drawn nowhere for
+  a trader, and their rewrite in phase 6 is a line for a reader of the code, not trader wording.
+- **The mock's history.** `services/mock/history.ts`: `CAP = 5000` `:28`; `CURSOR_FIELD:
+  Partial<Record<ContractHistoryDomain, string>>` `:32-61` (`market_briefs: 'created_at'` `:34`;
+  a comment `:44-48`; `specialist_findings` `:49`; `fusion_panels` `:50`; `staging_market_briefs`
+  `:51`; a comment `:52`; `mech_directives` `:53`); `cursorField` defaults to `'timestamp'`
+  `:62-64`; the comment paragraphs P9 `:91-94`, P12 `:96-99` and P12-1 `:101-103`;
+  `ISO_CURSOR_DOMAINS` `:115-138` (`'market_briefs'` `:131`, `'specialist_findings'` `:132`,
+  `'fusion_panels'` `:133`, `'staging_market_briefs'` `:134`, `'mech_directives'` `:135`); `STEP:
+  Partial<Record<...>>` `:150-164` (`market_briefs: 3_600` `:153`, a comment `:154-155`,
+  `specialist_findings` `:156`, `fusion_panels` `:157`, `staging_market_briefs` `:158`, a comment
+  `:159-160`, `mech_directives` `:161`), default 300 `:165-167`; `CYCLE_MODES = ['live_bias',
+  'shadow_compare']` `:202`; `mockCycleId` `:208`; `type RowBuilder` `:215-219`, which may return
+  one row or an array; **`ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder>` `:234`, a full
+  Record, so a new name in the domain list doesn't compile without a builder**; the
+  `market_briefs` builder `:549-555`; `specialist_findings` `:563-594` (it maps
+  `SPECIALIST_KEYS`, 17 fields); `fusion_panels` `:595-623`; the `staging_market_briefs` comment
+  `:624-627` and builder `:628-653`; the `mech_directives` comment `:654-661` and builder
+  `:662-687`; `getSeries` `:714-738` (`cursor = HISTORY_ANCHOR_S - (SERIES_LEN - 1 - i) * stepS`,
+  and it sets `row[field] = cursor`); `getMockHistory(domain, product, params)` `:765-786`, which
+  keeps rows `< before` and `>= since`, takes the newest `limit`, and writes ISO for a domain in
+  `ISO_CURSOR_DOMAINS`. `HISTORY_ANCHOR_S = 1_780_000_000` is 2026-05-28T20:26:40Z, so a window
+  load whose `since` is a few days before the real now finds no mock row.
+- **The mock's events.** `services/mock/fixtures/events.ts` (1,167 lines): `buildMarketBrief`
+  `:408-418`; `LIVE_BRIEF_MD` `:420-433`, which `Grep` finds used by `buildMarketBrief` alone, so
+  it is an orphan once that builder goes; `buildKillzoneUpdate()` `:876`; `MOCK_LIVE_BASE_S`
+  `:1074`; `type EventBuilder = (product, rng) => Record<string, unknown>` `:1123`;
+  **`EVENT_BUILDERS: Record<ContractEventType, EventBuilder>` `:1125-1155`, a full Record too**
+  (`MARKET_BRIEF: buildMarketBrief` `:1138`); `buildEvent` `:1157-1163`; `ALL_EVENT_TYPES`
+  `:1167`. `services/mock/orchestrator.ts:26-56`: `FAST_EVENTS`, `MID_EVENTS` and `SLOW_EVENTS`,
+  the lists the mock emits on timers, with `'MARKET_BRIEF'` at `:44`.
+- **The event types.** `types/events.ts` (781 lines): `CONTRACT_EVENT_TYPES` `:24-54`
+  (`'MARKET_BRIEF'` `:37`, the last entry `'NEWS_STATE'` `:53`); `MarketBriefEvent` with its doc
+  comment from `:251`; `KillzoneUpdateEvent` `:428-444`, the model of a small event interface (a
+  doc comment `/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */`,
+  an `eventType` literal, `ts: number`); `WireEventMap` `:536-566` (`MARKET_BRIEF:
+  MarketBriefEvent` `:549`); `DELTA_TIMEFRAME_KEYS` `:571-579`; `AXIS_R_VERDICTS` `:593`;
+  `AxisRVerdict` `:594`; `AxisR {verdict, side, below_floor}` `:605-609`.
+- **Records keyed by the two lists.** `Grep` for `Record<ContractEventType` and
+  `Record<ContractHistoryDomain` over `frontend/src` finds four: `CURSOR_FIELD` and `STEP`
+  (Partial), and `ROW_BUILDERS` and `EVENT_BUILDERS` (full). So adding `OUTLOOK`,
+  `SPECIALIST_CYCLE` and `outlook_runs` to the lists forces two event builders and one row
+  builder at compile time.
+- **The contract file.** `frontend/contract/ws_contract.json`: `terminal_unused` `:4-7` is today
+  `{"events": ["SIGNAL_CREATED", "SIGNAL_UPDATED"], "history": ["signal_events",
+  "signal_attempts"]}`; `MARKET_BRIEF` `:23`; `KILLZONE_UPDATE` `:36`; `market_briefs` `:63`;
+  `specialist_findings` `:65`; `fusion_panels` `:66`; `staging_market_briefs` `:67`;
+  `mech_directives` `:68`. `Grep` for `terminal_unused` over `tests`, `src`, `scripts` and
+  `frontend/src` finds `contract.test.ts:12`, `:36` and `:51` alone; no Python file reads it.
+- **The contract test's names.** `services/mock/fixtures/contract.test.ts:1-97`: the `Contract`
+  interface `:10-15`; the file is read from `process.cwd()/contract/ws_contract.json` `:19-21`,
+  so the command runs from `frontend/`; 'event types plus the declared-unused ones equal the
+  contract event keys' `:35-39`; 'NEWS_STATE carries the two snapshot lists' `:45-48`; 'history
+  domains plus the declared-unused ones equal the contract history keys' `:50-54`; 'the terminal
+  declares no signal event' `:56-59`; 'the terminal declares no signal history domain' `:61-64`;
+  the loop over the events `:67-75`; the loop over the domains `:85-97`.
+- **Every brief identifier under `frontend`** (`Grep`, less `node_modules`, `dist*` and the
+  lock): what the deletions table lists, and `frontend/package.json:44` (`"react-markdown":
+  "^10.1.0"`), `frontend/knip.json:4-6`, `features/intel/intel.css:22` (a comment, rewritten with
+  the file), `MockDataSource.ts:38-40` (the three action names in `MOCK_ACTIONS`), `:190-196`
+  (the cases), `:263-278` (`getBrief`), `:282` `FIVE_SECTION_BRIEF_MD` and `:307`
+  `WEEKLY_BRIEF_MD` (each used at `:273` alone, so both go with `getBrief`),
+  `specialistCycle.test.ts:187` (a loop over the four domains),
+  `features/intel/specialists/CycleTimeline.tsx:14`, `frontend/scripts/headless-p12.mjs:103-105`
+  and `headless-p9.mjs:77-83`.
+- **Who imports what phase 6 touches** (`Grep`): `isNotBuilt` is used by `PanelNow.tsx` and
+  `CycleTimeline.tsx` alone; `biasGlyph` by `PanelNow.tsx` alone; `biasVariant` by `PanelNow.tsx`,
+  `FusionStrip.tsx`, `CycleTimeline.tsx` and `specialistCycle.test.ts:262-267`; `aggregateHealth`
+  by `HealthTiles.tsx` and `specialistCycle.test.ts:168-174`; `TIMELINE_DIMENSION_ROWS` by
+  `CycleTimeline.tsx`; `DIMENSION_CARDS` by `PanelNow.tsx` and `aggregateHealth`;
+  `useSpecialistCache` by `useSpecialistCycles.ts:39`, `:144`, `:156`, `:159`, by its test `:10`,
+  `:17` and by `SpecialistsPage.test.tsx:11`, `:18`; `lib/viewCache.ts:12` names
+  `specialistCache` in a comment only. So once the files of the deletions table are gone,
+  `isNotBuilt`, `NOT_BUILT_CLASS`, `biasGlyph`, `biasVariant`, `BiasVariant` and `FLOW_LEG_KEYS`
+  have no user unless a new component takes one. Each is an orphan this plan's change makes, so
+  phase 6 states its fate.
+- **The test doubles.** `useSpecialistCycles.test.tsx:24-83` `makeDs(rowsByDomain,
+  initialState)` and `:85-89` `wrapper(ds)`. `SpecialistsPage.test.tsx:21-30` has a smaller
+  `makeDs` of its own and a `renderPage` `:60-80` (a `MemoryRouter` at `/gc/intel/specialists`
+  with `ToastProvider`, `DataSourceContext` and a `ProductContext` whose `facts` is `{gc:
+  MOCK_PRODUCT_FACTS.gc}`). `intelHistory.test.tsx:21` has its own `wrapper`.
+  `useSpecialistCycles.test.tsx:104-303` uses `makeDs` in 16 tests: `setFailing` (`:155`, `:169`,
+  `:263`), `hold` and `release` (`:178-187`, `:219-226`, `:237`, `:250`), `setConnState` with
+  `useConnectionStore.getState().setSnapshot('gc', {state: 'connected', since: 0, topics: [],
+  lastError: null})` (`:201-204`), and `useConnectionStore.getState().reset()` in an `afterEach`
+  (`:147-150`). Its `truncatingDs()` `:276-295` is a local double for the five-page cap.
+- **The shell harness.** `test/shellHarness.tsx` (105 lines): `type ReplyFn = (params) =>
+  unknown` `:12`; `interface FakeDataSource extends DataSource` `:15-25`, with `emit(product,
+  event, payload)`, `setReply(action, value | ReplyFn)`, `setHistoryReply(domain, value |
+  ReplyFn)` (it takes precedence for `get_history`), `prime(product, event, payload)` and
+  `requests: {product, action, params}[]`; `createFakeDataSource()` `:77-79`, whose
+  `connectionState()` is always `connected` and whose unset action replies `{}`;
+  `RenderShellOptions {ds: DataSource; product?: Partial<ProductContextValue>}` `:81-84`;
+  `renderShell(ui, opts)` `:87-104`, which renders inside `MemoryRouter`, `ToastProvider`,
+  `DataSourceContext.Provider` and `ProductContext.Provider` (defaults `active: 'gc'`, `section:
+  'chart'`, `facts: {}`, `closes: {}`).
+- **The connect gate.** `services/datasource/connectionGate.ts` (60 lines):
+  `runWhenConnected(ds, product, fn)` `:20-32`; `onEachConnect(ds, product, fn(isReconnect))`
+  `:44-60`, which reads `ds.connectionState(product).state` once at mount and after that follows
+  rising edges in `useConnectionStore` (`s.byProduct[product]?.state === 'connected'`). So a test
+  makes a reconnect through the store alone.
+- **The row normaliser.** `lib/historyRow.ts` (92 lines): `normalizeHistoryRows(rows,
+  cursorField)` `:29-50` turns ISO into epoch seconds for `ts`, `timestamp` and the cursor field
+  and for nothing else, so `as_of` and `close_at` of an `outlook_runs` row stay ISO strings and
+  the page's own normaliser parses them; `nextHistoryCursor(row, cursorField)` `:66-77`;
+  `historyRowKey(row)` `:90-92`.
+- **The components the page reuses.** `components/Seg.tsx` (45 lines): `SegOption<T> {value,
+  label, disabled?, title?}`, `SegProps<T> {options, value: T | null, onChange, ariaLabel,
+  className?}`, a `div.seg` with `role="group"` and `aria-label`, and buttons with
+  `aria-pressed`. `components/Chip.tsx:16`: `Chip({k, children, goto, onClick, className,
+  title})`. `components/EmptyState.tsx:15`: `EmptyState({icon, title, description, chips,
+  note})`. `components/Badge.tsx:16`: `Badge({variant = 'neut', children, className, title,
+  role})`. `components/SummaryStrip.tsx:21`, `:53`: `SummaryStripProps` and `SummaryStrip`.
+  `components/Toast.tsx:8`: `ToastProvider`. `components/toastContext.ts:8`: `useToast():
+  ShowToast`, called as `toast(msg)`.
+- **The market state.** `shell/useMarketState.ts`: `type MarketPhase = 'open' | 'break' |
+  'closed'` `:69`; `interface MarketState {open: boolean | null; phase: MarketPhase | null;
+  resumesAt: string | null; name; ts; stale}` `:71-82`, where `phase` is null before the first
+  frame; `useMarketState()` `:84`; `marketStripProps(m)` `:220` returns `{marketOpen,
+  marketPhase, resumesAt}`. W8 reads `phase`.
+- **The product facts.** `products/productContext.ts:23` `useProduct()`, `:30`
+  `useProductFacts(product): ProductFacts | null`; `types/hello.ts:20` `MarketCalendar`, `:48`
+  `market_hours: MarketCalendar | null` on `ProductFacts`; `components/RangePicker.tsx:34` reads
+  `ctx.facts[ctx.active]?.market_hours ?? null`; `SpecialistsPage.tsx:26-27` reads
+  `facts?.price_decimals ?? 2`; `products/format.ts:17` `fmtPrice(v, decimals)`, `:47`
+  `fmtSigned(v, decimals)`; `products/tradingDay.ts:98` `etFields(ms)` gives `{year, month, day,
+  hour, minute, second}`, `:116` `etWallClockToMs(year, month, day, hour)`;
+  `products/tradingCalendar.ts:39-49` `isOpenIgnoringBreaks` is false on a holiday, on a
+  Saturday, on a Friday at or after `cal.close` and on a Sunday before `cal.open`, and true
+  otherwise. That re-reads N37's worked values and they hold.
+- **The mock data source's gate.** `services/datasource/MockDataSource.ts:118-129`: `request`
+  throws for an action outside `MOCK_ACTIONS`, then awaits `delay(this.latencyMs())`, then calls
+  `handle` (`:159-200`). `services/datasource/MockDataSource.test.ts` exists (`Glob`), beside
+  `connectionGate.test.ts`, `mock/cobParity.test.ts`, `mock/fixtures/regimeCoherence.test.ts` and
+  `contract.test.ts`.
+
+Reads added after this follow under "N49".
+
+### N49. The worked time values and the last reads before phase 5 (2026-10-05, 12:14Z to 12:26Z)
+
+`git rev-parse HEAD` printed `56bebeaf036d0c1736910f750c96ef7c08bbd366` at 12:24:59Z and at
+12:25:49Z.
+
+**The worked time values (measured).** One Python computation on the host, run at about 12:20Z
+and run again at 12:25:49Z with the same output. It imports `zoneinfo` and nothing of the
+product, reads no file and no database, and writes nothing. It implements K30's rule as written:
+the calendar is `America/New_York`, open 18:00, close 17:00, no holidays; `isOpenIgnoringBreaks`
+is false on a Saturday, on a Friday at or after 17:00 and on a Sunday before 18:00; a close is
+scheduled when `isOpenIgnoringBreaks(close - 1 s)` is true and the New York minute of `close -
+1 s` isn't in `[17:00, 18:00)`; a 30m close is at :00 or :30, a 1h close at :00, and a 4h close
+where the New York minute of the day is in `[120, 360, 600, 840, 1020, 1320]`. These are the
+values the red tests of phase 5 use. The script isn't kept in the tree; the values below are the
+record.
+
+- Now is `2026-10-02T15:17:00Z`, epoch 1790954220, Friday 11:17 New York. Epoch 1790949750 is
+  `2026-10-02T14:02:30Z`, New York `10:02`.
+- Scheduled or not:
+
+  | close (UTC) | epoch | New York | scheduled |
+  |---|---|---|---|
+  | `2026-10-01T21:00:00Z` | 1790888400 | Thu 17:00 | true |
+  | `2026-10-01T21:30:00Z` | 1790890200 | Thu 17:30 | false |
+  | `2026-10-01T22:00:00Z` | 1790892000 | Thu 18:00 | false |
+  | `2026-10-01T22:30:00Z` | 1790893800 | Thu 18:30 | true |
+  | `2026-10-02T21:00:00Z` | 1790974800 | Fri 17:00 | true |
+  | `2026-10-02T21:30:00Z` | 1790976600 | Fri 17:30 | false |
+  | `2026-10-04T22:00:00Z` | 1791151200 | Sun 18:00 | false |
+  | `2026-10-04T22:30:00Z` | 1791153000 | Sun 18:30 | true |
+
+- Columns at now 1790954220. Every grain gives 24, and the last is `2026-10-02T15:00:00Z`
+  (1790953200, 11:00 New York).
+
+  | grain | first column | second to last | day-header groups (trading day, columns) |
+  |---|---|---|---|
+  | 30m | `2026-10-02T03:30:00Z` (1790911800, Thu 01 Oct 23:30 New York) | `2026-10-02T14:30:00Z` | `FRI 02 OCT` 24 |
+  | 1h | `2026-10-01T15:00:00Z` (1790866800, Thu 01 Oct 11:00 New York) | `2026-10-02T14:00:00Z` | `THU 01 OCT` 7, `FRI 02 OCT` 17 |
+  | 4h | `2026-09-28T21:00:00Z` (1790629200, Mon 28 Sep 17:00 New York) | `2026-10-02T14:00:00Z` | `MON 28 SEP` 1, `TUE 29 SEP` 6, `WED 30 SEP` 6, `THU 01 OCT` 6, `FRI 02 OCT` 5 |
+
+  The 4h list in full: `09-28T21:00Z`, `09-29T02:00Z`, `06:00Z`, `10:00Z`, `14:00Z`, `18:00Z`,
+  `21:00Z`, `09-30T02:00Z`, `06:00Z`, `10:00Z`, `14:00Z`, `18:00Z`, `21:00Z`, `10-01T02:00Z`,
+  `06:00Z`, `10:00Z`, `14:00Z`, `18:00Z`, `21:00Z`, `10-02T02:00Z`, `06:00Z`, `10:00Z`,
+  `14:00Z`, `15:00Z`. The 1h list crosses Thursday's daily break: `10-01T21:00Z` is a column,
+  `10-01T22:00Z` isn't, and `10-01T23:00Z` is.
+- The trading day is the time plus 6 h on the New York clock, the calendar day the time itself:
+  `2026-10-02T03:30:00Z` is calendar `THU 01 OCT 23:30` and trading day `FRI 02 OCT`;
+  `2026-10-01T22:30:00Z` is calendar `THU 01 OCT 18:30` and trading day `FRI 02 OCT`;
+  `2026-10-01T15:00:00Z` is `THU 01 OCT` on both; `2026-09-28T21:00:00Z` is `MON 28 SEP` on both.
+- The window. The 24th four-hour close at or before now is `2026-09-28T18:00:00Z` (1790618400),
+  so the window starts at 1790613900 (`2026-09-28T16:45:00Z`).
+- The frames at now. Latest 30m close 1790953200; latest 4H close `2026-10-02T14:00:00Z`
+  (1790949600). Next 30m run `2026-10-02T15:32:30Z` (1790955150), text "next run 11:32 NY, in
+  15 min". Next 4H run `2026-10-02T18:02:30Z` (1790964150), text "next run 14:02 NY, in 2 h
+  45 min". From `2026-10-02T21:17:00Z` (1790975820, after Friday's close) the next 30m run is
+  `2026-10-04T22:32:30Z` (1791153150), text "next run 18:32 NY, in 49 h 15 min". Minutes are
+  floored.
+- Epochs and New York labels on 2026-10-02:
+
+  | UTC | epoch | New York |
+  |---|---|---|
+  | `10:00:00Z` | 1790935200 | 06:00 |
+  | `10:02:30Z` | 1790935350 | 06:02 |
+  | `11:00:00Z` | 1790938800 | 07:00 |
+  | `11:02:30Z` | 1790938950 | 07:02 |
+  | `12:00:00Z` | 1790942400 | 08:00 |
+  | `12:02:30Z` | 1790942550 | 08:02 |
+  | `12:30:00Z` | 1790944200 | 08:30 |
+  | `12:32:30Z` | 1790944350 | 08:32 |
+  | `13:00:00Z` | 1790946000 | 09:00 |
+  | `13:02:30Z` | 1790946150 | 09:02 |
+  | `13:30:00Z` | 1790947800 | 09:30 |
+  | `13:32:30Z` | 1790947950 | 09:32 |
+  | `14:00:00Z` | 1790949600 | 10:00 |
+  | `14:02:30Z` | 1790949750 | 10:02 |
+  | `14:30:00Z` | 1790951400 | 10:30 |
+  | `14:32:30Z` | 1790951550 | 10:32 |
+  | `15:00:00Z` | 1790953200 | 11:00 |
+  | `15:02:30Z` | 1790953350 | 11:02 |
+  | `15:07:29Z` | 1790953649 | 11:07 |
+  | `15:07:30Z` | 1790953650 | 11:07 |
+  | `15:10:00Z` | 1790953800 | 11:10 |
+
+  Stale (K33) for the 30m frame at now: the latest close is 1790953200, so an answer is stale
+  from 1790953650 (the close plus 450 s) when no run is stored for that close; at 1790953649 it
+  isn't yet.
+
+**The specialists' data layer, re-read.**
+
+- `frontend/src/features/intel/specialists/specialistCycle.ts` (396 lines). `SpecialistFinding`
+  `:55-74` has `key, cycleId, panelId, generatedAt, specialistKey, bias, state, trajectory,
+  confidence, oneLine, primaryLevel, primaryLevelRole, degraded, failureClass, retryCount,
+  latencyMs, provider, model`. `FlowVote` is `{direction, vote, agreement, quality}`.
+  `FusionPanel` is `{key, cycleId, panelId, generatedAt, alignmentScore, dimensionsAligned,
+  longAlignmentScore, shortAlignmentScore, dominantSide, sharedLevelWeight, flowVote, cycleMode,
+  cycleComplete}`. `SpecialistCycle` is `{key, cycleId, panelId, generatedAt, findings:
+  Map<string, SpecialistFinding>, fusion, brief, mech}`. `normalizeFinding(row)` reads through
+  `lib/guard` (`bool`, `finiteNumber`, `isObject`, `str`; `guard.ts` also exports `isArray`).
+  `buildCycles(findings, fusions, briefs, mechs = [])` `:279-331` groups by `cycle_id ??
+  panel_id`, sets `generatedAt` to the newest of the fusion, brief, mech and finding stamps, and
+  sorts ascending. `DIMENSION_CARDS` still holds `volume_profile`.
+- `specialists/useSpecialistCycles.ts` (241 lines, read whole). Imports `:37-54`; `CURSOR`,
+  `MAX_PAGES`, `PAGE_LIMIT` `:56-58`; `FINDINGS_LIMIT = 300`, `PANEL_LIMIT = 50` `:62-63`; `type
+  Status` `:65`, used only by `SpecialistCyclesResult` `:67-71`; `IDLE` `:73`; `DomainRows`
+  `:75-78`; `fetchLive` `:81-90`; `pageRange` `:93-134`; the hook `:136-241` with the
+  single-flight pair `inFlight` and `rerun`, `blank = !soft && !isWarm()`, serial domain reads,
+  `console.error('[specialists] query failed', ...)`, an error state only when `blank`,
+  `onEachConnect` `:231` and `ds.subscribe(product, 'MARKET_BRIEF', ...)` `:232`.
+- `specialists/specialistCache.ts` (33 lines): `import type { SpecialistCyclesResult } from
+  './useSpecialistCycles'` `:20`; `SpecialistCacheState {entries, put, clear}`;
+  `useSpecialistCache` (zustand). `Grep SpecialistCyclesResult` over `frontend/src` finds
+  `useSpecialistCycles.ts` (`:67`, `:73`, `:136`, `:155`) and `specialistCache.ts` (`:20`, `:23`,
+  `:24`) and no test file. `SpecialistsPage.tsx:22` and `:32` hold the hook's only caller outside
+  a test.
+- `specialists/useSpecialistCycles.test.tsx:1-104`: its imports (`useConnectionStore` from
+  `../../../store/connection`, `DataSourceContext` from `../../../app/dataSourceContext`); `ISO`
+  `:12`; a `beforeEach` that clears `useSpecialistCache` `:16-18`; `makeDs` `:24-83`, which
+  builds a `DataSource` with `subscribe`, `request` (it answers by `params.domain`, rejects with
+  an error shaped like `RpcTimeoutError` when failing, and parks when held), `replaceTopics`,
+  `connectionState` and `destroy`, and returns `{ds, emit, requestCount, setFailing, hold,
+  release, setConnState}`; `wrapper` `:85-89`; the fixtures `FINDINGS`, `FUSION`, `BRIEFS` and
+  `MECH` `:91-103`.
+- `specialists/SpecialistsPage.tsx` (92 lines). The terminal's words of today: `EmptyState
+  title="specialist query failed" description="the server dropped or rejected the request —
+  retry the range or reconnect"` and `EmptyState title="loading specialist cycles…"
+  description="hydrating the newest panels"`. `decimals = facts?.price_decimals ?? 2`. The frame
+  is `section.page > div.dash > div.strip`, then `div.grid`.
+- `types/hello.ts:20-29`: `MarketCalendar {tz, open, close, holidays}`, with no break list.
+  `ProductFacts` `:31-50` holds `root_symbol`, `contract`, `price_decimals` and `market_hours:
+  MarketCalendar | null`.
+
+**The mock, re-read.**
+
+- `services/datasource/MockDataSource.test.ts:1-80`: `ds()` is `new MockDataSource({ latencyMs:
+  () => 0 })`; `describe('MockDataSource request inventory', ...)` holds tests such as 'throws on
+  an action outside the inventory', whose assertion is `rejects.toThrow(/no handler/)`.
+- `services/datasource/MockDataSource.ts:1-130`: `MOCK_ACTIONS` `:29-41`; `emit(product,
+  eventType, payload)` `:71-75`; `subscribe` `:90-116`; `request` `:118-129`.
+- `services/mock/history.ts:196-234`: `DOMINANT_SIDES`, `FLOW_QUALITIES`, `CYCLE_MODES =
+  ['live_bias', 'shadow_compare']` `:202`, `FAILURE_CLASSES`; `mockCycleId` `:208`; `type
+  RowBuilder = (product, rng, cursor) => row | row[]` `:215-219`; `ROW_BUILDERS:
+  Record<ContractHistoryDomain, RowBuilder>` `:234`.
+- `services/mock/fixtures/events.ts:1123-1167`: `EventBuilder`, `EVENT_BUILDERS` (29 entries;
+  `KILLZONE_UPDATE: buildKillzoneUpdate` `:1151`), `buildEvent`, `ALL_EVENT_TYPES`.
+
+**The frontend's tools.**
+
+- `frontend/package.json` scripts: `lint` is `eslint .`, `test` is `vitest`, `knip` is `node
+  scripts/run-knip.mjs`, and there are `typecheck`, `check:no-legacy-client`, `headless:p9`
+  `:21` and `headless:p12` `:22`. `react-markdown` is at `:44`.
+- `frontend/eslint.config.js` (30 lines): one block for `**/*.{ts,tsx}` with
+  `reactRefresh.configs.vite`, and no override for a test file. So a `.tsx` that exports
+  something other than a component is under `react-refresh/only-export-components` exactly as
+  `test/shellHarness.tsx` is today, which exports `createFakeDataSource` and `renderShell`.
+  Whether that rule reports on such a file is the caller's `npm run lint` to show; it isn't
+  measured here (no lint run is allowed in this run).
+- `frontend/knip.json`: `project` is `["src/**/*.{ts,tsx}", "scripts/**/*.mjs"]`;
+  `ignoreDependencies` is `["react-markdown"]`.
+- `frontend/vitest.config.ts`: `environment: 'jsdom'`, `setupFiles: ['./src/test/setup.ts']`,
+  `restoreMocks: true`, `env: { VITE_USE_MOCK: 'true' }`.
+- A `Grep` whose `glob` holds a brace list returned "No matches found" for files that exist
+  (twice in this run). A brace glob in `Grep` is a false zero here; read the file or use one
+  glob per call.
+
+**H12 in the backend.** `src/booksmart/signals/emission.py:184-185`: `_H12_OPPOSING = {"LONG":
+"SELLERS_IN_CONTROL", "SHORT": "BUYERS_IN_CONTROL"}`; `:420-426`: a None state can't fire and any
+other state passes both sides. P30 already carries it. So the mockup's third H12 sentence, "
+refuses nothing. Both sides pass." (`docs/intel-redesign-mockup.html:890`), is true to the
+backend for every state that isn't one of the two. **N37's phrase "anything else draws nothing"
+is wrong** against the mockup and against this file's own note of the three forms; the mockup's
+three sentences are what the candles card draws, and K47 below locks it.
+
+**The fact sheet's leans.** `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime\halfhour_chime\
+bias\facts.py:70` renders a fact as `{id} [lean {lean}] {text}` and `:73` maps `id` to `lean`;
+this file's data-shapes table (the `facts` row) and N-notes give the stored fact as `{"id",
+"lean", "text"}` with `lean` one of `UP`, `DOWN`, `NONE`, which are the three words the mockup's
+fact rows draw.
+
+Reads added after this follow under "N50".
+
+### N50. Reads taken after N49, before phase 5 was written (2026-10-05, 12:26Z to 12:40Z)
+
+`git rev-parse HEAD` printed `09f881f2213a9a89544367dd8809287f5024f118` at 2026-10-05T12:39:33Z.
+Paths are under `frontend/src` unless a line says otherwise.
+
+**A correction to N49's day labels.** The script that produced N49's tables printed a day with
+`%d`, so those tables show `FRI 02 OCT`. The mockup's `cday`
+(`docs/intel-redesign-mockup.html:489`) returns the day number as `getUTCDate()` gives it, with no
+leading zero: `FRI 2 OCT`, `THU 1 OCT`, `MON 28 SEP`. The labels a step pins are the mockup's
+form. The epochs, the New York clock times and the group sizes of N49 stand.
+
+**The old hook's test, whole** (`features/intel/specialists/useSpecialistCycles.test.tsx`, 303
+lines).
+
+- `makeDs` `:24-83` answers every `request` by `params.domain` and ignores `before`, `since` and
+  `action`. Through `pageRange` a domain with rows therefore costs two requests (the second page
+  holds only boundary rows, so the loop stops) and an empty domain costs one. It records a count
+  (`requestCount`), never the parameters. So a test that has to read the window's `since` and
+  `before` can't use `makeDs`; it uses `createFakeDataSource()` (below), whose `requests` list
+  holds `{product, action, params}`.
+- Its tests, by name: 'gated hydrate folds...' `:106`; 'a live MARKET_BRIEF triggers a
+  re-hydrate' `:129`; 'zero rows → empty cycles' `:138`; the cold-open group `:146-208`, which
+  holds 'a failed hard hydrate paints error AND logs a structured reason' (it asserts
+  `console.error` was called with `'[specialists] query failed'` and an object `{product, mode,
+  soft, name: 'RpcTimeoutError', code: 'timeout', reqId: 'r-9'}`), 'a failed SOFT refresh keeps
+  the last good cycles', a single-flight test that uses `hold` and `release`, and 'RANGE mounted
+  while disconnected defers, then hydrates on connect', which makes the rising edge with
+  `setConnState('connected')` and `useConnectionStore.getState().setSnapshot('gc', {state:
+  'connected', since: 0, topics: [], lastError: null})`; the cache group `:210-271`; and a local
+  `truncatingDs()` `:276-295` with 'sets truncated once the five-page cap is hit' `:297-302`.
+- The fixtures `FINDINGS`, `FUSION`, `BRIEFS` and `MECH` `:91-103` use `ISO(1_780_000_000)`.
+
+**`pageRange`, exactly** (`features/intel/specialists/useSpecialistCycles.ts:93-134`). It
+normalises each page with `normalizeHistoryRows(rawRows, CURSOR)`, which turns an ISO
+`generated_at` into epoch seconds, dedupes by `historyRowKey(rawRows[i])`, and returns `{rows,
+truncated}`. The hook `:136-241` is single-flight, starts from `blank`, reads its domains one
+after the other, re-reads through `onEachConnect` `:231`, subscribes to `MARKET_BRIEF` `:232`, and
+returns `cached ?? IDLE`.
+
+**The shell's test harness, whole** (`test/shellHarness.tsx`, 105 lines).
+
+- `FakeDataSourceImpl.request` `:59-67` pushes `{product, action, params}` onto `requests`,
+  answers a `get_history` from `historyReplies` by domain when one is set, and otherwise from
+  `replies.get(action) ?? {}`. A reply that is a function is called as
+  `Promise.resolve(fn(params))`. So a reply function that throws makes `request` throw
+  synchronously, and a rejected request is written as `() => Promise.reject(new Error(...))`.
+- `connectionState()` `:71-73` always answers `connected`, so the fake can't hold a hook at the
+  connection gate. A test of that gate uses `makeDs` (`setConnState`).
+- `renderShell(ui, {ds, product?})` `:87-104` wraps in the data source, the product context
+  (defaults `active: 'gc'`, `section: 'chart'`, `facts: {}`, `closes: {}`) and the router.
+- It exports functions and types only: `createFakeDataSource`, `renderShell`, `ReplyFn`,
+  `FakeDataSource`, `RenderShellOptions`. That is the export shape `testSupport.tsx` has.
+
+**The test setup, whole** (`test/setup.ts`, 122 lines). `configure({ asyncUtilTimeout: 4000 })`
+`:9`; an `afterEach` that runs `cleanup()` and `resetAllViewCaches()` `:11-17`; polyfills for
+storage, `matchMedia`, `ResizeObserver` and a 2D canvas stub; and `Element.prototype.
+scrollIntoView` stubbed at `:119-122`, so a component that calls it needs no guard for the test
+environment. `useSpecialistCache` isn't one of the view caches (`lib/viewCache.ts:12` names it in
+a comment only), so a test that fills it clears it in a `beforeEach`
+(`useSpecialistCache.getState().clear()`), as the old test does at `:16-18`.
+
+**The calendar.**
+
+- `products/tradingCalendar.ts` (whole, 105 lines): `isOpenIgnoringBreaks(cal, ms)` `:39-49`
+  takes **milliseconds**. `minutes(hm)` `:18-20` is private to the file. It imports `etFields`,
+  `etWallClockToMs`, `currentSessionAnchor` and `sessionOpenForTradeDate` from `./tradingDay`.
+- `types/hello.ts:18-29`: `MarketCalendar {tz, open, close, holidays}`, with the comment that
+  this client computes only in `America/New_York`; `:45-48`: `market_hours` is null when the
+  server sent none or one this client can't compute in. `types/guards.ts:102` is
+  `parseMarketCalendar`; `types/guards.test.ts:83-105` tests it.
+- `src/booksmart/websocket/hello.py:76-80` (repo root): the server always builds `market_hours`
+  (`tz`, `open`, `close`, `holidays`) from `spec.market_hours`. So on the page the calendar is
+  null only before HELLO has arrived, or for a zone the client can't compute in.
+- `services/mock/fixtures/events.ts:65`, `:78`, `:91`: the mock's product facts carry
+  `MARKET_HOURS` for all three products.
+
+**The market's phase** (`shell/useMarketState.ts:60-222`, read at 12:38Z). `MarketPhase` is
+`'open' | 'break' | 'closed'` `:69`. `useMarketState()` `:84` returns `MarketState {open, phase,
+resumesAt, name, ts, stale}` `:71-82`: `phase` is null before the first `KILLZONE_UPDATE` frame,
+`'closed'` when the newest frame is stale, and otherwise the frame's own phase (`'break'` or
+`'open'`) `:204`. `marketStripProps(m)` `:215-221` gives the three props `SummaryStrip` takes. The
+hook reads the data source and the product context, so it is a page-level read; the BIAS card
+takes the phase as a prop.
+
+**Types the new code leans on.** `types/events.ts:593-594`: `AXIS_R_VERDICTS = ['REWARDED',
+'UNREWARDED', 'DIVERGENT', 'FLAT'] as const` and the type `AxisRVerdict`. `KillzoneUpdateEvent`
+`:429-431`, its name in the event list `:50` and its `WireEventMap` line `:562` are the model for
+a new event's three edits.
+
+**`specialistCycle.ts:14-218`.** It imports `bool, finiteNumber, isObject, str` from
+`../../../lib/guard` `:17`; `type Bias = 'LONG' | 'SHORT' | 'NEUTRAL'` `:19`; `normalizeFinding`
+`:147-170` reads `generated_at` with `finiteNumber`, so it expects a row after
+`normalizeHistoryRows`, and sets `degraded: bool(row.degraded) ?? false`; `parseFlowVote`
+`:178-195` accepts a JSON string or an object; `normalizeFusion` `:197-215` reads `cycle_mode`,
+`cycle_complete` and `dominant_side`.
+
+**The fusion's vocabulary** (repo root). `src/booksmart/ai/specialists/fusion.py:200` and `:517`
+(`dominant_side == "TIE"`), `:242-288` (the flow vote's `agreement`: `STALE_CLOCK`, `WARMING`,
+`INCONCLUSIVE`, `COHERENT`, `INTERNAL_DISAGREE`, `EMERGING`). Lines 2359 to 2362 of this file
+already record `dominant_side` as one of `LONG`, `SHORT`, `TIE`, `NONE`. So the grid's `fusion`
+row and the FUSION line's dominant chip have two values besides the two sides, and K30 draws both
+as `·` in the grid; the mockup's FUSION line draws `NONE` for them.
+
+**The terminal's words of today that table W reuses.** `features/intel/specialists/PanelNow.tsx`
+`:81`, `:124`, `:137`: `no reading`; `:162`: `no specialist cycles yet`.
+`features/intel/specialists/FusionStrip.tsx:86`: `no fused panel for this cycle`.
+
+**The shadow-compare pipeline.** Lines 2990 to 2992 and 4472 to 4476 of this file:
+`generate_specialist_shadow_cycle` writes `cycle_mode="shadow_compare"`
+(`src/booksmart/ai/orchestrator.py:3071`) into the same two staging tables and returns None unless
+the LLM specialists are enabled. The page doesn't filter a cycle by its mode, so on the day those
+specialists are turned on, a shadow-compare run that is newer at a close would be the run a
+column draws. That is a risk with a trigger, not a step; `## Risks and escalation` carries it.
+
+**The mockup, lines N48 doesn't hold** (`docs/intel-redesign-mockup.html`).
+
+- `:293-296`: the banner's `Seg`, aria label "Specialist run cadence", buttons "ON THE HOUR ·
+  TODAY" (pressed) and "EVERY 30m CLOSE · PLANNED".
+- `:370`: the disclaimer, "Decision support only. Confidence measures how consistently the facts
+  agree, not the chance of a winning trade."
+- `:465-466`: `brk` lets a state name wrap after an underscore, never inside a word; `sgn` writes
+  `+` or the minus sign U+2212, with `en-US` thousands separators and a given number of decimals.
+- `:472-479`: `isClose`. `:543`: `shown = { reasons: true, facts: false }`, so the Reasoning fold
+  opens and the Facts fold doesn't.
+- `:629-635`: `ROWS` is the six `SPEC` keys in order (`svi`, `cumulative_delta`, `liquidity`,
+  `large_trades`, `options`, `candles`), a separator, then `fusion`, `bias 4H`, `bias 30m`.
+- `:682-689`: `HEAD = {L: 'Longs only', S: 'Shorts only', '·': 'Stand aside'}`, `GLY = {L: '▲',
+  S: '▼', '·': '○'}`, `CONF = ['LOW', 'MEDIUM', 'HIGH']`, and the 30m hint 'The last closed 30m
+  candle carries the answer, with 15m, 1h and 4h around it.'
+- `:724-727`: the 4H hint, 'The last closed 4h candle carries the answer, with 1h and day around
+  it.'
+- `:863`: a specialist card draws its state through `brk`.
+
+Reads added after this follow under "N51".
+
+### N51. Reads and worked values taken while phase 5 was written (2026-10-05, 12:40Z to 12:47Z)
+
+Paths are under `frontend/src` unless a line says otherwise.
+
+**Reads.**
+
+- `frontend/node_modules/vite/dist/node/chunks/node.js:27393`: an import that doesn't resolve is
+  the error `Failed to resolve import "<specifier>" from "<file>". Does the file exist?`. So a
+  red test file that imports a module which doesn't exist yet fails as a whole file, before any
+  test runs. That is the red output of every phase 5 step whose module is new.
+- `Grep` for `MAX_PAGES|PAGE_LIMIT` over `frontend/src`: in the intel feature the two names are
+  at `specialists/useSpecialistCycles.ts:57-58`, `:105`, `:110`, `:125` and nowhere else; no test
+  imports either from that file. So both can move to `pageRange.ts` and stay private.
+- `frontend/contract/ws_contract.json:65-66` at this commit: `specialist_findings` has 17 fields
+  (`generated_at, cycle_id, panel_id, specialist_key, bias, state, trajectory, confidence,
+  one_line, primary_level, primary_level_role, degraded, failure_class, retry_count, latency_ms,
+  provider, model`; step 1.9 adds `cells`), and `fusion_panels` has 12 (`generated_at, cycle_id,
+  panel_id, alignment_score, dimensions_aligned, long_alignment_score, short_alignment_score,
+  dominant_side, shared_level_weight, flow_vote, cycle_mode, cycle_complete`).
+- `features/intel/specialists/specialistCache.ts` (whole, 34 lines): the header comment `:1-17`
+  names `useSpecialistCycles` and `IntelTabs`; `import type { SpecialistCyclesResult } from
+  './useSpecialistCycles'` `:20`; the store is `{entries, put(key, value), clear()}`.
+- `services/mock/fixtures/contract.test.ts:28-97`: the event loop `:68-75` and the domain loop
+  `:86-96` each make **one test per name**, titled by the name. So a name added to a list adds a
+  test, and a name taken out removes one.
+- `services/datasource/MockDataSource.ts:24-200`: `MOCK_ACTIONS` `:29-41`; `request` `:118-129`
+  throws `MockDataSource: no handler for action "<action>"` before any delay; `handle` `:159-200`
+  is synchronous; `emit` `:71-75`. `MockDataSource.test.ts:1-60`: `ds()` `:4-6`, and the tests
+  call `ds().request('gc', <action>, <params>)`. `Grep` for `brief|Brief` over `frontend/src`
+  counts no match in `MockDataSource.test.ts`, so no test there covers the three brief actions.
+- `products/tradingCalendar.ts:39-49`: a holiday is a New York calendar date written
+  `YYYY-MM-DD`, compared with the date of the instant itself. So a test can close a calendar for
+  a month by listing its dates.
+- `src/booksmart/ai/mech_dimensions.py:113-135` and `src/booksmart/ai/specialists/runtime.py
+  :106-133` (repo root): a deferred finding is built with a `failure_class` argument that is
+  required. `ai/specialists/contract.py:158` types the field `str | None`, and
+  `signals/repository.py:1146` reads a degraded finding with none as `"unlabelled"` in the daily
+  digest. So a degraded finding without a class isn't produced by the mechanical dimensions, and
+  the backend already has a word for one.
+- `docs/intel-redesign-mockup.html:466`: `sgn(0)` gives `0` with no sign. `:772-785`: `cols`,
+  `curIdx` and `pick`. A selected close that isn't a column of the new grain moves to the newest
+  column at or before it, or to the first column when there is none; a selection that lands on
+  the last column is the live view. `:830-832`: "Deferred in view" counts **distinct runs in
+  force** over the columns, not columns. `:822`: a cell's label is '{row}, run at {HH:MM} New
+  York, {word}' and then ', in force for {n} columns' when it spans more than one; the word is
+  `none` for a `·` on an answer row (`fusion`, `bias 4H`, `bias 30m`). `:1013`: at a past close
+  the status line is 'as of {HH:MM} NY · return to live to generate'. `:997-1001`: each frame
+  button's glyph is that frame's answer at the selected close.
+- This file's step 3.1 (line 1580): a scheduled run for the close `14:00:00Z` stores `as_of`
+  `14:02:31Z`, the clock when the lock was taken. So a scheduled run's `as_of` is the close plus
+  the settle and a moment, and its New York label is HH:02 or HH:32.
+
+**Worked values (measured).** One more Python computation on the host at 12:46:34Z. It imports
+the functions of N49's script, reads no file and no database, and writes nothing.
+
+- The 30m columns at now 1790954220, by index: 0 is `03:30Z` (1790911800, 23:30 New York; its
+  latest four-hour close is 1790906400, 22:00); 5 is `06:00Z` (1790920800, 02:00); 12 is `09:30Z`
+  (1790933400, 05:30; four-hour close 1790920800); 13 is `10:00Z` (1790935200, 06:00; four-hour
+  close 1790935200); 19 is `13:00Z` (1790946000, 09:00); 20 is `13:30Z` (1790947800, 09:30;
+  four-hour close 1790935200); 21 is `14:00Z` (1790949600, 10:00; four-hour close 1790949600);
+  22 is `14:30Z` (1790951400, 10:30); 23 is `15:00Z` (1790953200, 11:00; four-hour close
+  1790949600).
+- The 1h columns at the same now: 0 is 1790866800 (Thu 11:00, trading day `THU 1 OCT`); 6 is
+  1790888400 (Thu 17:00, `THU 1 OCT`); 7 is 1790895600 (Thu 19:00, `FRI 2 OCT`); 20 is
+  1790942400 (08:00); 21 is 1790946000 (09:00); 22 is 1790949600 (10:00); 23 is 1790953200.
+- The 4h columns: 0 is 1790629200, 1 is 1790647200 (`09-29T02:00Z`), 22 is 1790949600, 23 is
+  1790953200.
+- A second now, 1790903820 (`2026-10-02T01:17:00Z`, Thursday 21:17 New York), at the 1h grain:
+  24 columns from 1790816400 (`10-01T01:00Z`) to 1790902800 (`10-02T01:00Z`); the day groups are
+  `THU 1 OCT` 21 and `FRI 2 OCT` 3; the last five columns are `10-01T20:00Z`, `21:00Z`,
+  `23:00Z`, `10-02T00:00Z` and `01:00Z`.
+- Sample instants: 1790946005 is `13:00:05Z` (09:00 New York), 1790949605 `14:00:05Z` (10:00),
+  1790951405 `14:30:05Z` (10:30), 1790953205 `15:00:05Z` (11:00), 1790953500 `15:05:00Z`
+  (11:05), 1790954100 `15:15:00Z` (11:15). Now less 4,500 s is 1790949720 (`14:02:00Z`).
+- A Saturday: at 1791039600 (`2026-10-03T15:00:00Z`) the latest scheduled 30m close is 1790974800
+  (Friday 17:00 New York).
+- **The script's `next_run` starts at the next half hour, so it doesn't cover the 150 s after a
+  close.** It printed 1790955150 for 1790953300, where K-rule "the earliest scheduled close `c`
+  on the frame with `c + 150 > now`" gives 1790953350, because 1790953200 is a scheduled close
+  (it is the `NOW` column) and its run isn't due until 1790953350. The two values the step uses
+  inside that gap are derived by hand from the rule and from that measured close: at 1790953300
+  the next 30m run is 1790953350, and at 1790953350 it is 1790955150. N49's three next-run values
+  are outside the gap and stand.
+
+Reads added after this follow under "N52".
+
+### N52. Reads taken at the start of the phase 5 write (2026-10-05, 12:52Z to 13:05Z)
+
+`git rev-parse HEAD` printed `6c2d08707fdec4ecf5f8834a6d5d8b4b106b8a49` at 2026-10-05T12:52:45Z.
+Paths are under `frontend/src` unless a line says otherwise.
+
+- **The lint rule on a support file.** `frontend/eslint.config.js` (whole, 31 lines): one block for
+  `**/*.{ts,tsx}` `:10` that extends `reactRefresh.configs.vite` `:15`, and no override for a test
+  file. `frontend/node_modules/eslint-plugin-react-refresh/index.js:39`: the rule scans a file
+  only when its name ends in `.jsx` or `.tsx` (`.js` with `checkJS`); `:301`: the `vite` config
+  sets `allowConstantExport: true`. So a `.ts` file of constants and row builders is outside the
+  rule by its extension, and a `.tsx` file that exports lower-case functions alone has the export
+  shape of `test/shellHarness.tsx`. That is why the fixtures go in `testFixtures.ts` and the hook
+  wrapper in `testSupport.tsx`.
+- **The connection gate, exactly** (`services/datasource/connectionGate.ts:44-60`).
+  `onEachConnect` reads `ds.connectionState(product).state` once; when it is `connected` it calls
+  `fn(false)` at once. After that it follows `useConnectionStore`: a change from not connected to
+  connected calls `fn(everConnected)`. So with the fake data source, which always answers
+  `connected` (`test/shellHarness.tsx:71-73`), a test makes a reconnect by setting the store's
+  snapshot for the product to `connecting` and then to `connected`; and a test of a mount that
+  starts disconnected replaces the fake's `connectionState` method with one that answers
+  `connecting`, then sets the store to `connected`. **This supersedes N50's line that the gate
+  test uses `makeDs`**: `makeDs` isn't moved, and the old test file isn't edited in phase 5.
+- **The fake's reply rule, exactly** (`test/shellHarness.tsx:59-67`): a `get_history` whose
+  `params.domain` has a history reply takes it; anything else takes `replies.get(action) ?? {}`;
+  a reply that is a function is called with `params`. So a history reply written as a function
+  can count its calls and read `before`, which is how a test serves pages.
+- **The old hook, `:46-135`.** `CURSOR`, `MAX_PAGES`, `PAGE_LIMIT` `:56-58`; `type Status` `:65`;
+  `SpecialistCyclesResult {cycles, status, truncated}` `:67-71`; `interface DomainRows` `:75-78`;
+  `fetchLive` `:81-90`, which uses `CURSOR`; `pageRange` `:93-134`. A page is read with `before`,
+  `since` and `limit: 1000`; an empty page ends the read; the rows of a page already seen are
+  dropped by `historyRowKey`; a page with no fresh row ends the read; the fifth page sets
+  `truncated`; the next `before` is `nextHistoryCursor(rawRows[0], CURSOR)`, the page's first
+  row. The old test's `truncatingDs` `:276-295` serves one fresh row a call, an hour older each
+  time.
+- **`specialistCycle.ts:130-140` and `:279-284`.** `SpecialistCycle {key, cycleId, panelId,
+  generatedAt: number | null, findings: Map<string, SpecialistFinding>, fusion, brief, mech}`;
+  `buildCycles(findings, fusions, briefs, mechs = [])` returns the cycles ascending by
+  `generatedAt`.
+- **The product facts** (`types/hello.ts:31-50`): `ProductFacts` carries `root_symbol`,
+  `contract`, `price_decimals` and `market_hours`.
+- **The mock's timers.** `Grep` for `FAST_EVENTS|MID_EVENTS|SLOW_EVENTS` over `frontend/src` finds
+  `services/mock/orchestrator.ts` alone (`:26`, `:27`, `:36`, `:96`, `:116`, `:159`). No test
+  reads the three lists, so an event that joins none of them is emitted by the mock only where a
+  handler emits it.
+- **The mockup's static text** (`docs/intel-redesign-mockup.html:306-447`). The strip `:306-318`:
+  `<h1>INTEL</h1>`, the chip `#viewing`, `#prev` (aria "Earlier close", `‹`), `#cycT`, `#next`
+  (aria "Later close", `›`), `#cycS`, the button `#live`, then the killzone chip. The BIAS head
+  `:327-336`: `<h2>BIAS</h2>`, a chip of the root symbol and the contract (`GC`, `GCZ6`), then
+  the `Seg` "Bias frame" with `30m` and `4H`. The card `:342-370`, in order: the frame and its
+  hint; GENERATE NOW, the status line and the next-run line; the verdict with the word
+  `confidence`, three pips and the confidence word; the since line; the summary; the fold
+  "Reasoning" with "Reasons for", "Reasons against" and "What would change it"; the byline; the
+  disclaimer; the fold "Facts". The delta card `:378-395`: key, state, chip, the counted line,
+  the one-line sentence, the cells, and the fine line "per timeframe: the delta, the price change
+  over the same window, then the reward check: ✓ rewarded · ~ unrewarded · ✗ divergent. A dim
+  cell is under its delta floor: it keeps its word and the card doesn't count it." The candles
+  card `:397-410`: key, state, chip, the vote line, the cells, the H12 sentence, and the fine
+  line "candle state, then flow: ◆ with · ◇ against · · flat, then lean: ▲ up · ▼ down · ○
+  none". Fusion `:412-418`: `<h2>Fusion</h2>`, "long {n} · short {n} · dominant {chip} ·
+  dimensions {n} · flow {word}", and the chip `mech-dimensions-v1`. Cycles `:426-447`:
+  `<h2>Cycles</h2>`, the `Seg` "Cycle frame" (`4H`, `1H` pressed, `30m`), the span line, the
+  grid, the legend's five entries ("long", "short", "neutral, or stand aside", "defer", "one run,
+  still in force"), the rule line, and "Deferred in view". `:650`, `:657`, `:677`: the candles
+  card's last cell is labelled `1d`.
+
+Reads added after this follow under "N53".
+
+### N53. Reads behind steps 5.1 to 5.18, and what the write corrected (2026-10-05, 13:05Z to 13:20Z)
+
+Every path is under `frontend/src` unless it says otherwise. Read from the working tree; the path
+check of the TOOLS line lists no file named here.
+
+- **Every finding is built by one function.** `features/intel/specialists/PanelNow.test.tsx:25-37`
+  and `CycleTimeline.test.tsx:189-203` build a `SpecialistFinding` through `normalizeFinding`.
+  `Grep` for `specialistKey:|: SpecialistFinding\b|as SpecialistFinding` over `frontend/src` finds
+  one construction, `specialistCycle.ts:155`, inside `normalizeFinding` (`:147`). So two new
+  required fields on the type (step 5.10) break no object literal, and the caller's `npx tsc -b`
+  isn't put at risk by that step.
+- **The lists the terminal declares.** `types/events.ts:24` `CONTRACT_EVENT_TYPES`, whose last
+  entry is `'NEWS_STATE'` at `:53`; `:429` `KillzoneUpdateEvent`; `:536` `WireEventMap`; `:593-594`
+  `AXIS_R_VERDICTS` and `AxisRVerdict`. `types/history.ts:17` `CONTRACT_HISTORY_DOMAINS`, `:58`
+  `ContractHistoryDomain`.
+- **The mock's builders are full Records.** `services/mock/fixtures/events.ts:1125`
+  `EVENT_BUILDERS: Record<ContractEventType, EventBuilder>`, `:1157-1162` `buildEvent`.
+  `services/mock/history.ts:234` `ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder>`; `:32`
+  `CURSOR_FIELD` (a Partial, default `'timestamp'` at `:63`); `:115` `ISO_CURSOR_DOMAINS`; `:150`
+  `STEP` (a Partial); `:23` `HISTORY_ANCHOR_S = 1_780_000_000`; `:724` a row's cursor is the anchor
+  less a multiple of the step; `:782` the cursor field alone is written as ISO text. So a name
+  added to either list without its builder fails `npx tsc -b` and not vitest, which is why step 5.4
+  adds the builders in the same commit as the names.
+- **The contract test makes one test for each name.** `services/mock/fixtures/contract.test.ts`:
+  `:35` 'event types plus the declared-unused ones equal the contract event keys'; `:50` 'history
+  domains plus the declared-unused ones equal the contract history keys'; `:68-69` one `it` for
+  each entry of `CONTRACT_EVENT_TYPES`; `:86-87` one for each entry of `CONTRACT_HISTORY_DOMAINS`.
+  Step 5.3 edits the JSON alone, so exactly the two tests at `:35` and `:50` fail; step 5.4 adds
+  two event names and one domain name, so three tests are added.
+- **The mock data source.** `services/datasource/MockDataSource.ts`: `MOCK_ACTIONS` `:29-41` is a
+  `Set` of eleven names (`login`, `subscribe`, `get_hello`, `get_history`, `get_bars`,
+  `get_large_trades`, `get_settings`, `set_settings`, `list_briefs`, `get_brief`,
+  `generate_brief`); `MockDataSourceOptions {latencyMs?, onSnapshot?}` `:45-49`; `emit(product,
+  eventType, payload)` `:71-75` is public and calls each listener synchronously; `request`
+  `:118-129` throws `MockDataSource: no handler for action "<action>"` at `:124` for a name outside
+  the set, then waits out the latency, then throws when disposed (`:127`), then calls `handle`;
+  `handle` `:159-200` is a `switch` whose default throws the same text (`:198`).
+  `MockDataSource.test.ts`: `ds()` at `:4`; two `describe` blocks (`:8`, `:131`); no test names a
+  brief action, so phase 6 deletes no test there.
+- **The cache's one import.** `features/intel/specialists/specialistCache.ts:20` imports the type
+  `SpecialistCyclesResult` from `./useSpecialistCycles`, and nothing else in `frontend/src`
+  imports that type (`Grep` for `SpecialistCyclesResult`: the hook `:67`, `:73`, `:136`, `:155`,
+  and the cache `:20`, `:23`, `:24`). `Status` is named twice in the hook, `:65` and `:69`. So step
+  5.2 moves both and leaves no use behind.
+- **The mockup's grid, read again for the words.** `docs/intel-redesign-mockup.html`: `ROWS`
+  `:629-634`, where `fusion`, `bias 4H` and `bias 30m` carry `ans: true`; `:822` a cell's aria
+  text, with `none` for `·` on an `ans` row and `WORD[v]` otherwise; `:796` the day header's three
+  lengths; `:804` the column text; `:807` the column's aria text; `:829` the span line, on `cday`;
+  `:830-832` the deferred count over a `Set` of runs; `:834` the rule line; `:843` `#cycS`, where
+  the suffix shows when the run's index differs from the selected column's; `:852` the viewing
+  chip. `renderCards` `:855-891`, `renderDelta` `:893-910` and `renderFusion` `:912-931` are quoted
+  in N52's reading and in step 5.18; the H12 mapping is at `:890`.
+- **`running_frame`.** The actions table of the Decisions section and N32: the frame of the run in
+  flight when a request was refused, and null when it was accepted. The reply is the page's only
+  source of a run in progress that it didn't start.
+
+**Corrected while writing.** (1) The first BIAS test, 'live shows the newest run of the frame',
+was drafted with a 10:30 run and a run on demand alone. At `NOW_S` the 11:00 close would then be
+450 s old with no run stored, and the status line would carry W2's suffix. The test as written adds
+the 11:00 run. (2) `resolveSelection` takes the close seconds of `gridColumns`, not the model's
+column objects, so the page can resolve the selection before it builds the model.
+
+**Counts on disk for steps 5.1 to 5.18.** Step 5.4 adds 3 tests to `contract.test.ts`; 5.5 adds 4
+to `MockDataSource.test.ts`; 5.7, 24 in a new file; 5.9, 9 in `specialistCycle.test.ts`; 5.11, 17
+in a new file; 5.13, 16 in a new file; 5.15, 21 in a new file; and 5.17, 50 more in that file (24
+on the strip and the specialists' cards, 19 on the BIAS card, 7 on the since line). Each count was
+added up from the `rows` column of its step's table. **Superseded for step 5.17 by N54:** the
+`signed` row (5 tests) was removed, so the step adds 45 (19, 19 and 7) and step 5.18 ends at 66.
+
+Reads added after this follow under "N54".
+
+### N54. Reads for steps 5.19 to 5.32, and one correction to step 5.17 (2026-10-05, 13:08Z to 13:22Z)
+
+Every path is under `frontend/src` unless it says otherwise. Read from the working tree at
+`01fa627b15b57b96d15a092740a9666036a05354` (`git rev-parse HEAD` at 13:20:11Z); the path check of
+the TOOLS line lists no file named here.
+
+- **The test double.** `test/shellHarness.tsx` (105 lines): `ReplyFn = (params) => unknown`;
+  `FakeDataSource` carries `emit(product, event, payload)`, `setReply(action, value | ReplyFn)`,
+  `setHistoryReply(domain, value | ReplyFn)`, `prime(...)` and `requests`, a list of `{product,
+  action, params?}`. `request` `:59-67` pushes to `requests`, picks the history reply by
+  `params.domain` for `get_history` and `replies.get(action) ?? {}` otherwise, calls a function
+  reply with `params`, and returns `Promise.resolve(...)` of the result. So a reply function that
+  throws does so synchronously out of `request`, and a reply function may return a rejected
+  promise or one that a test settles later. `connectionState()` `:71-73` always answers
+  `{state: 'connected', since: 0, topics: [], lastError: null}`. `createFakeDataSource()` `:77`.
+  `renderShell(ui, {ds, product?})` `:87-104` wraps in `MemoryRouter`, `ToastProvider`,
+  `DataSourceContext.Provider` and `ProductContext.Provider`, whose defaults are `active: 'gc'`,
+  `section: 'chart'`, `facts: {}`, `closes: {}`.
+- **The test setup.** `test/setup.ts`: `:9` `configure({asyncUtilTimeout: 4000})`; `:11-17` an
+  `afterEach` that runs `cleanup()` and `resetAllViewCaches()`; `:119-122` a no-op
+  `Element.prototype.scrollIntoView` where jsdom has none. So a component may call
+  `scrollIntoView` under test, and a test that asserts the call spies on the prototype.
+  `resetAllViewCaches` doesn't know the specialist cache, which is its own zustand store, so a
+  test file that uses that cache clears it itself (`useSpecialistCycles.test.tsx:16-18`).
+- **The old hook, as the model of the new ones.** `features/intel/specialists/
+  useSpecialistCycles.ts:136-235`: `useDataSource()` from `app/dataSourceContext`; the cache key
+  `${product}|LIVE`; `useSpecialistCache((s) => s.entries[key])`; an effect with an `aborted`
+  flag, a single flight (`inFlight`, and `rerun` giving one trailing soft run), `setResult`
+  through `useSpecialistCache.getState().put(key, value)`, and `isWarm()`. A hard run over a warm
+  cache refreshes without a loading state. The domains are read one after another. A failure
+  logs `console.error('[specialists] query failed', {product, mode, soft, name, message, reqId,
+  code})` and shows the error state only when there is nothing to keep. `onEachConnect(ds,
+  product, () => void run())` starts the hard run, and `ds.subscribe(product, 'MARKET_BRIEF', ()
+  => void run(true))` the soft one. Its header comment `:1-35` gives the reason for the cache:
+  operator item 10 of 2026-07-26, a return to the page must not show an empty state while it
+  reloads. Its test file renders with `renderHook(..., {wrapper: wrapper(ds)})`, waits with
+  `waitFor`, and spies `console.error` with an empty implementation in the error tests.
+- **The connection store.** `store/connection.ts`: `useConnectionStore` with `setSnapshot(product,
+  snapshot)` (`:13`, `:19`) and `reset()` (`:14`, `:21`). `onEachConnect` follows this store after
+  mount (N50), so a test drives a connect and a reconnect through `setSnapshot`.
+- **The components the page reuses.** `components/Seg.tsx`: `SegOption<T> {value, label:
+  ReactNode, disabled?, title?}` and `SegProps<T> {options, value: T | null, onChange, ariaLabel,
+  className?}`; it draws `div.seg` with `role="group"` and `aria-label`, and a button for each
+  option with `aria-pressed` and `disabled`. `components/Toast.tsx`: `ToastProvider` draws `<div
+  class="toast" role="status">` with the message; `components/toastContext.ts` exports
+  `ShowToast`, `ToastContext` and `useToast()`. `components/EmptyState.tsx`: `{icon?, title,
+  description?, chips?, note?}` draws `div.empty` with an `h3` for the title and a `p` for the
+  description when there is one. `components/Chip.tsx`: `{k?, children, goto?, onClick?,
+  className?, title?}`, a `span.chip.num`, or a button when it has a `goto` or an `onClick`.
+- **History rows.** `lib/historyRow.ts`: `normalizeHistoryRows(rows, cursorField)` turns `ts`,
+  `timestamp` and the cursor field from ISO text to epoch seconds and leaves every other field;
+  `nextHistoryCursor(row, cursorField)` is the floor of the oldest cursor plus 1, so the boundary
+  second is always fetched again; `historyRowKey(row)` is `JSON.stringify(row)`.
+- **The types the cards read.** `features/intel/specialists/specialistCycle.ts:55-74`
+  `SpecialistFinding {key, cycleId, panelId, generatedAt, specialistKey, bias, state, trajectory,
+  confidence, oneLine, primaryLevel, primaryLevelRole, degraded, failureClass, retryCount,
+  latencyMs, provider, model}`; `:83-97` `FusionPanel` with `alignmentScore, dimensionsAligned,
+  longAlignmentScore, shortAlignmentScore, dominantSide, sharedLevelWeight, flowVote, cycleMode,
+  cycleComplete`; `FlowVote {direction, vote, agreement, quality}`.
+- **The terminal's number formats** (`products/format.ts`, read whole). `fmtPrice(v, decimals)`
+  is `v.toFixed(decimals)`, with no thousands separator, and `—` for null. `fmtDeltaFull(v)` is
+  always signed, with `+` or U+2212, and a thousands-separated integer, so `fmtDeltaFull(0)` is
+  `+0`. `fmtSigned(v, decimals)` is always signed with fixed decimals and no thousands separator,
+  so `fmtSigned(0, 1)` is `+0.0`. Every price on the terminal goes through `fmtPrice` (Structure,
+  Options, Tape, and `features/intel/specialists/PanelNow.tsx:35`), and every delta through
+  `fmtDeltaFull`. N18 had recorded `fmtDeltaFull` as "the mockup's delta" and `fmtSigned` as "the
+  mockup's points".
+- **The design rule on styles.** `frontend/DESIGN.md:261-262`: "Do style a component through CSS
+  classes that consume tokens, never through an inline style that reads a variable (plan D25)."
+  A `Grep` for `style=\{` over `frontend/src/features` finds inline styles that carry a computed
+  size or a layout constant (`features/orderflow/TapeList.tsx:69`, `:77`) and none that reads a
+  variable outside the perf page. So a day header's span, which is a count, may be an inline
+  `gridColumn`, and nothing else on the new page uses an inline style.
+- **The mockup, read again for the words** (`docs/intel-redesign-mockup.html`). `:465` `brk`: a
+  state may wrap after an underscore (the text, then a `<wbr>`), so a card's text content is the
+  state unchanged. `:466` `sgn`. `:777-784` `curIdx`. `renderCards` `:855-891`: a top-row card is
+  `section.panel.spec` with a head row (the key, and an optional chip `d.chip`, which is M3's
+  `from cache` and isn't built), the state through `brk`, a row with the vote chip, `p.one` the
+  sentence, and a foot row with the level chip when there is a level; `#candVote` is 'votes the
+  30m lean: ' and the lean word of the cell at index 1; a candle cell is its `tf` (and a tag
+  span), the state through `brk`, and '{flow word} · ' with the lean word; `:890` the three H12
+  sentences. `renderDelta` `:893-910`: `#dState`, `#dChip`, `#dCount` 'counted N of 7
+  timeframes', `#dOne`; a cell is its tf, `sgn(dv)` with class `up` or `dn`, `sgn(rt, 1) + '
+  pts'`, and the verdict word; a cell has class `low` when it is below the floor or FLAT; the
+  last cell is `session` with 'not scored'. `renderFusion` `:912-931`: 'long <b> · short <b> ·
+  dominant {chip} · dimensions <b> · flow <b>', where a dominant `·` draws the chip `NONE` and
+  anything else the vote element. The bias `:934-1035`: `hl(fam, on)` toggles class `hl` on
+  `[data-fam]`; a fold carries `aria-expanded`, `▾` or `▸`, and `HIDE` or `SHOW`; a fact chip is
+  a button whose text is the id, with aria 'Open fact {id}', whose click opens the Facts fold,
+  flashes the row for 1,600 ms and calls `scrollIntoView({block: 'nearest'})`, and whose hover or
+  focus highlights by the id's first letter; `#gen` is disabled when the view isn't live or a run
+  is in flight; `#gstat` has `role="status"`; `#bHead` is '{glyph} {Head}'; the pips are filled
+  up to the confidence's index; `#bSince`; `#bNext` shows only when live; the counts read '{a}
+  for · {b} against · {c} would change it' and '{n} on the fact sheet'; a fact row is `<b>` the
+  id, `<i>` the lean word (`UP`, `DOWN`, `NONE`) and `<span>` the text; the byline is 'via
+  {model} • {head}'. The static HTML `:327-372`: the head `<h2>BIAS</h2>`, the chips `GC` and
+  `GCZ6`, the Seg with aria "Bias frame" (`30m`, `4H`, each button followed by its glyph), `.hd`
+  with the frame and the hint, the gen row, the verdict with the word `confidence`, the since
+  line, the summary, the fold "Reasoning" ("Reasons for", "Reasons against", "What would change
+  it"), the byline, the disclaimer "Decision support only. Confidence measures how consistently
+  the facts agree, not the chance of a winning trade.", and the fold "Facts". The delta panel is
+  at `:378-395`, the candles at `:397-410` (`<p class="fine"><b id="h12">` and then the second
+  fine line), the fusion at `:412-418`, and Cycles at `:426-447` (the Seg with aria "Cycle
+  frame": `4H`, `1H` pressed, `30m`; the legend; the rule; `<dt>Deferred in view</dt>`).
+
+**Corrected by these reads: step 5.17 drafted a second number formatter.** Its first table had a
+row 'a number is signed the mockup's way' (5 rows) on a function `signed` in `intelView.ts`. That
+function would duplicate `fmtDeltaFull` and `fmtSigned`, which the terminal already uses for the
+same two quantities. The row and the function go: step 5.17 adds 45 tests, not 50 (19 on the
+strip and the specialists' cards, 19 on the BIAS card, 7 on the since line), and step 5.18 ends
+at 66 passed, not 71. N53's count sentence is superseded by this one. The cards format through
+`products/format.ts`, and the three places where that differs from the mockup's own text are
+departure M18. The same reads change one sentence of phase 5's opening: a component test asserts
+a class in two places, `itl-low` on a dim delta cell and `itl-hl` on a highlighted card, because
+each is a state the trader sees and no text or role carries it.
+
+Reads added after this follow under "N55".
+
+### N55. Reads taken while steps 5.19 to 5.32 were laid out (2026-10-05, 13:22Z to 13:33Z)
+
+Paths are under `frontend/src` unless a line says otherwise. HEAD as in N54.
+
+- **`pageRange` never stops on a short page** (`features/intel/specialists/
+  useSpecialistCycles.ts:93-134`, read again). The loop ends on an empty page (`:114`), on a page
+  with no row it hasn't seen (`:123`), on the fifth page (`:125-128`, which sets `truncated`), or
+  on a null cursor (`:130`). A page shorter than `limit` doesn't end it. So a domain with rows
+  always costs a second request, which re-reads the oldest second and finds nothing new, and an
+  empty domain costs one (N50 measured the same on the old test). A hook test therefore never
+  asserts a total request count. It counts **reads**: the `get_history` requests of a domain
+  whose `before` is the first page's value, `NOW_S + 300`, which is 1790954520 under the fixed
+  clock.
+- **Worked pages for the paging test.** Twelve finding rows, six at 1790949605 and six at
+  1790953205, served seven to a page, ascending: page 0 holds the last row of the 10:00 run and
+  the six of the 11:00 run, and its first row gives the next cursor 1790949606; page 1 holds the
+  six rows of the 10:00 run, five of them new; page 2 holds the same six, none new, and ends the
+  read. With paging broken after page 0, the 10:00 cycle has one finding and not six.
+- **The calendar is null only before HELLO, on all three products.** `types/guards.ts:68-83`
+  `parseMarketCalendar` returns null unless `tz` is `America/New_York` and the other fields
+  parse. `src/booksmart/products/gc.py:56`, `es.py:73` and `nq.py:71` (repo root) each set
+  `tz=ZoneInfo("America/New_York")`, and `src/booksmart/websocket/hello.py:76-80` always builds
+  the block (N50). So a page with no calendar is a page whose HELLO hasn't arrived, and it shows
+  the loading words of W14 until it has.
+- **`SummaryStrip`** (`components/SummaryStrip.tsx`, 95 lines, read whole). Props `:21-47`:
+  `title`, `children`, `live` (default true), `marketOpen`, `marketPhase`, `resumesAt`, `note`,
+  `asOf`. It draws `div.strip` with `span.title`, then the children, then, when `live` is true,
+  `span.live` holding a dot and one label: `LIVE`, `MARKET CLOSED`, `SCHEDULED BREAK` (with ` ·
+  RESUMES {HH:MM} ET` when it knows), or nothing before the first frame (`:63-77`). So the
+  strip's last element is already a `LIVE` word that means the market is open.
+- **The mockup's strip** (`docs/intel-redesign-mockup.html:306-318`, `:840-853`, `:1062-1065`):
+  `<h1>INTEL</h1>`, a grow, the chip `#viewing` (hidden when live), the stepper (`#prev` with
+  aria "Earlier close" and `‹`, `#cycT`, `#next` with aria "Later close" and `›`), `#cycS`, the
+  button `#live`, and the `KZ` chip. `#prev` is disabled at the first column and `#next` at the
+  last. `#live` reads `LIVE` and is disabled when the view is live, and reads `RETURN TO LIVE`
+  otherwise; its click, and the Escape key, set the selection to none. `stepBy(d)` `:786` moves
+  the selection one column. The mockup's `LIVE` means the view is live, which is a second
+  meaning of the word that `SummaryStrip` already shows; departure M19 settles it.
+- **More of the mockup's words.** `:543` `shown = {reasons: true, facts: false}`, and nothing
+  resets it when the frame changes (`:1014-1033` redraw the content, then call `folds()`).
+  `:686`, `:724` the two hints: 'The last closed 30m candle carries the answer, with 15m, 1h and
+  4h around it.' and 'The last closed 4h candle carries the answer, with 1h and day around it.'
+  `:517` `TOPROW = ['svi', 'liquidity', 'large_trades', 'options']`, the four cards of the top
+  row. `:629-635` `ROWS` has one separator, between `candles` and `fusion`. `:763` `CHIP`: `▲
+  LONG`, `▼ SHORT`, `· NEUTRAL`, `DEFER`. `:765` `voteEl`. `:766` `FLOWW`: `◆ with`, `◇
+  against`, `· flat`. `:767` `LEANW`: `▲ up`, `▼ down`, `○ none`. `:770` `AXR`: `✓ REWARDED`,
+  `~ UNREWARDED`, `✗ DIVERGENT`, and `·` for FLAT. `:650`, `:657`, `:677` the candle cells' tags:
+  `H12` on `15m`, `STATE` on `30m` and `4h`, none on `1h` and `1d`. `:801` the grid's corner
+  label 'close · NY'. `:819-823` a cell is a button whose text is its vote letter and whose click
+  picks the first column of its span; `:805` a column button carries `sel` when it is the
+  selected one. `:928` the FUSION line draws the chip `NONE` for no dominant side. `:439-445`
+  the legend: `L` 'long', `S` 'short', `·` 'neutral, or stand aside', `D` 'defer', and a wide
+  `L` 'one run, still in force'. `:832` 'none in view'.
+
+Reads added after this follow under "N56".
+
+### N56. Corrections made while steps 5.19 to 5.32 were written (2026-10-05, from 13:33Z)
+
+`git rev-parse HEAD` printed `cc55758fad2824c64d964727865a51d922836f52` at 13:33:27Z. The headers
+of N55 and N56 first carried typed end times that were ahead of the clock (13:40Z); both are now
+set against that stamp.
+
+- **Each HELLO gives a product a new facts object.** `frontend/src/products/ProductProvider.tsx:
+  87-88`: `const f = parseProductFacts(raw); if (f) setFacts((prev) => ({ ...prev, [product]: f
+  }))`. So `facts.market_hours` has a new identity after every reconnect while its content is the
+  same. A hook that restarted its effect on that identity would read twice on each reconnect (once
+  from `onEachConnect`, once from the restart), so the new hooks key their effect on the
+  calendar's content (`tz`, `open`, `close`, and the holidays joined), not on the object.
+- **A deferred finding is never blank.** `src/booksmart/ai/mech_dimensions.py:113-137`, `_defer`:
+  `bias="NEUTRAL"`, `state=DEFER_STATE[key]`, `one_line=_DEFER_LINE.get(failure_class, f"No read
+  this cycle ({failure_class}).")`, `degraded=True`, with the docstring "never to a blank card".
+  `src/booksmart/ai/specialists/runtime.py:115-133` builds the same shape for the LLM path.
+- **What today's card draws.** `frontend/src/features/intel/specialists/PanelNow.tsx:24-143`:
+  `FindingBody` draws `finding.state ?? '—'`, the one-line, the level as `fmtPrice(primaryLevel,
+  decimals)` then a space and the role, and a badge `NOT BUILT` or `DEGRADED · {failureClass}`;
+  `DimensionCard` draws `no reading` in place of the body when the finding is undefined, and its
+  head badge `{biasGlyph(bias)} {bias ?? '—'}` in both cases.
+
+- **`biasView` gains `empty`, so step 5.17 adds 46 tests and step 5.18 ends at 67.** The BIAS
+  card needs the words for "no run to show" (W1 live, W12 at a past close), and W12 names the
+  frame's latest close at or before the selected column. `biasView` already holds the calendar,
+  the frame and the selection, so it returns the text and the card draws it. Step 5.17's second
+  table gained one test ('with no run to show, the card is told which words to draw'), which
+  makes the three tables 19, 20 and 7. This supersedes N54's counts of 45 and 66. Rejected: the
+  card taking the calendar and the selection as props to work the close out itself (a component
+  would then hold a clock rule).
+- **A card with no stored finding draws no vote chip.** M16 said the `options` card of a product
+  with no options read shows "no reading" and a `DEFER` chip, which runs two cases together. A
+  specialist that defers stores a finding with `degraded` true: the card then draws the `DEFER`
+  chip with the stored state and sentence. A card with no stored finding at all (W9, or a key the
+  run didn't store) draws `no reading` and no chip, because nothing reported a deferral. The
+  backend can't produce the mixed case that M16's first wording drew (a `DEFER` chip over "no
+  reading"), because a deferred finding always carries a state and a sentence (the read above). M16 is
+  amended in place, dated.
+- **Phase 5 asserts two classes, in three files.** `itl-low` in the delta card's test, and
+  `itl-hl` in the specialist card's test and in the page's test of phase 6, where a hover on a
+  fact chip has to reach the cards. The opening of phase 5 says so.
