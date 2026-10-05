@@ -20,8 +20,9 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:42:53Z, at leg L2i's verification and the second start of the
-  R8 phase. Before that, 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
+- **LAST UPDATED:** 2026-10-05T05:57:43Z, at the R8 phase's result, the review's dispatch, and the
+  hold on the bar phase. Before that, 2026-10-05T05:42:53Z, at leg L2i's verification and the
+  second start of the R8 phase. Before that, 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
   Before that, 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
   Before that, 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
   that, 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
@@ -200,8 +201,48 @@ whose code is identical to `ecb4f21f` (premise 44).
   own assert; at `47b1c8cd`, 28 passed, ruff clean on both files, and `--help` exits 0. The diff
   `1ad151fd..47b1c8cd` touches the script, its test file, and the report, and matches the brief.
   Contract check 10 prints 0 at `47b1c8cd`. The leg's OPEN is empty.
-- **NEXT (2026-10-05T05:42:53Z):** RUNNING from the push of this line: **the R8 overlap phase,
-  second start**, at `47b1c8cd`, with `<scratchpad>\run_vp_phase.ps1 -Phase r8`, in the
+  **The R8 overlap, second run**, 2026-10-05T05:43:48Z to 05:54:05Z at `47b1c8cd`, exit 0,
+  committed on the branch as `3b514c8d` (pushed). It took 10 minutes 17 seconds against 3 minutes
+  46 seconds for the first run, with 0.49 GB of physical memory free at its start, so it passed
+  the foreground limit and Claude Code moved it to the background, where it ended on its own. The
+  report counts 21 WAITs since 2026-09-01: 15 by premise 12's stamp, which is that premise's
+  count, and 6 after it. 17 of the 21 fall on a replayed session (GC 1 of 1, ES 2 of 4, NQ 14 of
+  16). At 2 closes and 150 contracts, a `session` acceptance stands at 16 of the 17, a `prior_va`
+  acceptance at 11, and a `prior_extremes` acceptance at 8, and the two count rules give the same
+  count at every WAIT. The four WAITs with no replayed session: ESU6 at 2026-09-18T05:00Z and NQU6
+  at 2026-09-18T04:00Z and 05:00Z name a September contract on a CME day with no September
+  session in the replay, and ESZ6 at 2026-10-05T04:00Z fired after the window's end of
+  2026-10-04T21:00Z. No signal lies within 30 minutes of any WAIT, of 362 signals read (GC 99, ES
+  133, NQ 130), which agrees with the read-only measurement above. The overflow counter read 0 on
+  each product before and after. Mine, as a reading: R8's WAIT holds only while the profile state
+  isn't CONTINUATION, so a state built on a standing `session` acceptance would have lifted nearly
+  every replayed WAIT. The report doesn't check that the acceptance is on the side price was
+  extended to, so that reading is an upper bound.
+- **NEXT (2026-10-05T05:57:43Z):** two lines of work. **(1) RUNNING from the push of this line:
+  the layer 2 code review**, `opus-code-reviewer` (Opus 5.5 at high), dispatched with the Agent
+  tool on the brief `tasks/vp-upgrade-l2-review-brief-2026-10-05.md`. It reads the range
+  `102db4a3..3b514c8d` in `bs-vp-verify`, detached at `3b514c8d` (cite with
+  `git show 3b514c8d:<path>`). Scope: the eight code and test files of layers 1 and 2 with their
+  direct callers and callees (I25); file-scoped pytest and mutants in `bs-vp-verify` only, with no
+  full suite, no docker command, no database read, and no phase run. Report:
+  `docs/vp-upgrade-l2-review.md` in the main tree, which line 228 of `.gitignore`
+  (`!docs/*-review.md`) already un-ignores. What it left: `ls docs/vp-upgrade-l2-review.md`, and
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-verify" status --short --untracked-files=no`,
+  which prints nothing when no mutant was left behind. **(2) HELD: the bar phase**, for session
+  `booksmart-terminal-e3`, whose deploy of the signal removal (D627, on the operator's go of
+  2026-10-05T05:30:51Z) waits for host memory. I told it at 05:55Z that I start nothing heavy
+  before its "finished" message, and that if its memory bar still isn't met at 06:20Z it tells me
+  and I run the bar phase then. The runs, at `3b514c8d`:
+  `<scratchpad>\run_vp_phase.ps1 -Phase bar -Product GC`, then `ES`, then `NQ`, one product per
+  run because three in one run may pass the 600-second limit of a foreground command; each run
+  rewrites `bar-tier.md`, so the session keeps each product's report and joins the three in
+  product order. No phase between 13:25Z and 20:00Z. Which phases are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 3b514c8d..HEAD`. What
+  an interrupted phase left: the same `git -C` with `status --short tasks/vp-acceptance-replay`,
+  and the exit code in `<scratchpad>\vp-phase-bar-<product>.rc`. Then the full suite and ruff in
+  the worktree (the same hold applies), the review's findings as one fix brief, the decision row,
+  and the ask for the merge. Earlier text of this line (2026-10-05T05:42:53Z): RUNNING from the
+  push of this line: **the R8 overlap phase, second start**, at `47b1c8cd`, with `<scratchpad>\run_vp_phase.ps1 -Phase r8`, in the
   foreground. It writes `tasks/vp-acceptance-replay/r8-overlap.md`, report-only, and the session
   commits it on the branch once the report reads right: the WAIT total against premise 12, one
   summary row per WAIT, and the signals tables with the count they compared. Then `bar`, one
@@ -385,7 +426,14 @@ whose code is identical to `ecb4f21f` (premise 44).
   whose contract had no replayed session on its CME day reads `no` and counts nothing, so its zero
   isn't read as "nothing stood". The signals query takes a left join, and the signals table says
   how many signals it compared. The report states the total against premise 12's 15. These three
-  defects get no `Dnnn` row either, for the reason leg L2h's got none.
+  defects get no `Dnnn` row either, for the reason leg L2h's got none. **Mine, 2026-10-05T05:57Z:**
+  the review goes out before the bar phase and the full suite, where the layer 2 close lists it
+  after them, because the bar phase is held for another session's deploy and the review reads the
+  same code either way. If the bar phase's first run needs a code fix, that fix lands after the
+  reviewed head and gets a need check of its own. The reviewer applies mutants only in
+  `bs-vp-verify`, because the phases run from `bs-vp-upgrade` and a mutant there would be
+  measured. The bar phase and the full suite yield to session e3's deploy: it has the operator's
+  go, it is gated on host memory, and a phase run takes memory and database time.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
