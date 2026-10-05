@@ -1,8 +1,8 @@
 /**
- * OverlayPopover (§5 P4b) — the chart OVERLAYS popover content: the seven master
- * toggles (mockup `#ovPop` rows, ORDER + LABELS verbatim) each with a gear that
- * opens its per-overlay settings via BACK-NAVIGATION inside the SAME popover (the
- * P0 `Popover` — one popover, no nested portals). All state is the per-product
+ * OverlayPopover (§5 P4b): the chart OVERLAYS popover content. The master toggles
+ * are the mockup's seven `#ovPop` rows in its order, then volume and news. A row's
+ * gear opens its per-overlay settings via BACK-NAVIGATION inside the SAME popover
+ * (the P0 `Popover`: one popover, no nested portals). All state is the per-product
  * `overlaySettings` slice. The CHART TEXT and SCROLL WHEEL segs moved out
  * 2026-08-22: text size to the settings popover, wheel mode to the chart toolbar.
  */
@@ -40,9 +40,9 @@ interface RowDef {
   title: string;
 }
 
-/** Mockup `#ovPop` rows — order + labels verbatim, then volume appended: the mockup
- *  has no slot for it, and appending is the only way to add one without re-ordering
- *  the seven it does specify. */
+/** The mockup's `#ovPop` rows in its order, then volume and news appended: the mockup
+ *  has no slot for either, and appending is the only way to add one without
+ *  re-ordering the seven it does specify. */
 const ROWS: readonly RowDef[] = [
   { key: 'kl', gear: 'keyLevelsGear', label: 'Key Levels', title: 'KEY LEVELS' },
   { key: 'cob', gear: 'cobGear', label: 'Resting orders', title: 'RESTING ORDERS' },

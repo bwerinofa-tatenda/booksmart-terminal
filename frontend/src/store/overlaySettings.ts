@@ -8,9 +8,10 @@ import { isObject } from '../lib/guard';
  * middleware (store name `bs.overlaySettings.v1`). P4b introduces the slice + the
  * OverlayPopover editors; the chart's overlay draw pass reads the SAME slice.
  *
- * Shape = 7 master toggles (mockup `#ovPop` rows, order verbatim) + one gear
- * object per overlay (the §5 P4b "per-gear inventory" pin). Defaults reproduce the
- * mockup checkbox states (pins OFF) and the pinned gear defaults.
+ * Shape = the master toggles (the mockup's 7 `#ovPop` rows, order verbatim, then
+ * volume and news) + one gear object per overlay that has settings (the §5 P4b
+ * "per-gear inventory" pin). Defaults reproduce the mockup checkbox states (pins
+ * OFF) and the pinned gear defaults.
  */
 
 export type SizeMode = 'relative' | 'static';
