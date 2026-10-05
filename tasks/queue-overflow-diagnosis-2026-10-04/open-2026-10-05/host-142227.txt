@@ -1,0 +1,15 @@
+\\desktop-kdnvjif\system\processor queue length 1.0
+\\desktop-kdnvjif\processor(_total)\% processor time 54.7
+\\desktop-kdnvjif\memory\available mbytes 326.0
+\\desktop-kdnvjif\memory\pages/sec 11293.6
+\\desktop-kdnvjif\memory\page reads/sec 1647.6
+\\desktop-kdnvjif\system\processor queue length 3.0
+\\desktop-kdnvjif\processor(_total)\% processor time 47.4
+\\desktop-kdnvjif\memory\available mbytes 391.0
+\\desktop-kdnvjif\memory\pages/sec 97.3
+\\desktop-kdnvjif\memory\page reads/sec 10.4
+\\desktop-kdnvjif\system\processor queue length 1.0
+\\desktop-kdnvjif\processor(_total)\% processor time 65.3
+\\desktop-kdnvjif\memory\available mbytes 350.0
+\\desktop-kdnvjif\memory\pages/sec 5844.2
+\\desktop-kdnvjif\memory\page reads/sec 850.3

@@ -1,0 +1,38 @@
+pid 1 | python -m booksmart  | HZ 100 | python 3.11.15
+{'VmRSS': '808612 kB', 'Threads': '17', 'voluntary_ctxt_switches': '3816460', 'nonvoluntary_ctxt_switches': '1646699', 't': 1791208749.1483374}
+tid comm cpu_s(stat) oncpu_s(schedstat) runqueue_wait_s
+  1 python 6521.55 6521.55 153.48
+  14 python 17.26 17.26 0.39
+  22 python 17.00 17.01 0.69
+  7 python 0.08 0.09 0.01
+  8 python 0.06 0.07 0.02
+  21 python 0.06 0.06 0.03
+  16 python 0.05 0.06 0.03
+  19 python 0.04 0.05 0.03
+  10 python 0.03 0.04 0.05
+  15 python 0.03 0.03 0.05
+  18 python 0.03 0.04 0.05
+  20 python 0.03 0.03 0.05
+  11 python 0.02 0.02 0.07
+  17 python 0.02 0.02 0.06
+  9 python 0.01 0.01 0.08
+  12 python 0.01 0.02 0.09
+  13 python 0.01 0.01 0.09
+-- delta over 10.0 s --
+  1 python on-cpu 25.5% | run-queue wait 0.2%
+  14 python on-cpu 0.0% | run-queue wait 0.0%
+  22 python on-cpu 0.0% | run-queue wait 0.0%
+  7 python on-cpu 0.0% | run-queue wait 0.0%
+  8 python on-cpu 0.0% | run-queue wait 0.0%
+  21 python on-cpu 0.0% | run-queue wait 0.0%
+  16 python on-cpu 0.0% | run-queue wait 0.0%
+  19 python on-cpu 0.0% | run-queue wait 0.0%
+  10 python on-cpu 0.0% | run-queue wait 0.0%
+  18 python on-cpu 0.0% | run-queue wait 0.0%
+  15 python on-cpu 0.0% | run-queue wait 0.0%
+  20 python on-cpu 0.0% | run-queue wait 0.0%
+  11 python on-cpu 0.0% | run-queue wait 0.0%
+  17 python on-cpu 0.0% | run-queue wait 0.0%
+  12 python on-cpu 0.0% | run-queue wait 0.0%
+  13 python on-cpu 0.0% | run-queue wait 0.0%
+  9 python on-cpu 0.0% | run-queue wait 0.0%

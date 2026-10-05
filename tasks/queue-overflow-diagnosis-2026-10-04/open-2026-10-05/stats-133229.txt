@@ -1,0 +1,9 @@
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT    MEM %     NET I/O           BLOCK I/O         PIDS
+5d8f12f14982   booksmart-caddy-1            0.00%     12.3MiB / 10.7GiB    0.11%     250MB / 263MB     0B / 193kB        12
+cf5493b09f28   booksmart-booksmart-1        37.97%    745.3MiB / 10.7GiB   6.80%     7.89GB / 566MB    8.19kB / 5.48MB   17
+75b1c06b11f5   booksmart-booksmart-es-1     40.08%    713.5MiB / 10.7GiB   6.51%     1.66GB / 482MB    0B / 5.52MB       17
+bbbd012622b7   booksmart-booksmart-nq-1     75.49%    651.8MiB / 10.7GiB   5.95%     2.08GB / 586MB    49.2kB / 5.48MB   17
+1e5f36b7d0c9   booksmart-watchdog-1         0.00%     70.55MiB / 10.7GiB   0.64%     306kB / 369kB     0B / 836kB        9
+23d8c8a95aac   booksmart-rithmic-bridge-1   45.35%    66.7MiB / 10.7GiB    0.61%     7.69GB / 9.28GB   0B / 21.9MB       21
+8bfec391bac8   booksmart-timescaledb-1      16.21%    2.744GiB / 10.7GiB   25.65%    2.01GB / 4.27GB   33MB / 4.1kB      28
+934e8b0abc62   booksmart-nats-1             17.46%    27.32MiB / 10.7GiB   0.25%     13.6GB / 16.2GB   16.4MB / 0B       14
