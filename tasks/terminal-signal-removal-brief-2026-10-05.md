@@ -1,6 +1,7 @@
 # Brief: take signals out of the terminal, one phase per dispatch
 
-**Carry out now: Phase 1, the chart.** The other phases are not yours in this run.
+**Carry out now: Phase 2, Intel.** The other phases are not yours in this run. Phase 1 is done and
+on the branch.
 
 The terminal (the React frontend under `frontend/`) stops showing trading signals: first on the
 chart, then in Intel, then in the wire layer. The backend and Telegram are not touched. The plan
@@ -26,7 +27,7 @@ path: it is revision 0 and it is wrong for this base, so don't open it.
 | Phase | Base, which your first command must print | Plan lines | Report, in the worktree |
 | --- | --- | --- | --- |
 | 1, the chart | `5f2533ac37e01143ec65156ecec54c1e06a73698` | 306 to 850 | `tasks/terminal-signal-removal-phase1-report-2026-10-05.md` |
-| 2, Intel | written here before its dispatch | 852 to 1041 | `tasks/terminal-signal-removal-phase2-report-2026-10-05.md` |
+| 2, Intel | `e41a9e7f5aeb1c726bbdac26752dcf4a6cdb33a0` | 852 to 1041 | `tasks/terminal-signal-removal-phase2-report-2026-10-05.md` |
 | 3, the wire layer | written here before its dispatch | 1043 to 1166 | `tasks/terminal-signal-removal-phase3-report-2026-10-05.md` |
 
 Your first command is `git -C D:\bs-worktrees\bs-signal-removal rev-parse HEAD`. If it doesn't
@@ -70,6 +71,14 @@ names. Every such file is under `frontend/`. A file that the section doesn't nam
 - **Copy characters exactly**, the ones outside ASCII too: `×`, `√`, `→`, and the long dash in
   existing strings and test titles. Use `Edit` and `Write` only, never `sed`.
 - **Within one file, work from the bottom upward**, so the line hints above your edit stay true.
+- **After the deletes in a file, look for what they orphaned.** You can't run the type check, and
+  it refuses an import or a helper with no reader left. Phase 1 missed one: `pickHit` in
+  `overlays/draw.test.ts` lost its last reader with a deleted block, and the fix came as a third
+  commit, `af7d0415`. For each name a file imports, `git grep -n -w <name> -- <file>` that prints
+  only the import line means the name leaves the import. This is the plan's own rule ("remove an
+  import only when your delete made it unused"), and each such removal goes in the report.
+- **Phase 2 and Phase 3 read files that an earlier phase edited.** Where the plan gives a line
+  number of `15ce7af2` for such a file, the line has moved up; the quoted text is the anchor.
 
 ## The order of work
 

@@ -3,11 +3,12 @@
 ## STATUS
 
 - **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
-  revised against the merged base and its contract is frozen. Phase 1, the chart, is with the
-  implementer; Phases 2 and 3 follow one at a time. Part 2, the redesign, is the operator's to plan
-  in a different session (same ruling), and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T01:04:59Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of Phase 1. Before that, 2026-10-05T00:41:09Z, when step 0 landed on the branch.
+  revised against the merged base and its contract is frozen. Phase 1, the chart, is on the branch
+  and passed its gates. Phase 2, Intel, is with the implementer; Phase 3 follows. Part 2, the
+  redesign, is the operator's to plan in a different session (same ruling), and this session
+  doesn't open it.
+- **LAST UPDATED:** 2026-10-05T01:31:43Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of Phase 2. Before that, 2026-10-05T01:04:59Z, at the dispatch of Phase 1.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -45,33 +46,43 @@
     dated the freeze, marked five of the plan's OPEN items settled, and added two serial commas for
     the prose linter. The plan's lines didn't move, and it isn't edited while a phase runs, because
     the brief cites it by line.
-  - The implementer's brief, `tasks/terminal-signal-removal-brief-2026-10-05.md`, is filed in the
-    commit that carries this line. One brief serves the three phases: its first line names the
-    phase to carry out, and its table carries each phase's base.
-- **NEXT:** RUNNING since 2026-10-05T01:04:59Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
-  dispatched by this session, carries out Phase 1 (the chart) of the brief.
-  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase1-report-2026-10-05.md`,
-    untracked in the worktree. This session commits the three phase reports on the branch before
-    the review.
-  - Commit it reads: `5f2533ac` on `terminal-signal-removal`, so its citations resolve with
-    `git show 5f2533ac:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 306 to
-    850, and the rules at 252 to 271.
-  - Scope: 1R then 1G, two commits, every file under `frontend/`. It runs file-scoped vitest and
+  - The implementer's brief, `tasks/terminal-signal-removal-brief-2026-10-05.md`, is filed
+    (`2b87efa9`). One brief serves the three phases: its first line names the phase to carry out,
+    and its table carries each phase's base.
+  - Phase 1, the chart, is on the branch `terminal-signal-removal`: the red tests (`c1c138df`),
+    the removal (`a245908b`, 23 files, 177 lines added and 2276 deleted), a one-line fix of mine
+    (`af7d0415`), and the implementer's report filed as written (`e41a9e7f`). The leg stopped on
+    nothing and reworded three comment lines on its own reading, which its report lists. Gates at
+    `af7d0415`, run by this session in the worktree:
+
+    | Gate | Base `15ce7af2` | After Phase 1 | Reading |
+    |---|---|---|---|
+    | `npx tsc -b` | exit 0 | exit 2 at `a245908b`, exit 0 at `af7d0415` | `overlays/draw.test.ts` still imported `pickHit`, whose last reader left with a deleted block. The plan's import edits didn't name it. |
+    | `npx vitest run` | 201 files, 2758 tests | 201 files, 2662 tests, all passed | The plan's row for 1G, exactly. |
+    | `npx eslint .` | 9 errors | 9 errors | The same files and rules. Four of them leave with Phase 2's deletes. |
+    | `npm run -s knip` | 37 lines on stdout | 38 lines | One new: `getSignalsFor` in `store/signals.ts`, which lost its chart reader. Phase 2 deletes the file. A two-line configuration hint about `react-markdown` goes to stderr, which the base capture didn't include; neither `knip.json` nor the package's reader changed. |
+- **NEXT:** RUNNING since 2026-10-05T01:31:43Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
+  dispatched by this session, carries out Phase 2 (Intel) of the brief.
+  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase2-report-2026-10-05.md`,
+    untracked in the worktree until this session files it on the branch.
+  - Commit it reads: `e41a9e7f` on `terminal-signal-removal`, so its citations resolve with
+    `git show e41a9e7f:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 852 to
+    1041, and the rules at 252 to 271.
+  - Scope: 2R then 2G, two commits, every file under `frontend/`. It runs file-scoped vitest and
     `git grep` only.
-  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 5f2533ac..HEAD`,
+  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline e41a9e7f..HEAD`,
     then `git -C D:\bs-worktrees\bs-signal-removal status --short`, then an `ls` of the report
     path.
   - When it returns, in the worktree's `frontend\`, one at a time: `npx tsc -b` (exit 0),
-    `npx vitest run` (201 files, 2662 tests), `npx eslint .` (at most the 9 errors of the base),
-    `npm run -s knip` (no line the base's 37 don't hold). A failure goes back to the implementer as
-    a fix on top. Then write the new HEAD into the brief as the base of Phase 2, change its first
-    line, run the plan's step 1P, and dispatch Phase 2 (after 2G: 186 files, 2521 tests). The same
-    for Phase 3 (after 3G: 185 files, 2516 tests), followed by C1, C2, C3, C8, C9, and
-    `npm run headless:p12`.
-  - After Phase 3: commit the three reports on the branch, one `opus-code-reviewer` run on the
-    branch with its report written to a tracked file first, the fixes as one brief, `trace-to-request`,
-    the merge into `main`, the `Dnnn` row, and a message to both peer sessions. The deploy waits
-    for its own go.
+    `npx vitest run` (186 files, 2521 tests), `npx eslint .` (5 errors expected: the base's 9 less
+    the four in deleted files), `npm run -s knip` (stdout holds no line the base's 37 don't). Then
+    file the report on the branch and delete the leg's message files, because a leftover untracked
+    file stops the next leg at its status check. Then write the new HEAD into the brief as the
+    base of Phase 3, change its first line, run the plan's step 1P, and dispatch Phase 3 (after
+    3G: 185 files, 2516 tests), followed by C1, C2, C3, C8, C9, and `npm run headless:p12`.
+  - After Phase 3: one `opus-code-reviewer` run on the branch with its report written to a tracked
+    file first, the fixes as one brief, `trace-to-request`, the merge into `main`, the `Dnnn` row,
+    and a message to both peer sessions. The deploy waits for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -125,12 +136,24 @@
     labels, and with no capsule left nothing covers a Medium release, so its lesser mark draws.
   - The implementer reads the plan and the brief in the main tree and writes only in the worktree.
     The worktree's own copy of the plan is revision 0, and the brief says not to open it.
+  - A gate failure that is one line with one possible fix (an import with no reader left) is fixed
+    by this session as a commit on top, and the brief then tells the next leg what was missed.
+    Anything larger goes back to the implementer as a fix brief. A dispatch for one line costs
+    more than the line.
+  - Each phase's report is filed on the branch as soon as its gates pass, not all three before the
+    review: the brief's status check stops a leg that finds an untracked file it doesn't own.
   - Part 2 is planned by the operator in a different session (operator, 2026-10-05). The question
     of what becomes of Tower goes with it: Tower is paused since 2026-09-28 at `fd70f529` on
     `tower/integration` (`tasks/tower-port-2026-09-27.md`), and the removal doesn't touch it.
 - **OPEN:**
   - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
     runs, so the two peer sessions are told at the merge.
+  - The plan's check C6 can't pass as it is worded. Its first clause wants no eslint error in a
+    file the plan touched, and two of the base's nine are in such files, on lines the plan doesn't
+    change (`features/chart/MarkerInfoCard.tsx`, a fast-refresh export rule, and its test, an
+    unused `_t`). Fixing them is outside a removal. The contract is frozen, so the wording changes
+    only with an `AMENDED` line, which needs the `Dnnn` that is allocated at the merge. Until then
+    C6 is read as "no error the base run did not report", and the final report says so.
 
 ## The request
 
