@@ -23,9 +23,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T20:04:32Z (pasted), session `booksmart-terminal-dd`, with the
-  artifact of the mockup's changes published. The update before it was at 19:57:15Z, with the
-  operator's second answer and the read of R21.
+- **LAST UPDATED:** 2026-10-05T20:40:00Z (pasted), session `booksmart-terminal-dd`, with the
+  checks before a deploy that waits for the operator's go. The update before it was at
+  20:04:32Z, with the artifact of the mockup's changes published.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -73,7 +73,7 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     (`tasks/operator-rulings.md`, 2026-10-05, "the half-hour run is accepted, the key waits for
     the deploy, and the mockup's changes go into an artifact"); the result of the read of R21;
     and this log.
-  - The commit that carries this line: the artifact of the mockup's changes, published at
+  - `fb78fb4c`: the artifact of the mockup's changes, published at
     <https://claude.ai/artifact/6jDmU7mrKPizPB1YdsJiHf> ("Intel Mockup Changes", version 1). Its
     source is `docs/intel-mockup-departures.html`, tracked by a line in `.gitignore`. It draws
     the five visible rows of table M as the mockup has each beside what the plan builds, with my
@@ -232,6 +232,22 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     at 20:04Z whether it runs tonight. Its preconditions are NEXT item 4 of
     `tasks/heatmap-and-large-trades-2026-10-04.md`. If it doesn't run tonight, one line to 0d
     releases the hold that 0d and session da keep from 20:55Z.
+  - 0d relayed a second ruling at 20:34Z: the operator told it at 20:34:38Z "remind it to run
+    the deploy at the right time, create a job if u must" (register, 2026-10-05, "the intel
+    redesign session is reminded to run the deploy"). It is still a relay, so the deploy waits
+    for the operator's go in this session; I asked for it at about 20:37Z. I ran what a deploy
+    needs first and starts nothing. Measured at 2026-10-05T20:35:52Z (pasted): no `deploy.ps1`
+    process; `.env.prod` was last written 2026-09-23T08:11:50Z, before each of the five
+    containers that read it was created (2026-10-05T06:06Z), so nothing is staged; 0.5 GB of
+    physical memory free and 9.4 GB of commit; `graphify-out/.update.lock` absent. The whole
+    frontend suite on `main` at `6068ab6b`, two workers, 20:36:11Z to 20:39:54Z: 186 files and
+    2,569 tests passed, exit 0. What a deploy from `6068ab6b` ships, derived from the
+    Dockerfile's paths since the image (created 2026-10-05T00:46:58Z) and from `frontend/` since
+    the served build (`frontend/dist`, 06:05:34Z): in the image, one file,
+    `scripts/replay_value_area_acceptance.py`; in the frontend, D628, the `Events` label, D630,
+    D631, D632, D634, and the chart shift (D629, merged on the operator's ruling "the chart
+    shift merges now"). A product commit on `main` after `6068ab6b` makes the suite's result
+    stale.
 - **OPEN:** with the operator, from the plan's "For the operator" table:
   - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
     state that the signal slot reads afterwards, so it can change a signal's geometry. That makes
