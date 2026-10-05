@@ -17,8 +17,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   `main` at `c3786f9a` (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T11:14:30Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that logs the second run's dispatch.
+- **LAST UPDATED:** 2026-10-05T11:15:46Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that corrects the deploy hold after session e0 closed. The second run's dispatch is logged at
+  `ba47fb76`.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -144,10 +145,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     null counts in `public.liquidity_key_levels` and `public.large_trade_alerts` over a day (the
     plan's note N44). It didn't retry. This session doesn't run it either: a refusal isn't worked
     around by another route. It goes to the operator with the plan, as the plan's R21.
-  - Session `booksmart-terminal-e0` deploys from `main` between 21:00Z and 22:00Z on 2026-10-05
-    (its message of about 07:35Z). Nothing of this session is product code, so nothing is held
-    back. This session and its planner start nothing heavy, and run nothing against a container,
-    from 20:55Z until e0 reports that the deploy ended.
+  - A deploy from `main` is planned between 21:00Z and 22:00Z on 2026-10-05. Session
+    `booksmart-terminal-e0` announced it at about 07:35Z. Its second message, at about 11:15Z,
+    says that the operator is closing that session, so another session may run the deploy from
+    the handover in `tasks/heatmap-and-large-trades-2026-10-04.md`, or it may not run tonight.
+    Nothing of this session is product code, so nothing is held back. The hold that e0 asked for:
+    no heavy job from 13:25Z to 20:00Z, and none from 20:55Z until the deploying session reports
+    that the deploy ended, or until 22:00Z with no `deploy.ps1` process running. No message will
+    come from e0. This session and its planner start nothing heavy at any hour, and the planner
+    runs nothing against a container between 20:55Z and 22:10Z.
 - **OPEN:** Q7 (Tower), which is outside the plan. Whether a run of the specialists on every
   30-minute close changes what the signal path reads or emits: the first run found that it isn't
   free of effect (the plan's K35 and its note N39), so a ruling on it goes to the operator with
