@@ -7,6 +7,9 @@
   rows below keep their state and no longer set the order. **Item 4 is carried by session
   `booksmart-terminal-e3`**, ruled the same day (same register, "the intel redesign gets its own
   session, and it is fresh work"). Its log is `tasks/intel-redesign-2026-10-04.md`. By the ruling of 2026-10-05 ("the signal removal has its go"), that session carries part 1, taking signals out of the terminal, and the operator plans part 2, the redesign, in a different session.
+  **Part 2 is carried by session `booksmart-terminal-dd`** since 2026-10-05 (same register, "the
+  intel redesign is carried in its own session, and it opens with a mockup"). Its log is
+  `tasks/intel-redesign-part2-2026-10-05.md`.
 
 - **STATUS:** delivered 2026-09-25 at `dd78cce2`, and revised the same day: the operator went with my
   recommendation on every open decision, and implementation moved to Cline. The order is a

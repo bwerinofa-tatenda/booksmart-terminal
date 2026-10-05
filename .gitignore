@@ -320,6 +320,9 @@ docs/archive/*
 # of the app split out of the Intel tab. Same reason as the file above: the
 # artifact is a copy, not a backup, and a redeploy reads this path.
 !docs/tower-mockup.html
+# Source of the published Intel redesign mockup, part 2 of the Intel work. Same
+# reason again: the artifact is a copy, and a redeploy reads this path.
+!docs/intel-redesign-mockup.html
 # Tower batch 1's review and the P1 UI passes, both at 790c68be.
 !docs/tower-batch1-review-2026-09-27.md
 !docs/tower-p1-ui-passes-2026-09-27.md

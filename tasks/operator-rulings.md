@@ -10251,3 +10251,57 @@ My readings, not the operator's words.
 DECIDED, and OPEN); `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, NEXT, OPEN item 5, and
 the contract's `AMENDED` line for check 7); `tasks/vp-overflow-exclusion-brief-2026-10-05.md` (the
 leg's brief).
+
+## 2026-10-05, the intel redesign is carried in its own session, and it opens with a mockup
+
+<!-- vale off -->
+> we are going to do the intel redesign here(I started it in the other session and it may have important info), My vision is this: the booksmart tower mockup specs page, everthing from below this section: [Image #1], but I also want the page split maybe a 70/30 split, the 30 will be like the bias section of this application: "C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime" both the 4H and the 30minute. I also want the "hourly cycles" to just be called cycles, i want it switchable between 4H, 1H and 30 minutes. these are just rough ideas but I will rely on you for a lot of the design, fyi the volume profile card is being removed. I want you to create a mockup first and show me
+<!-- vale on -->
+
+Given at 2026-10-05T00:29:16Z, the stamp the message carries in the session's transcript, as the
+first message of session `booksmart-terminal-dd`. `[Image #1]` is
+`docs/Screenshots/Screenshot 2026-10-04 220410.png`: the SPECS page of the published Tower mockup
+(`docs/tower-mockup.html`), from the page head down to the end of the "Regime transitions" table.
+
+What is ruled. Three things. Part 2 of the Intel work, the redesign, is carried in this session; it
+is the "different session" of the entry "the signal removal has its go" above. The first
+deliverable is a mockup, shown to the operator. The vision, which the operator calls rough ideas:
+the SPECS page of the Tower mockup, everything below the pictured section; the page split about 70
+to 30, where the 30 is like the bias section of the half-hour chime application, on both its 4H and
+its 30-minute frame; and "Hourly cycles" named "Cycles", switchable between 4H, 1H, and 30 minutes.
+The operator relies on me for much of the design. The operator also states that the volume profile
+card is being removed. Not ruled: a go for a plan or for product code; how often the specialists
+run; where the bias is computed; what becomes of the briefs reader; and what becomes of Tower.
+
+My readings, not the operator's words.
+
+- "This section" is the whole pictured block: the page head, the cycle stepper with its range
+  picker, and the "Regime transitions" table. So the redesign takes the specialist cards,
+  "Dimensions and fusion", and "Hourly cycles", and leaves the pictured block out. A narrower
+  reading takes "this section" as the stepper panel alone, which would keep the table. The mockup
+  follows the first reading, and my reply says so.
+- "The volume profile card is being removed" is the operator's own statement of what the volume
+  profile session records as S1 in the entry above, given in the same hour: no volume profile card.
+  It adds no ruling here. The backend specialist leaves the roster through that session's "small
+  plan of its own", and this session doesn't start it.
+- "Like the bias section of this application" means that section's content and shape, drawn inside
+  the terminal: one permission per frame (longs only, shorts only, or stand aside) with its
+  confidence, its reasons for and against, and what would change it. It doesn't say where the bias
+  is computed. Today the fact sheet and the model call run inside the desktop application, so a
+  bias column in the terminal needs a source in the backend that doesn't exist yet. That is an open
+  question, not a decision.
+- "Switchable between 4H, 1H and 30 minutes" is the time scale of the Cycles grid: one column per
+  candle close of the chosen frame. The specialists run on the hour today
+  (`_HOURLY_MARKET_BRIEF_CRON_HOURS = "0-23"` in `src/booksmart/main.py`), so a 30-minute column
+  either holds the hourly read across two columns or needs a run on every 30-minute close. The
+  message doesn't rule which.
+- "Create a mockup first and show me" bounds this turn: the mockup, then the operator's reaction.
+  It is not a go for a plan or for product code (ruling 2026-09-22). Every design choice in the
+  mockup is mine until the operator rules on it (D298).
+- The mockup wears the terminal's shell, because Intel stays in the terminal (the entry "the intel
+  redesign is two parts" above). The Tower mockup is the source of the layout only.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (the request, STATUS, DECIDED, and
+OPEN); `docs/intel-redesign-mockup.html` (the mockup's source, tracked by a line in `.gitignore`);
+`tasks/priority-order-2026-09-25.md` (the ORDER REPLACED bullet, which now names the session that
+carries part 2).
