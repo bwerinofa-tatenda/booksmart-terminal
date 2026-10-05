@@ -718,6 +718,100 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     }
   });
 
+  it('reads an inflation print above forecast as a miss', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Core CPI m/m', actual: '0.3%', forecast: '0.2%', row: 'missed fc by 0.1pp' },
+      { name: 'CPI y/y', actual: '3.5%', forecast: '3.4%', row: 'missed fc by 0.1pp' },
+      { name: 'PPI m/m', actual: '0.3%', forecast: '0.2%', row: 'missed fc by 0.1pp' },
+      {
+        name: 'Core PCE Price Index m/m',
+        actual: '0.3%',
+        forecast: '0.2%',
+        row: 'missed fc by 0.1pp',
+      },
+      {
+        name: 'Prelim UoM Inflation Expectations',
+        actual: '4.8%',
+        forecast: '4.6%',
+        row: 'missed fc by 0.2pp',
+      },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bear']);
+    }
+  });
+
+  it('reads an inflation print below forecast as a beat', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Core CPI y/y', actual: '2.5%', forecast: '2.6%', row: 'beat fc by 0.1pp' },
+      { name: 'Core PPI m/m', actual: '0.2%', forecast: '0.3%', row: 'beat fc by 0.1pp' },
+      {
+        name: 'Core PCE Price Index m/m',
+        actual: '0.2%',
+        forecast: '0.3%',
+        row: 'beat fc by 0.1pp',
+      },
+      {
+        name: 'Prelim UoM Inflation Expectations',
+        actual: '4.5%',
+        forecast: '4.6%',
+        row: 'beat fc by 0.1pp',
+      },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bull']);
+    }
+  });
+
+  it('reads a policy rate above forecast as a miss', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Federal Funds Rate', actual: '4.25%', forecast: '4.00%', row: 'missed fc by 0.25pp' },
+      { name: 'BOJ Policy Rate', actual: '1.00%', forecast: '0.75%', row: 'missed fc by 0.25pp' },
+      { name: 'Official Bank Rate', actual: '4.00%', forecast: '3.75%', row: 'missed fc by 0.25pp' },
+      { name: 'Main Refinancing Rate', actual: '2.90%', forecast: '2.65%', row: 'missed fc by 0.25pp' },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bear']);
+    }
+  });
+
+  it('reads a policy rate below forecast as a beat', () => {
+    at(TS + 1);
+    const cases = [
+      { name: 'Federal Funds Rate', actual: '3.75%', forecast: '4.00%', row: 'beat fc by 0.25pp' },
+      { name: 'BOJ Policy Rate', actual: '0.50%', forecast: '0.75%', row: 'beat fc by 0.25pp' },
+      { name: 'Official Bank Rate', actual: '3.50%', forecast: '3.75%', row: 'beat fc by 0.25pp' },
+      { name: 'Main Refinancing Rate', actual: '2.40%', forecast: '2.65%', row: 'beat fc by 0.25pp' },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bull']);
+    }
+  });
+
+  it('keeps a rate that is no policy rate on the default side', () => {
+    // Guards a rule that would take any name holding "rate".
+    at(TS + 1);
+    const cases = [
+      { name: 'Capacity Utilization Rate', actual: '77.5%', forecast: '77.3%', row: 'beat fc by 0.2pp' },
+    ];
+    for (const { name, actual, forecast, row } of cases) {
+      const c = card(econ({ name, actual, forecast }));
+      expect(text(c)[2], name).toBe(row);
+      expect(tones(c)[2], name).toEqual(['bull']);
+    }
+  });
+
   it('says a release after the lead is awaited, then never seen', () => {
     const members = [econ(), econ({ name: 'PPI m/m', actual: null })];
     at(TS + 1);
