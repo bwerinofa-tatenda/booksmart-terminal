@@ -2,7 +2,7 @@
 
 ```
 STATUS: THE BRANCH IS FINISHED AND EVERY GATE IS GREEN ON `87331199`. THE OPERATOR RULED THAT IT SHIPS WITH THE NEXT DEPLOY, which I read as the one after today's, so THE MERGE WAITS FOR TODAY'S DEPLOY TO END and then needs no further word. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the two chart shift entries) and the decision row is D629.
-LAST UPDATED: 2026-10-05T11:12:02Z (pasted), by the dispatching session, at the operator's ruling on the deploy.
+LAST UPDATED: 2026-10-05T11:15:42Z (pasted), by the dispatching session, at the heatmap session's message that it is closing.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
@@ -23,7 +23,7 @@ DONE:
   - The wrong-column shader mutant again, because the gate's script changed: exit 1, 134 `ok`, and the one failure is "a held window repeats the newest column over the gap". Reverted.
 - The branch against the moved `main` (`283fa66a`, 11:11Z): `main` changed 7 files under `frontend` since the base and the branch changed 23, with none in common; `git merge-tree --write-tree main chart-shift` exits 0.
 NEXT: the merge, once today's deploy has ended. No agent is out and no job is in the background. Two things can start it, and neither is the operator's word, which is already given:
-- The heatmap session (e0, `booksmart-terminal-e0`) sends "deploy ended". Asked for again at 11:15Z, with the news that D629 isn't in its deploy.
+- A "deploy ended" message from whichever session runs today's deploy. It no longer comes from the heatmap session (e0): that session reported at about 11:15Z that the operator is closing it to free memory, that the deploy is unattended by it, and that a session the operator opens may run it from `tasks/heatmap-and-large-trades-2026-10-04.md` (NEXT, item 4) or it may not run today. That handover says D629 stays off `main` until the deploy has ended. So the scheduled check below is the likely release, and the reading of the image's `Created` stamp is what tells a deploy that ran from one that didn't.
 - A one-shot scheduled prompt in this session, job `75a05dfc`, fires at 2026-10-05T22:17Z (00:17 local on the 6th). It lives only in this session and dies with it; `CronList` shows whether it is still set. It merges only when the deploy guard prints 0 and either e0 has reported or `docker image inspect booksmart-booksmart --format '{{.Created}}'` is later than 20:55Z. If no deploy ran today it doesn't merge, and the question goes back to the operator.
 The merge itself, from the main tree:
 - `git merge-tree --write-tree main chart-shift` again, because `main` moves. A conflict stops the merge.
