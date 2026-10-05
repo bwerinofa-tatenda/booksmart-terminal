@@ -249,6 +249,15 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(stored.pinsGear.sizeMode).toBe('static');
   });
 
+  it('drops a stored bias key from the pins gear', () => {
+    const stored = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      pinsGear: { absorption: true, sweeps: false, reactions: true, bias: true, sizeMode: 'relative' },
+    } as never);
+    expect(Object.keys(stored.pinsGear)).not.toContain('bias');
+    expect(stored.pinsGear.sweeps).toBe(false);
+  });
+
   it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
     // lqm was re-based once, at rev 2. A later bump is about cob, so it must not
     // silently switch off stack/pull markers the operator turned on.
