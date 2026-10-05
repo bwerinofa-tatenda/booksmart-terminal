@@ -8,16 +8,19 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 - **STATUS:** the first mockup is published and shown to the operator. The work waits for the
   operator's reaction to it. No plan is written and no product code exists.
-- **LAST UPDATED:** 2026-10-05T01:16:03Z (pasted), session `booksmart-terminal-dd`, at the commit
-  that files the mockup.
+- **LAST UPDATED:** 2026-10-05T01:22:08Z (pasted), session `booksmart-terminal-dd`, after the
+  commit that files the mockup reached `origin/main`.
 - **DONE:**
-  - The mockup's source, `docs/intel-redesign-mockup.html`, filed in the commit that carries this
-    line, with the `.gitignore` line that tracks it. It is published as a private artifact,
+  - `8f95adc9`: the mockup's source, `docs/intel-redesign-mockup.html`, with the `.gitignore` line
+    that tracks it. It is published as a private artifact,
     <https://claude.ai/artifact/Ks43Rb6CuCepVj55ie73vc>, at version 2. The section "How the mockup
     was checked" has the measurements.
-  - The operator's request is in the register in the same commit (`tasks/operator-rulings.md`,
+  - `8f95adc9`: the operator's request is in the register (`tasks/operator-rulings.md`,
     2026-10-05, "the intel redesign is carried in its own session, and it opens with a mockup"),
     and `tasks/priority-order-2026-09-25.md` names this session for part 2.
+  - `8f95adc9` is on `origin/main`. It went up with a peer session's push of `2ca37e3b`
+    (measured 2026-10-05: `git ls-remote origin refs/heads/main` returns `2ca37e3b`, and
+    `git merge-base --is-ancestor 8f95adc9 origin/main` exits 0).
 - **NEXT:** wait for the operator's reaction to the mockup, and record it in the register in the
   turn it is given. A change to the mockup is an edit of `docs/intel-redesign-mockup.html`, a run
   of the check below, and a publish of that same path with the artifact's URL, which keeps the
