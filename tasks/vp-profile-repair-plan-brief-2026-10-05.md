@@ -69,8 +69,8 @@ Turn these into the CONTRACT's deliverables and binary checks. Sharpen them; don
 
 - Other work owns the causes. D622 (`tasks/queue-overflow-fix-2026-10-04.md`, deployed 2026-10-04)
   owns the queue overflow, and its first cash-session reading comes after 20:00Z today. The
-  feed-age gate (`tasks/feed-age-gate-2026-09-26.md`, branch `feed-age`, not in `main`) holds
-  signals while the bridge feed is old. Why the bridge lagged on 2026-09-24 and 2026-09-29 is not
+  feed-age gate (`tasks/feed-age-gate-2026-09-26.md`, branch `feed-age`, merged into `main`
+  with its tip at `ec64d21c`) holds signals while the bridge feed is old. Why the bridge lagged on 2026-09-24 and 2026-09-29 is not
   this plan's question. This plan makes the profile whole whatever lost the trades.
 - The `volume_profile` specialist is being removed from the backend roster under its own go
   (`tasks/vp-roster-removal-2026-10-05.md`). Don't lean on anything that plan deletes, and don't
@@ -111,3 +111,20 @@ marked prefactor, red, or green, the mutation for each guard, file-scoped test c
 their baseline counts, the gates that stay with the dispatching session, the deploy order with
 what the first process start does, the review need check, and the phase count at the top of your
 answer. Keep your own STATUS block current in the file as you go.
+
+## 9. Continuation, 2026-10-05
+
+The first leg on this brief ended on an API error after 13:28Z, before it wrote any plan
+section. Its file is `tasks/vp-profile-repair-2026-10-05.md`, committed as it stood in
+`adc1e78a`: a STATUS block and Working notes passes 1 to 4. The notes hold its design leanings
+and a list of what it ruled out.
+
+- You are a fresh leg. Read that file first, whole, and continue from it. Don't repeat a
+  measurement that a note already carries. Open the source a note cites only where a premise
+  needs the line again.
+- Its OPEN gives the order for what is left: CONTRACT, Premises, Decisions, Steps, Risks.
+- Section 5 said the feed-age gate was not in `main`. That was wrong and is corrected above.
+  The first leg's note Q7 found it, and `git merge-base --is-ancestor feed-age main` exits 0.
+- `python scripts/vale_changed.py tasks/vp-profile-repair-2026-10-05.md` prints four alerts on
+  the notes (lines 17, 27, 63, 73). Clear them, and return with that command printing none.
+- Section 7 holds as written. The first hold window is in force until 20:00Z.
