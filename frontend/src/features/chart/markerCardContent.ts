@@ -181,10 +181,14 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
         rows.push(...releaseRows(m, nowS));
       }
       // The tablet is one mark for the whole bar, so this card is where the rest of the
-      // bar exists at all. One line each.
+      // bar exists at all. Each release after the lead gets its time and name, then its
+      // own numbers, surprise and state.
       if (group.length > 1) {
         rows.push([{ text: `+${group.length - 1} more this bar` }]);
-        for (const o of group.slice(1)) rows.push([{ text: `${cardTs(o.ts)} ${o.name}` }]);
+        for (const o of group.slice(1)) {
+          rows.push([{ text: `${cardTs(o.ts)} ${o.name}` }]);
+          rows.push(...releaseRows(o, nowS));
+        }
       }
       // Neutral and named by the release, per operator rulings 1 and 2: a release is
       // context, so nothing on this card may read as a call.
