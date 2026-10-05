@@ -6,8 +6,9 @@
   code is written yet: the plan is back with the planner for a revision against the merged base.
   Part 2, the redesign, is the operator's to plan in a different session (same ruling), and this
   session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T00:24:53Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of the planner's revision. Before that, 2026-10-04T20:57:36Z, when the plan was filed.
+- **LAST UPDATED:** 2026-10-05T00:41:09Z (pasted), session `booksmart-terminal-e3`, when step 0
+  landed on the branch. Before that, 2026-10-05T00:24:53Z, at the dispatch of the planner's
+  revision.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -32,21 +33,25 @@
   - The plan's step 1P was run at `15ce7af2` and printed 15 files, 317 insertions and 85 deletions:
     the news marks fix merged at `0ee80444`. By the plan's own rule, Phase 1 goes back to the
     planner.
-- **NEXT:** RUNNING from this line's commit, two things.
-  1. `opus-planner` (Opus 5.5 at high), dispatched by this session, revises the plan against the
-     merged base.
-     - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, edited in
-       place and left uncommitted; this session commits it.
-     - Commit it reads: `15ce7af2`, through the worktree. Its citations resolve with
-       `git show 15ce7af2:<path>`.
-     - Scope: section "Planner brief, revision 1" below. It writes that one file.
-     - Shows whether it left anything: `git status --short -- tasks/terminal-signal-removal-plan-2026-10-04.md`,
-       then the plan's `STATUS` line; `git -C D:\bs-worktrees\bs-signal-removal status --short`
-       shows what it left in the worktree, which should be nothing.
-  2. This session runs the plan's step 0 in the worktree: the three headless pictures and the
-     `README.md` of `tasks/signal-card-reference-2026-10-04/`, committed alone on the branch.
-     `git -C D:\bs-worktrees\bs-signal-removal log --oneline 15ce7af2..HEAD` shows whether it
-     landed.
+  - The plan's step 0, the signal card design reference, is on the branch
+    (`5f2533ac` on `terminal-signal-removal`, not on `main` until the merge):
+    `tasks/signal-card-reference-2026-10-04/` with its `README.md`, 14 pictures, and the
+    script that took eight of them. The three headless pictures didn't show the Decision section open, a
+    blocked attempt open, or a bias row, so `extra-pictures.mjs` takes those. The mock feed has no
+    bias row; the script puts two into the signal store, and the `README.md` says so. The prose
+    gate needed the synced Google style, which a worktree doesn't have: it is copied into the
+    worktree's `.vale/styles/Google/`, an ignored path.
+- **NEXT:** RUNNING since 2026-10-05T00:24:53Z: `opus-planner` (Opus 5.5 at high), dispatched by
+  this session, revises the plan against the merged base.
+  - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, edited in
+    place and left uncommitted; this session commits it.
+  - Commit it reads: `15ce7af2`, through the worktree. Its citations resolve with
+    `git show 15ce7af2:<path>`. The branch has since moved to `5f2533ac`, which adds only the
+    reference folder under `tasks/`.
+  - Scope: section "Planner brief, revision 1" below. It writes that one file.
+  - Shows whether it left anything: `git status --short -- tasks/terminal-signal-removal-plan-2026-10-04.md`,
+    then the plan's `STATUS` line; `git -C D:\bs-worktrees\bs-signal-removal status --short`
+    shows what it left in the worktree, which should be nothing.
   - When the planner returns: read its changes, date the plan's `**FROZEN:**` line, commit the plan,
     and dispatch Phase 1 to `sonnet-implementer-high` from a brief file under `tasks/`. This session
     runs the gates after each green commit. After Phase 3: one `opus-code-reviewer` run on the
@@ -96,8 +101,6 @@
 - **OPEN:**
   - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
     runs, so the two peer sessions are told at the merge.
-  - Not measured: whether the three headless pictures show every card state. Step 0 checks it by
-    eye and adds a picture where one is missing.
 
 ## The request
 
