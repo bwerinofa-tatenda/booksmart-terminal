@@ -23,9 +23,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T20:40:00Z (pasted), session `booksmart-terminal-dd`, with the
-  checks before a deploy that waits for the operator's go. The update before it was at
-  20:04:32Z, with the artifact of the mockup's changes published.
+- **LAST UPDATED:** 2026-10-05T22:16:33Z (pasted), session `booksmart-terminal-dd`, with no
+  deploy run in the break. The update before it was at 20:40:00Z, with the checks before a
+  deploy that waited for the operator's go.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -80,9 +80,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     recommendation on each (keep M13, M17, M18, and M19; M20 either way), and lists the other 15
     in four groups. The locked mockup and its artifact aren't touched.
 - **NEXT:** the operator's word on the five visible departures from the mockup (M13, M17, M18,
-  M19, M20), then the go for the implementation. Also with the operator: whether the deploy of
-  what is on `main` runs in tonight's break or with this task's own deploy (see DECIDED, the
-  last item). Nothing runs, so there is nothing to wait for and nothing to collect.
+  M19, M20), then the go for the implementation. Also with the operator: when the deploy of
+  what is on `main` runs, now that the break of 2026-10-05 passed without a go (see DECIDED,
+  the last item): in a later daily break, or with this task's own deploy. Nothing runs, so there is nothing to wait for and nothing to collect.
 
   On the go, in this order:
   1. One pass over the plan: K38 loses its plan review, the row of gos in "For the operator"
@@ -248,6 +248,13 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     D631, D632, D634, and the chart shift (D629, merged on the operator's ruling "the chart
     shift merges now"). A product commit on `main` after `6068ab6b` makes the suite's result
     stale.
+  - No deploy ran in the break of 2026-10-05. The operator gave no go in this session before
+    22:00Z, so nothing was started. Measured at 2026-10-05T22:16:33Z (pasted): no `deploy.ps1`
+    process. I told sessions 0d and da "no deploy tonight" at that time, which releases their
+    hold. The changes stay on `main`. The next deploy from `main` is still this session's, on
+    the operator's go here, and its checks are run again then: the suite's result above is for
+    `6068ab6b` only. Session da reports a test leg in `D:\bs-worktrees\bs-vp-roster` that reads
+    the deploy guard and stops by 13:25Z on 2026-10-06; that is its message, not my measurement.
 - **OPEN:** with the operator, from the plan's "For the operator" table:
   - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
     state that the signal slot reads afterwards, so it can change a signal's geometry. That makes
