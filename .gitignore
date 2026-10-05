@@ -594,3 +594,6 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 
 # The code review of the signal removal, over the branch terminal-signal-removal.
 !docs/terminal-signal-removal-code-review-2026-10-05.md
+
+# The plan review of the volume profile roster removal (tasks/vp-roster-removal-2026-10-05.md).
+!docs/vp-roster-removal-plan-review-2026-10-05.md
