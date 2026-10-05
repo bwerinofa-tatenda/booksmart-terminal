@@ -876,3 +876,48 @@ def test_every_signal_near_a_wait_is_listed():
         "201 signals fired within 30 minutes of the WAIT and each one is a row; 200 rows is "
         "the cut the report used to make without saying so"
     )
+
+
+def _git_result(returncode: int, stdout: str = "") -> subprocess.CompletedProcess:
+    return subprocess.CompletedProcess(["git"], returncode, stdout=stdout, stderr="")
+
+
+async def _no_replay(*args, **kwargs):
+    raise AssertionError("the phase replayed where it had to refuse")
+
+
+@pytest.mark.parametrize(
+    ("logged", "diff_code", "expected"),
+    [("abc123\n", 0, "abc123"), ("abc123\n", 1, None), ("", 0, None)],
+)
+def test_the_fit_is_settled_only_when_committed_and_unchanged(
+    monkeypatch, tmp_path, logged, diff_code, expected
+):
+    def fake_git(*arguments):
+        return _git_result(0, logged) if arguments[0] == "log" else _git_result(diff_code)
+
+    monkeypatch.setattr(acceptance, "_git", fake_git)
+
+    assert acceptance._fit_commit(tmp_path) == expected, (
+        "a fit.json that git has never logged, or that differs from HEAD, is not a settled fit"
+    )
+
+
+def test_the_holdout_refuses_and_replays_nothing_without_a_settled_fit(monkeypatch, tmp_path):
+    monkeypatch.setattr(acceptance, "_fit_commit", lambda out: None)
+    monkeypatch.setattr(acceptance, "_replay", _no_replay)
+    args = acceptance._parser().parse_args(["--phase", "holdout"])
+
+    assert asyncio.run(acceptance._phase_holdout(args, tmp_path)) == 2
+    assert not (tmp_path / "holdout.md").exists()
+
+
+@pytest.mark.parametrize("parity", [None, "# Parity\n\nPARITY: FAIL\n"])
+def test_the_fit_refuses_and_replays_nothing_unless_parity_passed(monkeypatch, tmp_path, parity):
+    if parity is not None:
+        (tmp_path / "parity.md").write_text(parity, encoding="utf-8")
+    monkeypatch.setattr(acceptance, "_replay", _no_replay)
+    args = acceptance._parser().parse_args(["--phase", "fit"])
+
+    assert asyncio.run(acceptance._phase_fit(args, tmp_path)) == 2
+    assert not (tmp_path / "fit.json").exists()
