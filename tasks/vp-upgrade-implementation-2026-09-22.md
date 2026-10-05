@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
+- **LAST UPDATED:** 2026-10-05T00:55:20Z, at the parity result and the start of the fit phase.
+  Before that, 2026-10-05T00:48:52Z, at leg L2g's verification and the start of the parity
   run. Before that, 2026-10-05T00:38:58Z, at leg L2g's dispatch. Before that,
   2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
@@ -105,7 +106,23 @@ whose code is identical to `ecb4f21f` (premise 44).
   passed, each failure on `NotImplementedError`; `12fe1d46` gives 17 passed and ruff is clean. The
   session read the whole change. The wiring in `_parity_product` and `_phase_parity` (the query,
   the printed line, and the two report lines) has no test, so the first parity run is its check.
-- **NEXT (2026-10-05T00:48:52Z):** RUNNING from the push of this line: **the parity phase**, at
+  **Parity under D626**, run 2026-10-05T00:49:45Z to 00:54:34Z at `12fe1d46`, exit 0, committed on
+  the branch as `4fbc3627` (pushed): `PARITY: PASS`. Window 2026-09-01T21:00Z to 2026-10-04T21:00Z.
+  Recall and precision: GC 0.958 and 0.945 on 623 of 665 stored keys (7 spans, 2,278 of 27,651 live
+  minutes out); ES 0.972 and 0.958 on 471 of 549 (18 spans, 3,565 of 26,011); NQ 0.994 and 0.973
+  on 332 of 533 (30 spans, 11,007 of 25,927). On every key: GC 0.922 and 0.923, ES 0.953 and 0.941,
+  NQ 0.856 and 0.770. The wiring printed what the brief asked for. `feed.queue_overflow_drops`
+  read 0 on each product before and after the run.
+- **NEXT (2026-10-05T00:55:20Z):** RUNNING from the push of
+  this line: **the fit phase**, then `holdout`, `r8`, and `bar`, each started by the session with
+  `<scratchpad>\run_vp_phase.ps1 -Phase <name>` in the worktree `bs-vp-upgrade`, each report
+  committed on the branch before the next phase starts (`fit.json` and `fit.md` before the holdout
+  reads them). Which phases are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 4fbc3627..HEAD`. What an
+  interrupted phase left: the same `git -C` with `status --short tasks/vp-acceptance-replay`, and
+  the exit code in `<scratchpad>\vp-phase-<name>.rc`. No phase runs between 13:25Z and 20:00Z on
+  2026-10-05. No tuning after the holdout is read. Then the layer 2 close, which stops before the
+  merge. Earlier text of this line (2026-10-05T00:48:52Z): RUNNING from the push of this line: **the parity phase**, at
   `12fe1d46` in the worktree `bs-vp-upgrade`, started by the session with
   `<scratchpad>\run_vp_phase.ps1 -Phase parity` (read-only against production; psql runs from the
   main tree, so `.env.prod` is never copied). It rewrites `tasks/vp-acceptance-replay/parity.md` on
