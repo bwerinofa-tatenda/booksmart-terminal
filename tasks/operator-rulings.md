@@ -10083,3 +10083,23 @@ My readings, not the operator's words.
 **Destination:** `tasks/news-marks-missing-2026-10-04.md` (STATUS, NEXT, DECIDED); D625 in
 `docs/work-inventory.md` (the landing); `tasks/queue-overflow-fix-2026-10-04.md` (the recreate and
 the rollback tags).
+
+## 2026-10-05, the operator asks for the work list and leans to no volume profile card
+
+> okay given the suggestion above what work actually needs to be done now. also im redesigning intel, im thinking about leaving it out as a card
+
+Given before 2026-10-05T00:20:02Z, in the session that carries the volume profile go-live. What is
+ruled: nothing. The operator asks what work follows from my recommendations on S1 to S3, and states
+a leaning: the redesigned Intel leaves the volume profile out as a card. Not ruled: S1 to S3, Q1 to
+Q4, or anything about the redesign, which session `booksmart-terminal-e3` carries. The message is
+not a go for a plan or for product code.
+
+My reading, not the operator's words. "It" is the volume profile card, because the card was the
+subject of the reply this message answers. "Thinking about" is a leaning and not a decision.
+"Given the suggestion above" asks for the work on my recommendations and doesn't ratify them. The
+leaning changed my own recommendation on S1 from a location card to no card (D298: the change is
+mine), because the profile already has a module on the Structure page and an overlay on the chart,
+so a card left out of Intel would have few readers.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md`: its STATUS and OPEN, rows 27 to 31, the dated
+note under S1, and the section "The work, on the suggested shape".
