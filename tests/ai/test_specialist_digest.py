@@ -331,6 +331,40 @@ async def test_digest_reports_the_excluded_unattributable_count(_init_bd):
     assert blended["excluded_briefs"] == 0
 
 
+async def test_a_retired_specialist_key_stays_out_of_the_findings_counts(_init_bd):
+    from datetime import datetime, timedelta, timezone
+
+    from booksmart.core.booksmart_data import get_bd_session
+
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    now = datetime.now(timezone.utc)
+    async with get_bd_session() as db:
+        db.add(
+            signal_repository.StagingSpecialistFindingModel(
+                panel_id="p-retired", cycle_id="c-retired", instrument="GCQ6:COMEX",
+                specialist_key="volume_profile", degraded=True, generated_at=now,
+            )
+        )
+
+    panel_size = len(_seed_panel().findings)
+    since = now - timedelta(hours=24)
+    scoped = await signal_repository.summarize_staging_specialist_findings(
+        since, instrument="GC"
+    )
+    unscoped = await signal_repository.summarize_staging_specialist_findings(since)
+    for view, summary in (("scoped", scoped), ("unscoped", unscoped)):
+        assert summary["findings_total"] == panel_size, (
+            f"{view}: expected findings_total {panel_size}, "
+            f"found {summary['findings_total']}"
+        )
+        assert "volume_profile" not in summary["degraded_by_key"], (
+            f"{view}: expected no volume_profile key in degraded_by_key, "
+            f"found {summary['degraded_by_key']}"
+        )
+
+
 async def test_digest_excluded_line_appears_only_when_something_is_excluded(_init_bd):
     # Every row stamped ⇒ no hole ⇒ no line. A "0 excluded" line every day is noise the
     # operator learns to skip past, which is how the hole stayed invisible.
