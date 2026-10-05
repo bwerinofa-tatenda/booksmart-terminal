@@ -11002,3 +11002,30 @@ My readings, not the operator's words.
 in `docs/work-inventory.md`. This entry closes the OPEN line of
 `tasks/news-card-lower-is-better-2026-10-05.md`; D632's row gets a pointer to D634, and the line
 under the "known cost" paragraph of `tasks/news-mark-plan.md` names the two families.
+
+## 2026-10-05, the chart shift merges now
+
+<!-- vale off -->
+> merge now
+<!-- vale on -->
+
+Given at 2026-10-05T11:34:11Z, the stamp the message carries in the session's transcript, in session
+`4c7aa422`. The message before it, at 11:25:35Z, was "is everything done here, i wanna close sessions
+and free up memory". My answer said one step was left, the merge of D629, held until today's deploy
+had run. It ended with two sentences: "If you'd rather have it finished before you close, say
+'merge now'." and "It would then go out with tonight's deploy if one runs."
+
+What is ruled. D629's commits go onto `main` now.
+
+My readings, not the operator's words.
+
+- It overrules the hold I kept under the entry "the chart shift ships with the next deploy" above.
+  D629 is on `main` from now, so it ships with the next `scripts/deploy.ps1` from any session,
+  today's 21:00Z deploy included if one runs. The operator was told that consequence in the
+  sentence the reply quotes.
+- It is not a go for this session to run a deploy, and this session runs none.
+- The merge keeps its gates: the type check and the whole frontend suite on the combined tree
+  before the push.
+
+**Destination:** the STATUS block of `tasks/chart-shift-2026-10-05.md`, and D629 in
+`docs/work-inventory.md`, which gets the commits.
