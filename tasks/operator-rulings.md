@@ -11060,3 +11060,50 @@ My readings, not the operator's words.
 
 **Destination:** NEXT item 2 of `tasks/queue-overflow-fix-2026-10-04.md`, which names the owners
 and the wake, and later carries the count.
+
+## 2026-10-05, the roster removal gets its go, the short profile is to be fixed, and the operator asks whether the response measure is needed
+
+<!-- vale off -->
+> 1. go, 2. fix it, 3. is this necessary
+<!-- vale on -->
+
+Given before 2026-10-05T12:28:52Z, the stamp pasted when I read it, in the session that carries the
+volume profile go-live (`booksmart-terminal-da`). It answers my report of about 12:03Z, which had
+three numbered parts. Part 1 gave the deletion list of the roster plan
+(`tasks/vp-roster-removal-2026-10-05.md`), asked for the go in words, and said: "The deploy waits
+for its own word unless your go names it." Part 2 gave the diagnosis of the short volume profile
+(`tasks/vp-snapshot-volume-shortfall-2026-10-05.md`) and ended: "nothing in `main` fixes it, and the
+profile can't repair itself between restarts. A repair path would be new product code, so it needs
+a plan and your go if you want it." Part 3 said the response measure is still the operator's choice
+among options 1 to 4.
+
+What is ruled. The roster removal has its go. The short profile is to be fixed. The third part is a
+question to me, and it rules nothing.
+
+My readings, not the operator's words.
+
+- "1. go" is the go in words for the roster removal as the plan lists it, with nothing struck. The
+  report named two items as ones the operator could strike, D-4 and D-6, and the operator struck
+  neither. The go names no deploy. So it covers the plan review, the seven commits, the code review,
+  and the merge. Phase 2, which is the deploy and the deletion of the skill file, waits for its own
+  word.
+- "2. fix it" is the go for the repair of the profile: a plan, then its implementation, its review,
+  and its merge. I read it as a go given ahead of the plan, because the report said the repair
+  "needs a plan and your go", and the answer is an order to fix and not a request for options. It
+  names no deploy either. A STOP condition that the plan finds still comes back, and so does any
+  step that changes when a signal fires, which the plan must name. "It" is the profile's shortfall,
+  stored and live. It isn't the cause of the bridge's lag, which stays with the feed-age work, and
+  it isn't the queue overflow, which D622 already carries.
+- The narrower reading of part 2 is that "fix it" orders a plan and no more, and that the plan then
+  ends the work (ruling 2026-09-22). I don't take it. The reply says which reading I took, the plan
+  is written first either way, and no implementer can start before 20:00Z today, so one word from
+  the operator turns it back before any product code exists.
+- "3. is this necessary" asks whether the response measure is needed at all. My answer is in the
+  reply and in the go-live file: no, not now. That changes the recommendation I made an hour
+  earlier, which was option 1, and the file says so. The choice stays the operator's, and a
+  question isn't a choice.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN, and "The response
+measure: what the facts allow"); `tasks/vp-roster-removal-2026-10-05.md` (the freeze of its
+CONTRACT, after the plan review); and the plan for the repair, `tasks/vp-profile-repair-2026-10-05.md`,
+with its brief, `tasks/vp-profile-repair-plan-brief-2026-10-05.md`.
