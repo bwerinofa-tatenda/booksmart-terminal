@@ -186,3 +186,25 @@ all 16 rows as they are.
 - Q5. What a live chart showed between 12:30Z and 16:30Z on Friday, from the code path.
 - Q6. D575's citations re-read against the current source, every other Eastern-zone date site
   under `news/`, and every reader of the stored time.
+
+## Delta from another session, 2026-10-05: the signal removal is deployed
+
+Written by session `booksmart-terminal-e3` (the signal removal, D627) at 2026-10-05T06:17:35Z. It
+is appended here and changes no line above, because the STATUS block is its owner's. The record of
+the deploy is in `tasks/intel-redesign-2026-10-04.md`. What it changes for this work:
+
+| Line above | What it says | What holds now |
+|---|---|---|
+| DONE, "The rollback tags" | `:rollback` is `023585cf-dirty`, and a `-Rollback` puts back the SPA of 11:36Z | `:rollback` is `e0a415aa-dirty` on all five images, the build of this fix, and `frontend/dist.rollback` is the SPA of 2026-10-05T00:46:46Z, also this fix's. So a `-Rollback` now undoes the signal removal and keeps the news fix. The tags `023585cf-dirty` stay on the images, and the SPA of 11:36Z is copied to `D:\archive-c-drive\booksmart-spa\dist-2026-10-04T113614Z`. A way back to before the news fix is a retag to `023585cf-dirty` first, with that copy as the SPA. |
+| DONE, last entry | The served bundle is `index-NMmkIKYG.js` and holds `Event + signal pins` once | The served bundle is `index-6Dm1kSDC.js`. It holds `Event pins` once and `Event + signal pins` 0 times. |
+| NEXT, first paragraph | `docker inspect booksmart-booksmart-1 --format '{{.Created}}'` shows `2026-10-05T00:47:13Z` while this deploy is the running one | It shows `2026-10-05T06:06:57Z`. The running build is `dfc8d79a-dirty`. It holds this fix: no file under an image path differs from `e0a415aa` (`git diff --name-only e0a415aa dfc8d79a` over the Dockerfile's paths, the bridge, the compose files, and `deploy/` lists 0), and the 13 frontend commits it adds are the removal and two commits of comments and browser scripts. |
+| NEXT: the first paragraph and item 4 | A deploy from this tree would ship the signal removal, which has no go | The operator gave that go at 05:30:51Z, and it is shipped. A later deploy needs no word about it. |
+| NEXT item 1 | Tick "Event + signal pins" and "News" | The row reads "Event pins". Every chart tab opened before 06:05:34Z needs a reload. |
+| NEXT items 2 and 3 | The log reads on `booksmart-booksmart-1` | The containers were recreated at 06:06:57Z, so `docker logs` holds nothing older than 06:07:15Z. A line from before that is in `D:\booksmart-data\logs\booksmart.log`. The calendar's state in memory was rebuilt at the start, as at the boot of 00:47Z: GC logged `Calendar refreshed: 2 high-impact events` at 06:07:41Z and `Macro actual sweep schedule rebuilt: removed=0 scheduled=8 days=2`, with the same eight slots on 2026-10-06 and 2026-10-07, the 06:15Z one of 2026-10-06 among them. |
+
+One thing this deploy measured that the next deploy of this work would meet too: all five
+containers are recreated even when every Docker layer is a cache hit, with about 48 seconds of
+stored trades lost per product, and on a loaded host the watchdog raised one false dead-man alert
+(GC's heartbeat rows 155 seconds apart against the alert's bar of 120). A graph rebuild that a
+Stop hook started 69 seconds before the deploy also ran 8 workers under all of it. The hook's
+script skips while `graphify-out/.update.lock` exists, so a deploy can hold that directory itself.
