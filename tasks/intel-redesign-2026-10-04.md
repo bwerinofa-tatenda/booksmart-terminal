@@ -4,11 +4,12 @@
 
 - **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
   revised against the merged base and its contract is frozen. All three phases, the chart, Intel,
-  and the wire layer, are on the branch and passed their gates. The branch is with the code
-  reviewer. Part 2, the redesign, is the operator's to plan in a different session (same ruling),
-  and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T01:58:42Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of the code review. Before that, 2026-10-05T01:42:48Z, at the dispatch of Phase 3.
+  and the wire layer, are on the branch and passed their gates. The code review found no blocker
+  and nothing major, and the three fixes taken from it are with the implementer. Part 2, the
+  redesign, is the operator's to plan in a different session (same ruling), and this session
+  doesn't open it.
+- **LAST UPDATED:** 2026-10-05T02:18:42Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of the review fixes. Before that, 2026-10-05T01:58:42Z, at the dispatch of the code review.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -107,25 +108,41 @@
     | `npm run headless:p12`, not a contract check | 26 of 28 on record, not re-run | 26 of 28, exit 1 | The two that fail are stale, and the branch touches neither the script nor the page they read, so the base fails them too (mechanism; OPEN). |
   - The reviewer's brief is filed with this line:
     `tasks/terminal-signal-removal-review-brief-2026-10-05.md`.
-- **NEXT:** RUNNING since 2026-10-05T01:58:42Z: `opus-code-reviewer` (Opus 5.5 at high),
-  dispatched by this session, reviews the whole branch against the plan.
-  - Report path: `docs/terminal-signal-removal-code-review-2026-10-05.md` in the main tree. It is
-    under the ignored `docs/`, so it needs its `!docs/...` line in `.gitignore`, which this
-    session adds when it commits the report.
-  - Commit it reads: `59a93815` on `terminal-signal-removal`, in the worktree
-    `D:\bs-worktrees\bs-signal-removal`, so its citations resolve with
-    `git -C D:\bs-worktrees\bs-signal-removal show 59a93815:<path>`. The range is
-    `15ce7af2..59a93815`. It reads the plan in the main tree as of `d7ecc8dc`.
-  - Scope: read only. It may run `git` read commands and file-scoped vitest, and it writes the
-    report file and nothing else.
-  - Shows whether it left anything: `ls docs/terminal-signal-removal-code-review-2026-10-05.md`,
-    then `git -C D:\bs-worktrees\bs-signal-removal status --short`, which must print nothing.
-  - When it returns: commit the report with its `.gitignore` line before anything else. Then the
-    findings as one fix brief for `sonnet-implementer-high`, the gates again on the fixed head,
-    `trace-to-request` over the whole task, the merge into `main`, the `Dnnn` row with C6's
-    `AMENDED` line, and a message to both peer sessions. Then the junction and the worktree are
-    removed (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The
-    deploy waits for its own go.
+  - The code review is filed as the reviewer wrote it,
+    `docs/terminal-signal-removal-code-review-2026-10-05.md`, with its `.gitignore` line
+    (`4ba80b99`). `opus-code-reviewer` read `15ce7af2..59a93815` and left the worktree clean. No
+    blocker, nothing major, and seven minor findings, F1 to F7. It answers the brief's eight
+    questions: nothing but the arrow and the capsule left the chart, nothing of a signal is still
+    subscribed, typed, mocked, or routed, each of the nine new tests can fail, and no deleted test
+    was the only test of something that stays. What is taken from it is under DECIDED.
+  - The card reference names the chart's marks (`82e4dbb7` on the branch, mine): the signal arrow,
+    the bias capsule, and their hover cards, each with its source address at `15ce7af2`. It adds
+    no picture. This is the review's F6 and the one item the trace lists as missing.
+  - The trace of the diff against the request is done, by this session, and is the section "Trace
+    to the request" below.
+  - The fix brief is filed with this line:
+    `tasks/terminal-signal-removal-fix-brief-2026-10-05.md`.
+- **NEXT:** RUNNING since 2026-10-05T02:18:42Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
+  dispatched by this session, carries out the three fixes of the fix brief.
+  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-fix-report-2026-10-05.md`,
+    untracked until this session commits it on the branch.
+  - Commit it starts from: `82e4dbb7` on `terminal-signal-removal`, so a citation in its report
+    resolves with `git -C D:\bs-worktrees\bs-signal-removal show 82e4dbb7:<path>`.
+  - Scope: three commits and five files under `frontend/src/`. A test arm in
+    `store/overlaySettings.test.ts`; the unread clip model out of the canvas spy in
+    `features/chart/overlays/draw.test.ts`; the unread filter forwarding out of
+    `services/datasource/MockDataSource.ts`, with its comment in the test beside it and one line
+    of `services/mock/history.ts`. File-scoped vitest only.
+  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 82e4dbb7..HEAD`
+    (three commits when it is done), then `git -C D:\bs-worktrees\bs-signal-removal status --short`
+    (the report and up to three `e3-msg-fix*.txt` files, all untracked, and nothing else).
+  - When it returns: the gates on its last commit, one at a time (`npx tsc -b --force`, the whole
+    `npx vitest run`, which should count 2517 tests in 185 files, `npx eslint .`,
+    `npm run -s knip`, and the C1 grep). Then its report is committed on the branch, the merge into
+    `main`, the `Dnnn` row with the `AMENDED` line for C6 and C10, and a message to both peer
+    sessions. Then the junction and the worktree are removed
+    (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The deploy
+    waits for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -189,9 +206,37 @@
   - Part 2 is planned by the operator in a different session (operator, 2026-10-05). The question
     of what becomes of Tower goes with it: Tower is paused since 2026-09-28 at `fd70f529` on
     `tower/integration` (`tasks/tower-port-2026-09-27.md`), and the removal doesn't touch it.
+  - What is taken from the code review, as coding decisions of mine. F1 is taken: C10 names two
+    tests as its pin, and neither runs on the path a profile at the current store version takes,
+    so the fix adds the arm that does, and C10's wording is amended with C6's at the merge. F2 and
+    F3 are taken: the removal left the canvas spy's clip model and the mock's filter forwarding
+    with no reader, and an orphan of this branch leaves with it. F3 keeps its test, because a
+    nested pager still must not shadow the real one; only the test's comment changes. F4 is not
+    taken: the topic test's list of sections is complete today, and what keeps a signal topic out
+    of a list written later is the event type, which the type check enforces. F5 is not taken:
+    the two tests overlap, and the one that names the absence is the one whose red run is in the
+    history. F6 is done by this session (`82e4dbb7`). F7 needs no edit.
+  - The review fixes go to the implementer as one brief, the two deletions included. The rule
+    above, where this session removes an orphan itself, was for an orphan that a gate named in
+    the middle of a phase. Fixes that come back from a review are the implementer's by the routing
+    rule.
 - **OPEN:**
   - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
     runs, so the two peer sessions are told at the merge.
+  - Whether the card reference should also hold pictures of the chart's marks. "The signal cards"
+    reads most plainly as the Intel board's cards, and those are pictured. The chart drew the same
+    signals as an arrow and a bias capsule with hover cards; the reference now names their source
+    and has no picture of them. The source stays at `15ce7af2`, so the pictures can be taken at
+    any time from a worktree at that commit. The reading is the operator's.
+  - For the redesign session: no test pins a live brief reaching the briefs reader
+    (`features/intel/useBriefs.ts`, the `MARKET_BRIEF` subscription). The gap is older than this
+    branch. The headless check the plan deleted, `dashboard updates live`, compared the page's text
+    four seconds apart, and the one-second clock that redraws the brief ages changes that text with
+    no live event at all, so it was not a pin either. The plan records the gap as its D-10 and its
+    OPEN 5.
+  - The plan's check C10 names two tests as its pin, and the review's F1 shows that they don't run
+    for a profile at the current store version. The fix adds the test that does. The wording is
+    amended with C6's, in the same `AMENDED` line.
   - The plan's check C6 can't pass as it is worded. Its first clause wants no eslint error in a
     file the plan touched, and two of the base's nine are in such files, on lines the plan doesn't
     change (`features/chart/MarkerInfoCard.tsx`, a fast-refresh export rule, and its test, an
@@ -410,3 +455,90 @@ Measured by this session on 2026-10-05, from 00:24:48Z to 00:30:04Z, in `fronten
 The news marks fix added 16 tests and no test file. The vitest run took 71 s longer than the
 plan's; the host had about 600 MB of free memory when it started, so the duration is not a
 baseline to hold a later run to.
+
+## Trace to the request
+
+Run by this session on 2026-10-05 with the `trace-to-request` procedure, over `15ce7af2..82e4dbb7`
+on `terminal-signal-removal`: 102 files, 83 under `frontend/` and 19 under `tasks/`. It is kept
+apart from the code review. The review asks whether the code is correct. This asks whether each
+change was asked for, and whether everything asked for is there. The author ran it, so it is not a
+blind read; the code review, by a fresh reviewer, is the blind one.
+
+### The request
+
+The operator's words, from the conversation and from `tasks/operator-rulings.md` (2026-10-04 and
+2026-10-05):
+
+| | Words |
+|---|---|
+| R1 | "take signals out of the terminal completely, from the charts and then from intel" |
+| R2 | "everything signal related goes" |
+| R3 | "I like the design of the signal cards keep that somewhere" |
+| R4 | "the removal comes first then we will do the redesign" |
+
+Under them sit the plan's CONTRACT (C1 to C11 and its anti-goals), its fourteen borderline items
+B1 to B14, and its six wordings W1 to W6. The borderline items and the wordings were carried out as
+I recommended them, so each is my recommendation that the operator went with (D298).
+
+### What the diff holds
+
+| Area | Files | Traces to |
+|---|---|---|
+| The chart (`features/chart/`) | 19 edited | R1: the signal arrow, the bias capsule, their hover cards, their gear toggles, and the tests of each |
+| Intel (`features/intel/`) | 28 deleted, 5 edited, 1 added | R1 and R2: the board, the decision and placement panels, the blocked attempts table, and their hooks and tests. The added file, `IntelPage.test.tsx`, pins the page without them |
+| The store (`store/`) | 1 deleted, 2 edited | R2: the signal store, and the two gear keys |
+| The wire layer (`services/`, `types/`) | 4 deleted, 12 edited | R2: the topics, the history domains, the event and history types, and the mock feed's signal fixtures |
+| The app shell (`app/`, `components/`, `products/`) | 5 edited | R1 and R2, with the judgement calls listed under Unasked |
+| The headless scripts and `package.json` | 2 deleted, 2 edited | R2: the scripts that drove the board (B10) |
+| `DESIGN.md` and the contract file | 2 edited | Unasked, below |
+| The card reference (`tasks/`) | 16 added | R3 |
+| The three phase reports (`tasks/`) | 3 added | The routing rule: a leg's report is filed |
+
+### Missing
+
+One, and it is completed.
+
+| Request | What was absent | State |
+|---|---|---|
+| R3, "the design of the signal cards" | The reference pictured and addressed the Intel board's cards only. The chart drew the same signals as an arrow and a bias capsule, each with a hover card, and the reference had no row for them. | Completed at `82e4dbb7` with the source address of each part at `15ce7af2`. It holds no picture of them, and whether one is wanted is the operator's reading (OPEN). A judgement call, because "the signal cards" most plainly means the board's cards. |
+
+R4 is met by order: nothing of the redesign is in the diff.
+
+### Unasked
+
+Eight. Each is a judgement call that traces to a decision recorded in the plan, and none is tidying
+of code the removal didn't touch.
+
+| What the diff does | The hunk | Why it is there |
+|---|---|---|
+| The briefs reader takes the full width | `BriefsReader.tsx`: `span={7}` becomes `span={12}` | W5: "briefs at full width; no empty state, no placeholder". The board held the other five columns. The redesign owns the layout from here. |
+| The Intel section's description and chips are rewritten | `app/sections.ts`: the description becomes `'Briefs reader and the specialists cycle.'`, and four chips become two | W3 and B14. The old text promised a "signal lifecycle dashboard". The entry renders nowhere today. |
+| The contract file names what the terminal no longer reads | `contract/ws_contract.json`: a new `terminal_unused` block of 4 lines | B13. The server still publishes the four topics, so the file can't drop them without a backend edit (C3), and both contract tests have to stay honest. It is a statement about the product. |
+| Five constants in the pins overlay change name, with their values kept | `overlays/pins.ts`: `BIAS_ROW`, `BIAS_GROUND_ALPHA`, `BIAS_TETHER`, `BIAS_DASH`, and `INVALID_ALPHA` become `BAND_ROW`, `NEWS_GROUND_ALPHA`, `NEWS_STUB`, `NEWS_DASH`, and `NEWS_NOPRINT_ALPHA` | C1. The news marks still read them, and C1 is a grep that a constant named for the bias capsule fails. |
+| Two news-mark behaviours change | `overlays/pins.ts`: `NEWS_LIP` and `NEWS_COVERED_PX` leave | B5. Both made room for a capsule on the same bar. A covered tablet now draws whole, and a Medium release that a capsule hid draws its smaller mark. |
+| The overlay's label changes | `Event + signal pins` becomes `Event pins`, and `EVENT + SIGNAL PINS` becomes `EVENT PINS` | W1. |
+| One clause leaves the design document | `DESIGN.md`: "and a signal pin takes its direction colour (plan P4b, Pins)" | W2. |
+| A headless check leaves with the board's checks | `scripts/headless-p9.mjs`: `check('dashboard updates live', t0 !== t1)` | The plan's step 10 names the block. The check compared the page's text four seconds apart, and the clock that redraws the brief ages changes that text with no live event, so it pinned nothing. A live brief reaching the reader has no test at the base or at the head, and that gap goes to the redesign (OPEN). |
+
+Counted as asked for, because the removal made each an orphan or because it is signal wording:
+`rangeBounds` in `components/RangePicker.tsx`; `dayLabel` in `features/intel/format.ts`, which the
+flow module doesn't read because it has its own; the imports whose last reader left; the hover
+card's note line and conviction meter with their `.mk-meter` styles (B8); the `capsule` hit shape
+(B9); `retention_days.signal_events` in the mock hello (B7); and the signal wording of the comment
+on the timestamp rule in `protocol.ts`, whose behaviour is kept (B6).
+
+### Misread
+
+Three places where the request had more than one honest reading. None is shown to be the wrong one.
+
+| Words | The readings | What shipped |
+|---|---|---|
+| "the signal cards" (R3) | The cards on the Intel board; or every card that showed a signal, the chart's hover cards included | The board's cards, pictured in every state. The chart's marks are addressed and not pictured. |
+| "everything signal related" (R2) | The signal product, meaning emitted signals, their lifecycle, their blocked attempts, and their bias rows; or every use of the word and every input a signal is built from | The signal product. These stay, by B1 to B3 and B12: the specialists page with its directive row and bias words, the brief's own conviction line, the killzone chip, the "signal type" wording of the unusual options activity table, and the order flow episode tape. Whether part 2 keeps the specialists page is part 2's question. |
+| "completely" (R1) | Nothing a user sees and nothing the app reads; or no trace of the word in the frontend tree | The first. The app subscribes to no signal topic and requests no signal history, and C1's grep for the signal names returns 0. The contract file still names the four topics, because the server still publishes them and the backend is outside this task (C3). |
+
+### Result
+
+Missing 1, completed. Unasked 8, all judgement calls on a recorded decision. Misread 0 shown, with
+3 readings named for the operator. The diff delivers what was asked under the readings above: the
+signal product is out of the chart, Intel, and the wire layer, and the card design is kept.
