@@ -1,17 +1,19 @@
 # Intel redesign, part 2: the plan
 
 ```
-STATUS: in progress
-LAST UPDATED: 2026-10-05T15:03:57Z, by the third planner run, after note N58 gained the reads and measurements behind phase 6 (the mockup's strip, layout and rules, the stylesheet contract test, the shell's geometry, the reused components, the routes, the contract's unused block, the census of the brief's names, and the design of phase 6 as it stood). Not on disk at 15:04Z: any line of phase 6, the deploy steps, `## Risks and escalation`, and the premise rows P117 to P131. The 14:45Z text, kept: 2026-10-05T14:45:03Z, by the third planner run, after note N57 (the check of steps 5.25 to 5.32 against the mockup: what agrees, three kept extensions, and seven corrections of decoration and layout) and the dated amendments under steps 5.26, 5.28, 5.30 and 5.32 were written; so "the check of steps 5.25 to 5.32" in the 14:42Z text that follows is now on disk, and phase 5 is closed. Not on disk at 14:45Z: phase 6, the deploy steps, `## Risks and escalation`, and the premise rows P117 to P131. The 14:42Z text, kept: 2026-10-05T14:42:21Z, by the third planner run, after the three amendments for phase 5 were written (the Dispatches paragraph now says eight dispatches; the baselines table has rows for `MockDataSource.test.ts` and `specialistCycle.test.ts`; the component map has an amending paragraph with the 30 new files of phase 5). On disk since the 14:33Z text that follows: M17 to M19 in table M, A17 to A19 in table A, and those three amendments. Cited and not yet written at 14:42Z: premises P117 to P131 (M18 cites P127, M19 cites P128, A17 cites P129, A18 cites P130, A19 cites P123 and P131), R22, step 6.1, and every other R identifier. Still not on disk at 14:42Z: the check of steps 5.25 to 5.32 against the mockup, phase 6, the deploy steps, `## Risks and escalation`, and the premise rows. The 14:33Z text, kept: 2026-10-05T14:33:44Z, by the third planner run, after K45 to K48 were written under "Decisions taken while phases 3 to 6 were written" (the second run ended at 13:53Z on a network error, after its last write at 13:45:15Z; `tasks/intel-redesign-part2-plan-brief-delta-3-2026-10-05.md` is the third run's brief). CORRECTION TO WHAT FOLLOWS, measured by a heading and step census at 14:27Z: steps 5.25 to 5.32 and the caller's gates after phase 5 ARE on disk (the second run wrote them at 13:45:15Z and didn't update this block), so the words "phase 5 as far as step 5.24" and "Not on disk: steps 5.25 to 5.32 ... and the caller's gates after phase 5" below are out of date; steps 5.25 to 5.32 are NOT yet checked against the mockup. K45 to K48 ARE on disk since 14:33Z, so "K48, which isn't written yet" and "(K45 onward) ... aren't written yet" below are out of date too. K47 and K48 cite P125, P126, R22 and step 6.1, none of which is written yet. Still not on disk at 14:33Z: M17 to M19, A17 to A19, the three amendments for phase 5, phase 6, the deploy steps, `## Risks and escalation`, and premises P117 to P126. The second run's text, kept as it wrote it at 13:41:59Z: by the second planner run (the first ended at about 10:40Z on the account's session limit, inside the Steps; `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md` is its continuation brief), after steps 5.19 to 5.24 (the hooks `useCycleWindow`, `useOutlook` with `useOutlookRun`, and `useCadence` with `CadenceSeg`) and notes N54 to N56 were written. On disk: the Steps section's conventions, the worktree, the implementer's rules, the dispatches, the baselines table, the key table, phase 1 (steps 1.1 to 1.10), phase 2 (steps 2.1a to 2.15), phase 3 (steps 3.1 to 3.11) and phase 4 (steps 4.1 to 4.14), each with the caller's gates after it, and phase 5 as far as step 5.24, with the caller's gates between its two dispatches and the opening of the second dispatch. CONTRACT, Premises (P1 to P116), Decisions (K1 to K38, tables A, M and W, the component map, "Deletions that the go covers", and K39 to K44 under "Decisions taken while phases 3 to 6 were written") and Working notes N1 to N56 are in this file. Corrections of this stretch, each in N54 or N56: step 5.17 adds 46 tests and step 5.18 ends at 67 (a duplicate number formatter went, and `biasView` gained `empty`); M16 is amended in place (a deferred finding is never blank, so a card with no stored finding draws no vote chip). Not on disk: steps 5.25 to 5.32 (the components; phase 5 says so at its end) and the caller's gates after phase 5, phase 6, the deploy steps, and `## Risks and escalation`, so a step number above 5.24 and every R identifier that another section cites don't resolve yet. Steps 5.20 to 5.24 cite K48, which isn't written yet. Phase 5's own decisions (K45 onward), M17 to M19, and the amendments it needs to the baselines table, the Dispatches paragraph and the component map aren't written yet either. Cited and without a row: premises P117 to P123 (steps 1.8, 2.1a, 2.4, 2.5, 2.6 and 2.7 cite them; N45 holds the measurements for P122 and P123 and a new P124), and departures A17, A18 and A19 (steps 2.6, 2.7 and 2.9 cite them; table A ends at A16). N44 amended K7 (two helpers in `schedule.py`, and where `SheetInputs` lives), K8 (one import under `TYPE_CHECKING`) and K15 (the late-tick rule), and records a production read that was refused, so one quantity is not measured. N39 corrects N26: a half-hour run isn't free of effect on what the signal slot reads. N40 supersedes N35's reading of the FUSION line's `dimensions`. N41 amended K24 (the cadence module is `core/specialist_cadence.py`) and K26 (a forward helper in `main.py` carries the cycle event from the specialist bus to the main bus), and supersedes the step designs that named `tests/ai/test_mech_bias_cycle.py` as the harness. N43 amended the `frontend/package.json` row of the deletions: the `react-markdown` line is removed by hand and the lock follows through a lock-only install, because a worktree's `node_modules` is a junction to the main tree's
-TOOLS: Bash answered `git rev-parse HEAD` with bab53de5805dcb38cfa8b4d455a116e43fec6f2d at 2026-10-05T06:38Z, 5040ef1b at 06:43Z to 07:02Z, 211d6751 at 07:07Z and 07:11Z (PowerShell gave the same sha at 07:10Z), d0b3a520 at 07:18Z, 7f84347a at 07:31Z, 943f072a at 07:38:33Z, 4e04f5401d7621ebf178c967a27e96823ec619b1 at 07:52:09Z, 7d8a159ed88b6d85e2113dc9b9921294d75e1c2d at 08:26:40Z, 27b712ed3b2a7c5c5b274e95789c48679d8e1f35 at 08:33:52Z, ba67fa9d26b26d78f043a9f2fc7016782adcf1a2 at 08:44:24Z, and 283fa66ad19451808198a0b9b2da785b6ec8502f at 09:00:27Z, 09:14:16Z, 09:19:17Z, 09:24:23Z, 09:25:35Z, 09:33:27Z, 09:36:11Z, 09:43:21Z, 09:47:51Z, 09:52:51Z, 09:53:46Z and 09:55:30Z. One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). `git diff --name-only bab53de5 HEAD -- src tests frontend docs/intel-redesign-mockup.html alembic` at 09:00Z (run with `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example` added to the path list) lists the same seven files as at 07:52Z, `frontend/src/components/KitchenSink.tsx` and six under `frontend/src/features/chart/`, so line citations against bab53de5 hold for every file this plan cites. Second run: Bash answered `git rev-parse HEAD` with a2dd534a89007feab988e06f1e91b9a79ce816c9 at 2026-10-05T11:14:33Z and ba47fb76e4e1ef6bbe4580bc3d0c15238a52fe3c at 11:15:06Z. The same path check at 11:15:06Z lists 14 files: the seven above, and seven that the merge `91e011f3` brought, `src/booksmart/indicators/volume_profile/acceptance.py`, `src/booksmart/research/acceptance_replay.py`, `src/booksmart/research/acceptance_scoring.py` and four test files under `tests/` (`research/test_acceptance_replay.py`, `research/test_acceptance_scoring.py`, `scripts/test_replay_value_area_acceptance.py`, `test_value_area_acceptance.py`). `Grep` for `acceptance` over this file finds no citation of any of the seven, and `ls alembic/versions` still ends at `0049_news_items_event_time_utc.py`, so the citations against bab53de5 still hold for every file this plan cites. Later answers of the second run (other sessions are committing): e032ddef at 11:20:14Z, ed0b145e at 11:26:45Z, 8761096a at 11:31:09Z, 4f1ecd02e185884aaec0529dc2d380fd1db914d2 at 11:33:59Z, 9c13b09e30536ce64f17616ab7c37195126f3bc8 at 11:37:58Z, fbbc982d6da6697b3d0c76e4448541045fc715ea at 11:39:48Z, 6b482a51c599781f614d6ba6e2ad8bcb1b24a6de at 11:45:40Z, 17866330aa62301b3be0a06ef5536ab9902cb85d at 11:52:33Z, 003105d8edad899cd8d85623fe599269f5630b6b at 11:57:08Z e7423cb41ecffa04515c8f08f967ca1eda47b087 at 12:03:32Z and 12:13:57Z, 56bebeaf036d0c1736910f750c96ef7c08bbd366 at 12:24:59Z and 12:25:49Z, 09f881f2213a9a89544367dd8809287f5024f118 at 12:39:33Z, 6c2d08707fdec4ecf5f8834a6d5d8b4b106b8a49 at 12:52:45Z, 98761dcc734a8ccbf3be2c578826dc46358404c6 at 13:08:18Z, 01fa627b15b57b96d15a092740a9666036a05354 at 13:20:11Z, and cc55758fad2824c64d964727865a51d922836f52 at 13:33:27Z and 13:41:59Z. The path check hasn't been run again since 11:15:06Z; it is run once more in the last pass. Third run: Bash answered `git rev-parse HEAD` with 4043223e00cd16f613445d735153187c3cdb40cc at 2026-10-05T14:27:08Z, 14:27:29Z and 14:32:46Z, and a0f5cc3526461fa62fe27edf2e0e5b4bed8ab59c at 14:42:21Z, 14:46:04Z, 14:49:41Z, 14:51:32Z, 14:55:22Z and 15:03:57Z. The path check run again at 14:46:04Z lists 37 files (N58), none of them cited by this plan, so the citations against bab53de5 still hold; it is run once more in the last pass
-DECIDED: four operator rulings of 2026-10-05T07:23:02Z (delta 1, N21): (1) the hourly / every-30m-close switch for the specialists is kept as a real control, opening on hourly; (2) the bias's business logic is copied from the half-hour chime application as it is; (3) the briefs reader is removed from the terminal, the backend's brief untouched; (4) the wording the mockup lacks is decided in the plan, as a recommendation of the session that the operator went with. The planner's decisions K5 to K38 are locked by the Decisions section: the code name `outlook`; the bias computed in each product's process from a port of the application; the store `outlook_runs` with every run stored; the application's schedule gated to scheduled closes; one run at a time on the service's own lock; a run on demand stored and marked; two trigger events, one history domain and four keyed actions; cells stored on the finding rows; the half-hour run as the panel stage only, never installed; the cadence in `user_settings`, one per product; one window load for the grid; the FUSION line on the backend's fields; fixtures as the port's proof; the copied-file rule (K31); six phases on one branch with one merge and one deploy. Review need check (K38): a review is needed, because the change reaches the running system through two migrations, a cron job and a loop task in `main.py`, and a prefactor of the live cycle function
-OPEN: (third run, 14:45Z) next, in this order: phase 6; the deploy steps; `## Risks and escalation`; premises P117 to P124; and a last pass over every cited identifier. For the operator, so far: a ruling on the half-hour run's effect on what the signal slot reads (K35, N39); the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read the permission system refused at about 09:35Z and that isn't to be retried by any route (N44)
+STATUS: complete
+LAST UPDATED: 2026-10-05T18:15:06Z, by the fourth planner run (its brief is `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`), after the DECIDED and OPEN lines of this block were brought up to date. Before that: the last pass, which is written out at the end of N64 with its two entries of 18:11Z (the paths outside the eleven, and P115 measured again); the premise rows P117 to P173 (three new subsections at the end of `## Premises`); note N64; and the risk rows R24 and R25. ON DISK: `## CONTRACT` (C1 to C9, the checks, the anti-goals; `**FROZEN:**` is a placeholder); `## Premises` P1 to P173, 173 rows by a count at 18:07:04Z (P117 to P131 are the numbers that the second and third runs cited, each established again by the fourth run in N64, but for P122 and P123, which are the second run's measurements in N45; P132 to P169 are what phase 6 and the landing steps rest on; P170 to P173 are the fourth run's reasons for not doing work); `## Decisions` K1 to K54 with the data shapes, tables A (A1 to A19), M (M1 to M20) and W (W1 to W17), the component map with phase 5's amendment, and "Deletions that the go covers"; the conventions of `## Steps` (the worktree, the implementer's rules, the dispatches, the baselines table, the key table); phases 1 to 5, 83 steps by a count of their headings at 17:40:54Z (this block said 82 until then, the number of delta 4's index; steps 2.1a and 2.1b are two headings), each phase with the caller's gates after it (phase 5 is closed, and N57 holds its check against the mockup); phase 6 whole, ten steps: 6.1 to 6.5, 6.6a, 6.6b, and 6.7 to 6.9 (the engine's name; the page's tests and the page, which is the swap of the route; the stylesheet, with its class-name check; the removed detail route and the deletions under `features/intel`, `app` and `frontend/scripts`; the brief's names out of the contract, the types, the topics and the mock; the caller's lock-only install), with the caller's gates and the caller's look at the page after it; the section "After phase 6: the review, the merge, the key, and the deploy", ten caller steps L1 to L10 (L6 is the operator's `.env.prod` step by the name `OPENCODE_API_KEY`), with the order against migrations `0050` and `0051`, the dry run that measures the recreate, the checks after the deploy, and the route for a deploy that ran without the key; the amendments, dated 17:22Z, of the older lines that named phase 6's steps (the deletions table, the component map, the baselines table, K47, steps 5.17 and 5.18, N43), and one dated 17:32Z of step 4 of "The worktree and its base"; `## Risks and escalation`, above the notes: the high-risk surfaces with the steps that touch them, R1 to R25 (a count of the rows at 18:07:04Z printed 25; R24 and R25 were added with the premises), the hard stops, and the operator's list; `## Working notes` N1 to N64, where N59 to N64 hold the fourth run's reads, N63 holds the measurements behind L1 to L10 and behind R3, R6 and R23, and N64 holds the reads behind P117 to P131 and four later ones; K50 carries one dated amendment of 18:06Z. NOT ON DISK: nothing that delta 4 lists as missing. THE LAST PASS (18:07Z to 18:10Z, N64): every cited P, K, R, C, A, M, W, N and L identifier has a definition, none is defined twice, and no number is missing below the highest of its family (P173, K54, R25, C9, A19, M20, W17, N64, L10); 93 step headings and every cited step number resolves, but for the "6.6" of N60's heading, which now carries a dated sentence; the deletions table and the component map agree with phase 6's ten steps; six `### Phase` headings. The census script was run once more at 18:15:06Z, after the DECIDED and OPEN lines were edited, and printed the same counts. The file was 8,744 lines at 18:15:06Z, and `git diff --stat HEAD` on it printed 1,998 insertions and 18 deletions: it is modified and not committed, as the brief asks. The earlier texts of this block, one from each run, are in git: `git show 15c92271:tasks/intel-redesign-part2-plan-2026-10-05.md`
+TOOLS: fourth run: Bash answered `git rev-parse HEAD` with 15c9227164893f4f75ab4c914e53d1dad11fc02f at 2026-10-05T16:12Z, and PowerShell gave the same sha at 16:13:01Z and 16:13:36Z, and c43bae071e85ec0417dd1cfcc4761f9007e90ea1 at 17:08:46Z, 17:13:43Z, 17:20:48Z, 17:25:12Z, 17:31:57Z and 17:35:51Z (another session committed in between); Bash gave that sha too at 17:28:44Z, 17:36:16Z, 17:40:54Z, 17:47:29Z, 17:52:59Z and 17:53:28Z, and at every call from 17:55:04Z to 18:11:33Z (each stamp is in N64, beside the command it led), and at 18:14:07Z and 18:15:06Z, the two calls behind this block's last edits. The plan cites code lines against bab53de5805dcb38cfa8b4d455a116e43fec6f2d, the sha of the first run's first answer at 06:38Z; other sessions have committed all day, so HEAD is not the revision. The path check (`git diff --name-only bab53de5 HEAD` over `src`, `tests`, `frontend`, `docs/intel-redesign-mockup.html`, `alembic`, `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example`) was run by the third run at 14:46:04Z, 37 files (N58), and once more by the fourth run in the last pass, at 18:08:44Z against HEAD c43bae07: 37 files again (the control over `tasks` printed 775). Two of the 37 are files this plan cites by line, `frontend/src/components/KitchenSink.tsx` (`:12`, `:121`) and `frontend/src/features/heatmap/chart/useChartHeatmap.test.tsx` (`:395`, `:397`, `:1109`); `git show bab53de5:<path>` through `grep -n` at 18:08:55Z printed the same five line numbers, so the citations under those eleven paths hold at 18:08Z. Outside them, `scripts/deploy.ps1`, `scripts/test_hygiene.py`, `docs/deploy-notes.md`, `Dockerfile` and `.gitattributes` are unchanged since bab53de5 (18:11:23Z); `.gitignore` changed at 12:35:57Z, and P115, the one premise that rests on it, was measured again at 18:11:33Z and holds (N64). One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). The sha that each earlier run printed, with its time, is in git: `git show 15c92271:tasks/intel-redesign-part2-plan-2026-10-05.md`
+DECIDED: four operator rulings of 2026-10-05T07:23:02Z (delta 1, N21): (1) the hourly / every-30m-close switch for the specialists is kept as a real control, opening on hourly; (2) the bias's business logic is copied from the half-hour chime application as it is; (3) the briefs reader is removed from the terminal, the backend's brief untouched; (4) the wording the mockup lacks is decided in the plan, as a recommendation of the session that the operator went with. The planner's decisions K5 to K38 are locked by the Decisions section: the code name `outlook`; the bias computed in each product's process from a port of the application; the store `outlook_runs` with every run stored; the application's schedule gated to scheduled closes; one run at a time on the service's own lock; a run on demand stored and marked; two trigger events, one history domain and four keyed actions; cells stored on the finding rows; the half-hour run as the panel stage only, never installed; the cadence in `user_settings`, one per product; one window load for the grid; the FUSION line on the backend's fields; fixtures as the port's proof; the copied-file rule (K31); six phases on one branch with one merge and one deploy. Review need check (K38): a review is needed, because the change reaches the running system through two migrations, a cron job and a loop task in `main.py`, and a prefactor of the live cycle function. The decisions K39 to K54, taken by the second, third and fourth runs while phases 3 to 6 were written, are locked by the same section: the service's four outside-world calls as constructor arguments (K39); the history domain's ten wire columns (K40); one test file for the two trigger events (K41); the panel stage's frozen `PanelStage` (K42); `SpecialistCycleStored` in the pair 4.2 and 4.3 (K43); the cadence module's edges (K44); the page's rules in four pure modules (K45); phase 5's tests on the terminal's own fake data source (K46); a card's words chosen by a stored field (K47); the bias list in `useOutlook`'s own state (K48); the engine's name as one pure function (K49); the page's tests fake `Date` and nothing else (K50, with its amendment of 18:06Z; R25 says what the implementer does if the first run disagrees); one calendar value for both hooks (K51); the bias column's literal offset, checked once in a browser by the caller (K52); "older columns not loaded" when either window load was cut (K53); the page's body before the product's facts arrive (K54). The landing order after phase 6 is locked as written, L1 to L10: the code review, the deploy note, `main` into the branch with the gates on that tree, the merge, the check for an earlier staged write, the operator's key, the dry run, the deploy, the checks after it, and the record
+OPEN: nothing blocks the plan, and no decision is left for the implementer. The baseline counts of the Steps conventions aren't measured: no planner run ran a test suite, and they are the dispatching session's to measure before any dispatch (R14). The plan's own prose gate, `python scripts/vale_changed.py`, is the dispatching session's too and wasn't run. For the operator ("For the operator", at the end of `## Risks and escalation`): (1) a ruling on the half-hour run's effect on what the signal slot reads, whose size isn't measured; the plan's recommendation is to accept it as designed (K35, N39, R1); (2) the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read that the permission system refused at about 09:35Z and that isn't to be retried by any route (N44, R21); (3) the key in `.env.prod` by its name, which is step L6, with the recreate that it stages and the window of the deploy, which the go for L8 names (R5); (4) the spend: tokens per call aren't measured, so the plan gives no figure for it (P55, R6); (5) M20, the terminal's chip and switch in place of the mockup's, a departure that the operator can overrule alone; (6) each go, in words: the plan review (K38), the implementation with the deletions table (R7), the capture of step 2.1b (R12), the code review (L1), the merge (L4), the key (L6), and the deploy (L8). Not measured by any run, and carried as risks and not as premises: whether `npm ci` exits nonzero on a lock mismatch (P158, R23); the comment at `scripts/deploy.ps1:590` about the caddy recreate (P160, R24); which containers the deploy's `up -d` recreates once the key is in the file, which L7's dry run measures; the size of the default executor's pool in the container (P167, R6); and a page test with `Date` alone faked, which step 6.3's red test runs first (P173, R25)
 ```
 
 Brief: `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (committed at `bab53de5`), amended by
 `tasks/intel-redesign-part2-plan-brief-delta-1-2026-10-05.md`. Six phases. Identifiers: `C` a
 contract deliverable, `P` a premise, `K` a decision, `M` a departure from the mockup, `A` a
-departure from the application, `W` a wording row, `R` a risk; a step is `phase.number`.
+departure from the application, `W` a wording row, `R` a risk, `N` a working note; a step is
+`phase.number`, and `L1` to `L10` are the caller's steps after phase 6 (the review, the merge, the
+key, and the deploy), which aren't a phase.
 
 ## CONTRACT
 
@@ -79,7 +81,7 @@ Each is true or false.
 - No change to the accepted mockup's design, and no element it lacks: no dimension cards, no
   "Regime transitions" table, no DIRECTIVE or MECH row, no turn notifications, no summary chips, no
   confidence on a specialist card, no volume profile card or row. Each departure is in table M.
-- The bias is shown on the terminal and nowhere else. It feeds no signal, brief, fusion or Telegram
+- The bias is shown on the terminal and nowhere else. It feeds no signal, brief, fusion, or Telegram
   message, and nothing on the signal path imports `booksmart.outlook`.
 - No step touches the brief's generation, its delivery to Telegram, or its stored rows.
 - A half-hour run sends nothing to Telegram, writes no brief row and no directive row, and never
@@ -122,7 +124,7 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P15 | The catch-up job keys on the installed snapshot only. | mechanism | `main.py:5217-5250` |
 | P16 | `volume_profile` isn't a votable dimension, and the largest fused score is 5. | mechanism | `ai/specialists/fusion.py:33-41`, `:357-360` |
 | P17 | Both alignment scores were whole numbers on the 297 fusion rows of six days, and every row was `live_bias`. | measured | Q6: `live_bias`, 297, 0 fractional, largest 4 |
-| P18 | In `src/`, the staging tables are read only by the history API, the repository and the daily digest. | measured | `Grep` over `src/` (N25) |
+| P18 | In `src/`, the staging tables are read only by the history API, the repository, and the daily digest. | measured | `Grep` over `src/` (N25) |
 | P19 | The digest counts every panel row beside the count of briefs. | mechanism | `signals/repository.py:1081-1230`; `monitoring/specialist_findings_digest.py` |
 | P20 | `signal_review_dossiers.py` attributes a signal to the latest panel before it, of any `cycle_mode`. | mechanism | `scripts/signal_review_dossiers.py:170-186` |
 | P21 | `candle_replay.py` already filters on `cycle_mode = 'live_bias'`. | mechanism | `scripts/candle_replay.py:68-73` |
@@ -153,7 +155,7 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P36 | The application's tick, t3 and decimals equal the repo's for the three products. | measured | N11: `get_product` gives GC 0.1, 9.0, 1; ES 0.25, 7.5, 2; NQ 0.25, 56.25, 2 |
 | P37 | The application's gold cash session is 08:20 to 13:30, and the repo's `cash_session` is 09:30 to 16:00. | measured | N11 (`get_product`) against `app/bias/facts.py` `PRODUCTS` |
 | P38 | All three products trade New York hours, open 18:00, break 17:00 to 18:00. | measured | N11 (`get_product`) |
-| P39 | Ten days of minute bars hold one contract per product. | measured | Q4: ESZ6, GCZ6, NQZ6 and no other |
+| P39 | Ten days of minute bars hold one contract per product. | measured | Q4: ESZ6, GCZ6, NQZ6, and no other |
 | P40 | No minute is stored twice across the two bar writers in the ten days before the fixture time. | measured | Q9: `count(*)` equals `count(distinct timestamp)` on all three |
 | P41 | At `2026-10-02 14:02:30+00` each product has a book snapshot under 900 s old, prints, and ten days of bars. | measured | Q7, Q8, Q9 |
 | P42 | The book table has about 1.2 million rows and no index that leads with the contract. | measured | Q12, Q13 |
@@ -164,7 +166,7 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P47 | The application has no test file for `facts.py`. | measured | the `tests/` listing (N22) |
 | P48 | The application's tests to port number 4 (candles), 6 of 9 (prompt), 10 (validate), 12 (models) and 9 (`next_refresh`). | measured | `Grep` for `def test_` in the five files (N38) |
 
-### The key, the container and the deploy
+### The key, the container, and the deploy
 
 | id | claim | label | evidence |
 |---|---|---|---|
@@ -178,7 +180,7 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P56 | Ruff's selection has no line-length rule. | mechanism | `pyproject.toml:85-103` |
 | P57 | No worktree or branch exists for this task. | measured | `git worktree list` and `git branch --list "intel*"` at 08:44Z |
 
-### The server, the contract and the scheduler
+### The server, the contract, and the scheduler
 
 | id | claim | label | evidence |
 |---|---|---|---|
@@ -203,7 +205,7 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P71 | `react-markdown` is imported only by the briefs reader. | measured | `Grep` (N27): `features/intel/BriefsReader.tsx:10` |
 | P72 | `ageLabel` of `features/intel/format.ts` has no importer outside the two files being replaced. | measured | `Grep` (N27): `IntelPage.tsx:16`, `BriefsReader.tsx:14` |
 | P73 | The two headless scripts check only what this plan removes. | mechanism | `frontend/scripts/headless-p9.mjs`, `headless-p12.mjs` (N27) |
-| P74 | The mockup opens on the hourly cadence, the 30m frame and the 1H grain. | mechanism | `docs/intel-redesign-mockup.html:293-294`, `:331`, `:431` |
+| P74 | The mockup opens on the hourly cadence, the 30m frame, and the 1H grain. | mechanism | `docs/intel-redesign-mockup.html:293-294`, `:331`, `:431` |
 | P75 | The mockup carries a 4H answer to every finer column until the next 4H close. | mechanism | `docs/intel-redesign-mockup.html:526-537`, `:629-634` |
 | P76 | `tokens.css` lacks six of the mockup's variables. | measured | N36: `--fsd1`, `--fsd3`, `--hatch`, `--mono`, `--sans`, `--top-h` |
 | P77 | The frontend's calendar has no intraday break. | mechanism | `frontend/src/types/hello.ts:20-29`; `products/tradingCalendar.ts:39-49` |
@@ -254,8 +256,89 @@ full command and output are. A claim this run couldn't evidence isn't here; it i
 | P112 | `EventBus.publish` awaits its coroutine handlers before it returns, and logs a handler's exception without raising it. | mechanism | `core/event_bus.py:60-86` |
 | P113 | `load_ai_config()` builds a fresh config on each call. | mechanism | `config.py:559` |
 | P114 | The registry gives a root's tick and decimals, and `t3_distance` takes a bare root. | mechanism | `products/registry.py:33`; `products/base.py:704`, `:707`; `research/episode_outcomes.py:99` |
-| P115 | The new paths `tests/fixtures/outlook/*.json.gz`, `tasks/outlook-capture-fixtures.py` and `tests/outlook/*.py` aren't ignored by git. | measured | `git check-ignore -v <path>` at 09:53:46Z: no output and exit 1 for each; the control `docs/zz-not-a-file.md` printed `.gitignore:93:docs/*` |
+| P115 | The new paths `tests/fixtures/outlook/*.json.gz`, `tasks/outlook-capture-fixtures.py` and `tests/outlook/*.py` aren't ignored by git. | measured | `git check-ignore -v <path>` at 09:53:46Z: no output and exit 1 for each; the control `docs/zz-not-a-file.md` printed `.gitignore:93:docs/*`. Run again by the fourth run at 18:11:33Z, because `.gitignore` changed at 12:35:57Z: the same result, and the same for `src/booksmart/outlook/facts.py` (N64) |
 | P116 | `tests/` has no `__init__.py`, `tests/websocket/` has none, and no test file is named `test_outlook*.py`. | measured | `Glob tests/__init__.py`, `Glob tests/*/__init__.py` (eleven directories, not `websocket`) and `Glob tests/**/test_outlook*.py` at 09:53Z; `tests/websocket/test_frontend_contract.py:13` is `import _events as E` |
+
+### Found while phases 2 to 5 were written (the second and third runs; N45, N64)
+
+The second and third runs cited these fifteen numbers and wrote no row. The fourth run wrote the
+rows, and established each claim again from the file or with a command (N64) before it wrote
+one, but for P122 and P123: those two measurements are the second run's, they are written out in
+N45, and they weren't run again. A time is UTC on 2026-10-05. The files cited here are the same
+at the fourth run's HEAD, `c43bae07`, as at `bab53de5` (N64's first entry).
+
+| id | claim | label | evidence |
+|---|---|---|---|
+| P117 | The findings write and the fusion write have two callers each, both in `ai/orchestrator.py`: one in `_build_specialist_bias_cycle` and one in `generate_specialist_shadow_cycle`. | measured | `Grep` for `save_staging_specialist_findings\(\|save_staging_fusion_panel\(` over `src/booksmart` at 18:00Z: six lines, the definitions (`signals/repository.py:613`, `:683`) and the calls at `ai/orchestrator.py:2710`, `:2738`, `:3038`, `:3068`; the `def` lines between `:2640` and `:3075` at 18:02:21Z are `:2650`, `:2809`, `:2941`, `:2967` |
+| P118 | One `build` of the application calls each of its four readers once: `_resolve_contract`, `_bars`, `_book` and `_prints`. | mechanism | `app/bias/facts.py:333` and `:342`, inside `_context` (`:326`); `:503`, the first statement of `_book_facts` (`:501`); `:581`, the first statement of `_prints_facts` (`:579`); `build` (`:682-695`) calls the three at `:685`, `:692`, `:693`, and a `Grep` over the package finds no other call of them |
+| P119 | The test-hygiene gate doesn't score a private name that an assert calls; it scores a private attribute that an assert reads without calling it, on another object than `self` or `cls`. | mechanism | `scripts/test_hygiene.py:205-226`: the called nodes are collected at `:212` and left out at `:215`; the docstring at `:209-210`; `_is_private` at `:130-139` |
+| P120 | The application's `bias/facts.py` and its `tests/test_bias_candles.py` read eight names from `cm` between them: `Candle`, `MIN_COVERAGE`, `RELATION`, `classify`, `flow_state`, `lean_of`, `shape_of`, `size_ratio`. | measured | Bash at 17:54:28Z, `grep -oE '\bcm\.[A-Za-z_]+' <file> \| sort -u`: the eight for `facts.py`, and five of the same eight for the test; `app/bias/facts.py:13` is `from . import candles as cm` |
+| P121 | The application's `bias/facts.py` holds no byte above 127. | measured | Bash at 17:54:39Z, a byte count in Python: 27,302 bytes and 0 above 127; the control `app/app.py`, 43,524 bytes and 6 |
+| P122 | Over SQLite, a `DateTime(timezone=True)` column gives an aware value back with no zone, and an epoch computed in Python from that value is off by the host's UTC offset. | measured | the second run at 11:22:46Z (N45): in-memory `sqlite+aiosqlite`, host offset 7,200 s; `2026-10-02T14:02:30+00:00` came back with `tzinfo` None, and `int(value.timestamp())` printed `1790942550` against the true `1790949750`. Not run again |
+| P123 | The epoch selected in SQL as a big integer is the same on both engines for a UTC stamp on a whole second. Off a whole second they differ: Postgres rounds the cast and SQLite cuts the fraction. | measured | the second run at 11:22:46Z and 11:23Z (N45): SQLite printed `1790949750` for `14:02:30+00:00` and for `14:02:30.9+00:00`; Postgres printed `1790949751`, `1790949750`, `1790949750` for `.9`, `.4` and the whole second. Not run again |
+| P124 | The bar repository computes a bar's epoch in Python, from the datetime the driver returns. | mechanism | `feeds/bars/repository.py:443`, inside `_model_to_bar` (`:440`) |
+| P125 | The specialists' cache exists because a tab switch unmounted the page: `IntelTabs` navigates with `<Link>`. | mechanism | `frontend/src/features/intel/specialists/specialistCache.ts:4-7`, the module's own header comment; the import it describes is `IntelPage.tsx:15` and `SpecialistsPage.tsx:20` (N60) |
+| P126 | One panel is saved with one `provider` and one `model` on every finding, and a mechanical run's model is `mech-dimensions-v1`. | mechanism | `ai/orchestrator.py:2692-2702` (one pair for the cycle; `:2702` is the mechanical pair), `:2710-2716` (passed once); `signals/repository.py:637`, `:662-663` (written on each row of the loop); the mockup's literal chip is `docs/intel-redesign-mockup.html:417` |
+| P127 | The terminal's formatters differ from the mockup's `sgn` in three places: zero takes a `+`; a price change has no thousands separator; and a level has none. A delta keeps its separator and U+2212. | mechanism | `frontend/src/products/format.ts:13`, `:17-20` (`fmtPrice`), `:32-36` (`fmtDeltaFull`), `:47-51` (`fmtSigned`); the mockup's `sgn` at `:466` and its sample level at `:647` |
+| P128 | On the terminal's strip, `LIVE` is one of three labels of the market's state, and six of the seven places that draw the strip pass that state. | mechanism | `frontend/src/components/SummaryStrip.tsx:63-77`; `shell/useMarketState.ts:192-201`, `:215-221`; `Grep` for `<SummaryStrip\b` over `frontend/src` at 18:00Z: seven draws, six with `marketStripProps(market)` and one in the dev-only `components/KitchenSink.tsx:121`; the mockup's button at `:316`, `:846-849` |
+| P129 | The application's `frame_of` tests membership in `FRAMES`, and `FRAMES` and `CLOSES` have the same two keys, `30m` and `4h`. | mechanism | `app/alerts.py:53-56`, `:35-50`, `:18-21` |
+| P130 | The application has no branch for a contract that resolves and has no bar: it indexes `bars[-1]` with no test for an empty list. Its sentence for "no bars" is raised when no contract resolves. | mechanism | `app/bias/facts.py:333-343` (`:335`, `:342`, `:343`); `:100` |
+| P131 | The application takes its reference in SQL, as `extract(epoch from now())::bigint`, or from `timestamptz '<as_of>'` when a moment is given. | mechanism | `app/bias/facts.py:79-84`, `:90` |
+
+### Found while phase 6 and the landing steps were written (the fourth run; N59 to N64)
+
+A time is UTC on 2026-10-05. A row marked *expires* is true of the stated moment and of no
+later one; the landing steps name the command that reads it again.
+
+| id | claim | label | evidence |
+|---|---|---|---|
+| P132 | In the four application test files that phase 2 copies, the only lines with a private name are two reads of `self._payload`, two calls of `models._chat(` and three calls of `bf._candles(`; none holds `sleep(`. | measured | Bash at 17:55:24Z with the pattern `\._[a-z]`: `test_bias_models.py:76`, `:81`, `:100`, `:142`; `test_bias_candles.py:41`, `:43`, `:45`. A first pattern was broken and printed zeros; N64 records it |
+| P133 | A file copied from the application is stored with LF in this repo's index whichever ending it has on disk, and two of the five copied source files have CRLF on every line. | measured | Bash at 17:54:39Z and 17:55:47Z: `app/bias/facts.py` 706 of 706 lines and `app/bias/models.py` 133 of 133; `git config core.autocrlf` printed `true`; `.gitattributes` has one rule, for `scripts/hooks/*`; `git ls-files --eol` over the tracked `src/*.py`: 197 `i/lf w/crlf`, 35 `i/lf w/lf`, 1 `i/none` |
+| P134 | `vi.useFakeTimers` fakes only the names in `toFake` when the list is given. | mechanism | `frontend/node_modules/vitest/dist/chunks/config.d.BKdhh7Zx.d.ts:34-38`; `…/chunks/vi.bdSIJ99Y.js:3210`, `:3660` |
+| P135 | `waitFor` waits on `setTimeout`, `setInterval` and a `MutationObserver` and reads no `Date`, and the React wrapper around it ends on a `setTimeout(…, 0)` that only a `jest` global would advance. | mechanism | `frontend/node_modules/@testing-library/dom/dist/wait-for.js:40`, `:91`, `:95`, and a `Grep` for `Date\.` that finds nothing in it (N59); `…/react/dist/pure.js:91-98`, read again at 18:01Z; `…/dom/dist/helpers.js:14-28` |
+| P136 | `useMarketState` reads `Date.now()` itself, and treats a frame older than 90 s as stale. | mechanism | `frontend/src/shell/useMarketState.ts:36`, `:94`, `:103`, `:165`, `:172`, `:187` |
+| P137 | No test of this repo fakes `Date` alone: `toFake` has one user, with three names. | measured | `Grep` for `toFake` over `frontend/src` at 18:01Z: `features/heatmap/chart/useChartHeatmap.test.tsx:397` and `:1109`, both `['setTimeout', 'clearTimeout', 'Date']`, and a comment at `:395`. No probe of `waitFor` under `toFake: ['Date']` was run; step 6.3's red test is its first run |
+| P138 | Every importer of a file that phase 6 deletes is itself deleted, or has the import removed by a step. | measured | one `Grep` over `frontend/src` for an import of the twelve names (N63, after 17:08Z): the matches are in the files of the deletions table, in `IntelPage.tsx:14-19` (step 6.4), in `specialistCache.ts:20` (step 5.2) and in `app/DetailRoute.tsx:9` (step 6.6b) |
+| P139 | A section's `description` and `chips` are drawn for no section: their one reader is `PlaceholderSection`, and `SectionRoute` returns a built page for each of the six section ids first. | mechanism | `frontend/src/app/SectionRoute.tsx:27-33`, `:38`, `:51-52`; `app/sections.ts:101-109` (N60) |
+| P140 | With no brief and no mech row, a cycle's `generatedAt` is the greatest of its fusion's and its findings', so taking the two parameters from `buildCycles` changes no value that phase 5 reads. | mechanism | `frontend/src/features/intel/specialists/specialistCycle.ts:319-328`; every call of phase 5 passes `[]` and leaves the fourth argument out (N63) |
+| P141 | The count check of step 6.6b prints 199 lines in 24 files before the step. | measured | PowerShell at 17:12:27Z, the step's own command (N63): seventeen files of the deletions table, and seven that steps 6.4, 6.5 and 6.6b edit |
+| P142 | The count check of step 6.8 prints 91 lines in 16 files before the step. | measured | PowerShell at 17:15:22Z, the step's own command (N63): 56 lines in eight files under `services` and `types`, and 35 under `features/intel` |
+| P143 | The frontend contract test makes one test for each contract event name and one for each history domain, and a name can't leave the terminal's list without joining `terminal_unused`. | mechanism | `frontend/src/services/mock/fixtures/contract.test.ts:35-39`, `:50-54`, `:68-75`, `:86-96` (N62, N63) |
+| P144 | `frontend/package-lock.json` names `react-markdown` on three lines. | measured | `Grep` at 17:20Z (N63): `:19`, `:6106`, `:6108` |
+| P145 | No test opens a detail path today, so the fallthrough of `DetailRoute` for an unknown detail isn't pinned. | measured | `frontend/src/app/router.test.tsx` read whole (50 lines, 6 tests; N62); `app/DetailRoute.tsx:24-25` |
+| P146 | The stylesheet values that K52's offsets are worked from: the strip has `padding:8px 16px` and a 1px border, a `Seg` button `padding:3px 8px` at `--fs3` inside a group with `padding:2px`, and the top bar is 46px. The drawn height wasn't measured. | mechanism | `frontend/src/components/SummaryStrip.css:1`; `Seg.css:1`, `:16`; `theme/tokens.css:79`; `theme/base.css:18`, `:21`, `:24`; `shell/shell.css:8` (N59) |
+| P147 | knip runs on its defaults here, so an export with no importer is reported. | mechanism | `frontend/scripts/run-knip.mjs` (16 lines) and `frontend/knip.json` (7 lines), both read whole (N59, N63) |
+| P148 | `renderShell` renders its providers as part of the element, so the result's `rerender` would draw without them. | mechanism | `frontend/src/test/shellHarness.tsx:87-104` (N59) |
+| P149 | The terminal's base stylesheet doesn't reset a `p`'s margin; the mockup's does. | mechanism | `frontend/src/theme/base.css`, read whole (38 lines; N61); `docs/intel-redesign-mockup.html:38` |
+| P150 | The terminal's strip doesn't wrap; the mockup's does. | mechanism | `frontend/src/components/SummaryStrip.css:1`; the mockup's `:76`; `Grep` for `\.strip\b` over the stylesheets under `frontend/src`, again at 18:06Z: three rules (`SummaryStrip.css:1`, `:2`, `shell/shell.css:88`), none with `flex-wrap` |
+| P151 | *Expires.* At 17:25:12Z nothing was staged in `.env.prod`: each of the five containers that read it was created after the file's last write. | measured | PowerShell: `(Get-Item .env.prod).LastWriteTimeUtc` printed `2026-09-23T08:11:50Z`; `docker inspect <c> --format '{{.Created}}'` printed `2026-10-05T06:06:57Z` for the three products and `06:06:54Z` for `watchdog` and `rithmic-bridge` (N63) |
+| P152 | *Expires.* At 17:28:44Z `.env.prod` had 83 lines that set a variable. | measured | Bash: `grep -c '^[A-Za-z_][A-Za-z0-9_]*=' .env.prod` printed `83`; the command prints no name and no value (N63) |
+| P153 | `.env.prod` has a carriage return on every line. | measured | Bash at 17:28:44Z: `wc -l` printed `219` and `grep -c` for a carriage return printed `219` (N63) |
+| P154 | No code on a path the image copies has ever named `OPENCODE_API_KEY`, and the deploy script doesn't name it. | measured | 17:35:51Z to 17:36:16Z (N63): `Grep` for `OPENCODE` over `src`, `scripts` and `services`, no match in any (control: 66 lines for `def \|class \|import ` in `config.py`); `git log --oneline -S OPENCODE -- src scripts services docker-compose.yml deploy Dockerfile \| wc -l` printed `0` (control with `DEEPSEEK_API_KEY`: `1`) |
+| P155 | Of the five services that get `.env.prod`, only the three products run code that this plan gives a reader of the key. | measured | `docker-compose.yml:4`, `:104`, `:168`, `:276`, `:315`; `watchdog` runs `python -m booksmart.monitoring` (`:275`); `Grep` over `src/booksmart/monitoring` for `booksmart\.main\|import main\b\|outlook`: no match; no step names a file under `monitoring/` (N63) |
+| P156 | The deploy script's order is: the BEFORE notes, three preflight checks, the dirty-tree gate, the rollback tags, the SPA build into `dist.next`, the image build, the migration on the new image while the old containers run, the SPA swap, `up -d`, the caddy recreate, the health gate. | mechanism | `scripts/deploy.ps1:453`, `:454-456`, `:466-471`, `:489-504`, `:509`, `:511`, `:573`, `:583`, `:585`, `:591`, `:593` (N63) |
+| P157 | A failed migration ends the deploy before the SPA swap, with the product containers still on the previous image. | mechanism | `scripts/deploy.ps1:573-578`, `:583`. One thing runs before the migration: `up -d timescaledb nats` (`:539`, defined at `:251-260`), which is why L7 reads a dry run for those two names |
+| P158 | A failed `npm ci` or SPA build ends the deploy before any container is touched. | mechanism | `scripts/deploy.ps1:327-340`. Whether `npm ci` exits nonzero on a lock that disagrees with `package.json` wasn't run (N63) |
+| P159 | The deploy script never moves the schema back: a rollback restores images only. | measured | `Grep` for `downgrade\|alembic` over `scripts/deploy.ps1` at 18:04Z: nine lines, the commands `alembic current` (`:545`) and `alembic upgrade head` (`:573`), and seven comments and messages, `:649` among them |
+| P160 | The script swaps the SPA, then runs `up -d`, then recreates caddy. | mechanism | `scripts/deploy.ps1:583`, `:585`, `:591`. That caddy serves the swapped `dist` only from that recreate is the script's own comment (`:590`) and wasn't tested; if it serves the swap at once, the new page meets the old backend for the time `up -d` takes |
+| P161 | A deploy needs `CADDY_DOMAIN` in the shell, and the live value is the one the running edge has. | mechanism | `scripts/deploy.ps1:125-150` (`Assert-CaddyDomain`; the command that reads the value is at `:145-147`); `:126-129`, `:591`. The value wasn't printed |
+| P162 | `docs/deploy-notes.md` is tracked. | measured | `git ls-files` prints it and `git check-ignore -v` prints nothing (N63) |
+| P163 | Compose on this host is v5.1.4 and has `--dry-run`. | measured | PowerShell at 17:35:51Z: `docker compose version`, and `docker compose --help` lists `--dry-run  Execute command in dry run mode`. No dry run was made |
+| P164 | A publish to the WebSocket server sends on no socket: it serialises, buffers and enqueues for each client, and an exception in it is logged and not raised. | mechanism | `websocket/server.py:1059-1087`, `:1089-1104`. `_enqueue_for_client` wasn't read; its two call sites (`:1104`, `:1134`) carry no `await` (N63) |
+| P165 | `cmd /c rmdir "<junction>"` from the PowerShell tool removed the link and left the target. Held on the one probe of this run; another session recorded the same command as refused. | observed | a scratchpad probe at 17:31:57Z to 17:32:06Z: `Test-Path` on the link printed `False` and the marker file in the target still read its text (N63) |
+| P166 | *Expires.* The alembic head was `0049` at 17:37Z. | measured | `Grep` for `^down_revision.*"00(48\|49\|50\|51)"` over `alembic/versions`: one line, in `0049_news_items_event_time_utc.py:24`, naming `"0048"`; `Glob alembic/versions/005*.py`: no file (N63) |
+| P167 | Nothing under `src/booksmart` sizes or replaces the event loop's default executor. | measured | `Grep` for `set_default_executor\(\|ThreadPoolExecutor\(` over `src/booksmart` at about 17:47Z: no match; the control, `asyncio\.to_thread\(\|run_in_executor\(`, finds 5 occurrences in 4 files (N63). The pool's size in the container wasn't measured |
+| P168 | `brief_generation_lock` has two holders that wait for it and one reader that skips when it is held, all in `main.py`. | measured | `Grep` over `src/booksmart` (N63): four lines, the definition `main.py:3796`, `async with` at `:4113` and `:4176`, and `locked()` at `:5222` inside `_periodic_live_bias_catch_up` (`:5217-5238`) |
+| P169 | A deploy from a tree with a modified tracked file stops at the dirty-tree gate unless `-Force`, which tags the image `<sha>-dirty`. | mechanism | `scripts/deploy.ps1:466-481` (N63) |
+
+### Reasons for not doing work, from the fourth run
+
+| id | claim (the work not done, and why) | label | evidence |
+|---|---|---|---|
+| P170 | No timeout around the half-hour run: the hourly brief awaits the same stage under the same lock today, with none. | mechanism | `main.py:4176`, `:4192-4198`, `:4233` (N64) |
+| P171 | No dry run of the recreate that the key stages, in a planner run: its subject doesn't exist until the operator writes the key. | mechanism | P151: nothing was staged at 17:25:12Z, so a dry run would have reported no change from the key. L7 is the caller's dry run |
+| P172 | No second cache for the bias list: after phase 6 the page unmounts only when the trader leaves Intel. | mechanism | P125; `frontend/src/app/router.tsx:71-72` and `app/DetailRoute.tsx:24` (N63), which step 6.6b removes; R22 names what would reopen it |
+| P173 | No probe of the page tests' clock in a planner run: the pieces are read (P134 to P136), and the brief keeps every vitest run with the caller. | mechanism | P134, P135, P136; P137 says what has no precedent here |
 
 ## Decisions
 
@@ -268,7 +351,7 @@ propose it again. A path with no root is under `src/booksmart/`.
 |---|---|---|
 | K1 | The switch between an hourly specialist run and a run on every 30m close stays, as the mockup has it. | It is a real switch of the backend's cadence. It opens on the hourly run. The labels are `ON THE HOUR` and `EVERY 30m CLOSE`; the mockup's words TODAY and PLANNED go. |
 | K2 | The bias's business logic is copied from the half-hour chime application as it is. | The reads go through the backend's database layer. The key goes into the products' environment. The repo's candle model is used where the two agree. All three products run. |
-| K3 | The briefs reader is removed from the terminal. | Only the reader goes; the backend's brief, its delivery and its rows aren't touched. Today's specialists page is replaced by the redesign. |
+| K3 | The briefs reader is removed from the terminal. | Only the reader goes; the backend's brief, its delivery, and its rows aren't touched. Today's specialists page is replaced by the redesign. |
 | K4 | The wording for the states the mockup doesn't draw is decided in the plan. | The operator went with a recommendation of the session (D298). The table is under "Wording the mockup doesn't have". |
 
 ### Where the bias is computed, and what it is called
@@ -368,7 +451,7 @@ propose it again. A path with no root is under `src/booksmart/`.
   | anything else raises | the service catches it, logs `outlook.run_failed` | `status = failed`, `error` null |
 
   In every case the process goes on, the completion event is published, and nothing outside
-  `booksmart.outlook` is called: the brief and the signal path share no lock, no state and no
+  `booksmart.outlook` is called: the brief and the signal path share no lock, no state, and no
   import with it.
 
 ### The store, the schedule, and a run on demand
@@ -500,7 +583,7 @@ propose it again. A path with no root is under `src/booksmart/`.
   :30 is the retry).
 - **K26. The page's live trigger for the specialists is a bus event from the panel stage.**
   `SpecialistCycleStored(cycle_id, cycle_mode, timestamp)` is published right after the fusion
-  row is stored: one site that covers the hourly run, the catch-up job, the manual trigger and the
+  row is stored: one site that covers the hourly run, the catch-up job, the manual trigger, and the
   half-hour run. The shadow-compare cycle has its own pipeline and publishes nothing. No guard
   around the publish (P82). **Amended 2026-10-05, between 09:19Z and 09:24Z, N41:** the specialist orchestrator's bus
   is its own and nothing bridges it to the WebSocket server (P93), so the publish alone would
@@ -793,7 +876,7 @@ runs no missed one (`app/app.py:112`, `:788`, read 2026-10-05).
 | M9 | The fact text and the answer are the application's real output. | The mockup's are samples. |
 | M10 | Mockup classes carry the prefix `itl-`; `--mono` is `--font-mono`; `--fsd1` and `--fsd3` are rem literals; the hatch is a class background. | The terminal's tokens and its css contract test (P76). No drawn difference is intended. |
 | M11 | A frame button whose frame has no answered run shows no glyph. | The mockup always has an answer. |
-| M12 | A run that isn't answered shows no verdict, no pips and no Reasoning fold. | The mockup always has an answer; the words are in W3 to W7. |
+| M12 | A run that isn't answered shows no verdict, no pips, and no Reasoning fold. | The mockup always has an answer; the words are in W3 to W7. |
 | M13 | GENERATE NOW is off while the market isn't open. | A run then can only answer that there is no bias to give, and it would replace the last answer on the card. |
 | M14 | Over a weekend the next-run text keeps the mockup's one format, for example "next run 18:32 NY, in 49 h 15 min". | The mockup never crosses a day; a second format would be an element it lacks. |
 | M15 | The page sits inside the terminal's shell and `.dash`, not the mockup's own top bar. | Brief ruling 6: Intel stays in the terminal. |
@@ -801,6 +884,7 @@ runs no missed one (`app/app.py:112`, `:788`, read 2026-10-05).
 | M17 | The two folds of the BIAS card return to their defaults when the run drawn changes: Reasoning open and Facts closed for an answered run, Facts open for a run with no answer. On the mockup a fold stays as the trader left it, across a frame change too (`:543`, `:1014-1033`). (Written 2026-10-05 by the third run, from steps 5.31 and 5.32.) | W3 opens the facts under a run with no answer, so a fold's state has to belong to the run drawn. A fold left closed on one run would otherwise hide the only thing a run with no answer has to show. |
 | M18 | A number on a card is written by the terminal's `products/format.ts`, which differs from the mockup's `sgn` (`:466`) in three places: a zero delta reads `+0` and a zero price change `+0.0`, where the mockup writes `0` and `0.0`; a price change of 1,000 points or more has no thousands separator; and a level has none either (`4298.5 support`, where the mockup's sample reads `4,298.5 support`, `:647`). A delta keeps its separator, and a negative keeps U+2212, as on the mockup. (Written 2026-10-05 by the third run, from the opening of phase 5 and N54; P127.) | Every other page of the terminal writes the same three quantities through these functions, and the FLOW page's AXIS R column shows the same delta and price change. A second formatter for one page would give one level two spellings. |
 | M19 | The strip keeps `SummaryStrip`'s own pill as the last element, after the `KZ` chip, and it is the only place the word `LIVE` appears: it reads `LIVE`, `MARKET CLOSED` or `SCHEDULED BREAK` by the market's state while the page shows the live moment. The mockup's `#live` button is drawn only at a past close, where it reads `RETURN TO LIVE`, and the pill isn't drawn then (`live={false}`). The mockup draws the button always: `LIVE` and disabled when the view is live, before the `KZ` chip (`:316`, `:846-849`). (Written 2026-10-05 by the third run, from N55.) | The mockup's `LIVE` means "the view is live"; the terminal's means "the market is open and the feed is live" on every page (P128). Both on one strip would put the word twice with two meanings, and `LIVE` beside `MARKET CLOSED` over a weekend. W8 keeps the strip's MARKET CLOSED and SCHEDULED BREAK, so the pill stays and the button gives way. |
+| M20 | A chip and a switch are the terminal's `Chip` and `Seg`, with the terminal's size, padding, border, and text size. From the mockup's own chip and switch the page carries a chip's four sides (long, short, the defer hatch, the warning line), `white-space:nowrap`, and the larger form of the Bias frame switch with its accent underline (`:88-91`, `:98-100`). The mockup's base chip is smaller (18px high, at `--fs5`, `:86`), and its switch is a bordered group of 22px buttons (`:94-97`). (Written 2026-10-05 by the fourth run, from K36 and step 6.5; N61.) | K36 draws an element with the component that the terminal already has. The strip puts the page's chips beside the `KZ` chip and the cadence switch beside the title, and every other page draws those in the terminal's look; two looks for one element on one strip would be the difference that the trader sees. The operator can overrule this row alone: the mockup's base rules for the two would then be carried in `intel.css` under selectors of this page, and no component would change. |
 
 ### Facts for the operator: the 30m setting
 
@@ -908,7 +992,7 @@ table and the sentence above were written before phase 5; where they differ from
 this paragraph holds.
 
 - **The new files of phase 5 number 30**, all under `frontend/src/features/intel/`: fifteen
-  modules, thirteen test files and two files of test support.
+  modules, thirteen test files, and two files of test support.
 
   | module | its test file | steps |
   |---|---|---|
@@ -931,7 +1015,7 @@ this paragraph holds.
 
   The first fifteen rows are the modules, and thirteen of them have a test file of their own.
   The last row is the two support files. `SpecialistCard.tsx` also exports `VoteChip`, which the
-  delta card, the candles card and the FUSION line import.
+  delta card, the candles card, and the FUSION line import.
 - **`specialists/specialistCache.ts` is changed, not only reused**: step 5.2 moves
   `SpecialistCyclesResult` and `Status` into it, and phase 6 rewords its header comment, which
   names `IntelTabs` and the hook that go.
@@ -939,6 +1023,16 @@ this paragraph holds.
   5.10. What it loses in phase 6, and the fate of each name that the deletions orphan, is in
   phase 6's step for that file, which supersedes the table's list for it. (Phase 6 isn't on disk
   at this write; its step numbers are filled in here when it is.)
+- **Amended 2026-10-05T17:22Z by the fourth run: phase 6 is on disk, and these are its steps for
+  the files of the table.** `IntelPage.test.tsx` is rewritten in step 6.3, `IntelPage.tsx` in
+  step 6.4, and `intel.css` in step 6.5. `intelView.ts` gains `engineName` in steps 6.1 and 6.2.
+  Step 6.6b removes the 19 whole files, trims `specialistCycle.ts` and its test, and rewords the
+  header comment of `specialistCache.ts`; its own tables list the names, and the amendment under
+  "Deletions that the go covers" repeats them for the operator. So the table's row for
+  `specialistCycle.ts` is short of that step by these names: `Bias`, `FLOW_LEG_KEYS`,
+  `NOT_BUILT_CLASS`, `isNotBuilt`, `DIRECTIVE_BLOCK_RE`, `BIAS_LINE_RE`, `BiasVariant`,
+  `biasGlyph` and `biasVariant`, the two fields of `SpecialistCycle`, and two parameters of
+  `buildCycles`. Phase 6 adds no file under `features/intel/`.
 - **Existing files that phase 5 changes outside `features/intel/`** (the table above lists only
   that folder): `frontend/contract/ws_contract.json` (step 5.3), `types/events.ts`,
   `types/history.ts`, `services/mock/fixtures/events.ts` and `services/mock/history.ts` (step
@@ -966,7 +1060,7 @@ detail route (P73).
 
 | file | what goes |
 |---|---|
-| `frontend/package.json` | the scripts `headless:p9` and `headless:p12` (`:21-22`); the dependency `react-markdown` (`:44`, P71), its line removed by hand. `frontend/package-lock.json` then follows through the caller's `npm install --package-lock-only --ignore-scripts` (step 6.5). (Amended 2026-10-05T09:28:52Z, N43: this said `npm uninstall react-markdown`. In a worktree whose `node_modules` is a junction, that would delete the package from the main tree's `node_modules`, where the briefs reader still imports it until the merge; P100 to P102.) |
+| `frontend/package.json` | the scripts `headless:p9` and `headless:p12` (`:21-22`); the dependency `react-markdown` (`:44`, P71), its line removed by hand. `frontend/package-lock.json` then follows through the caller's `npm install --package-lock-only --ignore-scripts` (step 6.9; amended 2026-10-05T17:22Z by the fourth run: this said "step 6.5", the number that the step had before phase 6 was written). (Amended 2026-10-05T09:28:52Z, N43: this said `npm uninstall react-markdown`. In a worktree whose `node_modules` is a junction, that would delete the package from the main tree's `node_modules`, where the briefs reader still imports it until the merge; P100 to P102.) |
 | `frontend/knip.json` | the `react-markdown` entry under `ignoreDependencies` (`:4-6`) |
 | `frontend/src/app/DetailRoute.tsx` | the `intel/specialists` branch (`:9`, `:11-14`, `:24`); a bookmarked `/gc/intel/specialists` then follows the existing unknown-detail redirect (P78) |
 | `frontend/src/types/events.ts` | `'MARKET_BRIEF'` (`:37`), `MarketBriefEvent` (`:252-253`), its event-map line (`:549`) |
@@ -982,6 +1076,34 @@ detail route (P73).
 
 Line numbers are hints once phase 5 has added lines to these files; the implementer anchors on
 the identifier.
+
+**Amended 2026-10-05T17:22Z by the fourth run, to agree with phase 6 as it is written (N62,
+N63).** The table above was written before phase 6. Where a row of it differs from a row below,
+the row below holds, and the operator's go covers the list as amended. Everything below is under
+`frontend/`, and each thing is used only by the briefs reader, by the old specialists page, or by
+a test of one of them; a `Grep` showed that for each name (N62, N63). The two "Whole files"
+lists stand as they are: 21 files.
+
+| file | what the table said | what phase 6 does | step |
+|---|---|---|---|
+| `frontend/knip.json` | the `react-markdown` entry under `ignoreDependencies` (`:4-6`) | the whole `ignoreDependencies` key goes with the three comment lines above it (`:3-6`): `react-markdown` is its one entry and the comment's one subject | 6.6b |
+| `frontend/src/app/DetailRoute.tsx` | `:9`, `:11-14`, `:24` | the import (`:9`), the branch (`:24`), and five words of the doc comment (`:13`). The rest of the comment (`:11-14`) stays, because it describes the flow, structure and options detail routes, which stay | 6.6b |
+| `frontend/src/features/intel/specialists/specialistCycle.ts` | not named here; the component map named nine things | these go: `Bias`; `FLOW_LEG_KEYS`; `DIMENSION_CARDS`; `TIMELINE_DIMENSION_ROWS`; `NOT_BUILT_CLASS` and `isNotBuilt`; `CycleBrief`; `CycleMech`; `DIRECTIVE_BLOCK_RE`, `BIAS_LINE_RE` and `parseDirectiveBias`; `normalizeMech`; `normalizeBrief`; `HealthRow` and `aggregateHealth`; `BiasVariant`, `biasGlyph` and `biasVariant`; the fields `brief` and `mech` of `SpecialistCycle`; and the third and fourth parameters of `buildCycles`. `FlowVote` stays and loses its `export` | 6.6b |
+| `frontend/src/features/intel/specialists/specialistCycle.test.ts` | not named here; the component map says "rewritten for what stays" | thirteen tests go with the behaviour that each tested (the directive parser 5, the mech attach 4, the health count 1, the two brief domains of the mock 2, `biasVariant` 1), and one assertion, on a cycle's brief | 6.6b |
+| `frontend/src/features/intel/specialists/specialistCache.ts` | not named | its header comment is rewritten. No code changes | 6.6b |
+| `frontend/src/types/events.ts` | `MarketBriefEvent` (`:252-253`) | the interface whole, with its doc comment (`:251-258`) | 6.8 |
+| `frontend/src/services/datasource/MockDataSource.ts` | "the brief imports (`:38-40`)" | those three lines are the brief's action names in `MOCK_ACTIONS`, not imports. They go, and so do the two markdown constants that `getBrief` alone reads, `FIVE_SECTION_BRIEF_MD` and `WEEKLY_BRIEF_MD` (`:281-312`) | 6.8 |
+| `frontend/src/services/mock/fixtures/events.ts` | `buildMarketBrief` (`:410-412`) | the function whole (`:408-418`), and `LIVE_BRIEF_MD` with its doc comment (`:420-433`), which that function alone reads | 6.8 |
+| `frontend/src/services/mock/history.ts` | every entry and builder for the three domains | the same, and the comments that name them are reworded for the two domains that stay | 6.8 |
+| `frontend/src/services/ws/topics.test.ts` | not named | the control of one test names `'OUTLOOK'` in place of `'MARKET_BRIEF'`. It is an edit to an assertion, made because the behaviour changes: the brief is no longer subscribed | 6.7 |
+| `frontend/src/app/sections.ts` | the description and chips are rewritten | the same; the new words are in step 6.6b, and no screen draws them | 6.6b |
+| `frontend/src/services/ws/latestFrameCache.ts` | one comment (`:20`) | the same, in the step that removes the event | 6.8 |
+| `frontend/src/features/flow/regimeTransition.ts` | one comment (`:146`) | the same (`:144-148`), in the step that removes `format.ts` | 6.6b |
+| `frontend/package-lock.json` | follows through the caller's lock-only install | the same; it is the caller's step, after the eighth dispatch | 6.9 |
+
+The rows of the table that this amendment doesn't name are made as written: `package.json` in
+step 6.6b; `types/history.ts`, `services/ws/topics.ts`, `services/mock/orchestrator.ts` and
+`contract/ws_contract.json` in step 6.8.
 
 ### Decisions taken while phases 3 to 6 were written (the second run, N45)
 
@@ -1048,7 +1170,7 @@ notes N48 to N56, and each says which lines it was read from.
 - **K46. The hook and component tests of phase 5 run on the terminal's own fake data source,
   and mock nothing.** `createFakeDataSource()` and `renderShell` of `frontend/src/test/
   shellHarness.tsx` (`:77`, `:87`) are the harness; a reply is a value, a function of the
-  request's params, a parked promise or a rejection. A hook that needs the time takes `nowMs` as
+  request's params, a parked promise, or a rejection. A hook that needs the time takes `nowMs` as
   an argument with `Date.now` as its default, so no test uses a fake timer or waits on the wall
   clock. The shared rows live in `features/intel/testFixtures.ts`, a `.ts` file with no
   component in it, and the shared render helpers in `features/intel/testSupport.tsx`, which
@@ -1071,7 +1193,9 @@ notes N48 to N56, and each says which lines it was read from.
   else draws nothing"; N49 holds the reading; (4) the chip after the FUSION line is the engine
   name that the run stored, the `model` of the cycle's findings, and no chip is drawn when the
   findings carry none or disagree. The mockup's chip there is the literal `mech-dimensions-v1`
-  (`:419`), which is what a mechanical run stores (P126); the page derives it, in step 6.1.
+  (`:417`), which is what a mechanical run stores (P126); the page derives it, in steps 6.1,
+  6.2 and 6.4. (Amended 2026-10-05T17:22Z by the fourth run: this said `:419`, which is the
+  hidden dimensions panel, N58; and it said "in step 6.1", which is the red test alone.)
   Read from: steps 5.25 to 5.28 and N49 at "K47 below locks it". Rejected: a literal
   `mech-dimensions-v1` (it would be a false statement on the first cycle that an LLM panel
   produced); a sentence synthesised in the frontend where a cell is missing (W10 says so
@@ -1097,6 +1221,87 @@ notes N48 to N56, and each says which lines it was read from.
   `OUTLOOK`, in any status, K18, and a process that dies inside a run drops the socket, which
   the reconnect rule covers; so a timer in the page could only end a wait whose run is still
   going, and re-arm a button that the lock of K16 would then refuse).
+- **K49. The engine's name is one pure function over the cycle's findings** (the fourth run,
+  2026-10-05T16:28Z; it fills in the rule that K47's fourth place states). `engineName(cycle)`
+  in `features/intel/intelView.ts` returns the one distinct non-null `model` of the cycle's
+  findings, and null when there is none, when there are two or more, or when there is no cycle.
+  The page passes it to `FusionLine`'s `model`, which draws no chip for null (step 5.26). One
+  panel is saved with one `provider` and one `model` for all its findings, in the mechanical
+  mode and in the LLM mode alike (P126), so "more than one" is a state the backend doesn't
+  write today; the function says nothing in that case and never picks one. Read from: steps 6.1
+  and 6.2. Rejected: the literal (K47 rejects it); reading the six drawn keys only (the panel
+  stores one model for every finding, so the narrower read changes no result and adds a list to
+  keep in step with the cards); the name of the newest finding alone (it would show a name that
+  half the panel didn't run on, in the one case where the answer matters).
+- **K50. The page's tests fake `Date` and nothing else.** `IntelPage.test.tsx` calls
+  `vi.useFakeTimers({toFake: ['Date']})` and `vi.setSystemTime(NOW_S * 1000)` in a `beforeEach`
+  and `vi.useRealTimers()` in an `afterEach`, and waits with `waitFor` and `findBy`. The page
+  can't take the clock as an argument the way a hook does: `useMarketState` reads `Date.now()`
+  itself (`shell/useMarketState.ts:94`, `:103`, `:165`, `:172`) and treats a `KILLZONE_UPDATE`
+  frame older than 90 s as stale (`:36`), so a page test on the wall clock could never see an
+  open market from a frame stamped `NOW_S`. This isn't the option that K46 rejected. K46
+  rejected a full fake clock, and the reason holds: `asyncWrapper` of `@testing-library/react`
+  ends every `waitFor` on a `setTimeout(…, 0)` that only `jest.advanceTimersByTime` would
+  advance (`node_modules/@testing-library/react/dist/pure.js:91-98`), and vitest defines no
+  `jest` global, so under a faked `setTimeout` a `waitFor` never returns. With `Date` alone
+  faked, `setTimeout`, `setInterval` and `MutationObserver` stay real, and `waitFor` reads no
+  `Date` (N59). The option is already in use in this repo:
+  `features/heatmap/chart/useChartHeatmap.test.tsx:397`. (Amended 2026-10-05T18:06Z by the
+  fourth run: that line passes three names, `setTimeout`, `clearTimeout` and `Date`. The
+  `toFake` option has a user here; a list of `Date` alone has none, P137. The decision stands
+  on P134 to P136, and R25 says what the implementer does if the first run disagrees.) The
+  faked instant doesn't advance on
+  its own, so every clock text of a test is the one worked for `NOW_S`. Rejected: a `nowMs`
+  prop on `IntelPage` (a production prop that only a test passes, and the market phase would
+  still be on the wall clock); the full fake clock with a helper that awaits a fixed number of
+  microtasks, as `features/structure/StructurePage.test.tsx:16-23` does (this page's first paint
+  chains several pages of two domains, then the bias list, then one full run, so a fixed count
+  of turns would be pinned to the hooks' internals and break on a restructure that changes
+  nothing a trader sees).
+- **K51. The page hands both hooks one calendar value, and its identity changes only with its
+  content.** Each HELLO gives a product a new facts object (N56), and `useCycleWindow` and
+  `useOutlook` start their reads again when the calendar object changes (the second dispatch's
+  conventions). So `IntelPage.tsx` memoises the calendar on `tz`, `open`, `close` and the
+  holidays joined, and passes that one value to both hooks, to `gridColumns`, to `gridModel`
+  and to `biasView`. Read from: step 6.4's row "the calendar" and step 6.3's test 'a new facts
+  object with the same calendar starts no read'. Rejected: keying the hooks' effects on the
+  content (steps 5.19 to 5.22 are written to the object rule, and N58 records that N56's first
+  bullet was wrong on that point); a deep-equal helper or a new package (four fields, one of
+  them a list of dates).
+- **K52. The bias column is pinned under the strip with a literal offset, and the caller
+  checks it once in a browser.** In `intel.css` the column is `position:sticky` with `top:56px`
+  and `max-height:calc(100vh - 114px)`, and scrolls inside itself; at 1,080px and under it is
+  static with no maximum height, as on the mockup (`:240`). The numbers are arithmetic, not a
+  measurement (N59): the strip is about 42px tall at UI scale 100 and about 44px at 110 (8px of
+  padding above and below a `Seg` of about 25px, and a 1px border), and it is itself sticky at
+  the top of `.dash` (`components/SummaryStrip.css:1`); 56px is the strip plus the 14px gap
+  that the page keeps above its first card; 114px is the 46px top bar (`shell/shell.css:8`),
+  the 56px, and 12px under the column. jsdom lays nothing out, so no test can read it; the
+  caller's browser check after the phase does. Rejected: the mockup's own offset (`:122`; it is
+  measured from the viewport, and on the terminal the scroller is `.dash`, under the top bar and
+  with the strip pinned inside it); a `ResizeObserver` that measures the strip (code and a
+  second render for a number that changes only with the UI scale, by 2px); a new token for the
+  strip's height (the strip has none today, and adding one would edit a stylesheet whose
+  component six other files draw: `app/SectionRoute.tsx`, the Structure, Options, Tape, and Flow
+  pages, and `components/KitchenSink.tsx`, by a `Grep` for the import at 16:29Z).
+- **K53. The grid's "older columns not loaded" is true when either window load was cut.** The
+  page gives `gridModel` a `truncated` that is `useCycleWindow`'s or `useOutlook`'s. The grid's
+  rows come from both loads over the same window (K29): the six specialist rows and `fusion` from
+  the first, the two bias rows from the second. W16's suffix describes the columns, so a cut on
+  either side makes it true. Read from: step 6.4's row "each render, with a calendar" and both
+  rows of step 6.3's test 'a cut load says so on the span line'. Rejected: the specialists' flag
+  alone (a cut bias load would leave old bias cells blank with nothing said); two suffixes, one
+  for each load (W16 is one phrase, and the trader can't act on the difference).
+- **K54. The page's body before the product's facts arrive is the loading state of the right
+  column.** With no calendar the page can't work out one column, so it draws the strip (the
+  title, the cadence switch, the `KZ` chip and the pill) and W14's `loading specialist cycles…`
+  with `hydrating the newest panels` in place of both columns, and reads nothing. The facts come
+  in the HELLO that follows a connect, so this is the first moment of a cold open. Read from:
+  step 6.4's row "with a null calendar" and step 6.3's test 'before the product's facts arrive
+  the page reads nothing'. Rejected: a blank body (the trader can't tell it from a dead page);
+  the BIAS card with its own loading words beside it (the card's head needs the product's symbol
+  and contract, which are the facts that haven't arrived); new words for the state (W14 already
+  says what is true, and delta 1 section 4 asks for the terminal's own words).
 
 ## Steps
 
@@ -1120,7 +1325,7 @@ Each step is written `[change] -> verify: [check]`, carries a mark, and is one c
   that exists today, where the baseline is the caller's count (see "Baselines"). For vitest it
   prints `Test Files  1 passed (1)` and `Tests  N passed (N)` for a new file.
 - **New backend tests** are `async def` where they touch the store, carry no size mark (so they
-  are small), and use no sleep, socket, subprocess or wall clock. They assert through a stored
+  are small), and use no sleep, socket, subprocess, or wall clock. They assert through a stored
   row, a return value or a published event, never on a private attribute. `tests/outlook/` gets
   no `__init__.py`, as `tests/websocket/` has none, so every file in it has a unique basename
   (`test_outlook_*.py`, P116).
@@ -1142,7 +1347,15 @@ Each step is written `[change] -> verify: [check]`, carries a mark, and is one c
    moved, the two migration numbers and their `down_revision` move with it before any dispatch
    (R16).
 4. Removal, after the merge: `cmd /c rmdir D:\bs-worktrees\bs-intel-part2\frontend\node_modules`
-   first (it removes the junction, not its target), then `git worktree remove`.
+   first (it removes the junction, not its target), then `git worktree remove`. (Added
+   2026-10-05T17:32Z by the fourth run, N63. The command ran from the PowerShell tool in this
+   run and removed a scratch junction alone, and another session's record has the harness
+   refusing it. If it is refused, check that `(Get-Item <the junction> -Force).LinkType` prints
+   `Junction` and run `[System.IO.Directory]::Delete('<the junction>', $false)`, which is not
+   recursive and so can't reach the target. By either route -> verify: `Test-Path` on the
+   junction prints `False`, and `Test-Path "C:\Users\Tatenda
+   Bwerinofa\Projects\booksmart-terminal\frontend\node_modules\.bin\vitest.cmd"` prints `True`,
+   before `git worktree remove` runs.)
 
 ### The implementer's rules (every brief carries them)
 
@@ -1186,17 +1399,32 @@ measure in the worktree before the first dispatch, and to write into the brief. 
 | `tests/websocket/test_history_specialists.py` | the same form | 1.9, 1.10 |
 | `tests/websocket/test_frontend_contract.py` | the same form | 1.9, 1.10, 3.5 to 3.8, 4.4, 4.5 |
 | `tests/ai/test_mech_bias_cycle.py`, `tests/ai/test_mech_directive_cutover.py`, `tests/ai/test_specialist_shadow_lineage.py`, `tests/ai/test_specialist_digest.py` | one command naming the four files | 4.1 |
-| `frontend/src/services/mock/fixtures/contract.test.ts` | `npx vitest run <file>` from `frontend/` | 1.10, 5.3, 5.4, 6.2, 6.3 |
-| `frontend/src/services/datasource/MockDataSource.test.ts` | the same form | 5.5, 5.6 |
-| `frontend/src/features/intel/specialists/specialistCycle.test.ts` | the same form | 5.9, 5.10 |
-| `frontend/src/services/ws/topics.test.ts` | the same form | 6.2, 6.3 |
-| `frontend/src/features/intel` and `frontend/src/app` | `npx vitest run src/features/intel src/app` | 5.1, 5.2, 6.x |
+| `frontend/src/services/mock/fixtures/contract.test.ts` | `npx vitest run <file>` from `frontend/` | 1.10, 5.3, 5.4, 6.7, 6.8 |
+| `frontend/src/services/datasource/MockDataSource.test.ts` | the same form | 5.5, 5.6, 6.8 |
+| `frontend/src/features/intel/specialists/specialistCycle.test.ts` | the same form | 5.9, 5.10, 6.6b, 6.8 |
+| `frontend/src/services/ws/topics.test.ts` | the same form | 6.7, 6.8 |
+| `frontend/src/app/router.test.tsx` | the same form | 6.4, 6.6a, 6.6b |
+| `frontend/src/features/intel` and `frontend/src/app` | `npx vitest run src/features/intel src/app` | 5.1, 5.2, 6.6b |
 
 (Amended 2026-10-05T14:38Z by the third run, for phase 5: the `contract.test.ts` row said "5.x",
 and the rows for `MockDataSource.test.ts` and `specialistCycle.test.ts` are new, because steps
 5.5 and 5.9 print "its baseline" for them. A frontend count is taken on the worktree's base
 commit, before step 5.1. The rows that phase 6 uses are set again when phase 6 is written; until
 then "6.x" stands as the second run left it.)
+
+(Amended 2026-10-05T17:22Z by the fourth run, for phase 6 as it is written. The rows for
+`contract.test.ts` and `topics.test.ts` said "6.2, 6.3"; those tests are steps 6.7 and 6.8. The
+directory row said "6.x"; its one use in phase 6 is the fourth command of step 6.6b, which
+states no count: it prints no failed file and no failed test. The rows for
+`MockDataSource.test.ts` and `specialistCycle.test.ts` gain the steps of phase 6 that run them.
+The row for `router.test.tsx` is new: steps 6.4, 6.6a and 6.6b state its count as 6 and then 7,
+from the six tests that the file holds today (N62), so the caller's count confirms that number
+and a different one is a stop before the eighth dispatch. This plan's own counts for three other
+files are counts of `it` calls that a `Read` made, never a test run: 28 in
+`specialistCycle.test.ts`, 10 in `topics.test.ts` (N62), and 6 in
+`theme/uiScale.cssContract.test.ts`, which step 6.5 runs and expects whole. Where the caller's
+count differs from one of them, the step's rule is the one in words, "its baseline less 4" or
+"its baseline plus 2", and the number in the step is wrong.)
 
 ### The key table (shared by the capture tool and the loader)
 
@@ -1337,7 +1565,7 @@ src/services/mock/fixtures/contract.test.ts` prints its baseline with no failure
 **Caller's gates after phase 1:** `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff
 check --no-cache src scripts tests`; in `frontend/`, `npx tsc -b` and `npx vitest run`.
 
-### Phase 2: the `outlook` package, its fixtures and its store
+### Phase 2: the `outlook` package, its fixtures, and its store
 
 The page of today is unchanged after this phase. It adds a backend package that nothing imports
 yet, three fixture files, and a table that nothing writes yet.
@@ -1418,7 +1646,7 @@ as bf`.
 
 | test | arrange | the assertion |
 |---|---|---|
-| `test_the_port_renders_the_applications_sheet`, once per fixture (`gc_30m`, `gc_4h`, `es_30m`) | `bf.build(product, inputs, frame)` over the fixture's rows | `render()` equals the fixture's `sheet`. The failure message gives the first line that differs, as its number, the expected line and the line the port gave |
+| `test_the_port_renders_the_applications_sheet`, once per fixture (`gc_30m`, `gc_4h`, `es_30m`) | `bf.build(product, inputs, frame)` over the fixture's rows | `render()` equals the fixture's `sheet`. The failure message gives the first line that differs, as its number, the expected line, and the line the port gave |
 | `test_the_port_gives_the_applications_fact_ids`, once per fixture | the same build | `ids()` equals the fixture's `ids` |
 | `test_an_unknown_product_is_refused_in_the_applications_words` | `bf.build("XX", <the gc_30m inputs>, "30m")` | `OutlookUnavailable` whose text is `Unknown product 'XX'. Use ES, NQ or GC.` |
 | `test_a_stale_bar_is_refused_in_the_applications_words` | the `gc_30m` inputs with `resolved["ref_epoch"]` replaced by `resolved["last_bar_epoch"] + 60 + 1200` | `OutlookUnavailable` whose text is `The newest {instrument} minute bar is 20 minutes old. The market is closed or the feed is down, so there is no bias to give.`, with the fixture's `resolved["instrument"]` |
@@ -1467,7 +1695,7 @@ ported tests read from `cm` (P120):
 | 15 | `:682-685` | `build(product: str, as_of: str \| None = None, timeframe: str = "30m")`, a docstring of two sentences, and the call `_context(product, as_of, timeframe)` | `build(product: str, inputs: SheetInputs, timeframe: str = "30m")`, the docstring's first sentence only, and `_context(product, inputs, timeframe)` |
 | 16 | `:698-706` | the `if __name__ == "__main__":` block | removed |
 
-Every other line stays as `cp` left it: each template, threshold, window and builder. The
+Every other line stays as `cp` left it: each template, threshold, window, and builder. The
 application's file holds no character outside ASCII (P121). -> verify: the 2.4 command prints `17
 passed`; `git diff --no-index --ignore-cr-at-eol -- "C:/Users/Tatenda
 Bwerinofa/Projects/halfhour-chime/halfhour_chime/bias/facts.py" src/booksmart/outlook/facts.py`
@@ -1732,7 +1960,7 @@ New file `src/booksmart/outlook/service.py` with the class `OutlookService`.
 | a run, in this order | (1) the frame in flight is set. (2) `as_of` is read from the clock once the lock is held. (3) `inputs = await load(root=..., as_of=..., frame=..., bar_repo=..., pg_session_factory=..., market_hours=...)`. (4) `sheet = build(root, inputs, frame)` and `facts_text = sheet.render()`. (5) `result = await asyncio.to_thread(ask, sheet.product, facts_text, sheet.ids(), frame)`. This is the application's `service.run` order (`app/bias/service.py`, N44) |
 | the status | `answered` when `result["answer"]` isn't None, else `no_answer`. `OutlookUnavailable` from (3) or (4) gives `unavailable`, with the exception's text as `error`. Any other `Exception` gives `failed`, logged as `outlook.run_failed` with the traceback, and `error` stays None |
 | what is stored | one `save_run` call, with `generated_at` read from the clock after (5): `instrument` is the root; `contract` is `sheet.contract`, or None with no sheet; `permission` and `confidence` are the answer's, set only when answered; `answer` is the answer mapping; `facts` is `{"head": <the first line of facts_text>, "facts": [{"id", "lean", "text"} for each fact of the sheet, in the sheet's order]}` whenever the sheet was built, else None; `model` is the `id` of the `MODELS` entry whose `label` equals `result["model"]`, or None (A6); `attempts` is `result["attempts"]`, or None when `ask` wasn't reached; `error` as above |
-| the end of a run | the frame in flight is cleared and the lock released in a `finally`. Then, outside the lock, `OutlookRunCompleted(id=<what save_run returned>, frame, trigger, status, timestamp=<generated_at>)` is published on the bus, and `outlook.run_completed` is logged with the root, the frame, the trigger, the status and the id. A cancelled run stores nothing and publishes nothing |
+| the end of a run | the frame in flight is cleared and the lock released in a `finally`. Then, outside the lock, `OutlookRunCompleted(id=<what save_run returned>, frame, trigger, status, timestamp=<generated_at>)` is published on the bus, and `outlook.run_completed` is logged with the root, the frame, the trigger, the status, and the id. A cancelled run stores nothing and publishes nothing |
 | imports | `build` and `OutlookUnavailable` from `.facts`, `load_inputs` from `.loader`, `save_run` from `.store`, `MODELS` and `ask` through `from . import models`. Nothing from `booksmart.ai`, `booksmart.signals` or `booksmart.websocket` (the anti-goal) |
 
 -> verify: the 3.1 command prints `10 passed`.
@@ -1797,7 +2025,7 @@ three times set to the file's `TS`, `attempts=["x"]`, `error="e"`).
 New file `tests/websocket/test_history_outlook.py`, with the `store` fixture and the autouse
 `_pin_active_root` of `tests/websocket/test_history_specialists.py:41-72` copied, and a row
 builder `_run(generated_at, **overrides)` that defaults to an answered scheduled `30m` run for
-`GC` with an answer, a facts mapping and an attempts list. `BASE` is a fixed aware UTC time on a
+`GC` with an answer, a facts mapping, and an attempts list. `BASE` is a fixed aware UTC time on a
 whole second; every request passes `before` one hour after the newest row.
 
 | test | arrange | the assertion |
@@ -1805,7 +2033,7 @@ whole second; every request passes `before` one hour after the newest row.
 | `test_a_page_holds_the_lean_row_and_nothing_else` | one row | `set(row)` equals the ten names of the contract's list; `row["id"]` is the stored id; `frame == "30m"`, `trigger == "scheduled"`, `status == "answered"`, `permission == "LONG"`, `confidence == "MEDIUM"`, `model == "deepseek-v4.1-flash"`; `row["generated_at"]`, `row["as_of"]` and `row["close_at"]` each parse with `datetime.fromisoformat` to the stored instant when a value with no zone is read as UTC |
 | `test_a_run_on_demand_has_a_null_close` | one row with `trigger="on_demand"`, `close_at=None` | `row["close_at"] is None` and `row["trigger"] == "on_demand"` |
 | `test_rows_are_scoped_to_the_products_root` | one row each for `GC`, `ES` and `NQ` | a request with no instrument returns `out["instrument"] == "GC"` and only the `GC` row's id; with `"instrument": "ES"` it returns only the `ES` row's id |
-| `test_rows_come_back_oldest_first` | three `GC` rows, at `BASE`, 30 minutes later and 60 minutes later | the ids of `out["rows"]` are in that order |
+| `test_rows_come_back_oldest_first` | three `GC` rows, at `BASE`, 30 minutes later, and 60 minutes later | the ids of `out["rows"]` are in that order |
 
 -> verify: `PYTHONPATH=src python -m pytest tests/websocket/test_history_outlook.py
 tests/websocket/test_frontend_contract.py -q` prints `6 failed`: the four new tests with
@@ -2272,7 +2500,7 @@ are under `frontend/src` unless a step says otherwise, and every vitest command 
 - **Numbers** on a card go through `products/format.ts`, as every other page's do: `fmtDeltaFull`
   for a delta, `fmtSigned(value, 1)` for a price change in points, and `fmtPrice(value,
   decimals)` for a level. Where that differs from the mockup's own text it is departure M18.
-- **No mutation routine.** The page isn't the emission path, sizing or data integrity, so the
+- **No mutation routine.** The page isn't the emission path, sizing, or data integrity, so the
   committed red and green pair is the bar. Step 5.20 lists one mutation anyway, because phase 6
   deletes the old tests of `pageRange`.
 
@@ -2377,7 +2605,7 @@ otherwise.
 | test | rows | the assertion |
 |---|---|---|
 | 'clock text is HH:MM on each clock' | 1 | `nyHm(1790949750) === '10:02'`, `nyHm(1790953649) === '11:07'`, `utcHm(1790949750) === '14:02'` |
-| 'a close is scheduled when the market was open one second before it' | 8 | `isScheduledClose` is true for 1790888400, 1790893800, 1790974800 and 1791153000, and false for 1790890200, 1790892000, 1790976600 and 1791151200 |
+| 'a close is scheduled when the market was open one second before it' | 8 | `isScheduledClose` is true for 1790888400, 1790893800, 1790974800 and 1791153000, and false for 1790890200, 1790892000, 1790976600, and 1791151200 |
 | 'every grain gives 24 columns that end at the newest 30m close' | 3 | for `30m`, `1h` and `4h`: `gridColumns(NY_CAL, NOW_S, grain)` has length 24 and its last value is 1790953200 |
 | 'the 30m columns are consecutive half hours' | 1 | index 0 is 1790911800 and index 22 is 1790951400 |
 | 'the 1h columns skip the closed hour' | 1 | index 0 is 1790866800; the list holds 1790888400 and 1790895600 and doesn't hold 1790892000 |
@@ -2620,7 +2848,11 @@ latest one and its run is the one shown.
 | 'no since line under a run on demand or a run with no answer' | 1 | with `onDemandRun(2, '30m', 1790949800)` as the newest run: `since` is null; with `r(1790949600, {status: 'no_answer'})` alone: null |
 
 -> verify: the 5.15 command prints `46 failed` and `21 passed` (19, 20 and 7 by the three tables;
-N54 and N56); the first new test fails with `stripModel is not a function`.
+N54 and N56); the first new test fails with a `TypeError` that names `stripModel`, because the
+module doesn't export it yet. (Amended 2026-10-05T17:22Z by the fourth run: this gave the
+message as exactly `stripModel is not a function`. The test runner rewrites an imported name
+before it calls it, so the message can carry more than the bare name; no run measured its exact
+text, and step 6.1 words the same failure this way.)
 
 **5.18 G.** `features/intel/intelView.ts` gains these exports.
 
@@ -2632,7 +2864,7 @@ N54 and N56); the first new test fails with `stripModel is not a function`.
 | `h12Sentence(cells)` | the three sentences of the mockup (`:890`) on the `15m` cell's state: `BUYERS_IN_CONTROL` refuses a SHORT, `SELLERS_IN_CONTROL` refuses a LONG, any other state refuses nothing. Null with no `15m` cell or no state |
 | `candleVote(cells)` | 'votes the 30m lean: ' and then `▲ up`, `▼ down` or `○ none`, by the `30m` cell's stored `lean`. Null with no `30m` cell or no lean |
 | `FAMILY` | the fact family of each specialist key: `svi` and `cumulative_delta` are `F`, `liquidity` is `B`, `large_trades` is `P`, `candles` is `C`, and `options` has none |
-| `biasView(input)` | returns `{live, shown, glyphs, status, next, since, empty, canGenerate, buttonText}`, as the next rows say. `input` is the helper's eleven fields |
+| `biasView(input)` | returns `{live, shown, glyphs, status, next, since, empty, canGenerate, buttonText}`, as the next rows say. `input` is the helper's ten fields, the ones that step 5.17 lists (amended 2026-10-05T17:22Z by the fourth run: this said "eleven"; step 5.17 names ten, and step 6.4 passes the same ten) |
 | `empty` | null when `shown` isn't null. Otherwise the words the card draws in place of the verdict: live, W1 for the frame; at a past close, W12 with the HH:MM of `latestFrameClose(cal, frame, selectedCloseS)`, or W1 when there is no such close |
 | `live`, `shown` | `live` is true when `selectedCloseS` is null. Live, `shown` is the frame's run with the greatest `generatedAt`, whatever its trigger and status (K17). At a past close it is `biasRunAt` at that close |
 | `glyphs` | for each of the two frames, by the same rule as `shown`: `▲`, `▼` or `○` by the permission of an answered run, and null for anything else (M11) |
@@ -2687,7 +2919,14 @@ tsc -b`, then `npx vitest run src/features/intel src/services` with no failure.
   hooks one calendar value whose identity holds while its content does. That is phase 6's step
   and phase 6's test; a hook test passes the constant `NY_CAL`.
 - **Class names** are the mockup's own with the prefix `itl-` (`.verdict` becomes `itl-verdict`),
-  so that phase 6 carries the mockup's rules over by name (K36).
+  so that phase 6 carries the mockup's rules over by name (K36). (Amended 2026-10-05T16:53Z by
+  the fourth run, for step 6.5, whose check reads the source's text; N61.) Three things follow
+  from the rule. A name is written whole in the source and never built from a part (`'itl-' +
+  side`). A chip is the existing `Chip`, and its `className` is the mockup's side class under the
+  prefix: `itl-long`, `itl-short` or `itl-defer`, and none for a plain chip (`:763-764`); the
+  Bias frame switch is the existing `Seg` with the `className` `itl-big` (`:330`). And a class
+  that the mockup's markup carries and its stylesheet never styles (`bias` at `:341`, `for` at
+  `:359`) isn't carried.
 - **A parked reply** is a reply function that returns a promise which the test settles later; a
   **rejected reply** returns `Promise.reject(Object.assign(new Error('boom'), {name:
   'RpcTimeoutError', code: 'timeout', reqId: 'r-9'}))`. A test with a rejected reply spies on
@@ -2881,7 +3120,7 @@ vite's unresolved-import error for its own module, and runs no test.
 |---|---|
 | `SpecialistCard({specialistKey, finding, decimals, hl})` | a `section` whose accessible name is the key. It draws the key. With a null finding it draws W9's `no reading` after the key and nothing else (M16). Otherwise: the stored state, or `—` when there is none; the vote chip; the stored sentence when there is one; and, when `primaryLevel` isn't null, a level chip that reads `fmtPrice(primaryLevel, decimals)` and then a space and the role when there is one. `hl` adds the class `itl-hl`. It draws no confidence, no latency and no `from cache` chip (M3) |
 | the state's text | is the stored text unchanged. It may break after an underscore, as the mockup's does (`:465`); the break adds no character |
-| `VoteChip({vote})`, exported from `SpecialistCard.tsx` | the mockup's `CHIP` (`:763`) on `voteOf`'s letter: `L` draws `▲ LONG`, `S` draws `▼ SHORT`, `·` draws `· NEUTRAL`, and `D` draws `DEFER`. The delta card, the candles card and the FUSION line reuse it |
+| `VoteChip({vote})`, exported from `SpecialistCard.tsx` | the mockup's `CHIP` (`:763`) on `voteOf`'s letter: `L` draws `▲ LONG`, `S` draws `▼ SHORT`, `·` draws `· NEUTRAL`, and `D` draws `DEFER`. The delta card, the candles card, and the FUSION line reuse it |
 | `FusionLine({fusion, model})` | a `section` named "Fusion" with the heading `Fusion`. With a null `fusion` it draws W9's `no fused panel for this cycle` in place of the line. Otherwise, from `fusionLine(fusion)`: 'long {long} · short {short} · dominant {chip} · dimensions {dimensions} · flow {flow}', where the chip is `VoteChip` for `L` and `S` and the text `NONE` for `·` (`:928`). After the line, a chip with `model` when it isn't null (K47) |
 
 Decoration, with no test (amended 2026-10-05T14:44Z, N57 correction 1): for no dominant side the
@@ -3001,7 +3240,7 @@ it.
 | the rows | the nine of `model.rows`, each with its label, and one separator between `candles` and `fusion` (`:629-635`). A cell with a vote is a button across its span: its text is the vote letter, its accessible name the cell's `aria`, and a click selects the first column of its span by the rule of the column buttons. A blank cell is drawn across its span and isn't a button |
 | the spans | a day header and a cell carry their span as an inline `gridColumn`, which is a count (N54, N56). The component uses no other inline style |
 | under the grid | the legend's five entries (`:439-445`): `L` 'long', `S` 'short', `·` 'neutral, or stand aside', `D` 'defer', and a wide `L` 'one run, still in force'; then `model.rule`; then the term 'Deferred in view' with `model.deferred` as its list, or 'none in view' when the list is empty (`:832`) |
-| what it never draws | W14, W15 and W17. Those take the place of the whole right column, and the page draws them (phase 6) |
+| what it never draws | W14, W15, and W17. Those take the place of the whole right column, and the page draws them (phase 6) |
 
 Decoration and layout, with no test (amended 2026-10-05T14:44Z, N57 corrections 4 to 6):
 
@@ -3097,6 +3336,983 @@ and a fact row's lean word carries `itl-up` for `UP` and `itl-dn` for `DOWN` (`:
 **Caller's gates after phase 5:** in `frontend/`, after the guard: `npx tsc -b`; `npx vitest run`
 with no failure; `npm run lint`. `npm run knip` isn't a gate here: until phase 6 mounts the new
 page, every module of this phase is an unused file to it, so it is judged after phase 6 only.
+
+### Phase 6: the page, its stylesheet, the swap, and the deletions
+
+One dispatch, the eighth. Phase 5's conventions hold: paths are under `frontend/src` unless a step
+says otherwise, every vitest command runs from `frontend/` after the guard, a string the trader
+reads is copied by character, and the test double is `createFakeDataSource()`. This phase adds:
+
+- **The swap is one component.** `app/SectionRoute.tsx:11` and `:32` import and draw `IntelPage`
+  today and keep doing so. Step 6.4 rewrites `features/intel/IntelPage.tsx`, and that rewrite is
+  the swap of the route (K36). The only route line that changes is the second route's branch for
+  the old specialists tab, which step 6.6b removes.
+- **The order keeps every commit type-checking.** The engine's name (6.1, 6.2); the page's tests
+  and the page (6.3, 6.4); the stylesheet (6.5); the test of the removed detail route, then the
+  deletion of what only the old page used (6.6a, 6.6b); the tests of the contract and the
+  topics, then the removal of the brief's names (6.7, 6.8); the caller's lock-only install
+  (6.9). A file is deleted only after its last importer is gone: the old components and
+  `specialists.css` after step 6.4, and the brief's names in the types after the two old hooks.
+- **The page's tests fake `Date` and nothing else** (K50), and wait with `waitFor` and `findBy`.
+- **Steps 6.6b and 6.8 delete implemented logic that this task didn't write.** The table
+  "Deletions that the go covers" is their list, and the operator's go covers that list and no
+  more (delta 1, section 3). A file that a step would delete and that the table doesn't name is
+  a stop: the implementer reports it and deletes nothing. (Amended 2026-10-05T17:12Z by the
+  fourth run: this bullet and the two above said "6.6" before the step was written. The step is
+  two, 6.6a for the red test of the route and 6.6b for the deletions, and step 6.8 deletes
+  too.)
+- **No mutation routine**, as in phase 5: the page isn't the emission path, sizing, or data
+  integrity.
+
+**6.1 R.** The engine's name, red (K47, K49). Added to `features/intel/intelView.test.ts`, in one
+`describe('engineName')`. One local helper, `withModels(...models)`, returns the first cycle of
+`cyclesOf({findings, fusion})`, where `findings` holds one `findingRow('c-m', 1790953205, key,
+{model})` for each model given, on the keys `svi`, `cumulative_delta` and `liquidity` in that
+order, and `fusion` is `fusionRow('c-m', 1790953205)`.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'one model across the panel is the name of the engine' | 1 | `engineName(withModels('mech-dimensions-v1', 'mech-dimensions-v1', 'mech-dimensions-v1')) === 'mech-dimensions-v1'` |
+| 'a finding with no stored model is skipped' | 1 | `engineName(withModels('mech-dimensions-v1', null, 'mech-dimensions-v1')) === 'mech-dimensions-v1'` |
+| 'two models give no name' | 1 | `engineName(withModels('mech-dimensions-v1', 'm-2'))` is null |
+| 'no stored model gives no name' | 1 | `engineName(cyclesOf(C1100)[0])` is null (a `findingRow` stores a null `model`) |
+| 'no cycle gives no name' | 1 | `engineName(null)` is null |
+
+-> verify: the 5.15 command prints `5 failed` and `67 passed`; each new test fails with a
+`TypeError` that names `engineName`, because the module doesn't export it yet.
+
+**6.2 G.** `features/intel/intelView.ts` gains one export.
+
+| name | the behaviour it must have |
+|---|---|
+| `engineName(cycle)` | null for a null cycle. Otherwise it reads the `model` of every finding of the cycle and leaves out the null ones: exactly one distinct value gives that text, and none or more than one gives null (K49) |
+
+-> verify: the 5.15 command prints `Test Files  1 passed (1)` and `Tests  72 passed (72)`.
+
+**6.3 R.** The page, red (K36, K49 to K54, M1, M19, W8, W9, W12, W14 to W17).
+`features/intel/IntelPage.test.tsx` is rewritten. Its two tests of today go: both assert the
+briefs reader, which ruling 3 removes (`:8-27`, N60). What the new tests share:
+
+- **The clock** (K50). A `beforeEach` calls `vi.useFakeTimers({toFake: ['Date']})` and
+  `vi.setSystemTime(NOW_S * 1000)`, and clears the specialist cache
+  (`useSpecialistCache.getState().clear()`). An `afterEach` calls `vi.useRealTimers()` and resets
+  the connection store (`useConnectionStore.getState().reset()`).
+- **The facts.** `FACTS` is `{...MOCK_PRODUCT_FACTS.gc, contract: 'GCZ6', market_hours:
+  {...NY_CAL}}` (`services/mock/fixtures/events.ts:54`; N59).
+- **`Host`**, a local component of the test file. It keeps the product's facts in state, starting
+  from the value it is given, provides `ProductContext` with `{active: 'gc', section: 'intel',
+  facts: {gc: <that state>}, closes: {}}` around `<IntelPage />`, and hands its setter to the
+  test. It exists because `renderShell`'s own `rerender` would drop the providers (N58).
+- **`RUNS`**, a list of three `{id, closeS, over}` entries: `{1, 1790949600, {permission:
+  'SHORT'}}`, `{2, 1790951400, {}}` and `{3, 1790953200, {}}`.
+- **`open(over?)`**, an async local helper. It creates the fake data source, sets the replies of
+  the next table, primes the market frame, renders `<Host>` through `renderShell(..., {ds})`,
+  awaits the group named "Specialist run cadence", and returns `{ds, setFacts}`. `over.findings`
+  and `over.fusions` replace a history reply (a list of rows is served through `serve`; a function
+  is the reply itself); `over.runs` replaces `RUNS`; `over.outlookReply` replaces the reply of
+  `outlook_runs`; `over.facts` replaces `FACTS` and may be null; `over.market` is `false` for no
+  primed frame, or an object whose fields replace the frame's.
+- **`reads(ds, domain)`**, as in the hook tests: the `get_history` requests of the domain whose
+  `params.before` is 1790954520.
+- **A click** is a `fireEvent.click`. "After 'Earlier close'" means after a click on the button
+  with that name. A card is the region named by its key, the FUSION line is the region named
+  "Fusion", and the grid is the region named "Cycles". The first assertion after a render or a
+  click waits (`findBy` or `waitFor`).
+
+| what the fake answers | the default |
+|---|---|
+| `specialist_findings` | `serve([...C1000.findings, ...C1100.findings])` |
+| `fusion_panels` | `serve([C1000.fusion, C1100.fusion])` |
+| `outlook_runs` | `serve` of `leanRun(id, '30m', closeS, over)` for each entry of the runs |
+| `get_outlook_run` | a function that returns `{run: fullRun(id, '30m', closeS, over)}` for the entry whose id is `params.id`, and `{run: null}` when no entry has it |
+| `get_specialist_cadence` | `{cadence: 'hour'}` |
+| `generate_outlook` | `{accepted: true, running_frame: null}` |
+| the primed frame | `ds.prime('gc', 'KILLZONE_UPDATE', {eventType: 'KILLZONE_UPDATE', ts: NOW_S, name: 'NEW_YORK'})`, the payload that `shell/KillzoneChip.test.tsx:17` uses |
+
+The clock values are phase 5's: at the `1h` grain the last three columns are the 09:00, 10:00 and
+11:00 closes (1790946000, 1790949600, 1790953200), and at `30m` the first column is Thursday's
+23:30 close (1790911800). At `1h` two columns are named 'Open the 11:00 New York close',
+Thursday's and the `NOW` one, so a test that opens a column by its name does it at `30m`, where
+the 24 names differ (N60).
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the strip holds the title, the cadence switch, the stepper and the run in force' | 1 | the text `INTEL`; in the group "Specialist run cadence" the button `ON THE HOUR` is pressed; the buttons named 'Earlier close' and 'Later close' exist; '11:00 NY' is the whole text of one element; and the text '15:00Z · hourly run' is drawn |
+| 'live, the later-close button is off and the pill is the only LIVE' | 1 | 'Later close' is disabled and 'Earlier close' is enabled; `LIVE` is the whole text of one element; there is no button named `RETURN TO LIVE`; and no text starts with `VIEWING` (M19) |
+| 'the right column draws the run in force' | 1 | the regions `svi`, `liquidity`, `large_trades`, `options`, `cumulative_delta`, `candles`, "Fusion" and "Cycles" exist; `svi` contains `▼ SHORT`; `options` contains `DEFER`; "Fusion" contains 'dominant ▼ SHORT'; and the text '24 columns · from THU 1 OCT 11:00 NY' is drawn |
+| 'the engine chip is the model that the run stored' | 2 | with each findings row of the default reply copied with `model: 'mech-dimensions-v1'`: the "Fusion" region contains `mech-dimensions-v1`. With the default rows, which store no model: the region's text ends at `COHERENT` (K49) |
+| 'Earlier close opens the close before, and the page says so' | 1 | after 'Earlier close': '10:00 NY' and '14:00Z · hourly run' are drawn; the text 'VIEWING FRI 2 · 10:00 NY CLOSE' is drawn; `svi` contains `▲ LONG`; in "Cycles" the button named 'Open the 10:00 New York close' has `aria-pressed="true"`; and 'Later close' is enabled |
+| 'at a past close RETURN TO LIVE takes the pill's place' | 1 | after 'Earlier close': the button `RETURN TO LIVE` exists, and no element's whole text is `LIVE`. After a click on it: the button is gone, `LIVE` is the whole text of one element, '11:00 NY' is drawn, and no text starts with `VIEWING` (M19) |
+| 'Later close steps forward, and the last step is the live view' | 1 | after 'Earlier close' and then 'Later close': there is no button `RETURN TO LIVE`, and 'Later close' is disabled |
+| 'Escape returns to live' | 1 | after 'Earlier close': a `keydown` of `a` on the document leaves the button `RETURN TO LIVE` in place (the control), and a `keydown` of `Escape` removes it |
+| 'the first column turns the earlier-close button off' | 1 | after a click on `30m` in the group "Cycle frame" and then on the button named 'Open the 23:30 New York close': 'Earlier close' is disabled, and the text 'VIEWING THU 1 · 23:30 NY CLOSE' is drawn |
+| 'a close with no run in force says so on the strip, the cards and the FUSION line' | 1 | at the same close: the text 'no specialist run in force' is drawn; `svi` contains `no reading`; "Fusion" contains 'no fused panel for this cycle'; and the text 'No stored answer for the 23:30 NY close.' is drawn (W9, W12) |
+| 'a change of grain keeps the close that is open, or moves to the one before' | 1 | after 'Earlier close' at `1h`, a click on `30m` in "Cycle frame": 'VIEWING FRI 2 · 10:00 NY CLOSE' is still drawn, and the 10:00 column's button is pressed. Then 'Later close': 'VIEWING FRI 2 · 10:30 NY CLOSE' and '14:00Z · hourly run · in force at 10:30'. Then a click on `1H`: 'VIEWING FRI 2 · 10:00 NY CLOSE' |
+| 'the BIAS card shows the newest run and its full answer' | 1 | the heading `BIAS`; the texts '▲ Longs only' and 'Buyers hold the 30m.'; the element with the role `status` reads 'as of 11:02 NY · after the 11:00 close'; and `ds.requests` holds `{product: 'gc', action: 'get_outlook_run', params: {id: 3}}` |
+| 'at a past close the BIAS card shows that close's run' | 1 | after 'Earlier close': '▼ Shorts only' is drawn; the status element reads 'as of 10:02 NY · return to live to generate'; the button `GENERATE NOW` is disabled; and `ds.requests` holds a `get_outlook_run` request with `{id: 1}` |
+| 'GENERATE NOW asks for the frame shown' | 2 | once the button `GENERATE NOW` is enabled, a click on it: `ds.requests` holds `{product: 'gc', action: 'generate_outlook', params: {frame: '30m'}}`, and the button reads `GENERATING…`. In the second row a click on `4H` in the group "Bias frame" comes first, and the request holds `{frame: '4h'}` |
+| 'GENERATE NOW is off until the market reads open' | 1 | `open({market: false})`: once '▲ Longs only' is drawn, the button `GENERATE NOW` is disabled (control: the test above) |
+| 'a scheduled break shows on the strip and on the status line' | 1 | `open({market: {phase: 'break'}})`: the text `SCHEDULED BREAK` is drawn, and the status element reads 'as of 11:02 NY · after the 11:00 close · scheduled break' (W8) |
+| 'a fact chip marks the cards of its family' | 1 | through `fireEvent`: with the pointer entering the button named 'Open fact F2', the regions `svi` and `cumulative_delta` have the class `itl-hl`, and `liquidity`, `large_trades`, `options` and `candles` don't; after the pointer leaves it, none of the six has it; and with the pointer entering 'Open fact B1', `liquidity` alone has it |
+| 'the right column says that it is loading, that its read failed, and that nothing is stored' | 3 | with a parked reply for `specialist_findings`: 'loading specialist cycles…' and 'hydrating the newest panels' are drawn, there is no region `svi`, and the heading `BIAS` is drawn. With a rejected reply for it (and the `console.error` spy): 'specialist query failed'. With `findings: []` and `fusions: []`: 'no specialist cycles yet', and no region "Cycles" (W14, W15, W17) |
+| 'a new facts object with the same calendar starts no read' | 2 | once the region `svi` is drawn, `setFacts({...FACTS, market_hours: {...NY_CAL}})` inside `act`: after the promises settle, `reads(ds, 'specialist_findings')` and `reads(ds, 'outlook_runs')` are each 1. The second row is the control: `setFacts({...FACTS, market_hours: {...NY_CAL, holidays: ['2026-12-25']}})` makes each of the two become 2 (K51) |
+| 'before the product's facts arrive the page reads nothing' | 1 | `open({facts: null})`: `INTEL` and 'loading specialist cycles…' are drawn, there is no heading `BIAS`, and after the promises settle `ds.requests` holds no `get_history` request (control: the third test). Then `setFacts(FACTS)` inside `act`: the region `svi` appears |
+| 'with no stored run the card says so and names the product's contract' | 1 | `open({runs: [], facts: {...FACTS, contract: 'GCG7'}})`: the texts 'No 30m answer yet.' and `GCG7` are drawn |
+| 'a cut load says so on the span line' | 2 | with `specialist_findings` answering every request with one `findingRow('c-p', params.before - 3600, 'svi')`: the text '24 columns · from THU 1 OCT 11:00 NY · older columns not loaded' is drawn. With `outlookReply` answering every request with one `leanRun(n, '30m', params.before - 3600)`, `n` counting up from 1, and the default specialist rows: the same text (K53, W16; control: the third test, whose span line has no such suffix) |
+
+-> verify: `cd frontend; npx vitest run src/features/intel/IntelPage.test.tsx` prints `Test Files
+1 failed (1)` and `Tests  28 failed (28)`. Every test fails inside `open`, at the wait for the
+group named "Specialist run cadence", which the page of today doesn't draw; the error is
+testing-library's, that it found no such group. Each wait runs to the 4,000 ms of
+`test/setup.ts`, so the run takes about two minutes: give the command a timeout of 300,000 ms.
+
+**6.4 G.** `features/intel/IntelPage.tsx` is rewritten. This step is the swap of the route (K36):
+`app/SectionRoute.tsx` isn't edited. The page holds the view's state and the clock, calls the
+hooks and the pure functions of phase 5, and draws phase 5's components. It formats no text of
+its own: every word comes from `stripModel`, `biasView`, `gridModel`, `wording.ts` or a
+component.
+
+| what | the behaviour it must have |
+|---|---|
+| `IntelPage()` | as today: it returns the page's inner component with `key` and `product` set to the active product, so a product switch starts every state again |
+| the state | `grain`, `'1h'` at first; `selectedCloseS`, null at first; `frame`, `'30m'` at first; `family`, null at first (the mockup's defaults, `:542-543`); and today's clock, a `Date.now()` value refreshed by a 1 s interval that is cleared on unmount |
+| the facts | `useProduct().facts[product]`. `decimals` is its `price_decimals`, or 2 with none; `symbol` is its `root_symbol`; `contract` is its `contract` |
+| the calendar | null when the facts or their `market_hours` are null. Otherwise one value that is memoised on `tz`, `open`, `close` and the holidays joined, so that a new facts object with the same calendar gives the same object (K51). This one value goes to both hooks, to `gridColumns`, to `gridModel` and to `biasView` |
+| the hooks | `useMarketState()`; `useCycleWindow(product, <the calendar>)`; `useOutlook(product, <the calendar>)`; and `useOutlookRun(product, <the id of the view's `shown`, or null>)`. All four are called on every render, with a null calendar too |
+| each render, with a calendar | `nowS` is the clock's whole seconds. `closes` is `gridColumns(cal, nowS, grain)`. `sel` is `resolveSelection(closes, selectedCloseS)`: the state keeps the close that the trader chose, and the grain resolves it on each render. The column is `{closeS: sel, isNow: false}`, or `{closeS: <the last close>, isNow: true}` when `sel` is null. `cycle` is `cycleInForce(<the cycles>, <the column>, nowS)`. The strip's texts are `stripModel({cycle, closeS: <the column's>, live: sel === null})`. The grid is `gridModel({cal, nowS, grain, cycles, runs, truncated})`, where `truncated` is true when either hook says so (K53). The bias view is `biasView` of `cal`, `nowS`, `frame`, the hook's `runs`, `selectedCloseS: sel`, the hook's `generating`, `generatingSinceMs`, `busyFrame` and `requestFailed`, and `phase: <the market's phase>` |
+| the strip | `SummaryStrip` with `title="INTEL"`, `marketStripProps(<the market>)` and `live` true only when `sel` is null (M19). Its children, in this order: `CadenceSeg` for the product (M1); an empty spacer that takes the free width (`itl-grow`); at a past close only, the existing `Chip` with the class `itl-warnline` and the strip's `viewing` text; the stepper (`itl-step`); the strip's `cycS` (`itl-muted itl-cycs`, `:315`); at a past close only, a button that reads `RETURN TO LIVE` (`itl-live`) and sets `selectedCloseS` to null; and `<KillzoneChip key={product} />` (M8), as today |
+| the stepper | a button named 'Earlier close' that reads `‹` (U+2039), the strip's `cycT` (`itl-cyc`), and a button named 'Later close' that reads `›` (U+203A) (`:310-314`); the two buttons carry `itl-sbtn`. A step starts from the index of the column shown (`sel`, or the last column) in `closes`. 'Earlier close' is disabled at index 0, and otherwise selects the close before. 'Later close' is disabled at the last index, and otherwise selects the close after; when that close is the last column it sets null, which is the live view (`:844-845`) |
+| Escape | a `keydown` of `Escape` on the document sets `selectedCloseS` to null when a close is selected (`:1065`). The listener is removed on unmount |
+| the body | under the strip, one wrapper (`itl-split`) with two children: an `aside` named "Bias" (`itl-biascol`, `:326`) and the right column (`itl-main`) |
+| the bias column | `BiasCard` with `frame`, the bias view, the hook's `run` and its status as `runStatus`, the list's status as `listStatus`, `symbol`, `contract`, `onFrame` (sets `frame`), `onGenerate` (calls the hook's `generate(frame)`) and `onFamily` (sets `family`) |
+| the right column, with no run to draw | the existing `EmptyState`: with `LOADING_CYCLES` as its title and `LOADING_CYCLES_NOTE` as its description while the cycles' status is `idle` or `loading` (W14); with `SPECIALIST_QUERY_FAILED` as its title when the status is `error` (W15); with `NO_CYCLES_YET` as its title when the status is `done` and no cycle is stored (W17). Nothing else is drawn in the column then |
+| the right column, otherwise | in the mockup's order (`:374-447`): a row (`itl-specs`) of four `SpecialistCard`s for `svi`, `liquidity`, `large_trades` and `options`, each with its finding in `cycle` (null with no cycle or no such finding) and `decimals`; `DeltaCard` with the `cumulative_delta` finding; `CandlesCard` with the `candles` finding; `FusionLine` with the cycle's fusion row (null with no cycle) and `model: engineName(cycle)` (K49); and `CycleGrid` with the grid's model, `grain`, `onGrain` (sets `grain`), `selectedCloseS: sel` and `onSelect` (sets `selectedCloseS`) |
+| a card's `hl` | true when `family` isn't null and `FAMILY[<the card's key>]` equals it |
+| with a null calendar | the strip holds `CadenceSeg`, the spacer and the `KZ` chip only, and the body is W14's `EmptyState` alone under the strip, with no `itl-split` wrapper around it, so that it sits in the middle of the page as on every other page (K54). Nothing is read: the two window hooks get null, and the run hook gets a null id |
+| the imports | `./intel.css` stays. The imports of `BriefsReader`, `IntelTabs`, `useBriefs`, `ageLabel` and `./specialists/specialists.css` go. No file is deleted in this step (step 6.6b) |
+
+-> verify: the 6.3 command prints `Test Files  1 passed (1)` and `Tests  28 passed (28)`. Then
+`cd frontend; npx vitest run src/app/router.test.tsx` prints `Test Files  1 passed (1)` and
+`Tests  6 passed (6)`: its first test opens `/gc/intel` through the real routes and the mock data
+source and finds the strip's `INTEL` title (`:15-19`), so it is the check that the route draws
+the new page. No other test renders `IntelPage`: its importers are `app/SectionRoute.tsx:11` and
+its own test file (a `Grep` before 2026-10-05T16:43:53Z, N60). The old components keep their own tests until step
+6.6b, and none of them renders this page.
+
+**6.5 G.** `features/intel/intel.css` is rewritten: it becomes the page's stylesheet (K36, K52,
+M10, M20). No red step comes first. A stylesheet has no behaviour that jsdom can read, and the
+red-before-green rule exempts colour and layout; the step's checks are the two commands below
+and the caller's look at the page in a browser after the phase. Every rule of today's file goes:
+all of it styles the briefs reader (N61). The declarations come from the mockup's own stylesheet
+(`docs/intel-redesign-mockup.html:8-261`), carried rule by rule as the tables say. The page
+imports the file (step 6.4), and no component does.
+
+| what | the behaviour it must have |
+|---|---|
+| a carried rule | keeps the mockup's declarations, in the mockup's order. Every class in its selector takes the prefix `itl-` (`.panel.hl` becomes `.itl-panel.itl-hl`, `.tc.L` becomes `.itl-tc.itl-L`). An element in a selector (`.pips i`, `.dl dt`, `.cc>div`, `.hd h2`) is the element that the component on disk draws in that place |
+| the tokens | `var(--mono)` becomes `var(--font-mono)`; `var(--sans)` becomes `var(--font-ui)`; `var(--fsd1)` becomes `1.5rem` and `var(--fsd3)` becomes `.875rem`. Every other variable that a carried rule reads is in the terminal's `tokens.css` under the same name (P76) |
+| the hatch | `var(--hatch)` isn't a token of the terminal. One grouped rule, for the defer chip and for the grid's `D` cell, holds the gradient of the mockup's `:17` as its `background-image` |
+| the two `px` line heights | `.cyc` (`:81`) and `.tl .lab` (`:163`) write a `px` line height inside the `font` shorthand, which the stylesheet contract test refuses (N58). Each keeps its shorthand with a line height of `1`, and a `line-height` declaration with the mockup's value (22px, 18px) follows it in the same rule |
+| motion | none. The mockup has no animation and no transition (N58), and the file adds none |
+
+| the mockup's lines | what they hold | carried |
+|---|---|---|
+| `:8-33` | the tokens and the two themes | no: the terminal's own |
+| `:34-40` | the base rules | two declarations only, because the terminal's `base.css` has neither (N61): `font-variant-numeric:tabular-nums` (`:36`) goes on `.itl-split`, and `p{margin:0}` (`:38`) becomes `.itl-panel p{margin:0}` |
+| `:41-44` | `.grow`, `.k`, `.muted`, `.up`, `.dn` | yes |
+| `:47-68` | the mockup's top bar and rail | no (M15) |
+| `:69` | `.wrap` | its width and its padding go on `.itl-split` (the next table) |
+| `:72-77` | the banner, `.ctl`, `.strip` | no: the strip is `SummaryStrip` (M1, M7) |
+| `:78-83` | the stepper, `.cyc`, `.cycs`, `.live` | yes. `.live` becomes `.itl-live`; the terminal's `.live` is the strip's pill (N58) |
+| `:84-85` | `.live.on` | no: the button is drawn at a past close only (M19) |
+| `:86-87` | the base chip and `.kk` | no (M20), but for `white-space:nowrap` (the next table) |
+| `:88-91` | the chip's four sides | yes, as `.chip.itl-long`, `.chip.itl-short`, `.chip.itl-defer` and `.chip.itl-warnline`. Each selector has two classes, so it outranks `Chip.css` in any load order |
+| `:92-93` | `.tag` | no (M7) |
+| `:94-97` | the base switch | no (M20) |
+| `:98-100` | `.seg.big`, `.seg i` | yes, as `.seg.itl-big button`, `.seg.itl-big button[aria-pressed="true"]` and `.seg.itl-big i` |
+| `:101-104` | `.anno` | no (M7) |
+| `:105-117` | the panel, its head and body, `.row`, `.key`, `.state`, `.dl` | yes |
+| `:120-122` | the split and its two columns | yes, as the next table changes them |
+| `:125-138` | the specialist cards, the candle cells, `.fine` | yes |
+| `:141-150` | the delta cells | yes |
+| `:153-154` | `.fus` | yes |
+| `:155-158` | `.dimrow`, `.dim` | no (M7) |
+| `:161-181` | the grid, its legend, `.rule` | yes |
+| `:184-229` | the BIAS card | yes |
+| `:231-260` | the six media queries | yes, without their `.dimrow`, `.shell`, `.rail`, `.clock`, `.brand` and `.ctl` lines |
+
+| a rule that differs from the mockup's | what it holds | why |
+|---|---|---|
+| `.itl-split` | the mockup's `.split` (`:120`), and with it `max-width:1480px`, `margin-inline:auto`, `padding:14px 16px 24px` and `font-variant-numeric:tabular-nums` | the width and the centring are `.wrap`'s (`:69`). The padding is the one that the terminal's `.grid` gives every other page (`shell/shell.css:84`), and K52's 56px counts its 14px |
+| `.itl-biascol` | `position:sticky`, `top:56px`, `max-height:calc(100vh - 114px)`, and the mockup's `overflow-y`, `scrollbar-width` and `scrollbar-color` (`:122`). At 1,080px and under, the mockup's own line (`:240`) | K52 |
+| `.itl-cycs` | the mockup's `min-width:0`, and `overflow:hidden`, `text-overflow:ellipsis`, `white-space:nowrap` | the terminal's strip is one row that doesn't wrap, and the mockup's wraps (N61). When the row is short, the run's sub-line is the child that shortens |
+| `.chip.itl-warnline`, and `.itl-split .chip` | `white-space:nowrap` | the mockup's base chip has it (`:86`) and the terminal's doesn't (N61). The first selector is the strip's chip, which is outside `.itl-split` |
+| `.itl-verdict.itl-N .itl-hl1` | `color:var(--ink)` | the mockup gives a neutral verdict the headline's own colour by having no rule for it (`:196-198`, `:1005`). This rule states that colour, so every name that step 5.32 puts on the verdict has a rule |
+
+-> verify, two commands. First, `cd frontend; npx vitest run src/theme/uiScale.cssContract.test.ts`
+prints `Test Files  1 passed (1)` and `Tests  6 passed (6)`. Second, the class-name check, in
+PowerShell from the worktree's root (its mechanics were tested on scratch files, N61):
+
+```powershell
+$dir = 'frontend/src/features/intel'
+$used = Get-ChildItem $dir -Recurse -Include *.tsx,*.ts -Exclude *.test.tsx,*.test.ts,testFixtures.ts | Select-String -Pattern 'itl-[A-Za-z0-9-]+' -AllMatches -CaseSensitive | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique -CaseSensitive
+$css = Select-String -Path "$dir/intel.css" -Pattern '\.(itl-[A-Za-z0-9-]+)' -AllMatches -CaseSensitive | ForEach-Object { $_.Matches | ForEach-Object { $_.Groups[1].Value } } | Sort-Object -Unique -CaseSensitive
+$missing = @($used | Where-Object { $css -cnotcontains $_ }); $unused = @($css | Where-Object { $used -cnotcontains $_ })
+"used $(@($used).Count), rules $(@($css).Count), missing $($missing.Count), unused $($unused.Count)"; "missing: $($missing -join ' ')"; "unused: $($unused -join ' ')"
+```
+
+It prints `used N, rules N, missing 0, unused 0` with one `N` on both sides, and two empty lists.
+A healthy run isn't empty: the first line always prints, and `N` is 36 or more. The steps name 36
+classes by hand (20 in phase 5's component steps, 12 in step 6.4, and four in the amendment of
+phase 5's "Class names" bullet), and the components add the mockup's other names (`itl-panel`,
+`itl-hd` and the rest), which this plan doesn't count. What a name on a list means, and the one
+thing to do about it:
+
+| the list | what it means | what to do |
+|---|---|---|
+| `missing` | a component carries a name that has no rule | if a step of phase 5 or 6 names the class, the file lacks the mockup's rule for it: add the rule. If no step names it, it is a class that the mockup's markup carries and its stylesheet never styles (`bias` at `:341`, `for` at `:359`): take it off the component |
+| `unused` | the file has a rule for a name that no component carries | find the element that carries the class in the mockup's markup. If a component of phase 5 or 6 draws that element, the component lacks the class, or builds its name from a part: write the name whole on that element. If no component draws the element, take the rule out and name it in the report |
+
+When the step changed a component, that component's own test command and the 6.3 command run
+again and print the counts that their steps give. A class added or taken off moves no test: the
+tests assert `itl-low` and `itl-hl` only, and both have a rule on the mockup (`:148`, `:106`).
+
+**6.6a R.** The removed detail route, red (P78; the `DetailRoute.tsx` row of "Deletions that the
+go covers"). Added to `app/router.test.tsx`, inside `describe('router (D3)')`. No test opens a
+detail path today (N62), so nothing pins where a bookmark of the old tab lands.
+
+| test | rows | the assertion |
+|---|---|---|
+| 'redirects the removed intel specialists detail to /gc/chart' | 1 | after `renderAt('/gc/intel/specialists')`, `document.querySelector('#chartbar')` isn't null. It is the assertion of 'redirects unknown sections to /gc/chart' (`:27-30`), on the old tab's path |
+
+-> verify: `cd frontend; npx vitest run src/app/router.test.tsx` prints `1 failed` and `6 passed`.
+The new test fails at its one assertion, with `#chartbar` null: the route still draws the old
+specialists page (`app/DetailRoute.tsx:24`). A failure of another kind, or of another test, is a
+stop.
+
+**6.6b G.** The deletions (ruling 3, K36; the table "Deletions that the go covers"; N62, N63).
+One commit, so that no commit holds an import of a file that is gone. It removes the files that
+only the old page and the briefs reader used, the names that those files alone read, and the
+detail route of step 6.6a. It touches no file under `services/` or `types/`: the brief's names
+there go in step 6.8.
+
+| what | the behaviour it must have |
+|---|---|
+| the 21 whole files | `git rm` on each file that the table names under "Whole files": the 19 under `frontend/src/features/intel/` and the two under `frontend/scripts/`. No other file is removed. A file that would have to go for the commit to hold together, and that the table doesn't name, is a stop |
+| `frontend/package.json` | three lines go, edited by hand: the scripts `headless:p9` and `headless:p12`, and the dependency `react-markdown`. No npm command is run, and `frontend/package-lock.json` isn't touched: it follows in step 6.9, which is the caller's (P100 to P102) |
+| `frontend/knip.json` | the `ignoreDependencies` key goes with the three comment lines above it (`:3-6`). The file is then the `project` key alone, with no comma after its list |
+| `app/DetailRoute.tsx` | the import of `SpecialistsPage` (`:9`) and the `intel` branch (`:24`) go, and the doc comment loses the words "P12 the intel specialists tab; " (`:13`). The fallthrough (`:25`) isn't edited: it is what step 6.6a's test now reaches |
+| `app/sections.ts`, the `intel` entry | `description` becomes `'The bias card and the specialists, by candle close.'`, and `chips` becomes `['Bias · 30m and 4H', 'Specialists', 'Cycles grid']`, with the middle dot (U+00B7) that the other entries use. No screen draws either (N60, N63), so these aren't words that the trader reads. `id`, `railLabel`, `title`, `phase` and `icon` aren't edited |
+| `features/flow/regimeTransition.ts`, the doc comment of `fmtHold` (`:144-148`) | loses its pointer to `intel/format.ts:ageLabel`, a file that is gone. The rest of the comment and the function aren't edited |
+| `features/intel/specialists/specialistCache.ts`, the header comment (`:1-17`) | is rewritten for what the file now is: the app-session cache of `useCycleWindow`, keyed `{product}|WINDOW`, so that a return to the page draws the last cycles at once while a read runs behind them; and it isn't persisted, so a reload goes to the server. It names no file that is gone, no tab, no count of queries and no RANGE mode. No line of code in the file changes |
+
+`features/intel/specialists/specialistCycle.ts`:
+
+| what | the behaviour it must have |
+|---|---|
+| the names that go | `Bias`; `FLOW_LEG_KEYS`; `DIMENSION_CARDS`; `TIMELINE_DIMENSION_ROWS`; `NOT_BUILT_CLASS` and `isNotBuilt`; `CycleBrief`; `CycleMech`; `DIRECTIVE_BLOCK_RE`, `BIAS_LINE_RE` and `parseDirectiveBias`; `normalizeMech`; `normalizeBrief`; `HealthRow` and `aggregateHealth`; `BiasVariant`, `biasGlyph` and `biasVariant`. Each goes with its comment, and the heading comment of the display helpers goes with the last three. After the deleted files, none has a reader outside this module and its test (N62) |
+| `SpecialistCycle` | loses the fields `brief` and `mech` |
+| `buildCycles` | takes two arguments, `(findings, fusions)`. The two loops over briefs and mech rows go, and a new cycle is made without the two fields. A cycle's `generatedAt` is the greatest non-null value among its fusion row's and its findings', or null with none. Grouping, the dropped empty key and the ascending order don't change. For a call with no brief and no mech row it returns what it returns today (N63) |
+| what stays | `SpecialistFinding`, `FusionPanel`, `SpecialistCycle`, `normalizeFinding`, `parseFlowVote`, `normalizeFusion`, `buildCycles`, `groupKey`, and the four types and two fields of step 5.10 |
+| `FlowVote` | stays, and loses `export` when a `Grep` for `\bFlowVote\b` over `frontend/src` finds it in no other file. Its one importer today is `PanelNow.tsx`, which goes (N62) |
+| the comments | the header comment (`:1-15`) names two domains, `specialist_findings` and `fusion_panels`, and says that a cycle carries its findings and its fusion row; it names no brief and no directive. The doc comment of `buildCycles` (`:273-278`) and the comment above the timestamp (`:320`) name no brief, no timeline and no "Panel Now" |
+| the two callers that phase 5 wrote | `specialists/useCycleWindow.ts` (step 5.20) and `cyclesOf` in `testFixtures.ts` (the fixtures table of phase 5, first used in step 5.15) drop the third argument, `[]` |
+
+`features/intel/specialists/specialistCycle.test.ts`, rewritten for what stays. Thirteen tests
+go, each with the behaviour that it tested:
+
+| what | the change |
+|---|---|
+| the import list (`:5-15`) | loses `aggregateHealth`, `biasVariant`, `normalizeBrief`, `normalizeMech` and `parseDirectiveBias` |
+| `describe('parseDirectiveBias …')` (`:61-79`) | goes: 5 tests |
+| the first test of `describe('buildCycles …')` (`:82-107`) | is renamed 'folds the findings and the fusion row of one cycle together'. Its `briefs` arrange (`:95-101`) and its last assertion, on `cycles[0].brief` (`:106`), go, and it calls `buildCycles(findings, fusion)`. Its three other assertions aren't edited |
+| the other two tests of that block (`:109-125`) | each call loses its third argument. No assertion is edited |
+| `describe('normalizeMech + buildCycles mech attach (P12-1)')` (`:128-166`) | goes: 4 tests |
+| `describe('aggregateHealth …')` (`:168-182`) | goes: 1 test |
+| the loop over four domains (`:187`) | keeps `specialist_findings` and `fusion_panels`: 2 tests fewer. The test's body isn't edited. Step 6.8 can then take the other two domains out of the mock |
+| `describe('biasVariant')` (`:262-269`) | goes: 1 test |
+| everything else | isn't edited: `parseFlowVote`, the three tests that read `specialist_findings`, the two tests of the mock's enum words, and step 5.9's `describe('cells')` |
+
+The assertion on `cycles[0].brief` goes because the behaviour goes: a cycle no longer carries a
+brief. That isn't the mark of a test that was pinned to structure.
+
+-> verify, five commands, the first after the commit and the rest before it:
+
+1. `git show --name-status --diff-filter=D --format= HEAD` prints 21 lines, each a `D` and a path
+   that the table names.
+2. The 6.6a command prints `Test Files  1 passed (1)` and `Tests  7 passed (7)`.
+3. `cd frontend; npx vitest run src/features/intel/specialists/specialistCycle.test.ts` prints
+   its baseline less 4 passed, and no failure: step 5.10 added 9 and this step takes 13. That is
+   `Tests  24 passed (24)` on the 28 tests that the file holds today by a count of its `it` calls
+   (N62).
+4. `cd frontend; npx vitest run src/features/intel src/app`, with a timeout of 300,000 ms, prints
+   no failed file and no failed test. By N62's count it runs 18 test files: the two of today that
+   stay, phase 5's thirteen, and the three of `src/app`.
+5. The count check, in PowerShell from the worktree's root, prints `0`:
+
+```powershell
+$p = 'BriefsReader|useBriefs|parseBrief|SpecialistsPage|PanelNow|FusionStrip|CycleTimeline|HealthTiles|IntelTabs|useSpecialistCycles|specialists\.css|intel/format|DIMENSION_CARDS|TIMELINE_DIMENSION_ROWS|isNotBuilt|NOT_BUILT_CLASS|CycleBrief|CycleMech|normalizeBrief|normalizeMech|parseDirectiveBias|HealthRow|aggregateHealth|FLOW_LEG_KEYS|biasGlyph|biasVariant|BiasVariant|react-markdown'
+@(Get-ChildItem frontend/src/features, frontend/src/app -Recurse -File | Select-String -CaseSensitive -Pattern $p).Count
+```
+
+   On today's tree it prints 199 (N63), so a `0` is the lines having gone and not a command that
+   found nothing to read. A count above zero is a line to reword or remove; to see the lines, run
+   the second line without `@(` and `).Count`. A match in a file that phase 5 wrote is a comment
+   that names a thing that is gone, and it is reworded in this commit.
+
+A sixth check needs no output: `frontend/package.json` and `frontend/knip.json` still parse. For
+the first, `python -c "import json;json.load(open('frontend/package.json',encoding='utf-8'));print('ok')"`
+prints `ok`. The second holds no comment after this step, so the same command on its path prints
+`ok` too.
+
+**6.7 R.** The brief's names leave the terminal, red (ruling 3, K21). Two test files; no other
+file is edited.
+
+In `services/mock/fixtures/contract.test.ts`, two tests added to `describe('contract
+enumerations match ws_contract.json')`, on the model of the two signal tests there (`:56-64`):
+
+| test | rows | the assertion |
+|---|---|---|
+| 'the terminal declares no brief event' | 1 | `CONTRACT_EVENT_TYPES` doesn't contain `'MARKET_BRIEF'` |
+| 'the terminal declares no brief history domain' | 1 | `CONTRACT_HISTORY_DOMAINS` contains none of `'market_briefs'`, `'staging_market_briefs'` and `'mech_directives'` |
+
+In `services/ws/topics.test.ts`, inside `describe('the active product topic set')`:
+
+| test | rows | the assertion |
+|---|---|---|
+| 'carries OUTLOOK and SPECIALIST_CYCLE on the intel section and nowhere else' (new) | 1 | `topicsForSection('intel')` contains `'OUTLOOK'` and `'SPECIALIST_CYCLE'`; `BASE_TOPICS` contains neither; `topicsForSection('chart')` contains neither. It is the form of the `NEWS_STATE` test (`:69-76`) |
+| 'subscribes to no brief topic, on the base set or on any section' (new) | 1 | over the same sweep that the signal test builds (`:98-99`): it doesn't contain `'MARKET_BRIEF'`, and, as the control, it does contain `'OUTLOOK'` |
+| 'subscribes to no signal topic, on the base set or on any section' (`:97-104`) | 1 | its control (`:103`) names `'OUTLOOK'` in place of `'MARKET_BRIEF'`. Its two signal assertions aren't edited. The control has to name a topic that stays subscribed, and the brief doesn't |
+
+-> verify, two commands. `cd frontend; npx vitest run src/services/mock/fixtures/contract.test.ts`
+prints `2 failed` and its baseline plus 3 passed (the count after step 5.4): each new test fails
+because the list still holds the name. `cd frontend; npx vitest run src/services/ws/topics.test.ts`
+prints `3 failed` and its baseline less 1 passed, which is 9 on the ten `it` calls that the file
+holds today (N62). The first new test fails because the intel set has no `'OUTLOOK'`; the second
+because the sweep holds `'MARKET_BRIEF'`; and the signal test fails at its control, with its two
+signal assertions passing before it. Both files are in the baselines table.
+
+**6.8 G.** The terminal stops declaring the brief (ruling 3, K21; the rows of "Deletions that the
+go covers" for `types/`, `services/` and the contract). One commit. Nothing under `src/`, the
+backend, changes: the backend still writes the hourly brief, still sends `MARKET_BRIEF`, and
+still serves the three domains, and no step touches that.
+
+| where | the behaviour it must have |
+|---|---|
+| `frontend/contract/ws_contract.json` | `terminal_unused.events` gains `MARKET_BRIEF`, and `terminal_unused.history` gains `market_briefs`, `staging_market_briefs` and `mech_directives`. Nothing is removed from the file: its `events` and `history` keys describe what the backend sends, and they stay |
+| `types/events.ts` | `'MARKET_BRIEF'` leaves `CONTRACT_EVENT_TYPES` (`:37`); `MarketBriefEvent` goes with its doc comment (`:251-258`); its line leaves `WireEventMap` (`:549`) |
+| `types/history.ts` | `'market_briefs'` (`:42`), `'staging_market_briefs'` (`:47`), and `'mech_directives'` with the comment above it (`:48-49`) leave `CONTRACT_HISTORY_DOMAINS`. The comment at `:44` isn't edited: it stays true of the two domains under it |
+| `services/ws/topics.ts` | the intel line of `SECTION_TOPICS` (`:48`) becomes `intel: ['OUTLOOK', 'SPECIALIST_CYCLE']`. From here the intel route asks the server for the two events that `useOutlook` and `useCycleWindow` listen for |
+| `services/mock/orchestrator.ts` | `'MARKET_BRIEF'` leaves `SLOW_EVENTS` (`:44`) |
+| `services/mock/fixtures/events.ts` | `buildMarketBrief` (`:408-418`), `LIVE_BRIEF_MD` with its doc comment (`:420-433`), and the `MARKET_BRIEF` entry of `EVENT_BUILDERS` (`:1138`) go |
+| `services/mock/history.ts` | every entry for the three domains goes: in `CURSOR_FIELD` (`:34`, `:51`, `:52-53`), in `ISO_CURSOR_DOMAINS` (`:131`, `:134`, `:135`), in `STEP` (`:153`, `:158`, `:159-161`) and in `ROW_BUILDERS` (`:549-555`, `:624-653`, `:654-687`), each builder with the comment above it. `mockCycleId`, `SPECIALIST_BIASES`, `pick` and `randInt` keep their users in the two builders that stay (N62), so no import or helper is orphaned; one that is orphaned after all goes in this commit |
+| `services/mock/history.ts`, the comments | the comment above `specialist_findings` in `CURSOR_FIELD` (`:44-48`) names the two serializers that stay and no brief. In the doc comment of `ISO_CURSOR_DOMAINS`, the P9 paragraph (`:91-94`) and the P12-1 paragraph (`:101-103`) go, and the P12 paragraph (`:96-99`) names `specialist_findings` and `fusion_panels` and the hook `useCycleWindow`. The comments in `STEP` (`:154-155`) and above `mockCycleId` (`:205`) say "findings and fusion", for two domains |
+| `services/datasource/MockDataSource.ts` | the three action names leave `MOCK_ACTIONS` (`:38-40`); the three cases go with the comment inside them (`:190-196`); `listBriefs` (`:250-260`), `getBrief` with its doc comment (`:262-278`), `FIVE_SECTION_BRIEF_MD` (`:281-304`) and `WEEKLY_BRIEF_MD` (`:306-312`) go. A request for one of the three then throws at the existing check of `MOCK_ACTIONS` (`:123`), as any unknown action does. `pick`, `randInt`, `seededStream` and `numOrDefault` keep a user each (N62) |
+| `services/ws/latestFrameCache.ts`, the comment at `:19-20` | its list of streams loses `MARKET_BRIEF`. No code changes |
+
+-> verify, five commands:
+
+1. The first 6.7 command prints its baseline plus 1 passed and no failure: the count after step
+   5.4, less the four tests that the contract test made for the four names (N63), plus the two
+   of step 6.7.
+2. The second 6.7 command prints its baseline plus 2 passed and no failure, which is `Tests  12
+   passed (12)` on N62's count.
+3. `cd frontend; npx vitest run src/services/datasource/MockDataSource.test.ts` prints its
+   baseline plus 4 passed (the count after step 5.6): no test of that file names a brief action
+   (N58).
+4. The third command of step 6.6b prints the count that it printed there: the two domains that
+   its loop still reads are the two that stay.
+5. The count check, in PowerShell from the worktree's root, prints `0`:
+
+```powershell
+$p = 'MARKET_BRIEF|MarketBrief|market_brief|mech_directives|list_briefs|get_brief|generate_brief|listBriefs|getBrief|BRIEF_MD|BriefsReader|useSpecialistCycles|normalize_brief_history'
+@(Get-ChildItem frontend/src -Recurse -Include *.ts,*.tsx -Exclude *.test.ts,*.test.tsx | Select-String -CaseSensitive -Pattern $p).Count
+```
+
+   On today's tree it prints 91 (N63). Test files are left out because the tests of step 6.7
+   name the brief on purpose. A count above zero is a line to remove or reword in this commit.
+
+**6.9 caller.** The lock follows `package.json` (P100 to P102). The implementer never runs this:
+its `node_modules` is a junction into the main tree. After the eighth dispatch has returned and
+its commits are on the branch, in the worktree's `frontend/`:
+
+1. `npm install --package-lock-only --ignore-scripts` -> verify: `git -C
+   D:/bs-worktrees/bs-intel-part2 status --short` lists `frontend/package-lock.json` and no
+   other path.
+2. -> verify: `(Select-String -Path frontend/package-lock.json -Pattern 'react-markdown').Count`
+   prints `0`. It prints 3 today (N62).
+3. -> verify: read `git diff -- frontend/package-lock.json` whole. The lock loses
+   `react-markdown` and the packages that only it needed, so the diff is deletions. Whether npm
+   also inserts a line here isn't measured (P102 measured the removal, on a scratch package). So
+   read every inserted line: a changed `version`, `resolved` or `integrity` value, or a package
+   that the lock didn't hold, is a stop, because the lock then moved for a reason that isn't
+   this task's, and that reason is found before the commit.
+4. -> verify: `(Get-Item D:\bs-worktrees\bs-intel-part2\frontend\node_modules -Force).LinkType`
+   prints `Junction`, and `Test-Path "C:\Users\Tatenda
+   Bwerinofa\Projects\booksmart-terminal\frontend\node_modules\react-markdown\package.json"`
+   prints `True`: the main tree's page still imports the package until the merge.
+5. Commit the lock alone on the branch, path-scoped.
+
+The deploy installs with `npm ci` (P101), so the lock and `package.json` have to agree on the
+branch before the merge; R23 carries what happens when they don't.
+
+**Caller's gates after phase 6:** in the worktree's `frontend/`, after the guard and after step
+6.9: `npx tsc -b`; `npx vitest run` with no failure; `npm run lint`; `npm run knip`, which is a
+gate from here (the new page mounts every module of phase 5, and the old ones are gone); and
+`npm run check:no-legacy-client`. Then, from the worktree's root, the backend gates once more,
+because the branch is about to merge: `PYTHONPATH=src python -m pytest tests -q`, `python -m
+ruff check --no-cache src scripts tests`, and `python scripts/vale_changed.py`.
+
+**The caller's look at the page**, once, in a browser. No test can stand in for it: jsdom lays
+nothing out. In the worktree's `frontend/`, with `VITE_USE_MOCK` set to `true`
+(`app/providers.tsx:73`), `npm run dev`, then `/gc/intel` on the dev server. Never `npm run
+build` (the implementer's rules). Four things, each a yes or a no:
+
+| what to look at | what a yes is | from |
+|---|---|---|
+| the bias column while the right column scrolls | it stays under the strip with a gap above it, and nothing of it is hidden behind the strip; at UI scale 110 too | K52 |
+| the Cycles grid on a window about 1,000px wide | it opens with the newest column in view, and a change of the grain puts the newest column in view again | step 5.30, N57 |
+| the strip at a past close, on a window about 1,100px wide | it is one row: the run's sub-line shortens with an ellipsis, and the `RETURN TO LIVE` button and the `KZ` chip are whole | step 6.5 |
+| the page in both themes | every card, chip and cell of the mockup has its colour: no white box, no unstyled text | step 6.5 |
+
+A no is a fix of `intel.css` on the branch through the implementer, on a brief of its own, with
+the class-name check of step 6.5 run again; it isn't a reason to reopen a decision.
+
+### After phase 6: the review, the merge, the key, and the deploy
+
+These are the caller's steps, `L1` to `L10`, and one of them is the operator's. They aren't a
+seventh phase: no implementer runs in them, except on a fix brief that the review sends back.
+C9 is met by L5 to L7. No step holds a secret, and no session opens `.env.prod` in any of them.
+
+| step | whose | what | it waits for |
+|---|---|---|---|
+| L1 | caller | the code review of the branch (K38) | the operator's go |
+| L2 | caller | the deploy note, committed on the branch | L1 and its fixes |
+| L3 | caller | `main` merged into the branch, and the gates on that tree | L2 |
+| L4 | caller | the fast-forward of `main` (K37's one merge) | the operator's go |
+| L5 | caller | whether anything else is staged in `.env.prod` | L4 |
+| L6 | the operator | the key, by its name | L5 |
+| L7 | caller | the dry run: what the next `up` recreates | L6 |
+| L8 | caller | the deploy | the operator's go, which names the window |
+| L9 | caller | the checks after the deploy | L8 |
+| L10 | caller | the record, the note retired, the worktree removed | L9 |
+
+L4 to L9 are one sitting. The reason is K37's: from the moment `main` holds the branch, any
+session's deploy ships the page and the bias, and from the moment the key is in the file, any
+session's recreate fires it.
+
+**The order against the two migrations.** The key goes into the file first and is inert there.
+`scripts/deploy.ps1` then runs its own order, which is never taken apart: it builds, it migrates
+on the new image while the old containers still run (`:573`), and only then does `up -d` create
+the containers (`:585`, P52). So a product container gets the new image, the new schema, and the
+key at the same create.
+
+| moment | schema head | image that runs | key in a product container | the bias |
+|---|---|---|---|---|
+| before L6 | `0049` | old | no | doesn't exist |
+| after L6, before L8 | `0049` | old | no; staged in the file | doesn't exist |
+| in L8, after the migration gate | `0051` | old | no | doesn't exist. The old code writes its finding rows with `cells` null, which the nullable column takes (step 1.2), and never names `outlook_runs` |
+| in L8, after `up -d` | `0051` | new | yes | runs on its schedule (K15) |
+
+Three other orders, and what each does:
+
+| order | what happens |
+|---|---|
+| the deploy before the key | Safe. Every bias run is stored `no_answer` (K13) and the card shows W3 with the facts. The key then needs a recreate of its own; see "If the deploy ran without the key" below |
+| the key, then a recreate by another session before L8 | No behaviour changes: no code on an image path has ever named the key (N63). The cost is the recreate itself, at a time nobody chose (R5) |
+| the new image before the migrations | It can't happen through the script. A raw `docker compose up -d --build` skips the migration gate and the notes (`docs/deploy-notes.md:13-14`), and the new code then writes `cells` to a table that has no such column, inside the hourly cycle. So the deploy is the script, whole |
+
+Rejected: a line in the script's own preflight (`Assert-ProdAIRoute`, `scripts/deploy.ps1:206-231`)
+that requires `OPENCODE_API_KEY`. It would stop every session's deploy on a key that the product
+is designed to run without (K13), and it is an edit to a script this task doesn't own. The note
+of L2 tells whoever deploys instead.
+
+**L1 caller, on a go. The code review (K38).** One `opus-code-reviewer` run on the commits that
+`git log --oneline main..intel-part2` lists. Its scope is the files those commits change and
+their direct callers and callees. The dispatch is logged in the task's STATUS in the turn it
+happens, with the report path, the sha the reviewer reads, the scope, and the `ls` that shows
+whether it left a report. The report goes to a tracked file before the next action:
+`docs/intel-redesign-part2-code-review.md`, with its `!docs/intel-redesign-part2-code-review.md`
+line in `.gitignore`. Findings are batched into one fix brief under `tasks/`, which
+`sonnet-implementer-high` carries out in the worktree under the implementer's rules; a fix that
+changes behaviour is red before green. A second round reads the fix commits alone. From a third
+round, a finding that doesn't block becomes a row in `docs/work-inventory.md` with a trigger
+(D564). The caller's `trace-to-request` pass is a separate reading and comes before L4.
+-> verify: `git ls-files docs/intel-redesign-part2-code-review.md` prints the path; every
+blocker in the report names a fix commit on the branch, or the report names no blocker; and the
+caller's gates after phase 6 pass on the branch as the fixes left it.
+
+**L2 caller. The deploy note, on the branch.** In the worktree, `docs/deploy-notes.md` gains two
+open items. The file is tracked, and the script prints its open items to whoever deploys (N63).
+The items go on the branch so that they reach `main` in the same fast-forward as the code: there
+is then no commit of `main` that holds the bias and lacks the note.
+
+| under | what the item has to say |
+|---|---|
+| `## BEFORE` | This image holds the Intel bias, which reads `OPENCODE_API_KEY` from the container's environment. The operator adds that name to `.env.prod` before the deploy. The write stages a recreate of every `env_file` service, the bridge among them, so step L7 of this plan is read before `up`. A deploy without the key is safe: each bias run is stored with no answer, and the key then needs a recreate of the three products |
+| `## AFTER` | Step L9 of this plan: the name `OPENCODE_API_KEY` is in each product container, and each product's first `outlook_runs` row has `status` `answered` |
+
+Each item starts `- [ ]`, names this plan's path, and holds no value.
+-> verify, in the worktree: `git show --stat --format= HEAD` lists `docs/deploy-notes.md` and no
+other file; `Grep` for `OPENCODE_API_KEY` over that file finds a line under each heading; and
+`python scripts/vale_changed.py` reports no new alert on it.
+
+**L3 caller. `main` into the branch, and the gates on that tree.** In the worktree, the caller
+notes `git rev-parse HEAD` as the sha before, and runs `git merge main`. It isn't a rebase: a
+rebase rewrites the shas that the task's STATUS and the review cite, and git runs no hook on
+one. Git runs no pre-commit hook on this merge commit either, so the gates below are the check.
+
+1. -> verify: `git status --short` prints nothing. A conflict is a stop. The caller reads what
+   the other session changed in that file before any resolution, because the step that wrote the
+   branch's side was written against the file as it stood at `bab53de5`.
+2. The chain (CONTRACT check 3). -> verify: `ls alembic/versions` ends with
+   `0049_news_items_event_time_utc.py`, `0050_specialist_finding_cells.py` and
+   `0051_outlook_runs.py`; and `Grep` for `^down_revision.*"00(49|50|51)"` over
+   `alembic/versions` finds two lines, `"0049"` in the `0050` file and `"0050"` in the `0051`
+   file. Today the same `Grep` finds none (N63). A third line, or a second file numbered `0050`
+   or `0051`, means that `main` gained a migration: R16.
+3. The lock (R23). -> verify: `git diff --name-only <the sha before> HEAD --
+   frontend/package.json frontend/package-lock.json` prints nothing, so the merge brought no
+   change to either file; and the second check of step 6.9 still prints `0`. If the diff names
+   a file, step 6.9 is run again on this tree, with all five of its checks.
+4. The caller's gates after phase 6, all of them, on this tree.
+
+**L4 caller, on a go. The merge.** In the main tree: `git merge --ff-only intel-part2`.
+-> verify: `git rev-parse main` prints the sha that `git -C D:/bs-worktrees/bs-intel-part2
+rev-parse HEAD` prints. The tree that L3 tested is then the tree that ships. If git refuses
+because `main` moved after L3, L3 runs again. If git refuses because a file with a local change
+would be overwritten, that change is another session's work in the shared tree: it is a stop,
+and never a `git stash`.
+
+**L5 caller. Is anything else staged in `.env.prod`?** Two reads that print no name and no
+value, in the main tree.
+
+1. `(Get-Item .env.prod).LastWriteTimeUtc.ToString('o')`, and `docker inspect <container>
+   --format '{{.Created}}'` for `booksmart-booksmart-1`, `booksmart-booksmart-es-1`,
+   `booksmart-booksmart-nq-1`, `booksmart-watchdog-1` and `booksmart-rithmic-bridge-1`.
+   -> verify: the file's stamp is earlier than all five. It was on 2026-10-05 at 17:25:12Z
+   (N63); that reading expires, so it is taken again here.
+2. `grep -c '^[A-Za-z_][A-Za-z0-9_]*=' .env.prod` -> the caller notes the number. It was 83 on
+   2026-10-05 at 17:28:44Z (N63).
+
+A file stamp later than a container's means that an earlier write is staged, and the deploy
+would fire it together with the key. That is a stop for L6: the caller runs the names-only
+comparison that AGENTS.md gives for this file, and settles what it finds with the operator.
+
+**L6 the operator. The key, by its name.** The operator adds one line to `.env.prod`: the name
+`OPENCODE_API_KEY`, an equals sign, and the key, in the form of the file's other lines. No
+session opens the file, copies it, or is given the value. A session's `sed -i` isn't the route
+here: that rule covers a change to one existing key, and for a new line the value would have to
+pass through a transcript. One thing to tell the operator with the step: AGENTS.md's comparison
+rule for this file collapses `$$` to `$`, so a `$` inside the key is written twice. This run
+measured nothing about that.
+
+What the write is: a staged deploy. It does nothing until a container of one of the five
+`env_file` services is created (P51), and then it is in that container's environment. Its one
+reader is `ask` in `src/booksmart/outlook/models.py` (K12), which only this plan's image holds.
+
+-> verify, by the caller, each printing a count or a redacted name:
+
+1. `grep -n "OPENCODE" .env.prod | sed 's/=.*/=<redacted>/'` prints one line, a line number and
+   `OPENCODE_API_KEY=<redacted>`.
+2. `grep -c '^OPENCODE_API_KEY=[^[:space:]]' .env.prod` prints `1`: the name starts a line, and
+   a value follows it.
+3. The count of L5 is higher by exactly one.
+
+**L7 caller. The dry run.** In PowerShell, in the main tree, with `CADDY_DOMAIN` in the shell as
+L8 sets it: `cmd /c "docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml
+--env-file .env.prod -p booksmart --dry-run up -d > <a scratch file> 2>&1"`, then `Select-String
+-Path <the scratch file> -Pattern 'Container '`. Only those lines are read, and the scratch
+file is deleted afterwards. Compose v5.1.4 on this host lists `--dry-run` (N63). The command
+reads `.env.prod` and prints what it would do to each container, not what the file holds; the
+filter is there because that second half wasn't measured in this run.
+
+Expected: `Recreate` for the five app containers and `Running` for the `timescaledb` and `nats`
+containers. That is Compose's documented behaviour for a changed `env_file`, and no run of this
+plan has seen it on this stack (N63).
+
+-> verify: no line for the `timescaledb` container or the `nats` container says `Recreate`. One
+that does is a STOP, and its cause is found before L8: `docs/deploy-notes.md:251` and `:263`
+describe the tape that such a recreate costs. The lines for the five app containers go into the
+task's STATUS as the measured recreate set.
+
+Either result for the five is acceptable to L8, because the deploy recreates the three products
+in any case, for their new image, and they get the key at that create. What the dry run decides
+is the window. With `booksmart-rithmic-bridge-1` on the list, the deploy drops the feed of all
+three products for the length of the bridge's reconnect. This plan's recommendation is then the
+daily break, 17:00 to 18:00 New York (P38), or a closed market. The last deploy recreated all
+five containers at 06:06Z on a Monday (N63), so a bridge recreate may be part of every deploy
+here; whether it is wasn't measured. The window is the operator's, and the go for L8 names it.
+
+**L8 caller, on a go that names the window. The deploy.** From the main tree, at the commit of
+L4, in PowerShell: `CADDY_DOMAIN` set in the shell, then `.\scripts\deploy.ps1`, whole.
+
+Three checks first:
+
+1. `CADDY_DOMAIN` is the running edge's value, read with the command that
+   `scripts/deploy.ps1:145-147` prints, and never typed from a record. The script recreates
+   caddy with whatever the shell holds (N63, R8).
+2. `git status --porcelain --untracked-files=no`, which is the script's own dirty-tree gate
+   (`:466-471`). If it lists a path that the image or the SPA build takes (a `COPY` source of
+   the Dockerfile, derived as AGENTS.md derives the list, or anything under `frontend/`), that
+   is a stop until the path is committed or its owner settles it. If every listed path is
+   outside those, `-Force` is allowed, and the image's tag ends in `-dirty`.
+3. No implementer is running (the Dispatches rule), because `Build-Spa` runs `npm ci` in the
+   main tree's `frontend/` (P101), which every worktree's junction points at.
+
+What the script does, in its order (N63), and what each stage is for this change:
+
+| stage | line | for this change |
+|---|---|---|
+| the BEFORE notes | `:453` | the item of L2 prints |
+| the preflight checks | `:454-456` | none of them reads `OPENCODE_API_KEY` (`:206-231`) |
+| the `:rollback` tags | `:489-504` | the old images are kept |
+| `Build-Spa` | `:509` | `npm ci` on the lock of step 6.9 (R23), then the build into `frontend/dist.next` |
+| `compose build` | `:511` | the image with `booksmart.outlook` and the two migrations |
+| the migration gate | `:573` | `0050` and `0051`, while the old containers run. Both add and neither changes: a nullable column and a new table |
+| the SPA swap | `:583` | the new page is on disk |
+| `up -d` | `:585` | the containers are created: the new image, the key |
+| the caddy recreate | `:591` | the edge serves the new page |
+| the health gate | `:593` onward | a crash loop rolls the images back. The schema stays at `0051` (`:649`), which the old image runs on |
+
+-> verify: the script ends after its health gate and prints the AFTER notes, the item of L2
+among them. If it stops earlier, its own message says what is untouched. `.\scripts\deploy.ps1
+-Rollback` undoes the last deploy alone, so it is this deploy's undo only until another deploy
+runs.
+
+**L9 caller. After the deploy.** Database reads use the form of AGENTS.md: `docker compose
+--env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "..."`.
+
+1. The key reached each product. For each of the three product containers:
+   `(docker inspect <container> | ConvertFrom-Json).Config.Env | ForEach-Object { ($_ -split
+   '=', 2)[0] } | Where-Object { $_ -like 'OPENCODE*' }` -> verify: it prints
+   `OPENCODE_API_KEY`. It prints names alone.
+2. The schema. `select table_schema, table_name from information_schema.tables where table_name
+   = 'outlook_runs';` -> verify: one row, `booksmart_data` and `outlook_runs`. `select count(*)
+   from information_schema.columns where table_schema = 'booksmart_data' and table_name =
+   'staging_specialist_findings' and column_name = 'cells';` -> verify: `1`. Before the deploy
+   the first prints no row and the second prints `0`.
+3. The cells (C1), after the first hourly cycle that follows the deploy. `select count(*) from
+   booksmart_data.staging_specialist_findings where generated_at > now() - interval '2 hours'
+   and cells is not null;` -> verify: more than 0. Each hourly cycle adds two such rows per
+   product, the `cumulative_delta` row and the `candles` row.
+4. CONTRACT check 9, its first half. The query of that check -> verify: `0`, with every cadence
+   at `hour`, which is where the setting opens (K24).
+5. CONTRACT check 9, its second half, and the seam. `select instrument, frame, trigger, status,
+   model, close_at, generated_at, (attempts::text like '%OPENCODE_API_KEY is not set%') as
+   key_missing from booksmart_data.outlook_runs where generated_at > now() - interval '2 hours'
+   order by generated_at;` -> verify: for each of `GC`, `ES` and `NQ`, one row with `trigger`
+   `scheduled` and `frame` `30m`, whose `close_at` is the first scheduled 30m close after that
+   product's start, and whose `status` is `answered`. The query prints a yes or a no about the
+   attempts and never their text.
+6. CONTRACT check 10: `/gc/intel`, `/es/intel` and `/nq/intel` on the deployed terminal each
+   draw the BIAS card and the Cycles grid, and no briefs reader.
+7. The logs, read as AGENTS.md says to read them (`--tail 200` first, and the newest stamp near
+   now): no `outlook.run_failed`, and no traceback that names `outlook` or `half_hour`.
+
+When check 5 can be read: a run starts 150 s after its close (K15) and one `ask` can last 1,200
+s (P45), so the row is there between 150 s and 1,350 s after the close. After a deploy in the
+daily break the first scheduled close is 18:30 New York, because the 18:00 close isn't scheduled
+(A1). While the market is closed there is no run and no row (K15, A1), and GENERATE NOW is off
+(M13): check 5 then waits for the reopen, and the deploy isn't held open for it.
+
+How to read check 5's row:
+
+| `status` | `key_missing` | what it means | what follows |
+|---|---|---|---|
+| `answered` | false | the route answers | a pass |
+| `no_answer` | true | the key isn't in that process | check 1 again. Either the container was created before L6, or the name in the file isn't the name the code reads |
+| `no_answer` | false | every model refused or timed out | It is the account's: its funds, its limit, or a model ID the provider dropped. That goes to the operator. The card shows W3 meanwhile, and nothing else is affected (K13) |
+| `unavailable` | null | the sheet couldn't be built | `error` holds the application's sentence. Stale bars right after a start are the expected case, and the next close is the retry |
+| `failed` | any | an exception inside the run | a defect: `diagnose` binds, from the `outlook.run_failed` line |
+| no row | | the run is still in flight, the market is closed, or the loop isn't running | wait until 1,350 s after the close; then check 7 |
+
+**L10 caller. The record, the note, and the worktree.**
+
+1. The `Dnnn` row in `docs/work-inventory.md`, allocated by the caller as AGENTS.md says. This
+   plan allocates none (the CONTRACT's anti-goal).
+2. The two items of L2 are ticked to `- [x]` once L9 passes, and committed path-scoped.
+   -> verify: `Grep` for `^- \[ \].*OPENCODE_API_KEY` over `docs/deploy-notes.md` finds nothing.
+3. The worktree is removed as step 4 of "The worktree and its base" says, and then `git branch
+   -d intel-part2`. -> verify: git deletes the branch without `-D`, which it does only for a
+   branch that `main` holds; `git worktree list` no longer names `bs-intel-part2`.
+
+**If the deploy ran without the key.** This is the first row of the table of orders: another
+session deployed `main` between L4 and L6, or the operator chose to add the key later. The page
+and the schedule work, and each run is the `no_answer` row with `key_missing` true. The key then
+takes L5 and L6, and a recreate of the three products alone, on a go, in the form that D587
+records: `up -d --force-recreate --no-deps booksmart booksmart-es booksmart-nq`, with both
+compose files, `--env-file .env.prod` and `-p booksmart`. `--no-deps` with three named services
+doesn't reach caddy, so `CADDY_DOMAIN` only has to be set. That recreate leaves `watchdog` and
+`rithmic-bridge` on the old environment. The difference changes nothing, because neither
+process reads the key (N63), and it goes into the task file, because the next plain `up -d` is
+then expected to recreate those two for it (the same unmeasured behaviour as L7). Then checks 1
+and 5 of L9.
+
+## Risks and escalation
+
+Twelve of these numbers were cited before the section existed: R1, R3, R9, R10, R12, R16, R17,
+R21, R22 and R23 by the Decisions, the Steps and the notes, and R5 and R8 by the section after
+phase 6. Each of those rows is the risk that its citing lines mean. The other eleven were numbered
+when the fourth run wrote this section, on 2026-10-05. No earlier run wrote a list of risks, so
+no row was lost with one. R24 and R25 were added at 18:06Z of the same day, when the premises
+P117 to P173 were written and two of them (P160, P137) showed a risk that no row carried. That
+makes 25 rows.
+
+### The high-risk surfaces, and the steps that touch them
+
+The plan touches every kind of high-risk surface that the routing rule names: the path that feeds
+the signal slots, schema migrations, concurrency, a scheduled delete of stored rows, and the
+environment of the running containers. The steps below are the ones that get the literal reading
+and the closer review. No step rewrites or backfills a row that exists today (P80).
+
+| surface | steps | what guards it | row |
+|---|---|---|---|
+| the function that the hourly cycle runs, which builds the directive that the signal slots read | 1.8 (the cells on the stored findings), 4.1 (the prefactor), 4.3 (the publish after the fusion row) | the stored-row tests of `tests/ai/test_mech_directive_wiring.py` (steps 1.7 and 4.2); the mutations of steps 1.8 and 4.3; the four-file command of step 4.1, and its stop on any test edit | R3 |
+| state that the signal slot reads, sampled by a second caller | 4.3 and 4.14, and only while a product's cadence is `half` | nothing measures it; the switch opens on `hour` (K24) | R1 |
+| a second holder of `brief_generation_lock` | 4.7 (the tick), 4.14 (its wiring) | the tests of step 4.6, with the six mutations of step 4.7 | R3 |
+| the bias's own lock, its loop task, and a thread held for one model call | 3.2, 3.4, 3.11 | the tests of steps 3.1 and 3.3, with the mutations of steps 3.2 and 3.4; no test reaches the wiring (P99) | R4, R6 |
+| schema migrations | 1.2 (`0050`), 2.11 (`0051`) | the tests of steps 1.1 and 2.10 with their mutations; the chain check of L3; the deploy's migration gate | R2, R16 |
+| a scheduled delete of stored rows | 2.15 (the retention entry for `outlook_runs`) | the test of step 2.14, with the two mutations of step 2.15 | R2 |
+| the environment of the running containers | L6 (the key), L8 (the deploy) | L5, L7, and L9 | R5, R8 |
+| the deletion of logic that isn't this task's | 6.6b, 6.8 | the operator's go on the table "Deletions that the go covers"; the count check of each step | R7 |
+
+### The rows
+
+- **R1. The half-hour run samples two states that the signal slot reads later. The ruling is the
+  operator's.** While a product's cadence is `half`, the run's `build_context` call at :30
+  advances the value-area excursion state with its own clock and price (P10), and it can be the
+  call that captures an absorption event's baseline in the heatmap (P12). The orchestrator and
+  the signal slot share one engine (P9), and signal construction reads the excursion keys (P11).
+  So the setting can change the geometry of a signal that a slot builds afterwards. The size of
+  the effect isn't measured, and nothing in this plan can measure it before the switch is
+  turned: it takes sessions at `half` beside sessions at `hour`. It is in force only for a
+  product whose cadence the trader has set to `half`; the deploy alone changes nothing, because
+  the switch opens on `hour` (K24). This makes the system more active on the signal path, so it
+  goes to the operator and is under OPEN. The plan's recommendation is K35: accept it as
+  designed. K35 also lists the three ways of removing the effect that the plan rejected, and
+  N39 holds the reads.
+- **R2. Two migrations whose first real run is the deploy's gate, and a new entry in the
+  pruner.** The tests of steps 1.1 and 2.10 replace `op` with a `Mock` (P109, P110): they pin the
+  calls, the schema keyword and the chain, and they never run SQL. Both migrations add and
+  neither rewrites: one nullable column with no default on `staging_specialist_findings`, and
+  one new table. Their first run against Postgres is the deploy's `alembic upgrade head`
+  (`scripts/deploy.ps1:573`), where a failure ends the script before the SPA swap and before
+  any recreate, with the running application untouched (N63). After a rollback the schema stays
+  at `0051` (`scripts/deploy.ps1:649`), and the old image runs on it, because it names neither
+  the nullable column nor the new table. The retention tuple of step 2.15 makes the pruner
+  delete `outlook_runs` rows older than the staging retention; the table is new, so no row that
+  exists today is in its reach. Neither `downgrade` is run by any step: the first drops the
+  column with every stored cell, and the second drops the table with every stored run.
+- **R3. The hourly cycle's function is edited, and the lock that it runs under gains a second
+  holder.** Three steps reach `_build_specialist_bias_cycle`: the cells argument (1.8), the
+  prefactor that moves its first half into `_run_panel_stage` (4.1), and an awaited publish
+  between the fusion write and the directive half (4.3). `EventBus.publish` awaits its handlers
+  and logs a handler's exception without raising it (P112), so a handler can delay the directive
+  and can't fail it. The one handler chain is the forward helper of step 4.13 into the
+  WebSocket server, which serializes and enqueues and sends on no socket (N63). The prefactor
+  is shown to preserve behaviour by the stored-row tests passing with no test file edited; an
+  edit that a test needs there is a stop (step 4.1). The second holder is `half_hour_tick`
+  (step 4.7). The lock's two other holders wait for it (`main.py:4113`, `:4176`), and the
+  live-bias catch-up skips while it is held (`main.py:5222`). The stored panel stage peaks at
+  194 ms over six days (P3), so the expected cost is a brief that starts up to that much later,
+  or a catch-up tick that goes to its next interval. The tick itself never waits behind a brief:
+  it returns `busy`. The plan adds no timeout around the half-hour run. The hourly brief runs
+  the same stage under the same lock today, so a stage that hangs already holds the lock; the
+  half-hour run adds a second moment per hour at which that can start.
+- **R4. The wiring lines in `main.py` have no unit test** (steps 3.11 and 4.14, P99). Every
+  function that they call is pinned by a red and green pair. The lines themselves (a cron
+  registration at minute 30, a loop task, a subscription on the right bus, a closure that reads
+  `active_instrument` when it is called) are shown only by the import command and the greps of
+  the two steps, the deploy's health gate, and checks 4, 5, and 7 of L9. A slip there reaches
+  production under green tests. The code review of L1 reads the diff of those two steps line by
+  line; that is where this row is paid for.
+- **R5. The key is a staged deploy, and another session's recreate can fire it.** From L6 until
+  L8, `.env.prod` holds a line that no running container has. A recreate by any session in
+  between hands the key to whatever it recreates. No behaviour changes, because no code on an
+  image path has ever named the key (N63). The cost is the recreate: a plain `up -d` is
+  expected to recreate all five services that declare the file (P51), `rithmic-bridge` among
+  them, at a time nobody chose. That expectation is Compose's documented behaviour on a changed
+  environment and isn't measured here; the dry run of L7 measures it. What bounds the row: L4
+  to L9 are one sitting; L5 runs before the write; the note of L2 is printed by any deploy from
+  `main`; and the go for L6 names the window.
+- **R6. A model call on a schedule, on the operator's account.** On a full session the three
+  products make 156 scheduled runs, each one to eight calls ("Model calls a day for the bias").
+  Tokens per call aren't measured (P55), so this plan gives no figure for the daily spend, and
+  that is under OPEN. A key in the file shows neither a funded account nor a live model ID: the
+  first run after L8 shows both, and the table under L9 reads its row. Each run holds one
+  thread of the event loop's default executor for one `ask`, for at most 1,200 s (P45, N63);
+  one run at a time per process (K16) keeps that at one thread, and the pool's size inside the
+  container isn't measured. No step adds a switch for the schedule. The one lever is the key:
+  without it a run makes no network call and is stored as `no_answer` (K13), and taking the key
+  out is another `.env.prod` write with its own recreate.
+- **R7. Steps 6.6b and 6.8 delete logic that isn't this task's**, which is a STOP condition of
+  AGENTS.md: 21 files, and the brief's names in the terminal's types, topics, contract lists and
+  mock. The go for the implementation covers the table "Deletions that the go covers" as it
+  stands with its amendment of 17:22Z, and nothing else. A file or a name outside it that would
+  have to go for a commit to hold together is a stop (step 6.6b). The backend's brief is
+  untouched (ruling 3), and each step's count check has a measured nonzero start (199 and 91,
+  N63), so a `0` there is the lines having gone.
+- **R8. A value of `CADDY_DOMAIN` typed from a record.** The deploy script composes the caddy
+  overlay on every call and recreates caddy with whatever the shell holds
+  (`scripts/deploy.ps1:126-129`, `:591`). D587 records `localhost` for a recreate that didn't
+  reach caddy; the same value on a full deploy would hand the public edge a site for the wrong
+  name. L8 reads the value from the running edge with the script's own command
+  (`scripts/deploy.ps1:145-147`) and never from a document.
+- **R9. If the LLM specialists are ever enabled, the half-hour run calls them too.** The panel
+  stage calls a model only when they are on (P5). Every finding of the last 48 h is mechanical
+  (P1), and the stage takes milliseconds (P3). With them on, a half-hour run would make the
+  hourly run's model calls again at :30, and would hold `brief_generation_lock` for as long as
+  those calls take. Nothing in this plan turns them on. The trigger: a change that sets
+  `AI_SPECIALIST_ENABLED` to true reopens K23 and K25 before it ships.
+- **R10. Offline readers of the findings see the half-hour rows.**
+  `scripts/score_dimension_states.py` and `scripts/failed_auction_census.py` read twice the
+  sampling density while a cadence is `half`; the rows are separable by joining a finding to
+  its fusion row on `cycle_id` and reading `cycle_mode`. `scripts/replay_mech_directive.py`
+  finds no staging brief for a half-hour cycle. The daily digest's `findings` and `panels`
+  counts rise while `briefs` and `complete_cycles` don't (P19). This plan changes one reader,
+  the dossier script (K28, step 4.9), and none of these. The trigger: the first run of one of
+  them, or the first weekly signal review, over a span in which a product's cadence was `half`
+  filters on `cycle_mode` first, and an edge measurement that pools the two cadences says so in
+  its own plan.
+- **R11. The worktree's `node_modules` is the main tree's.** It is a junction (P100), and a
+  deploy runs `npm ci` in the main tree (P101), under any vitest that is running in the
+  worktree. The implementer's guard prints the count of running deploy scripts before every
+  vitest run, and no implementer runs while a deploy is armed ("Dispatches"). The implementer
+  never installs; the lock is the caller's step 6.9, and the junction is removed before the
+  worktree is (step 4 of "The worktree and its base").
+- **R12. The capture of step 2.1b is the caller's read of the production database.** The tool
+  of step 2.1a reads through the application's own reader, which runs `docker exec … psql` in a
+  read-only transaction (N1). It runs once, on a go, from the worktree. If the permission
+  system refuses it, the step isn't retried by another route: the refusal goes to the operator
+  with the command, and phase 2 waits at step 2.4, whose tests read the fixtures. The capture
+  is also inside the rule that forbids any command against a container while a deploy runs.
+
+- **R13. The port's proof is three fixtures of one moment** (K34, P86). CONTRACT check 5
+  compares the whole fact sheet, character for character, for `GC` `30m`, `GC` `4h` and `ES`
+  `30m` at one captured moment. A branch of `facts.py` that the moment doesn't reach isn't
+  compared: a threshold that the day's tape didn't cross, an empty book, a product that isn't
+  captured (`NQ`). The fixtures also hold the application as it was at the capture, so a later
+  change of the application isn't followed. The trigger: when the application's bias logic
+  changes and the operator wants the terminal to follow, the work is a new copy, a new capture,
+  and CONTRACT checks 4 and 5 again, on a plan of its own.
+- **R14. No planner run measured a test baseline.** The brief's limits kept all four runs from
+  any test run, so each "its baseline" is the caller's count ("Baselines the dispatching
+  session measures"), and the counts that this plan does state for existing files are counts
+  of test functions that a `Read` made. Where the caller's count differs, the rule in words
+  wins ("its baseline plus 2") and the number in the step is wrong. A test that fails before
+  the implementer's own change is a STOP, and so is a red step that fails for a reason other
+  than the one its step names.
+- **R15. The citations are against `bab53de5`, and `main` moves.** Other sessions committed all
+  day. The path check on the TOOLS line says whether a cited file changed up to this run's
+  end, and it says nothing about the days between this plan and its go. So the caller runs the
+  same check once more at the go, against the worktree's base, and a changed file that a step
+  cites is read again before that step's brief is written. A line number is a hint in every
+  step; the identifier is the address.
+- **R16. The alembic head moves.** It was `0049` at 17:37Z (N63). If another session lands a
+  migration before the first dispatch (step 3 of "The worktree and its base"), the two numbers
+  move: the two file names, each `revision` and `down_revision`, the file names and chain tests
+  of steps 1.1 and 2.10, and the CONTRACT's C1, C3, and check 3. Before the freeze that is an
+  edit of this file; after it, the CONTRACT changes only with an `**AMENDED:**` line (D564). If
+  `main` gains a migration while the branch is open, the chain check of L3 finds it, and the
+  two migrations are renumbered on the branch, by the implementer on a brief, before the
+  merge. Two heads on `main` would fail `alembic upgrade head` at the deploy's gate, with the
+  running application untouched (N63); that is alembic's documented behaviour and isn't
+  measured here.
+- **R17. The size of a window load at `half` is arithmetic.** Six days of findings are 693 rows
+  per product at the hourly cadence (P6), so about twice that at `half`, against five pages of
+  240 KB (K29). The second number wasn't measured, because no half-hour row exists. The
+  trigger: W16 ("older columns not loaded") shows in ordinary use at `half`, or the first
+  load is slow enough to be reported. Then K29's two rejected options, a load per grain and a
+  merge by `since`, are reopened with a measured row count.
+- **R18. No test sees the stylesheet.** jsdom lays nothing out, so a rule of `intel.css` that
+  is wrong or missing passes every test. What stands in: the class-name check of step 6.5 (a
+  class that a component carries and no rule names, or the reverse), the stylesheet contract
+  test that the step runs, and the caller's look at the page, four questions with a yes or a
+  no each. A no is a fix of `intel.css` on the branch.
+- **R19. The copied files meet the repo's gates** (K31). `prompt.py`, `validate.py` and
+  `models.py` come from another project, and ruff and the comment budget score them as new
+  lines, as the test-hygiene gate scores the copied tests of steps 2.2 and 2.4 (P119). The
+  danger is a helpful fix: a reworded string literal in
+  `prompt.py` changes what the model reads, and nothing in the test suite would notice. K31
+  gives the three allowed edits, the implementer reports every changed line, and CONTRACT
+  check 4 is the diff that shows there are no others.
+- **R20. The feature is on `main` before its deploy.** Between L4 and L8, any session's deploy
+  from `main` ships the bias and the page, and runs the two migrations. That is safe by
+  design: without the key each run is stored as `no_answer` and the card says so (K13, W3),
+  and the route "If the deploy ran without the key" then applies. It isn't a shadow stage,
+  because the page is live in the same deploy (K37). What bounds it: L4 to L9 are one sitting,
+  and the BEFORE item of L2 is printed to whoever deploys.
+- **R21. One production read was refused, and it stays refused** (N44). The quantity, for the
+  operator, in words: for the last 24 hours, the count of `SNAPSHOT` rows of
+  `public.liquidity_key_levels` with a null in `price_zone`, `bucket_start`, `bucket_end`,
+  `avg_volume`, `persistence_pct` or `trend`, and the count of `public.large_trade_alerts`
+  rows with a null in `price`, `side`, `trade_volume` or `threshold_contracts`. The healthy
+  answer is 0 for both. What a nonzero count would mean: the builders cast every number that
+  they print (P105), so a run whose window holds such a row fails in the application and in
+  the port alike, and the port stores it as `failed`. The plan adds no guard for it, because
+  ruling 2 copies the logic as it is. A nonzero count is therefore a question for the
+  operator, a departure in table A, and not a fix that the implementer makes.
+- **R22. The bias runs have no cache of their own** (K48). A return to Intel from another
+  section shows the loading line (W14) on the bias column for one list read and one
+  `get_outlook_run`, while the specialists' side draws at once. The trigger that reopens K48:
+  the operator reports that wait as a problem in use. The cache then comes with its three
+  expiry rules (a product switch, a reconnect, a truncated read), each with a test.
+- **R23. `package.json` and the lock must agree before the merge.** Step 6.6b takes
+  `react-markdown` out of `package.json` by hand, and the lock follows only in the caller's
+  step 6.9. The deploy runs `npm ci` (P101), which npm documents as failing when the two
+  disagree; that wasn't run here. A failure there ends the deploy before any container is
+  touched (`scripts/deploy.ps1:331-340`, N63), so the cost is a deploy that doesn't happen,
+  in its window. Step 6.9 is therefore inside the gates after phase 6, and L3 checks that the
+  merge of `main` moved neither file; if it did, step 6.9 runs again before L4.
+- **R24. The deploy swaps the page before it brings the new backend up** (P160; added at
+  2026-10-05T18:06Z, when the premise was written). The script's comment says that caddy serves
+  the swapped `dist` only from its recreate, which comes after `up -d`; nobody tested that. If
+  caddy serves the swap at once, a browser that loads Intel in the seconds that `up -d` takes
+  gets the new page on the old backend: that backend has no bias action, so the bias reads
+  fail, and the stored findings carry no cells, which W10 says. What the old server answers to
+  an action it doesn't know wasn't read. Nothing is written and no signal path is involved. It ends by itself: `up -d` recreates the product container, the socket drops, and
+  the page reads again on the reconnect (step 5.22's row "a reconnect"). The plan adds nothing
+  for it; check 6 of L9 looks at the page after the deploy ends, on a fresh load.
+- **R25. The page's tests fake `Date` alone, and no test here does that today** (K50, P137;
+  added at 2026-10-05T18:06Z). The pieces are read: vitest fakes only the listed names (P134),
+  and `waitFor` and its wrapper wait on timers that stay real (P135). No planner run made a
+  vitest run, so step 6.3's red test is the first run of the pair. If a test of step 6.3 hangs
+  until its timeout, or passes or fails for a reason its row doesn't name, that is the hard
+  stop for a red step: the implementer reports the test's name and its output, and changes
+  neither the clock setup nor `IntelPage`'s props. The two routes that K50 rejected stay
+  rejected unless the caller reopens K50.
+
+### Hard stops
+
+Each of these ends the step in hand. The implementer reports to the caller with the command and
+its output, and the caller decides or takes it to the operator.
+
+| the stop | where | then |
+|---|---|---|
+| a test fails before the implementer's own change | any step | the caller; a STOP condition of AGENTS.md |
+| a red step passes, or fails for a reason other than the one its step names | any red step | the caller reads the step against the code before any green step |
+| a test file needs an edit for the prefactor's commands | step 4.1 | the caller decides whether the move changed behaviour or the test was pinned to structure |
+| a mutation that no test kills | the steps that list one | a finding in the phase report; the phase isn't done until the test is fixed or the caller rules the mutant equivalent |
+| a file or a name outside the deletions table has to go | steps 6.6b, 6.8 | the operator (R7) |
+| the lock's diff inserts a changed `version`, `resolved` or `integrity`, or a new package | step 6.9 | the caller finds the reason before the commit |
+| the capture is refused, or any other command is refused by the permission system | step 2.1b, any caller step | recorded, stated in words, taken to the operator; never routed around (R12, R21) |
+| a conflict, a chain check that doesn't find two lines, or a lock check that prints a path | L3 | R16, or step 6.9 again (R23), before L4 |
+| `.env.prod` is newer than one of the five containers | L5 | an earlier write is staged; the operator, before any write and any recreate |
+| the dry run lists `Recreate` for `timescaledb` or `nats` | L7 | no deploy; the operator |
+| the deploy script fails at one of its gates | L8 | read its message; nothing by hand after it, and the script is never taken apart (AGENTS.md) |
+| any STOP condition of AGENTS.md | any step | the operator. The plan needs none of them except the deletion of R7: no Rithmic path, no change to `BaseFeed` or `BaseOptionsFeed`, no `.env` write from code |
+
+### For the operator
+
+| what | why it is the operator's | row |
+|---|---|---|
+| a ruling on the half-hour run's effect on what the signal slot reads | it makes the system more active on the signal path, and its size isn't measured. The setting is one per product and not per user (K24), so one click sets it for every session. The plan's recommendation is to accept it as designed | R1, K35 |
+| the two null counts | the permission system refused the read, and it isn't retried | R21 |
+| the key in `.env.prod`, with the window of the deploy | a write to `.env.prod` is the operator's, and the recreate that it stages reaches the bridge | L6, R5 |
+| the spend | a model call on a schedule, on the operator's account; tokens per call aren't measured, so no figure is given | R6, P55 |
+| the terminal's chip and switch in place of the mockup's | a departure from the mockup that the operator can overrule alone | M20 |
+| each go, in words | the plan review (K38), the implementation with the deletions table (R7), the capture of step 2.1b (R12), the code review (L1), the merge (L4), the key (L6), and the deploy (L8) | "A written plan ENDS the work" |
 
 ## Working notes
 
@@ -3744,7 +4960,7 @@ dispatching session's.
    settle delay, and what starts a run. What changes: the reads (the backend's own database layer),
    the key (`OPENCODE_API_KEY` in the product services' environment, an operator step), the candle
    model (the repo's where the two agree), the products (all three run).
-3. The briefs reader is removed from the terminal. The backend's brief, its delivery and its rows
+3. The briefs reader is removed from the terminal. The backend's brief, its delivery, and its rows
    aren't touched.
 4. The wording for states the mockup doesn't draw is decided in the plan, in one table, on the test
    "useful and appropriate to a trader in a live session".
@@ -4065,7 +5281,7 @@ dispatching session's.
   runs. Rejected: keeping `MARKET_BRIEF` as the trigger (a half-hour run emits none, and the briefs
   surface leaves the terminal), polling, and two publish sites in `main.py`.
 - **The strip's run word comes from the fusion row's `cycle_mode`**, not from the run's minute as
-  the mockup's sample logic does: a catch-up run off the hour is an hourly-kind run.
+  the mockup's sample logic does: a catch-up run off the hour is a run of the hourly kind.
 - **The control sits in the strip**, after the `INTEL` title, in the slot `IntelTabs` holds today.
   Rejected: the Cycles head (two segmented switches side by side read as one), and a new head row
   over the specialist cards (an element the mockup lacks).
@@ -4184,7 +5400,7 @@ dispatching session's.
 
 - Six days of `booksmart_data.staging_specialist_findings` (`generated_at > now() - interval '6
   days'`): ESZ6, GCZ6 and NQZ6 each 693 rows in 99 cycles, the oldest at 2026-09-29 08:00Z; the
-  average wire row (the JSON of the 17 wire fields) is 549, 551 and 551 bytes. So a 240 KB page
+  average wire row (the JSON of the 17 wire fields) is 549, 551, and 551 bytes. So a 240 KB page
   holds about 436 finding rows today. Arithmetic, not measured: with cells on two of the seven rows
   (about 143 bytes more on average) a page holds about 354 rows, and four sessions at the half-hour
   cadence are at most about 1,288 rows, under four pages, inside `MAX_PAGES = 5`. A truncated load
@@ -4336,7 +5552,7 @@ dispatching session's.
   `get_specialist_cadence`, `set_specialist_cadence`; the capture tool
   `tasks/outlook-capture-fixtures.py`; fixtures `tests/fixtures/outlook/{gc_30m,gc_4h,es_30m}.json.gz`.
 - **Cells.** Delta: seven timeframe entries in the tracker's order and the trading day's total.
-  Candles: five entries with state, flow and lean. Departures: no `from cache` chip (no column
+  Candles: five entries with state, flow, and lean. Departures: no `from cache` chip (no column
   stores a cache marker) and no "pts" value in the session cell.
 - **One deploy after all six phases merge.** A backend-first deploy with no page would be a shadow
   stage. The operator adds `OPENCODE_API_KEY` to `.env.prod` before it. Five services declare
@@ -4375,7 +5591,7 @@ What each one settles:
 - Q5: the whole hourly cycle, findings to stored brief, took 5.5 s at worst on the 42 measured.
 - Q6: both alignment scores are whole numbers on the 297 measured, and only `live_bias` rows exist,
   so "dimensions l / s" can draw the two scores as integers and a new `cycle_mode` value is new.
-- Q7 to Q9: the fixture as-of `2026-10-02 14:02:30+00` has a book snapshot, prints and ten days of
+- Q7 to Q9: the fixture as-of `2026-10-02 14:02:30+00` has a book snapshot, prints, and ten days of
   bars for all three products, and no minute is stored twice across the two bar writers.
 
 A probe from the product container (PowerShell, about 08:14Z): `docker compose --env-file .env.prod
@@ -4817,7 +6033,7 @@ and filters by contract and kind row by row.
 - **`outlook_runs` gets no secondary index.** At most 156 scheduled rows a day; 90 days of
   retention is about 14,000 rows. That is arithmetic on the schedule, not a measurement.
 - **Risks found in this window.** A stop of a product during a model call waits out the 30 s grace
-  period (a thread inside `urlopen` can't be cancelled); an early-close day stores `unavailable`
+  period (a thread inside `urlopen` can't be cancelled); a day with an early close stores `unavailable`
   rows; the alembic head and `main.py` may move before the merge; a window load that is truncated
   draws the oldest columns blank.
 - **States for the wording table** (the words are fixed when the table is written): no run yet on
@@ -5077,7 +6293,7 @@ the half-hour run (it would share the same trackers, so the heatmap's baselines 
   `:313`).
 - The answer the model returns (N1): `permission` (LONG, SHORT, NONE), `confidence` (LOW, MEDIUM,
   HIGH), `summary`, `reasons` (2 to 6 of `stance`, `text`, `facts`), `would_change` (1 to 3 of
-  `text`, `facts`). The page maps LONG, SHORT and NONE to the three heads.
+  `text`, `facts`). The page maps LONG, SHORT, and NONE to the three heads.
 
 ### N41. Three findings while writing the Steps (09:14Z to 09:24Z, 2026-10-05)
 
@@ -5199,7 +6415,8 @@ HEAD printed `283fa66ad19451808198a0b9b2da785b6ec8502f` at about 09:27Z. `npm --
   command exits 0 and the lock holds it 0 times. The `node_modules` listing (`keepme`) and the
   marker's content are the same before and after. Stamp from `date -u`: 2026-10-05T09:28:52Z.
   Not measured: the same on `react-markdown`, whose removal also has to prune its transitive
-  packages from the lock; step 6.5 checks the diff.
+  packages from the lock; step 6.5 checks the diff. (Amended 2026-10-05T17:22Z by the fourth
+  run: the step that checks the diff is 6.9.)
 - `scripts/deploy.ps1:327-334`: `Push-Location $FrontendDir`, `npm ci`, then `npm run build --
   --outDir dist.next --emptyOutDir`. `npm ci` fails when `package.json` and the lock disagree, so
   the lock has to be right at the merge, and the main tree's `node_modules` loses the package at
@@ -6504,7 +7721,7 @@ set against that stamp.
   frame's latest close at or before the selected column. `biasView` already holds the calendar,
   the frame and the selection, so it returns the text and the card draws it. Step 5.17's second
   table gained one test ('with no run to show, the card is told which words to draw'), which
-  makes the three tables 19, 20 and 7. This supersedes N54's counts of 45 and 66. Rejected: the
+  makes the three tables 19, 20, and 7. This supersedes N54's counts of 45 and 66. Rejected: the
   card taking the calendar and the selection as props to work the close out itself (a component
   would then hold a clock rule).
 - **A card with no stored finding draws no vote chip.** M16 said the `options` card of a product
@@ -6556,7 +7773,7 @@ fixtures table of phase 5.
 | 5.31, 5.32 | the verdict, `confidence`, three pips, the confidence word, the since line | `:349-353`, `:1005-1009` |
 | 5.31, 5.32 | the body's order: the summary, the Reasoning fold, the byline, the disclaimer, the Facts fold | `:355-368` |
 | 5.31, 5.32 | a fold's `aria-expanded`, `▾` or `▸`, `HIDE` or `SHOW`, and the two counts | `:935-942`, `:1020-1021` |
-| 5.31, 5.32 | a fact chip: its name, the click that opens the Facts fold, `scrollIntoView({block: 'nearest'})`, the flash of 1,600 ms, the hover and the focus | `:944-959` |
+| 5.31, 5.32 | a fact chip: its name, the click that opens the Facts fold, `scrollIntoView({block: 'nearest'})`, the flash of 1,600 ms, the hover, and the focus | `:944-959` |
 | 5.31, 5.32 | a fact row: the id, the lean word, the text | `:1025-1029` |
 | 5.31, 5.32 | the disclaimer, word for word | `:366` |
 | 5.17, 5.18 | the other frame's run: the button stays `GENERATE NOW` and is off, and the line gains ' · a {frame} run is in progress' with the frame's label | `:976-977`, `:982` |
@@ -6748,7 +7965,7 @@ Each entry is written in the step that took it.
   written to the second sentence, so **the second sentence stands and N56's first bullet is wrong
   on that point**: the page memoises the calendar on its content, and a page test in phase 6 pins
   it.
-- **Phase 6's design, as it stood at 15:04Z** (each item is written as a step, a decision or an
+- **Phase 6's design, as it stood at 15:04Z** (each item is written as a step, a decision, or an
   amendment below `### Phase 6`; this bullet is the record in case the run ends first).
   (a) The steps are numbered in their natural order, and the two lines that cite "step 6.5" for
   the lock-only install are amended to its new number. (b) The order keeps every commit
@@ -6762,3 +7979,766 @@ Each entry is written in the step that took it.
   (e) The two `px` line-heights leave the `font` shorthand for a `line-height` declaration, so the
   contract test passes. (f) The Intel section's `description` and `chips` are never drawn, so new
   text there is for a reader of the code.
+
+### N59. The fourth run's measurements and reads (2026-10-05, from 16:12Z)
+
+Each entry is a read or a command of this run. The run was compacted once, at about 16:24Z, with
+the reads of 16:13Z to 16:22Z held in context; they are written here before the steps that rest
+on them (`git rev-parse HEAD` printed the same sha at 16:29:51Z, straight after this write).
+
+- **Stamps.** `git rev-parse HEAD` printed `15c9227164893f4f75ab4c914e53d1dad11fc02f` at 16:12Z,
+  16:13:36Z, 16:20:02Z, 16:26:43Z and 16:27:21Z.
+- **The path check for phase 6, run at 16:27:21Z.** `git diff --name-only bab53de5 HEAD --
+  frontend/src/features/intel frontend/src/test frontend/src/components frontend/src/shell
+  frontend/src/products frontend/src/types frontend/src/theme frontend/src/app
+  frontend/src/services frontend/contract frontend/package.json frontend/knip.json
+  frontend/vitest.config.ts frontend/scripts/run-knip.mjs docs/intel-redesign-mockup.html` prints
+  one file, `frontend/src/components/KitchenSink.tsx`, which no line of this plan cites (N58). So
+  every frontend line that phase 6 cites is the line at `bab53de5`. At 16:20:02Z the same command
+  over `src/booksmart/ai` printed nothing (`wc -l` gave `0`).
+- **One panel, one model.** `src/booksmart/ai/orchestrator.py:2698-2699` reads the provider and
+  the model once from the specialists' runtime; `:2702` sets `panel_provider, panel_model =
+  "mech", "mech-dimensions-v1"` on the mechanical branch; `:2710-2716` passes that one pair to
+  `save_staging_specialist_findings(panel, ..., provider=panel_provider, model=panel_model, ...)`.
+  `Grep` for `mech-dimensions-v1` over `src` finds `orchestrator.py:2702` and no other line.
+- **The cycle's shape.** `frontend/src/features/intel/specialists/specialistCycle.ts`:
+  `SpecialistFinding.model` is `string | null` (`:73`), set by `normalizeFinding` as
+  `str(row.model)` (`:168`); `SpecialistCycle` (`:130-140`) holds `findings: Map<string,
+  SpecialistFinding>`, `fusion`, `brief` and `mech`; `buildCycles(findings, fusions, briefs, mechs
+  = [])` (`:279-331`) folds the four lists and takes `generatedAt` as the greatest of the fusion's,
+  the brief's, the mech's and the findings' (`:321-327`).
+- **knip runs on its defaults.** `frontend/scripts/run-knip.mjs` (16 lines) sets
+  `KNIP_DISABLE_RAW_TRANSFER=1` and imports knip's own entry; `frontend/knip.json` holds `project`
+  and `ignoreDependencies` and no rule setting. So an export with no importer is reported.
+- **What the page reads for a product.** `frontend/src/products/productContext.ts`: `useProduct()`
+  gives `{active, section, facts, closes}`, and `facts` is a `Partial<Record<ProductId,
+  ProductFacts | null>>`. `frontend/src/types/hello.ts:20-29`: `MarketCalendar` is `{tz, open,
+  close, holidays}`; `:31-50`: `ProductFacts` holds `root_symbol`, `price_decimals`, `contract`
+  and `market_hours: MarketCalendar | null`, with seven other fields.
+- **The market's state.** `frontend/src/shell/useMarketState.ts`: `useMarketState()` (`:84`)
+  subscribes to `KILLZONE_UPDATE` for the active product and reads `Date.now()` itself (`:94`,
+  `:103`, `:165`, `:172`); `STALE_AFTER_S` is 90 (`:36`); `phase` is null before any frame,
+  `'closed'` for a stale frame, and else the frame's own (`:204`); `open` is true only for a fresh
+  frame outside a break (`:192-201`); `marketStripProps(m)` (`:215`) gives `{marketOpen,
+  marketPhase, resumesAt}`.
+- **The strip.** `frontend/src/components/SummaryStrip.tsx`: props `{title, children, live = true,
+  marketOpen, marketPhase, resumesAt, note, asOf}`; it draws `div.strip`, a `span.title`, the
+  children, and, when `live` is true, `span.live` with a dot and one label: `SCHEDULED BREAK` (and
+  ` · RESUMES HH:MM ET` when known) in a break, `MARKET CLOSED` when `marketOpen` is false, an
+  empty label while the state is unknown, and `LIVE` otherwise (`:63-77`). With `live={false}` the
+  pill isn't drawn at all.
+- **The strip's height, by arithmetic.** `SummaryStrip.css:1`: `padding:8px 16px` and a 1px bottom
+  border. The tallest child on this page is a `Seg`: `Seg.css:16` gives a button `padding:3px 8px`
+  and `font-size:var(--fs3)`, `Seg.css:1` gives the group `padding:2px`; `tokens.css:79` sets
+  `--fs3` to `0.65625rem`, and `base.css:24` a line height of 1.45. At UI scale 100 (16px,
+  `base.css:18`): 10.5px × 1.45 = 15.2px, plus 6px and 4px, is 25.2px; with the strip's 16px and
+  1px that is 42.2px. At scale 110 (17.6px, `base.css:21`) the same sum is 43.7px.
+- **The harness and a change of facts.** `frontend/src/test/shellHarness.tsx:87-104`:
+  `renderShell(ui, {ds, product?})` renders the providers as part of the element it gives to
+  `render`, not as a `wrapper`. So the result's `rerender(ui)` would draw `ui` without them, and a
+  test that changes the product's facts needs its own host component that holds the facts in state
+  and provides `ProductContext` inside `renderShell`. The fake has `emit`, `setReply`,
+  `setHistoryReply`, `prime(product, event, payload)` (replayed to each new subscriber) and the
+  list `requests`.
+- **The shared setup.** `frontend/src/test/setup.ts`: `configure({asyncUtilTimeout: 4000})` (`:9`);
+  an `afterEach` that runs `cleanup()` and `resetAllViewCaches()` (`:11-17`); `scrollIntoView` is
+  polyfilled (`:120-122`). `frontend/vitest.config.ts`: `environment: 'jsdom'` (`:14`) and the one
+  setup file (`:15`); a `Grep` finds no `fakeTimers`, `globals` or `testTimeout` entry.
+- **`waitFor` and a faked `Date`.** `frontend/node_modules/@testing-library/dom/dist/wait-for.js`
+  sets its timeout with `setTimeout` (`:40`), polls with `setInterval` (`:91`) and a
+  `MutationObserver` (`:95`), and a `Grep` for `Date\.` finds nothing in the file.
+  `…/dom/dist/helpers.js:14-28` and `…/react/dist/pure.js:62-75`: `jestFakeTimersAreEnabled()` is
+  false unless a `jest` global exists. `pure.js:83-103`: `asyncWrapper` awaits a
+  `setTimeout(…, 0)` after the callback and advances it only through `jest.advanceTimersByTime`.
+  `Grep` for `toFake` over `frontend/src` finds
+  `features/heatmap/chart/useChartHeatmap.test.tsx:397` and `:1109`, both
+  `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })`.
+  `features/structure/StructurePage.test.tsx:16-17` fakes every timer and awaits a `flush` helper
+  (`:23`) in place of `waitFor`.
+- **The product facts a page test uses.** `frontend/src/services/mock/fixtures/events.ts:54`:
+  `MOCK_PRODUCT_FACTS.gc` has `root_symbol: 'GC'`, `price_decimals: 1`, `contract: 'GCQ6'` and a
+  `market_hours` of its own. The page's tests replace two fields: `contract: 'GCZ6'` and
+  `market_hours` with a copy of `NY_CAL`.
+- **The stylesheet contract test, read again.** `frontend/src/theme/uiScale.cssContract.test.ts:75`
+  holds `PX_FONT`; `:136-144` walks every `.css` under `src/` and expects the offenders to equal
+  `EXEMPT`. Six tests in the file.
+- **The mockup's stylesheet, read whole** (`docs/intel-redesign-mockup.html:1-261`), beyond what
+  N58 lists: `--fsd1:1.5rem` and `--fsd3:.875rem` (`:15`), `--sans` (`:18`), `--mono` (`:19`); the
+  mockup's own shell, `.top` to `.rail` (`:47-68`); `.banner` and `.ctl` (`:72-75`); `.strip`
+  (`:76-77`); `.tag` (`:92-93`); `.anno` (`:101-104`); `.dimrow` and `.dim` (`:155-158`). The rules
+  that use a token the terminal doesn't have: `.state` (`:113`) and `.frame` use `--fsd3`; `.hl1`
+  (`:196-198`) uses `--fsd1` and `--sans`; `.chip.defer` (`:90`) and the grid's deferred cell use
+  `--hatch`; `.biascol` (`:122`) uses `--top-h`.
+- **Who draws `SummaryStrip`** (a `Grep` for its import at 16:29Z): `app/SectionRoute.tsx:3`,
+  `features/structure/StructurePage.tsx:19`, `features/options/OptionsPage.tsx:15`,
+  `features/orderflow/TapePage.tsx:22`, `features/flow/FlowPage.tsx:14`,
+  `components/KitchenSink.tsx:12`, `features/intel/IntelPage.tsx:9`, and its own test.
+
+### N60. The fourth run, second part: reads for steps 6.3 to 6.6 (2026-10-05, 16:30Z to 16:44Z)
+
+`git rev-parse HEAD` printed `15c9227164893f4f75ab4c914e53d1dad11fc02f` at 16:38:29Z and at
+16:43:53Z. Every read below is of the working tree at that commit, and N59's path check says that
+these files are as they were at `bab53de5`. (Added in the last pass, 18:08Z: the "6.6" of this
+heading was written before the step was; the step is on disk as 6.6a and 6.6b.)
+
+- **The page of today.** `frontend/src/features/intel/IntelPage.tsx` (58 lines) imports `Chip`,
+  `SummaryStrip`, `marketStripProps`, `useMarketState`, `KillzoneChip`, `useProduct`,
+  `BriefsReader` (`:14`), `IntelTabs` (`:15`), `ageLabel`, `useBriefs` (`:17`), `./intel.css`
+  (`:18`) and `./specialists/specialists.css` (`:19`). Its inner component keeps a 1 s clock and
+  draws `section.page`, `div.dash`, the strip with `IntelTabs`, a `LATEST BRIEF` chip (`:42`) and
+  the `KZ` chip, and `div.grid` with the briefs reader (`:48`). `IntelPage()` (`:55`) returns that
+  component with `key` and `product` set to the active product.
+- **Its tests of today.** `frontend/src/features/intel/IntelPage.test.tsx` (27 lines) holds two
+  tests. The first expects `#m-briefs` in the document and no `#m-signals` or `#m-gated`
+  (`:15`); the second expects the strip's chip keys to contain `LATEST BRIEF` (`:23`). Both assert
+  the briefs reader.
+- **Who imports the page** (one `Grep` for the names of the files that go, over `frontend`
+  outside `node_modules`): `app/SectionRoute.tsx:11` and `:32`, and the page's own test.
+  `app/router.test.tsx:15-19` opens `/gc/intel` through `AppRoutes` and expects the text `INTEL`
+  in `.strip .title`; that file holds six tests. No other test opens the Intel route.
+- **Who imports the files that go** (the same `Grep`): `BriefsReader` is imported by
+  `IntelPage.tsx:14` only; `useBriefs` by `IntelPage.tsx:17`, `BriefsReader.tsx:16` (a type) and
+  `intelHistory.test.tsx:19`; `parseBrief` by `BriefsReader.tsx:15` and its own test;
+  `SpecialistsPage` by `app/DetailRoute.tsx:9` and its own test; `IntelTabs` by `IntelPage.tsx:15`
+  and `SpecialistsPage.tsx:20`; `CycleTimeline`, `FusionStrip`, `HealthTiles`, `PanelNow` and
+  `useSpecialistCycles` by `SpecialistsPage.tsx:17-22` and their own tests;
+  `specialists/specialists.css` by `IntelPage.tsx:19` and `SpecialistsPage.tsx:23`;
+  `useSpecialistCycles`'s result type by `specialistCache.ts:20`, which step 5.2 moves. Comments
+  that name a file that goes, outside the files that go: `services/mock/history.ts:93`, `:98` and
+  `:103`, `services/datasource/MockDataSource.ts:265-266`, `:281` and `:306`,
+  `services/mock/fixtures/events.ts:420`, `features/flow/regimeTransition.ts:146`, and
+  `specialistCache.ts:2` and `:4`.
+- **The section's description is drawn for no section.** `frontend/src/app/sections.ts:101-109` is
+  the Intel entry: `description: 'Briefs reader and the specialists cycle.'` and `chips: ['Market
+  briefs (killzone / daily / weekly)', 'Specialist cycle']`. The only readers of `description`
+  and `chips` are `app/SectionRoute.tsx:51-52`, inside `PlaceholderSection` (`:38`), and
+  `SectionRoute` returns a built page for each of the six section ids before it reaches that
+  component (`:27-33`). A `Grep` for the two texts over `frontend` finds no test that reads them.
+- **The detail route.** `frontend/src/app/DetailRoute.tsx`: the import at `:9`, the words "P12 the
+  intel specialists tab" in the comment (`:13`), and the branch at `:24`; an unmatched pair falls
+  to `<Navigate to="/gc/chart" replace />` (`:25`).
+- **The strip and the pill.** `frontend/src/components/SummaryStrip.tsx:82-91`: the pill is a
+  `span.live` that holds an empty dot `span` and the label as its own text, so `LIVE` is the whole
+  text of one element. `SummaryStrip.css:3`: `.live` has `margin-left:auto`.
+  `shell/useMarketState.ts:215-221`: `marketStripProps` returns `marketOpen`, `marketPhase` and
+  `resumesAt`, and no `live`, so the page's `live` prop is its own.
+- **A chip and a switch.** `frontend/src/components/Chip.tsx:16-43`: `Chip({k, children, goto,
+  onClick, className, title})` draws `span.chip.num` with `className` added, the key in a
+  `span.k` only when `k` is given, and a `button` when it has a `goto` or an `onClick`.
+  `components/Seg.tsx:20-45`: `Seg` adds `className` to `div.seg`.
+- **The fake's `prime`.** `frontend/src/test/shellHarness.tsx:31`, `:43` and `:50-51`: a primed
+  payload is kept by product and event, and is given to a subscriber when it subscribes. `:60-66`:
+  a request is recorded as `{product, action, params}`, and a reply that is a function is called
+  with the params.
+- **The mockup's strip** (`docs/intel-redesign-mockup.html:306-318`): the title, a `grow` spacer,
+  the `viewing` chip (`chip warnline`, hidden when live), the stepper (`:310-314`: the buttons
+  named 'Earlier close' and 'Later close', reading `‹` and `›`, around `#cycT`), `#cycS` (`muted
+  cycs`), the `#live` button, and the `KZ` chip. `renderStrip` (`:840-853`) turns `#prev` off at
+  index 0 and `#next` off at the last index. `:1065`: a `keydown` of `Escape` on the document
+  returns to live when a close is selected.
+- **Two columns with one name at `1h`.** At `NOW_S` the `1h` grid runs from Thursday's 11:00 close
+  to Friday's 11:00 close (step 5.15: the day groups are 7 and 17 columns), so 'Open the 11:00 New
+  York close' names two buttons, as on the mockup, whose aria text is the same. Every other name
+  at `1h` is single, and at `30m` (Thursday 23:30 to Friday 11:00) all 24 differ. The page's tests
+  open a column by name at `30m` only, and name only the 10:00 column at `1h`.
+- **`biasView` takes ten fields.** Step 5.17's helper lists ten (`cal`, `nowS`, `frame`, `runs`,
+  `selectedCloseS`, `generating`, `generatingSinceMs`, `busyFrame`, `requestFailed`, `phase`), and
+  step 5.18's row says "eleven". The list is right and the count is wrong; step 6.4 names the ten.
+- **`NY_CAL`** is `{tz: 'America/New_York', open: '18:00', close: '17:00', holidays: []}` (the
+  fixtures table of phase 5), so a copy with one holiday in December differs in content and
+  changes no column of 2 October.
+
+### N61. The fourth run, third part: reads and one test for step 6.5 (2026-10-05, 16:49Z to 16:54Z)
+
+`git rev-parse HEAD` printed `15c9227164893f4f75ab4c914e53d1dad11fc02f` at 16:49:03Z.
+
+- **Today's `intel.css`** (`frontend/src/features/intel/intel.css`, a `Grep` for its rule heads):
+  15 rules whose selector starts `.br-`, nine that start `.md`, and one media query at 1,100px
+  that holds a `.br-split` rule. Nothing else. All of it styles the briefs reader.
+- **The terminal's base rules** (`frontend/src/theme/base.css`, read whole, 38 lines):
+  `*{box-sizing:border-box}` (`:12`); `body` sets the font, the colours and `overflow:hidden`
+  (`:22-26`) and no `font-variant-numeric`; `.mono,.num` set `--font-mono` and `tabular-nums`
+  (`:27`); `button` is reset (`:28`); a focus outline for `button`, `select`, `a` and `input`
+  (`:29`); the global `.up`, `.dn`, `.muted` and `.low` (`:33`) and `.vd` (`:34`). There is **no
+  `p{margin:0}`**, so a `p` keeps the browser's own margin; the mockup resets it (`:38`) and sets
+  `tabular-nums` on `body` (`:36`). The UI font's token is `--font-ui` (`:4`).
+- **The terminal's chip** (`frontend/src/components/Chip.css`, 3 rules): `.chip` is
+  `display:inline-flex;align-items:center;gap:6px`, `--chip-bg`, a 1px `--line-soft` border,
+  `--radius3`, `padding:3px 9px`, `font-size:var(--fs3)`, `color:var(--ink)` (`:1`);
+  `button.chip:hover` (`:2`); `.chip .k` (`:3`). It sets no `white-space`. The mockup's base chip
+  (`:86`) is 18px high with `padding:0 6px`, a `--line` border, `--radius2`, `--ink-mid`,
+  `font:600 var(--fs5)/1`, `letter-spacing:.06em` and `white-space:nowrap`.
+- **The terminal's switch** (`frontend/src/components/Seg.css`): `.seg` is a `--bg3` group with
+  `padding:2px` and `--radius4` (`:1`); `.seg button` has `padding:3px 8px`,
+  `font-size:var(--fs3)` and `white-space:nowrap` (`:16`); the pressed button has
+  `background:var(--bg1)` and `box-shadow:inset 0 0 0 1px var(--line)` (`:24`). The mockup's
+  (`:94-97`) is a bordered group of 22px buttons at `--fs5`. `Seg.tsx:6`: an option's `label` is
+  a `ReactNode`, so a frame button can hold its glyph as an element.
+- **The strip doesn't wrap.** `frontend/src/components/SummaryStrip.css:1`: `.strip` is
+  `display:flex;align-items:center;gap:8px;padding:8px 16px` with no `flex-wrap`; the mockup's
+  strip wraps (`:76`). `Grep` for `\.strip\b` over the stylesheets under `frontend/src` finds
+  `SummaryStrip.css:1`, `:2` and `shell/shell.css:88`, and no other rule.
+- **The mockup's markup, for five names** (`Grep`): the Bias frame switch is `class="seg big"`
+  (`:330`); the verdict's class is `'verdict ' + (v === '·' ? 'N' : v)` (`:1005`), and the
+  stylesheet has rules for `.verdict.L` and `.verdict.S` and none for `.verdict.N`, whose
+  headline keeps `.hl1`'s own `color:var(--ink)` (`:196`); the bias panel is `class="panel bias"`
+  (`:341`) and the stylesheet has no `.bias` rule; the fused dimension tiles are
+  `<div class="bd" id="dimBody" hidden><div class="dimrow" id="dimrow">` (`:419`), which M7
+  leaves out; and `.tag` and `.anno` are on the PLANNED tag and the design notes only (`:335`,
+  `:320`, `:337`, `:390`, `:421`, `:448`).
+- **The class-name check works as written** (a test at 16:52Z on six scratch files in the
+  scratchpad, removed afterwards). The command of step 6.5 was run over a folder holding two
+  `.tsx` files, one `.ts` file, one `.test.tsx` file, one `testFixtures.ts` and one `intel.css`.
+  It printed `used 8, rules 12, missing 1, unused 5`, with the one planted missing name and the
+  five planted unused names. It showed four things: a name inside a `.test.tsx` file and one
+  inside `testFixtures.ts` aren't counted; a name built from a part (`itl-${side}` in a template)
+  isn't counted, so its rule shows as unused; a selector inside a media query is counted; and
+  with `-CaseSensitive` and `-cnotcontains` the names `itl-L` and `itl-D` are told from a
+  lowercase twin.
+
+### N62. The fourth run, fourth part: reads for steps 6.6a to 6.9 (2026-10-05, 16:56Z to 17:05Z)
+
+`git rev-parse HEAD` printed `15c9227164893f4f75ab4c914e53d1dad11fc02f` at 16:56:08Z, at
+17:00:23Z and at 17:04:57Z. The run was compacted a second time between the first two stamps; a
+read from before it was taken again where a step rests on a line of it. Every read is of the
+working tree at that commit, and N59's path check says that the frontend files are as they were
+at `bab53de5`.
+
+- **Who uses the names that leave `specialistCycle.ts`** (one `Grep` over `frontend/src` for
+  `DIMENSION_CARDS|TIMELINE_DIMENSION_ROWS|isNotBuilt|NOT_BUILT_CLASS|CycleBrief|CycleMech|normalizeBrief|normalizeMech|parseDirectiveBias|HealthRow|aggregateHealth|FLOW_LEG_KEYS|biasGlyph|biasVariant|BiasVariant`):
+  every match is in `specialistCycle.ts` itself, in its test, or in a file of the deletions table
+  (`CycleTimeline.tsx` and its test, `useSpecialistCycles.ts`, `PanelNow.tsx` and its test,
+  `FusionStrip.tsx` and its test, `HealthTiles.tsx`). A second `Grep`, for `\bBias\b` over the
+  `.ts` and `.tsx` files: the type has three lines in the module (`:19`, `:110`, `:227`) and no
+  importer. A third, for `\bFlowVote\b`: the module (`:76`, `:94`, `:178`) and `PanelNow.tsx:18`
+  and `:87`, which goes; no step of phase 5 imports the type.
+- **Where the brief's names are, counted again with five more names** (`Grep`, count mode, over
+  `frontend` outside `node_modules`, for N58's pattern and `react-markdown`, `headless:p9`,
+  `headless:p12`, `headless-p9` and `headless-p12`): 118 occurrences in 25 files. N58's 21 files
+  with the same counts, but for `BriefsReader.tsx`, which is 4, two more, for `react-markdown`;
+  and four files more: `knip.json` 2, `package.json` 3, `package-lock.json` 3 and
+  `src/features/intel/intel.css` 1. The one test file outside `features/intel` that names the
+  brief is `services/ws/topics.test.ts`.
+- **The test files that phase 6's directory command runs.** A `Glob` of
+  `frontend/src/features/intel/**/*`: 25 files (P70), nine of them test files. Seven go with the
+  deletions (`parseBrief.test.ts`, `intelHistory.test.tsx`, and the tests of `SpecialistsPage`,
+  `useSpecialistCycles`, `CycleTimeline`, `PanelNow` and `FusionStrip`), and two stay
+  (`specialistCycle.test.ts`, `IntelPage.test.tsx`). Phase 5 adds thirteen (the component map's
+  amendment). `frontend/src/app` holds three (`providers.test.tsx`, `router.test.tsx`,
+  `shellIntegration.test.tsx`). So after the deletions the command `npx vitest run
+  src/features/intel src/app` runs 2 + 13 + 3 = 18 test files.
+- **`specialistCycle.test.ts`** (269 lines, read whole) holds 28 tests in eight `describe` blocks:
+  `parseFlowVote` 5 (`:40-59`); `parseDirectiveBias` 5 (`:61-79`); `buildCycles` 3 (`:81-126`),
+  of which the first builds a brief through `normalizeBrief` and ends on
+  `cycles[0].brief?.directiveBias` (`:95-106`), and the other two call `buildCycles(..., [])`
+  (`:112`, `:123`); `normalizeMech + buildCycles mech attach` 4 (`:128-166`); `aggregateHealth` 1
+  (`:168-182`); the mock's specialist domains 7 (`:186-228`), four of them made by a loop over
+  `['specialist_findings', 'fusion_panels', 'staging_market_briefs', 'mech_directives']` (`:187`)
+  and three that read `specialist_findings` alone; the mock's enum words 2 (`:234-260`), on
+  `fusion_panels` and `specialist_findings`; and `biasVariant` 1 (`:262-269`). Its imports
+  (`:5-15`) name `aggregateHealth`, `biasVariant`, `normalizeBrief`, `normalizeMech` and
+  `parseDirectiveBias` among others. After the trim of step 6.6b: 5 + 3 + (2 + 3) + 2 = 15 of
+  these, and step 5.9's nine, 24 in all.
+- **`services/mock/fixtures/contract.test.ts`** (194 lines): `Contract.terminal_unused` is
+  `{events, history}` (`:12`). 'event types plus the declared-unused ones equal the contract event
+  keys' (`:35-39`) and its twin for history (`:50-54`) each compare a set and a length, so a name
+  can't leave the terminal's list without joining `terminal_unused` in the same commit. 'the
+  terminal declares no signal event' (`:56-59`) and 'the terminal declares no signal history
+  domain' (`:61-64`) are the model for the brief's two tests. One test is made for each entry of
+  `CONTRACT_EVENT_TYPES` (`:68`) and one for each entry of `CONTRACT_HISTORY_DOMAINS` (`:86`),
+  the second through `getMockHistory(domain, 'gc', {limit: 5})`.
+- **`services/ws/topics.test.ts`** (105 lines): ten `it` calls, four in the first `describe`
+  (`:27-48`) and six in the second (`:50-105`). The last, 'subscribes to no signal topic, on the
+  base set or on any section' (`:97-104`), sweeps `BASE_TOPICS` and the six sections, and its
+  control is `expect(all).toContain('MARKET_BRIEF')` (`:103`), the file's one mention of the
+  brief. `services/ws/topics.ts` (106 lines): `SECTION_TOPICS` is a `Record<SectionId, readonly
+  ContractEventType[]>` (`:22`), so `'OUTLOOK'` and `'SPECIALIST_CYCLE'` type-check there once
+  step 5.4 has put them in `CONTRACT_EVENT_TYPES`; `intel: ['MARKET_BRIEF']` is `:48`.
+- **No other test moves with the brief's names.** `Glob` of `frontend/src/services/**/*.test.ts*`:
+  15 files. `FAST_EVENTS`, `MID_EVENTS` and `SLOW_EVENTS` are private to
+  `services/mock/orchestrator.ts` (`:26`, `:27`, `:36`; a `Grep` finds no other file), so no test
+  counts them. `ALL_EVENT_TYPES` (`mock/fixtures/events.ts:1167`) has no reader in a test.
+  `types/guards.test.ts` builds events by name through its own `ev` (`:25-26`), and the count
+  above finds no brief name in it. N58 found no brief action in `MockDataSource.test.ts`.
+- **`services/datasource/MockDataSource.ts`**, read from `:1` to `:320`: the three action names
+  (`:38-40`); the three cases (`:190-196`), the second with a comment at `:193`; `listBriefs`
+  (`:250-260`); `getBrief` with its doc comment (`:262-278`); `FIVE_SECTION_BRIEF_MD`
+  (`:281-304`) and `WEEKLY_BRIEF_MD` (`:306-312`), each read at `:273` alone. `pick`, `randInt`
+  and `seededStream` keep a user in `getLargeTrades` (`:216-232`), and `numOrDefault` in `getBars`
+  (`:209`), so the removal orphans no import.
+- **`services/mock/history.ts`**: `CURSOR_FIELD` holds `market_briefs` (`:34`),
+  `staging_market_briefs` (`:51`) and `mech_directives` with its comment (`:52-53`), and the
+  comment above `specialist_findings` (`:44-48`) names the brief's serializer and the P9 domain;
+  the doc comment of `ISO_CURSOR_DOMAINS` has a paragraph for `market_briefs` (`:91-94`), one for
+  the P12 trio that names `useSpecialistCycles` (`:96-99`), and one for `mech_directives`
+  (`:101-103`); the set holds the three names (`:131`, `:134`, `:135`); `STEP` holds them
+  (`:153`, `:158`, `:161`) with two comments (`:154-155`, `:159-160`); `mockCycleId`'s comment
+  says "findings/fusion/brief" (`:205`); and `ROW_BUILDERS` holds the three builders (`:549-555`,
+  `:624-653`, `:654-687`). `mockCycleId`, `SPECIALIST_BIASES`, `pick` and `randInt` keep users in
+  the two builders that stay (`:568-623`).
+- **The other lines of the brief.** `services/mock/orchestrator.ts:44` is `'MARKET_BRIEF',`
+  inside `SLOW_EVENTS` (`:36-56`). `services/mock/fixtures/events.ts`: `buildMarketBrief`
+  (`:408-418`), `LIVE_BRIEF_MD` with its doc comment (`:420-433`), read at `:413` alone, and the
+  map entry (`:1138`). `types/events.ts`: `'MARKET_BRIEF'` (`:37`), `MarketBriefEvent` with its
+  doc comment (`:251-258`), the map line (`:549`). `types/history.ts`: `'market_briefs'` (`:42`),
+  `'staging_market_briefs'` (`:47`), the comment and `'mech_directives'` (`:48-49`); the comment
+  at `:44` names "the P12-0 specialist-runtime domains" and stays true for the two that remain.
+  `services/ws/latestFrameCache.ts:19-20`: the comment lists `MARKET_BRIEF` among the streams it
+  leaves out.
+- **The lines of step 6.6b outside `features/intel`.** `frontend/package.json`: `headless:p9`
+  (`:21`), `headless:p12` (`:22`), `"react-markdown": "^10.1.0"` (`:44`). `frontend/knip.json`
+  (7 lines): a comment (`:3-5`) and `"ignoreDependencies": ["react-markdown"]` (`:6`); the comment
+  says the other two packages it names are consumed now. `app/DetailRoute.tsx` (26 lines): the
+  import (`:9`), the words "P12 the intel specialists tab; " (`:13`), the branch (`:24`), and the
+  fallthrough `<Navigate to="/gc/chart" replace />` (`:25`). `app/sections.ts:101-109`: the Intel
+  entry. `features/flow/regimeTransition.ts:144-148`: the doc comment of `fmtHold` says "on the
+  same unit ladder the rest of the app uses for age (`intel/format.ts:ageLabel`)".
+  `features/intel/specialists/specialistCache.ts:1-17`: the header comment names
+  `useSpecialistCycles` (`:2`), `IntelTabs` and its `<Link>` (`:4-5`), "four serial history
+  queries" (`:6`) and a RANGE mode (`:14-16`).
+- **The removed detail route has no test today.** `app/router.test.tsx` (50 lines, 6 tests):
+  `renderAt(path)` renders `AppRoutes` in a `MemoryRouter` (`:6-12`); 'redirects unknown sections
+  to /gc/chart' asserts `document.querySelector('#chartbar')` isn't null straight after the
+  render (`:27-30`). No test opens a detail path, so the fallthrough of `DetailRoute.tsx:25`
+  isn't pinned for an unknown detail.
+
+### N63. The fourth run, fifth part: reads taken while steps 6.6a to 6.9 were written (2026-10-05, from 17:08Z)
+
+`git rev-parse HEAD` printed `c43bae071e85ec0417dd1cfcc4761f9007e90ea1` at 17:08:46Z: another
+session committed twice after N62's stamps. The last pass's path check says whether a cited file
+moved.
+
+- **Every importer of a file that goes is itself a file that goes, or a line that a step
+  removes.** One `Grep` over `frontend/src` for an import of `BriefsReader`, `useBriefs`,
+  `parseBrief`, the intel `format`, `SpecialistsPage`, `PanelNow`, `FusionStrip`, `CycleTimeline`,
+  `HealthTiles`, `IntelTabs`, `useSpecialistCycles` or `specialists.css`. The matches under
+  `features/intel` are in the 19 files of the deletions table, but for two: `IntelPage.tsx:14-19`
+  (five imports, which step 6.4 removes) and `specialistCache.ts:20` (the type that step 5.2
+  moves into the cache). The one match outside the folder is `app/DetailRoute.tsx:9`. The other
+  matches of `./format` are other folders' own files (`products/format`,
+  `features/chart/overlays/format`).
+- **The routes.** `app/router.tsx:71-72`: `/:product/:section` draws `SectionRoute` and
+  `/:product/:section/:detail` draws `DetailRoute`, both as direct elements. `DetailRoute.tsx`
+  (26 lines, read whole): `:24` returns `<SpecialistsPage />` for `intel` and `specialists`, and
+  `:25` is the fallthrough to `/gc/chart`.
+- **`frontend/knip.json`** (7 lines, read whole) is JSON with a comment: `project` (`:2`), three
+  comment lines (`:3-5`) and `"ignoreDependencies": ["react-markdown"]` (`:6`), the file's last
+  key. The comment's subject is `react-markdown` alone: it says that the other two packages it
+  names are consumed.
+- **`buildCycles`' timestamp** (`specialistCycle.ts:319-328`): a cycle's `generatedAt` is the
+  greatest non-null value among its fusion row's, its brief's, its mech row's and its findings'.
+  With no brief and no mech row, which is every call that phase 5 makes (the third argument is
+  `[]` and the fourth is left out), it is the greatest of the fusion's and the findings'. So
+  taking the two parameters away changes no value that a caller of phase 5 gets.
+- **The words of the Intel entry in `app/sections.ts`** (`:105-106`) have one reader,
+  `PlaceholderSection`, which is drawn for no section (N60). `phase: 'P9'` (`:107`) has the same
+  reader.
+- **The count check of step 6.6b, run on today's tree** (PowerShell, at 17:12:27Z; the command is
+  the one in the step): 199 lines in 24 files under `frontend/src/features` and
+  `frontend/src/app`. Seventeen of the files are in the deletions table. The other seven are
+  `IntelPage.tsx` 8 and `intel.css` 2 (steps 6.4 and 6.5 rewrite them), and `DetailRoute.tsx` 2,
+  `specialistCycle.ts` 22, `specialistCycle.test.ts` 26, `specialistCache.ts` 3 and
+  `features/flow/regimeTransition.ts` 1 (step 6.6b edits them). So the healthy value before the
+  step isn't zero, and zero after it means that every one of those lines went. The pattern names
+  `intel/format` and not `ageLabel`: `shell/HedgingStrip.tsx:61` and
+  `features/options/modules/HealthModule.tsx:15` each have a private function of that name, and
+  neither imports the intel one (`Grep`).
+- **The count check of step 6.8, run on today's tree** (PowerShell, at 17:15:22Z; the command is
+  the one in the step, over the `.ts` and `.tsx` files of `frontend/src` that aren't test files):
+  91 lines in 16 files. Fifty-six are in eight files under `services` and `types`:
+  `MockDataSource.ts` 15, `mock/history.ts` 23, `mock/fixtures/events.ts` 7, `mock/orchestrator.ts`
+  1, `ws/latestFrameCache.ts` 1, `ws/topics.ts` 1, `types/events.ts` 4 and `types/history.ts` 4.
+  The other 35 are under `features/intel`: six files that step 6.6b deletes, `IntelPage.tsx` 3
+  (step 6.4), and `specialistCache.ts` 2 and `specialistCycle.ts` 1, whose comments step 6.6b
+  rewords.
+- **`contract.test.ts` and `topics.test.ts`, read whole again** (194 and 105 lines). The contract
+  test makes exactly one test for each name of `CONTRACT_EVENT_TYPES` (`:68-75`) and one for each
+  name of `CONTRACT_HISTORY_DOMAINS` (`:86-96`), and no other loop makes a test. So step 6.8
+  takes four of its tests (one event, three domains). `topicsForSection(section)` is the base
+  set and the section's set together, without repeats (`topics.ts:52-54`), and `BASE_TOPICS`
+  (`:13-20`) holds neither `OUTLOOK` nor `SPECIALIST_CYCLE`.
+- **The mock's actions.** `MockDataSource.ts:29-41`: `MOCK_ACTIONS` is a private `Set` of eleven
+  names, read at `:123` alone; the lines `:38-40` are the three brief action names, not imports
+  (the deletions table called them imports). No test file under `services/datasource` loops over
+  the set (`Grep` for `MOCK_ACTIONS|it\.each|for \(const`).
+- **The lines that step 6.8 names, read again after the step was written** (HEAD `c43bae07…` at
+  17:19:50Z and 17:20:48Z). Three `Grep`s for the brief's names, over `frontend/src/types`, over
+  `frontend/src/services/mock` without its test files, and over `frontend/src/services/ws`, and
+  five `Read`s. Every line number in the step holds: `types/events.ts:37`, `:251-258` (the doc
+  comment is `:251`), `:549`; `types/history.ts:42`, `:47`, `:48-49`, and the comment at `:44`,
+  "P12-0 specialist-runtime domains (booksmart_data staging_* tables)", which stays true of the
+  two domains under it; `mock/orchestrator.ts:44` inside `SLOW_EVENTS` (`:36`);
+  `mock/fixtures/events.ts:408-418`, `:420-433`, `:1138`; `mock/history.ts:34`, `:51`, `:52-53`,
+  `:131`, `:134`, `:135`, `:153`, `:158`, `:159-161`, `:549-555`, `:624-653`, `:654-687`;
+  `ws/topics.ts:48`; `ws/latestFrameCache.ts:20`. `frontend/package-lock.json` names
+  `react-markdown` on three lines (`:19`, `:6106`, `:6108`), which is the 3 of step 6.9.
+  `MockDataSource.test.ts` holds no line with `brief` in either case (`Grep`: no match; N58's
+  count agrees), so step 6.8 takes no test from that file.
+- **`app/DetailRoute.tsx`, read whole again** (26 lines): the doc comment (`:11-14`) names the
+  flow, structure and options detail routes and "P12 the intel specialists tab; " (`:13`). The
+  first write of the deletions amendment said that the rest of the comment describes the Tape
+  detail; that was wrong, and the amendment is corrected.
+- **`theme/uiScale.cssContract.test.ts`** holds six `it` calls (`:125`, `:136`, `:146`, `:188`,
+  `:196`, `:206`), the 6 of step 6.5.
+- **Not measured: whether `npm install --package-lock-only` inserts a line in the lock when a
+  dependency leaves.** P102's probe was a scratch package with one `file:` dependency. So step
+  6.9 has the caller read the inserted lines, and names what is a stop.
+- **Nothing is staged in `.env.prod` on the five containers today** (PowerShell, 17:25:12Z, HEAD
+  `c43bae07…`). `(Get-Item .env.prod).LastWriteTimeUtc` printed `2026-09-23T08:11:50Z`; it reads
+  the file's stamp and not its content. `docker inspect <container> --format '{{.Created}}'`
+  printed `2026-10-05T06:06:57Z` for `booksmart-booksmart-1`, `-es-1` and `-nq-1`, and
+  `2026-10-05T06:06:54Z` for `booksmart-watchdog-1` and `booksmart-rithmic-bridge-1`. Every
+  container was created after the file's last write. Two more things follow from the same
+  output: P49's names-only read of 07:07Z still describes the file, because the file hasn't
+  been written since 2026-09-23; and the last deploy recreated all five containers, the bridge
+  among them, within four seconds.
+- **`scripts/deploy.ps1`, read from `:1` to `:116` and from `:446` to `:595`**, with a `Grep`
+  over the whole file for its gates. Its order on the deploy path: the BEFORE notes of `docs/deploy-notes.md` (`:453`); three preflight
+  checks (`:454-456`); the dirty-tree gate on tracked files (`:466-471`); the `:rollback` tags
+  from the running containers (`:489-504`); `Build-Spa`, which is `npm ci` and a build into
+  `frontend/dist.next` (`:509`, `:310-340`); `compose build` (`:511`); the migration gate, `run
+  --rm --no-deps booksmart alembic upgrade head` on the new image while the old containers still
+  run (`:573`); `Swap-SpaDist` (`:583`); a plain `up -d` (`:585`); `Recreate-Caddy` (`:591`); the
+  health gate, which rolls the images back on a crash loop (`:593` onward). Its own comment says
+  that it assumes additive migrations, "so the still-running old code tolerates the new schema
+  briefly" (`:536-538`), and that an image rollback doesn't downgrade the schema (`:649`).
+  `$Services` (`:44-50`) names the five services that `env_file` reaches.
+- **`docs/deploy-notes.md` is tracked** (`git ls-files` prints it, and `git check-ignore -v`
+  prints nothing). The script prints its open `- [ ]` items under `## BEFORE` (`:24`) and `##
+  AFTER` (`:324`). Standing BEFORE items that this deploy meets: `.env.prod` never reaches a
+  terminal (`:222`); `CADDY_DOMAIN` has to be in the shell (`:229`); a recreate of `timescaledb`
+  costs tape that doesn't come back (`:251`).
+- **The record of the last `.env.prod` change, D587** (`docs/work-inventory.md:646`, read as a
+  record and not as evidence): on 2026-09-22 a `--dry-run` named which containers a recreate
+  would touch, a `--no-deps` recreate of the three products left `watchdog` and `rithmic-bridge`
+  on the old environment, and a plain `up -d` was rejected there because it can reach the infra
+  services.
+- **Who can read the key.** `docker-compose.yml`: `env_file: .env.prod` at `:4`, `:104`, `:168`,
+  `:276` and `:315` (P51); `watchdog` runs `python -m booksmart.monitoring` (`:275`). A `Grep`
+  over `src/booksmart/monitoring` (nine files) for `booksmart\.main|import main\b|outlook`: no
+  match. No step of this plan names a file under `monitoring/` (`Grep` of this file: two lines,
+  a premise and a note). The bridge is the C# sidecar. So the key has a reader in the three
+  product processes alone.
+- **Not measured: which containers the deploy's `up -d` recreates once the key is in the
+  file.** Compose compares each container with its service's configuration, and a new line in an
+  `env_file` changes it for all five services; that is Compose's documented behaviour, and no
+  run of this plan has seen it on this stack. The deploy steps have the caller read it with a
+  dry run before the deploy.
+- **A count of `.env.prod` that prints no name and no value** (Bash, 17:28:44Z, HEAD
+  `c43bae07…`). `grep -c '^[A-Za-z_][A-Za-z0-9_]*=' .env.prod` printed `83`, the lines that set a
+  variable. `wc -l` printed `219`, and `grep -c` for a carriage return printed `219`, so the
+  file has CRLF line endings on every line. Three uses in the landing steps: the 83 is the
+  "before" value of the operator's write, which makes it 84; a line appended by an editor that
+  writes LF alone would be the one line without a carriage return, which Compose reads the same
+  way; and a `sed` filter over this file has to allow for the carriage return at the end of a
+  value (the redacting filter of the instruction files replaces from the `=` to the end of the
+  line, so it takes the carriage return with the value).
+- **`cmd /c rmdir "<junction>"` ran from the PowerShell tool in this run, and removed the link
+  alone** (17:31:57Z to 17:32:06Z, HEAD `c43bae07…`). A probe in the scratchpad: a directory
+  `jx4-goal-1731` with a marker file, a junction `jx4-link-1731` to it made with `cmd /c mklink
+  /J` (`LinkType` printed `Junction`), then `cmd /c rmdir "<the link>"`. It returned with no
+  output; `Test-Path` on the link printed `False`, and the marker file in the target still read
+  `jx4-1731`. The memory file `worktree-junction-removal.md` records the same command as refused
+  in another session on the same day, with the harness reading `/c` as a path. A record isn't
+  evidence, and a harness refusal isn't stable (AGENTS.md says so of the classifier), so both
+  can be true. Step 4 of "The worktree and its base" keeps the command and gains the route for a
+  refusal and its two checks. The probe's two directories are removed.
+- **No code on an image path has ever named the key** (17:35:51Z to 17:36:16Z, HEAD
+  `c43bae07…`). `Grep` for `OPENCODE` over `src`, over `scripts` and over `services`, one call
+  each: no match in any (the control, `def |class |import ` over `src/booksmart/config.py`: 66
+  lines). `git log --oneline -S OPENCODE -- src scripts services docker-compose.yml deploy
+  Dockerfile | wc -l` printed `0`; the control with `DEEPSEEK_API_KEY` printed `1`. So the image
+  that runs today, whatever commit built it, holds no reader of `OPENCODE_API_KEY`, and the
+  operator's line changes no behaviour if a recreate fires it before this plan's image runs.
+- **`docker compose version` printed `Docker Compose version v5.1.4`, and `docker compose
+  --help` lists `--dry-run  Execute command in dry run mode`** (PowerShell, 17:35:51Z). No dry
+  run was made in this run: its subject, the recreate that the key stages, doesn't exist until
+  the operator writes the key.
+- **`CADDY_DOMAIN` for a deploy is the running edge's value, not a typed one**
+  (`scripts/deploy.ps1:125-150`, read at 17:35Z). `Assert-CaddyDomain` stops when the shell has
+  none, and its message names two forms: "Local form: `$env:CADDY_DOMAIN='localhost'`", and "The
+  live value is whatever the running edge already uses", with the command that reads it from
+  `booksmart-caddy-1` (`:145-147`). The script composes the caddy overlay on every call
+  (`:126-129`) and recreates caddy at `:591`, so the value in the shell is the one the edge gets.
+  This run didn't print the value. D587's `localhost` was for a `--no-deps` recreate of three
+  named services, which doesn't reach caddy.
+- **The dirty-tree gate** (`scripts/deploy.ps1:466-481`): `git status --porcelain
+  --untracked-files=no`; any tracked change stops the deploy unless `-Force`, and with `-Force`
+  the image is tagged `<sha>-dirty`. The main tree had four modified tracked files at this run's
+  start, all under `docs/` and `tasks/`, this plan among them.
+- **`docs/deploy-notes.md:259`**: "Do infra recreates in the 17:00-18:00 ET maintenance break,
+  not mid-RTH, unless the reason is urgent." It is said of `timescaledb` and `nats`. An item is
+  open when it starts `- [ ]`, and the script prints only those (`:8-11`).
+- **The alembic head is still `0049`** (17:37Z, HEAD `c43bae07…`). `Grep` for
+  `^down_revision.*"00(48|49|50|51)"` over `alembic/versions`: one line, at `:24` of
+  `0049_news_items_event_time_utc.py`, naming `"0048"`. `Glob alembic/versions/005*.py`: no file. So no file names
+  `"0049"` as its parent today. After phase 2 the same `Grep` is the check for one head with no
+  database: one file names `"0049"`, one names `"0050"`, and none names `"0051"`.
+- **A count of the step headings** (Bash `grep -cE` over this file, 17:40:54Z): 93 headings of
+  the form `**<phase>.<number> <mark>` in phases 1 to 6, 83 of them in phases 1 to 5, and 10
+  headings `**L<number> `. By phase: 10, 16, 11, 14, 32, and 10. The status block said 82 for
+  phases 1 to 5 until this count; that number came from delta 4's index.
+- **The rest of the deploy script's migration gate** (`scripts/deploy.ps1:527-591`, read at
+  17:45Z). `Ensure-DeployInfrastructure` (`:539`, defined at `:251-260`) runs `up -d timescaledb
+  nats` with both compose files before the migration. The migration runs as `run --rm --no-deps
+  booksmart alembic upgrade head` (`:573`); when it fails the script exits with "The live app is
+  UNTOUCHED" (`:574-578`), before the SPA swap (`:583`). The comment at `:590` says that caddy
+  sees the swapped `dist` only when it is recreated ("bind-mount inode changed on rename"), so
+  the new page reaches a browser after `up -d` (`:585`) and not before it. Between `:585` and
+  `:591` the old page talks to the new backend; that pair works by design, because the backend
+  keeps the brief's actions (ruling 3) and the old page ignores the `cells` field (phase 1).
+- **A publish to the WebSocket server does no socket send** (`src/booksmart/websocket/
+  server.py`, read at 17:46Z from `:1059` to `:1138`). `_on_event` (`:1059-1087`) serializes the
+  event, buffers the message, and calls `_broadcast`; its whole body is inside `try`, and the
+  `except Exception` logs and returns (`:1086-1087`). `_broadcast` (`:1089-1104`) builds one
+  outbound message and calls `_enqueue_for_client` for each client; its docstring says "Messages
+  are queued per-client so the publish path never awaits a websocket send for hot events". So
+  the publish that step 4.3 adds inside the hourly cycle waits for a serializer and a loop of
+  enqueues, and a slow client can't hold the cycle. `_enqueue_for_client` itself wasn't read;
+  its two call sites (`:1104`, `:1134`) carry no `await`, so the publish can't suspend there.
+- **The product process uses the event loop's default executor, and nothing sizes it** (about
+  17:47Z, HEAD `c43bae07…`). `Grep` for `asyncio\.to_thread\(|run_in_executor\(|
+  set_default_executor\(` over `src/booksmart`: 5 occurrences in 4 files
+  (`options/feeds/cboe_feed.py` 1, `options/engine.py` 2,
+  `indicators/liquidity/historical_levels.py` 1, `indicators/candles/reader.py` 1). `Grep` for
+  `set_default_executor\(|ThreadPoolExecutor\(` over the same tree: no match. So the bias's
+  `asyncio.to_thread(ask, ...)` (A9, step 3.2) takes a thread of the same default pool that
+  those four files use, and holds it for one `ask`, which is at most 1,200 s (P45). The pool's
+  size inside the container wasn't measured: Python's default is `min(32, cpu_count + 4)`, and
+  the container's CPU count wasn't read. One run at a time per process (K16) means the bias
+  never holds more than one of them.
+- **`brief_generation_lock` has four lines in `src/booksmart`, all in `main.py`** (`Grep`
+  between the pasted stamps 17:47:29Z and 17:52:59Z, HEAD `c43bae07…`): the definition at `:3796`, two `async with` holders at
+  `:4113` and `:4176`, and one `locked()` check at `:5222`, inside `_periodic_live_bias_catch_up`
+  (`:5217-5238`, read), which logs "Live bias catch-up skipped: brief generation already
+  running" and returns. So a half-hour run that holds the lock makes a brief wait and makes a
+  catch-up tick skip. R3 uses this.
+- **A failed `npm ci` ends the deploy before any container is touched**
+  (`scripts/deploy.ps1:327-340`, read between the same two stamps; this note first said
+  "about 17:58Z", a typed time that was wrong): `npm ci`, then `$ok = $?`, then the
+  build only when it passed, then "ERROR: SPA build failed (npm ci or vite build) - aborting
+  before any container is touched." and `exit 1`. Whether `npm ci` exits nonzero when the lock
+  and `package.json` disagree wasn't run here; npm documents that it does, and that it doesn't
+  rewrite the lock. Whether it has already removed `node_modules` by then wasn't run either.
+  R23 uses this.
+
+### N64. The fourth run, sixth part: the reads behind premises P117 to P131 (2026-10-05, 17:54Z to 18:00Z)
+
+`git rev-parse HEAD` printed `c43bae071e85ec0417dd1cfcc4761f9007e90ea1` at 17:53:28Z, 17:55:04Z,
+17:55:47Z, 17:56:47Z, 17:59:29Z and 18:00:11Z. "The application" is
+`C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime`, read and never edited. Each claim below was
+established again in this part, from the file or with a command, and not from the line that cites
+its number.
+
+- **The files these rows cite are the same at HEAD as at `bab53de5`** (Bash, 17:55:04Z).
+  `git diff --name-only bab53de5 HEAD --` over `scripts/test_hygiene.py`,
+  `src/booksmart/ai/orchestrator.py`, `src/booksmart/feeds/bars/repository.py`,
+  `frontend/src/features/intel/specialists/specialistCache.ts`, `frontend/src/products/format.ts`,
+  `frontend/src/components/SummaryStrip.tsx`, `frontend/src/shell/useMarketState.ts`,
+  `docs/intel-redesign-mockup.html`, `src/booksmart/main.py`, `src/booksmart/websocket/server.py`
+  and `scripts/deploy.ps1` printed 0 lines. The control, the same command over `tasks`, printed
+  775. So a line read at HEAD in this part is the line of the citation revision.
+  `signals/repository.py` wasn't in that list; the last pass's path check covers `src` whole.
+- **For P117.** `Grep` over `src/booksmart` for `save_staging_specialist_findings\(` and
+  `save_staging_fusion_panel\(`: the findings write is called at `ai/orchestrator.py:2710` and
+  `:3038`, and the fusion write at `:2738` and `:3068`; each has its definition in
+  `signals/repository.py` (`:613` and `:683`) and no other line. `def
+  _build_specialist_bias_cycle` is at `:2650` and `def generate_specialist_shadow_cycle` at
+  `:2967`, so `:3038` and `:3068` are in the shadow-compare pipeline. N46 holds the second run's
+  same result at 11:35Z.
+- **For P118.** The application's `bias/facts.py`, read at `:74-103`, `:324-363`, `:498-507`,
+  `:574-585` and `:680-706`, and one `Grep` over the package for `_book_facts\(|_prints_facts\(|
+  _context\(` at 17:56Z (six lines, all in that file: three definitions at `:326`, `:501`, `:579`
+  and three calls at `:685`, `:692`, `:693`). `_resolve_contract` is called at `:333` and `_bars`
+  at `:342`, both inside `_context` (`:326`). `_book` is called at `:503`, the first statement of
+  `_book_facts` (`:501`). `_prints` is called at `:581`, the first statement of `_prints_facts`
+  (`:579`). `build` (`:682-695`) calls `_context`, `_book_facts` and `_prints_facts` once each.
+  So one `build` calls each of the four readers once.
+- **For P119.** `scripts/test_hygiene.py`, read from `:1` to `:226`. `scores()` (`:54-56`) takes
+  paths under `tests/` only. `_score_assert` (`:205-226`) collects the function node of every
+  call inside the assert (`:212`) and scores an attribute only when it isn't one of them and
+  `_is_private` holds (`:215`); its docstring says "A private METHOD call is skipped: calling a
+  private function is a different argument, and not one this gate settles." (`:209-210`).
+  `_is_private` (`:130-139`) exempts `self` and `cls`. What the four copied test files hold
+  (Bash, 17:55:24Z): the lines with a private name are `self._payload` at
+  `test_bias_models.py:76` and `:81`, calls of `models._chat(` at `:100` and `:142`, and calls of
+  `bf._candles(` at `test_bias_candles.py:41`, `:43` and `:45`, of which `:41` and `:45` are
+  asserts. No file holds `sleep(`. Counts of `def test_`: prompt 9, validate 10, models 12,
+  candles 4.
+  **A probe that printed a confident zero, and its correction:** the first count used
+  `grep -cE '[A-Za-z_\)\]]\._[a-z]'`, whose bracket expression closes early, so it needed a
+  literal `]` and printed 0 for every file. The count above is from `\._[a-z]`, which printed 4
+  lines for `test_bias_models.py` and 3 for `test_bias_candles.py`. The zeros of the first probe
+  are not a finding.
+- **For P120.** Bash at 17:54:28Z, `grep -oE '\bcm\.[A-Za-z_]+' <file> | sort -u`. The
+  application's `bias/facts.py` reads eight names: `Candle`, `MIN_COVERAGE`, `RELATION`,
+  `classify`, `flow_state`, `lean_of`, `shape_of`, `size_ratio`. Its
+  `tests/test_bias_candles.py` reads five: `Candle`, `RELATION`, `classify`, `flow_state`,
+  `shape_of`, all among the eight. The imports are `facts.py:13`, `from . import candles as cm`,
+  and the test's first two lines. The other three application test files don't name `cm`.
+- **For P121.** Bash at 17:54:39Z, a `python -c` that reads each file as bytes and counts those
+  above 127: `bias/facts.py` 27,302 bytes and 0; `prompt.py`, `validate.py`, `models.py` and
+  `candles.py` 0 each. The control, the application's `app.py`: 43,524 bytes and 6. A first try
+  with `grep -P` failed with "supports only unibyte and UTF-8 locales" and counted nothing.
+- **For P122 and P123.** Not run again by this run. The measurements are the second run's, at
+  11:22:46Z and 11:23Z, written out in N45 with the values it printed.
+- **For P124.** `src/booksmart/feeds/bars/repository.py`, read at `:432-449`: `_model_to_bar`
+  starts at `:440`, and `:443` is `epoch=int(row.timestamp.timestamp()),`.
+- **For P125.** `frontend/src/features/intel/specialists/specialistCache.ts`, read at `:1-22`.
+  The comment at `:4-7` says that the hook held its result in a local `useState`, that
+  `IntelTabs` navigates with `<Link>`, and that every tab switch therefore unmounted the page,
+  threw the cycles away and re-ran four serial history queries.
+- **For P126.** `src/booksmart/ai/orchestrator.py`, read at `:2690-2721`: in the LLM mode the
+  pair is read once from the specialist runtime (`:2692-2700`), and otherwise it is
+  `panel_provider, panel_model = "mech", "mech-dimensions-v1"` (`:2702`); the pair is passed once
+  to the findings write (`:2710-2716`). `src/booksmart/signals/repository.py`, read at
+  `:613-670`: the loop at `:637` writes `provider=provider, model=model` on every row
+  (`:662-663`). The mockup's chip is the literal at `docs/intel-redesign-mockup.html:417`.
+- **For P127.** `frontend/src/products/format.ts`, read whole (87 lines). `MINUS` is U+2212
+  (`:13`). `fmtPrice` (`:17-20`) is `v.toFixed(decimals)`. `fmtDeltaFull` (`:32-36`) takes its
+  sign as `v < 0 ? MINUS : '+'` and formats with `toLocaleString('en-US')`. `fmtSigned`
+  (`:47-51`) takes the same sign and formats with `toFixed`. The mockup's `sgn` (`:466`) writes
+  `+` above zero, U+2212 below it and no sign at zero, and formats with
+  `toLocaleString('en-US', ...)`. Its sample level is `'4,298.5 support'` (`:647`, and again at
+  `:654`). So: a zero is `+0` and `+0.0` here and unsigned there; `fmtSigned` and `fmtPrice`
+  write no thousands separator and `sgn` does; `fmtDeltaFull` keeps the separator and the minus.
+- **For P128.** `frontend/src/components/SummaryStrip.tsx`, read at `:40-89`: the pill's label
+  (`:63-77`) is `SCHEDULED BREAK` on a break, `MARKET CLOSED` when `marketOpen === false`, and
+  `LIVE` otherwise. `frontend/src/shell/useMarketState.ts`, read at `:170-221`: `open` is a
+  tristate (`:192-201`), false when no frame arrived inside the cap or the feed is stale, null
+  on a break, true otherwise; `marketStripProps` (`:215-221`) hands it to the strip. `Grep` for
+  `<SummaryStrip\b` over `frontend/src` without test files at 18:00Z: seven draws. Six spread
+  `marketStripProps(market)`: `app/SectionRoute.tsx:44`, `features/structure/StructurePage.tsx:86`,
+  `features/orderflow/TapePage.tsx:219`, `features/options/OptionsPage.tsx:84`,
+  `features/flow/FlowPage.tsx:105` and `features/intel/IntelPage.tsx:40`. The seventh is
+  `components/KitchenSink.tsx:121`, a dev-only route that passes no market state. The mockup's
+  button is at `:316` and its two labels at `:846-849`.
+- **For P129.** The application's `alerts.py`, read at `:14-59`: `CLOSES` (`:18-21`) and `FRAMES`
+  (`:35-50`) are both keyed `"30m"` and `"4h"`; `FRAMES` also holds `tab`, `button`, `request`,
+  `cadence_label` and `hint`; `frame_of` (`:53-56`) returns `text if text in FRAMES else "30m"`.
+  A second function of the same name, `frame_of(request, frame)`, is at `bias/service.py:16`;
+  A17 means the one in `alerts.py`.
+- **For P130.** The application's `bias/facts.py:333-343`: `int(meta["last_bar_epoch"])` at
+  `:335`, `bars = _to_bars(_bars(...))` at `:342` and `last = bars[-1]` at `:343`, with no test
+  for an empty list between them. The sentence "No {product} minute bars in the 24 hours before
+  the request." is the application's own, at `:100`, raised when `_resolve_contract` finds no
+  row.
+- **For P131.** The application's `bias/facts.py:79-84`: `_ref_sql` returns
+  `timestamptz '{as_of}'` for a given moment and `now()` otherwise; `:90` selects
+  `extract(epoch from {ref})::bigint as ref_epoch`.
+- **Line endings of the copied files** (Bash, 17:54:39Z and 17:55:47Z). The application's
+  `bias/facts.py` has a carriage return on 706 of its 706 lines and `bias/models.py` on 133 of
+  133; `prompt.py`, `validate.py` and `candles.py` have none. In this repo `git config
+  core.autocrlf` printed `true`, and `.gitattributes` has 4 lines with one rule, `scripts/hooks/*
+  text eol=lf`. `git ls-files --eol` over the tracked `src/*.py`: 197 files `i/lf w/crlf`, 35
+  `i/lf w/lf`, 1 `i/none`. So a copied file is stored with LF in the index whichever ending `cp`
+  gave it, and the working copy can differ from the application's file in line endings alone.
+  CONTRACT check 4, K31, and steps 2.3 and 2.5 already pass `--ignore-cr-at-eol` to their diffs,
+  which is what keeps that difference out of the hunks.
+- **Which function holds each of the four writes** (Bash, 18:02:21Z, HEAD `c43bae07…`): an `awk`
+  over `src/booksmart/ai/orchestrator.py` for the `def` lines from `:2640` to `:3075` printed
+  four, `_build_specialist_bias_cycle` (`:2650`), a nested `_reprompt` (`:2809`),
+  `generate_specialist_live_bias` (`:2941`) and `generate_specialist_shadow_cycle` (`:2967`). So
+  `:2710` and `:2738` are in the cycle's builder and `:3038` and `:3068` in the shadow-compare
+  function, with no other `def` between. `git diff --name-only bab53de5 HEAD --
+  src/booksmart/signals/repository.py` printed 0 lines in the same call.
+- **For K50: what `toFake` fakes, and who uses it** (18:01Z). `Grep` for `toFake` over
+  `frontend/src`: three lines, all in `features/heatmap/chart/useChartHeatmap.test.tsx` (a
+  comment at `:395`, and `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })`
+  at `:397` and `:1109`). So the option is in use with `Date` in its list, and **no test of this
+  repo fakes `Date` alone**. `frontend/node_modules/vitest/dist/chunks/config.d.BKdhh7Zx.d.ts:34-38`
+  documents `toFake` as "An array with names of global methods and APIs to fake" and says that
+  a list of two "will fake only" those two; `…/chunks/vi.bdSIJ99Y.js:3210` is `clock.methods =
+  config.toFake || []`, and `:3660` passes the user's list through. `…/@testing-library/react/
+  dist/pure.js:91-98`, read again: `asyncWrapper` awaits a `setTimeout(…, 0)` and advances it
+  only through `jest.advanceTimersByTime`. `frontend/src/shell/useMarketState.ts`, by `Grep`:
+  `STALE_AFTER_S = 90` (`:36`), `Date.now()` at `:94`, `:103`, `:146`, `:165`, `:172`, `:181` and
+  `:183`, and `stale` at `:187`. No probe of a `waitFor` under `toFake: ['Date']` was run (no
+  vitest run in a planner run); step 6.3's red test is the first run of it, and "a red step that
+  fails for another reason" is a hard stop.
+- **`<SummaryStrip` is drawn at seven places** (the `Grep` of the P128 entry above, 18:00:11Z),
+  which agrees with N59's count of its importers.
+- **The hourly brief awaits the panel stage under the lock, with no timeout around it**
+  (`src/booksmart/main.py`, read at `:4172-4233`, and an `awk` for the `def` and `with` lines
+  from `:4100` to `:4330` at 18:03:47Z). `generate_market_brief` is `:4104` and takes the lock at
+  `:4113`; `generate_bias_brief` is `:4159` and takes it at `:4176`. Inside that block:
+  `build = await specialist_shadow_orchestrator.generate_specialist_live_bias(...)`
+  (`:4192-4198`), awaited directly; the publish (`:4222-4230`); and
+  `orchestrator.install_live_specialist_bias(build.snapshot)` (`:4232`). The block ends at
+  `:4233`. This is the line of R3 that says "The hourly brief runs the same stage under the same
+  lock today".
+- **The deploy script runs two alembic commands, and neither is a downgrade** (`Grep` for
+  `downgrade|alembic` over `scripts/deploy.ps1` at 18:04Z): nine lines. The two commands are
+  `alembic current` (`:545`, informational) and `alembic upgrade head` (`:573`); the other seven
+  are comments and messages, and `:649` is the comment "Image rollback does NOT downgrade the DB
+  schema, so a non-additive migration can". So the rollback path can't move the schema back.
+
+**The last pass (18:07Z to 18:10Z, HEAD `c43bae07…` at every stamp).**
+
+- **The census of identifiers** (a script in the scratchpad that reads this file and writes
+  nothing, run at 18:07:59Z). A definition is a table row that starts with the identifier, a
+  bold list entry that starts with it, a `### N<n>.` heading, or a `**L<n> ` heading; a citation
+  is any other occurrence, and each end of a range "X1 to X9" counts with every number between.
+
+  | family | defined | highest | cited and not defined | numbers missing below the highest |
+  |---|---|---|---|---|
+  | P | 173 | P173 | none | none |
+  | K | 54 | K54 | none | none |
+  | R | 25 | R25 | none | none |
+  | C | 9 | C9 | none | none |
+  | A | 19 | A19 | none | none |
+  | M | 20 | M20 | none | none |
+  | W | 17 | W17 | none | none |
+  | N | 64 | N64 | none | none |
+  | L | 10 | L10 | none | none |
+
+  No identifier is defined twice. The script reported sixteen W numbers as rows of two tables;
+  the second table is step 5.13's list of assertions by W row (`| W1 |` at two lines, by
+  `Grep`), which is a citation and not a second definition.
+- **The steps.** 93 step headings, none twice: 10, 16, 11, 14, 32, and 10 by phase. 86 distinct
+  step numbers are cited after the word "step" or "steps", ranges expanded. One didn't resolve:
+  "6.6", in the heading of N60, written before the step was split; a dated sentence under that
+  heading now says so. The other "6.6" in the file is an amendment remark that already says it.
+- **The checks that the landing steps cite.** `Grep` for "check <n>": the CONTRACT's checks 3,
+  4, 5, 9 and 10 are cited, and it has ten; L9's checks 1, 5, 6 and 7 are cited, and it has
+  seven. R24, written at 18:06Z, first cited check 5 of L9 for the look at the page; the look is
+  check 6, and the row is corrected.
+- **The deletions table against phase 6** (a second read-only script, 18:09:30Z). Each of the
+  nineteen files of "Lines and entries", as amended, is named inside the step that the table
+  gives it: eight files in 6.6b, one in 6.7, nine in 6.8 and one in 6.9. Each of the nineteen names that leave
+  or change in `specialistCycle.ts` is in step 6.6b's table. The 21 whole files aren't listed a
+  second time in the step: step 6.6b's first row removes "each file that the table names under
+  Whole files", so there is one list and it can't disagree with itself.
+- **The component map against phase 6** (read at `### The component map`, with the step
+  headings). Its amendment of 17:22Z gives 6.3 for `IntelPage.test.tsx`, 6.4 for
+  `IntelPage.tsx`, 6.5 for `intel.css`, 6.1 and 6.2 for `engineName`, and 6.6b for the
+  deletions, the trim of `specialistCycle.ts` and the header of `specialistCache.ts`. The ten
+  headings of phase 6 say the same.
+- **The phase count.** Six `### Phase <n>` headings, and the line under the status block says
+  "Six phases".
+- **The path check of the TOOLS line, run once more** (Bash, 18:08:44Z): `git diff --name-only
+  bab53de5 HEAD` over the eleven paths printed 37 files, the same count as the third run's
+  check; the control over `tasks` printed 775. For each file, a count of the lines of this plan
+  that hold its base name: 34 files have none. The other three:
+  `frontend/scripts/headless-heatmap.mjs` (N58's own list of the 37);
+  `frontend/src/components/KitchenSink.tsx`, cited at `:12` (N59) and `:121` (P128, N64); and
+  `frontend/src/features/heatmap/chart/useChartHeatmap.test.tsx`, cited at `:395`, `:397` and
+  `:1109` (K50, P137, N59, N64). Both cited files changed after `bab53de5`, so the lines were
+  read at the citation revision too (`git show bab53de5:<path>` through `grep -n`, 18:08:55Z):
+  `toFake` is on `:395`, `:397` and `:1109` there, and `SummaryStrip` on `:12`, `:121` and
+  `:130`. The five line citations hold at `bab53de5`. N58 and N59 said that no line of this
+  plan cites `KitchenSink.tsx`; that was true until N59's own last entry and P128 named it.
+- **Outside the eleven paths** (Bash, 18:11:23Z): `git diff --name-only bab53de5 HEAD` over
+  `scripts`, `docs`, `.gitattributes`, `deploy`, `Dockerfile`, `.gitignore`, `AGENTS.md`,
+  `.claude`, `config`, `skills` and `services` printed five files: `.gitignore`,
+  `docs/market-dynamics-ledger.md`, `docs/vp-roster-removal-plan-review-2026-10-05.md`,
+  `docs/work-inventory.md` and `scripts/replay_value_area_acceptance.py`. So
+  `scripts/deploy.ps1`, `scripts/test_hygiene.py`, `docs/deploy-notes.md`, `Dockerfile` and
+  `.gitattributes` are as they were at `bab53de5`. Two of the five are named in this plan.
+  `docs/work-inventory.md:646` is N63's read of D587, taken at HEAD as a record and not as
+  evidence. `.gitignore` is behind P115, and it changed at 12:35:57Z (`git log --format='%h
+  %cI' -3 -- .gitignore`: `666f2ba7 2026-10-05T14:35:57+02:00`), after P115's check of
+  09:53:46Z. So P115 was measured again at 18:11:33Z: `git check-ignore -v` printed nothing and
+  exited 1 for `tests/fixtures/outlook/gc_30m.json.gz`, `tasks/outlook-capture-fixtures.py`,
+  `tests/outlook/test_outlook_loader.py` and `src/booksmart/outlook/facts.py`, and the control
+  `docs/zz-not-a-file.md` printed `.gitignore:93:docs/*` with exit 0. P115 holds.

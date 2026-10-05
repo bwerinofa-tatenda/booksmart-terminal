@@ -6,22 +6,21 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
-  design that the plan builds. At 2026-10-05T07:23:02Z the operator decided the four things that
-  the brief had kept for the operator. The plan is written as far as phase 5 of six. The first
-  planner run (`opus-planner-xhigh`, dispatched just before 06:38:36Z) ended at about 10:40Z on
-  the account's session limit. The second run, dispatched just before 11:14:30Z, ended at 13:53Z
-  on a network error: the API server couldn't be reached. The third run, dispatched at about
-  14:27Z, ended at about 15:05Z on the session limit, which reset at 16:10Z. On disk: the
-  CONTRACT, the Premises, the Decisions, and the 82 steps of phases 1 to 5, with delta 1 applied
-  and phase 5 closed. A fourth run of the same agent is dispatched on delta 4 straight after the
-  commit that carries this line, in the background of session `booksmart-terminal-dd`. No product
-  code exists. Part 1 is merged into `main` at `c3786f9a` (D627).
+- **STATUS:** the plan is written, and it waits for the operator. The operator accepted version 3
+  of the mockup at 2026-10-05T06:25:32Z, so it is the design that the plan builds. At
+  2026-10-05T07:23:02Z the operator decided the four things that the brief had kept for the
+  operator. The plan took four runs of `opus-planner-xhigh`. By the first and the last record of
+  each run's transcript: 06:38Z to 10:45Z (ended on the account's session limit), 11:14Z to
+  13:53Z (ended on a network error), 14:26Z to 15:12Z (ended on the session limit), and 16:12Z to
+  18:16Z (finished). On disk: 8,744 lines, with the CONTRACT (not frozen), 173 premises, 54
+  decisions, 93 steps in six phases, ten steps of the caller for the review, the merge, the key,
+  and the deploy (L1 to L10), 25 risks, and 64 working notes. Nothing is dispatched and nothing
+  runs. No product code exists, and no worktree. Part 1 is merged into `main` at `c3786f9a`
+  (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T16:11:02Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that carries the plan as the third run left it, delta 4, and the record of the fourth run's
-  dispatch.
+- **LAST UPDATED:** 2026-10-05T18:23:58Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that carries the finished plan.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -55,48 +54,39 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - `4043223e`: the plan as the second run left it (6,358 lines, with phases 1 to 5 of six); the
     second continuation brief, `tasks/intel-redesign-part2-plan-brief-delta-3-2026-10-05.md`; and
     this log. The third run read this commit.
-  - The commit that carries this line: the plan as the third run left it (6,764 lines); the third
-    continuation brief, `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`; and this
-    log.
-- **NEXT:** wait for the fourth planner run, then commit the finished plan. The dispatch is one
-  Agent call with `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its
-  definition) and a one-line prompt that points at delta 4. It is made straight after the commit
-  that carries this line. The four facts of the dispatch:
-  - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
-  - The commit the planner reads is the one that carries this line.
-    `git log -1 --format=%h -- tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`
-    prints it. It holds the plan as the third run left it, the brief, and the four deltas. The
-    plan cites code lines against `bab53de5`.
-  - The scope is delta 4: finish that one file in place, read-only on everything else, nothing
-    heavy on the host, no second try at the read that was refused, and no command against a
-    container between 20:55Z and 22:10Z.
-  - `git diff --stat HEAD -- tasks/intel-redesign-part2-plan-2026-10-05.md` shows how much the
-    fourth run has added, and the first lines of the file say which section it wrote last. If the
-    command prints nothing and no agent runs in session `booksmart-terminal-dd`, the fourth run
-    left nothing: dispatch it again on delta 4.
+  - `e90196d5`: the plan as the third run left it (6,764 lines); the third continuation brief,
+    `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`; and this log. The fourth run
+    read this commit.
+  - The commit that carries this line: the finished plan (8,744 lines) and this log. The plan
+    holds the fourth run's work and 44 style edits of mine after its hand-back: 42 serial commas
+    and two reworded phrases. No claim, number, or identifier changed. A census of the file's
+    identifiers after the edits finds none that is cited without a defining line.
+- **NEXT:** the operator's answer to the report of the plan. Nothing runs, so there is nothing to
+  wait for and nothing to collect. The report went out in the turn of the commit that carries
+  this line. It asks for two things first:
+  - a ruling on the half-hour run's effect on what the signal slot reads (the plan's R1 and K35);
+  - the go for the plan review (K38), which is the next step and the only thing that go starts.
 
-  What the third run left, measured at 2026-10-05T16:11:02Z. It ran for about 38 minutes and
-  added 412 lines: the decisions K45 to K48; the rows M17 to M19 and A17 to A19; the three
-  amendments for phase 5; note N57, the check of steps 5.25 to 5.32 against the mockup, with
-  seven corrections; and note N58, its reads for phase 6, which ends with the design of phase 6
-  as it stood. No step of phase 6 is on disk. A census of the file's identifiers gives what is
-  cited and not defined: the premises P117 to P131, nine R numbers, and steps 6.1 and 6.5. Also
-  missing: the deploy steps, the Risks section, and the last pass. The plan's status block keeps
-  the text of every run before it and is hard to read; delta 4 tells the fourth run to replace
-  it with one current block.
+  The later gos come one at a time, each in words (ruling 2026-09-22), as the plan's "For the
+  operator" table lists them: the implementation with its table of deletions (R7), the capture
+  of step 2.1b (R12), the code review (L1), the merge (L4), the key in `.env.prod` (L6), and the
+  deploy (L8).
 
-  A run that ends on the session limit can't be retried before the reset that its notice names.
-  After the reset, dispatch a new run on the newest continuation brief; don't resume the dead
-  one, since a resume replays its whole context. If the fourth run dies too, write a delta 5 with
-  the new line index and what is still missing, commit the file as it stands, and dispatch again.
-  The account's limit is the constraint here: the second run used most of one window, which left
-  the third run 38 minutes.
+  On the go for the plan review: write a brief file under `tasks/`, dispatch `opus-plan-reviewer`
+  with a one-line prompt that points at it, and log the dispatch here with its four facts. The
+  reviewer reads the commit that carries this line; `git log -1 --format=%h --
+  tasks/intel-redesign-part2-plan-2026-10-05.md` prints it, and the plan cites code lines against
+  `bab53de5`. The review goes to `docs/intel-redesign-part2-plan-review.md`, with its `!docs/`
+  line in `.gitignore`, before any other action. Its findings are batched into one pass over the
+  plan.
 
-  When the plan is written: commit it path-scoped, report it to the operator with its open items,
-  and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or
-  `src/` each need a go in words (ruling 2026-09-22). A cold reader first checks that the commit
-  that carries this line is on `origin/main`
-  (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`).
+  Not before the go for the implementation: a worktree, a date in the CONTRACT's `**FROZEN:**`
+  line, the test baselines (R14), and any implementer. The baselines are the dispatching
+  session's and they are heavy, so they don't run inside the deploy hold under DECIDED.
+
+  A cold reader first checks that the commit that carries this line is on `origin/main`
+  (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`), and that the
+  plan's status block says `STATUS: complete`.
 - **DECIDED:**
   - This session carries part 2, and a mockup comes before anything else (operator, 2026-10-05).
   - The first vision, which the operator calls rough ideas (operator, 2026-10-05T00:29:16Z): the
@@ -158,6 +148,24 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     the working tree is lost with the tree, and a committed one gives the second run's work a
     measure. Its CONTRACT isn't frozen: `**FROZEN:**` still holds the placeholder. Vale runs on
     the finished file, not on this state.
+  - Vale on the finished plan (`python scripts/vale_changed.py --base bab53de5`, 18:16Z) gave 110
+    alerts. I fixed 42: the 40 serial commas that are real lists of three or more, and two
+    hyphenated phrases. 68 stay on purpose, and the same command prints them. 33 serial-comma
+    alerts are on text that isn't a list of three (an apposition, or a phrase after a comma) or
+    that quotes the mockup's hint sentences, which are product text and are copied by character.
+    25 heading alerts are on note headings that carry an identifier and a UTC stamp. 10 ellipsis
+    alerts are inside quoted product strings, test names, and shortened quotations. Against HEAD
+    the gate prints 9 on changed lines: seven serial-comma alerts and two heading alerts, all of
+    the classes above.
+  - How long the plan took isn't a sign of implementation. Measured at 16:40Z and again at
+    18:19Z: no product path is dirty, and no branch or worktree for part 2 exists. Every write of
+    the four runs went to the plan file or to a script in the temp scratchpad, and each of their
+    18 database commands is a `SELECT`. Three more commands of the first run ran inside a product
+    container, and each is a read: one at 07:18Z prints, for each product, whether two variables
+    are set, as booleans with no value; two at 08:01Z and 08:13Z fetch `https://opencode.ai/`
+    from the GC container with no key, to see that the container reaches the host. The time went
+    to three restarts and to the grain of the plan, which names each test with the assertion that
+    must fail.
   - The first run was refused one production read by the permission system at about 09:35Z: the
     null counts in `public.liquidity_key_levels` and `public.large_trade_alerts` over a day (the
     plan's note N44). It didn't retry. This session doesn't run it either: a refusal isn't worked
@@ -171,13 +179,31 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     that the deploy ended, or until 22:00Z with no `deploy.ps1` process running. No message will
     come from e0. This session and its planner start nothing heavy at any hour, and the planner
     runs nothing against a container between 20:55Z and 22:10Z.
-- **OPEN:** Q7 (Tower), which is outside the plan. Whether a run of the specialists on every
-  30-minute close changes what the signal path reads or emits: the first run found that it isn't
-  free of effect (the plan's K35 and its note N39), so a ruling on it goes to the operator with
-  the plan. The refused read above. The planner has taken the two coding decisions that were open
-  here: a run on demand is stored and marked (Q9), and the cells of the delta card are stored
-  with each specialist run (facts F18 and F24). One step is the operator's and isn't a decision:
-  the application's key in `.env.prod`, by the variable's name only.
+- **OPEN:** with the operator, from the plan's "For the operator" table:
+  - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
+    state that the signal slot reads afterwards, so it can change a signal's geometry. That makes
+    the system more active on the signal path. The size isn't measured and can't be before the
+    switch is turned. The setting is one per product and not per user. The deploy alone changes
+    nothing, because the switch opens on `hour`. The plan's recommendation, which is the
+    planner's and mine and not the operator's, is to accept it as designed (R1, K35).
+  - The two null counts of the refused read (R21).
+  - The key in `.env.prod`, by the name `OPENCODE_API_KEY` only, inside the window of the deploy
+    (L6, R5).
+  - The spend: a model call on a schedule on the operator's account, 156 scheduled runs on a full
+    session across the three products. Tokens per call aren't measured, so the plan gives no
+    figure (R6, P55).
+  - The terminal's own chip and switch in place of the mockup's (M20), a departure the operator
+    can overrule.
+  - Each go, in words.
+
+  Not measured by any planner run, and stated as such in the plan: the test baselines (R14); a
+  page test with `Date` alone faked (K50, R25); whether `npm ci` exits nonzero on a lock mismatch
+  (R23); that the deploy swaps the page before it brings the new backend up, read from a comment
+  in `scripts/deploy.ps1` (R24); which containers a plain `up -d` recreates once the key is in
+  the file (L7's dry run); the size of the default executor's pool in the container (R6); and
+  the drawn height of the strip behind K52's offset.
+
+  Outside the plan: Q7 (Tower).
 
 ## The requests
 
