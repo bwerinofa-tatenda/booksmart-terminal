@@ -10336,3 +10336,41 @@ My readings, not the operator's words.
   close is done, I ask for the merge with the verdicts in hand.
 
 **Destination:** `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, LAST UPDATED, and NEXT).
+
+## 2026-10-05, the operator gives the go to deploy the signal removal, and the stale checks are fixed
+
+<!-- vale off -->
+> deploy and fix everything else that needs fixing that you found now
+<!-- vale on -->
+
+Given at 2026-10-05T05:30:51Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-e3`. It answers my reply to the operator's question of 05:12:07Z, which asked
+whether the removal also renamed the overlay setting from "Events and Signals" to just events, and
+asked for a check for other oversights like it. That reply said the row reads `Event pins` on
+`main`, named three stale things that the removal didn't cause, and ended by asking whether to
+change the label to `Events` or to fix either stale thing.
+
+What is ruled. Two things. The removal of the signals from the terminal (D627) is deployed: this is
+the go in words that the merge waited for. And what that reply found is fixed.
+
+My readings, not the operator's words.
+
+- "Deploy" is one run of `scripts/deploy.ps1` from `main`, by this session, with `-Force`, because
+  the shared tree carries other sessions' uncommitted work on tracked files and the deploy notes say
+  not to clean it. It is a go for this deploy only.
+- "Everything else that you found" is the three things the reply named: the comments in
+  `OverlayPopover.tsx` that describe the popover as it stood before 2026-08-22 (the shape comment in
+  `overlaySettings.ts` says the same thing, so it goes with them), and the stale assertions in
+  `frontend/scripts/headless-p4b.mjs` and `frontend/scripts/headless-p12.mjs`.
+- The label stays `Event pins`. The reply offered `Events` as a question, and the message doesn't
+  take it up. A label is wording that a trader reads, so it is the operator's to choose; my reply
+  says in one line that it was left.
+- `frontend/scripts/headless-u2.mjs` waits for the text size control inside the overlays popover,
+  which is the same stale assumption. I found it while fixing the other two, after the message. I
+  take it under "everything else": it is run once, and fixed if the fix is as mechanical as theirs.
+- It is not a go for part 2 of the redesign, which the operator plans in another session.
+
+**Destination:** the commits `3e1d9561` (the comments) and `3ecfc210` (the two scripts);
+`tasks/intel-redesign-2026-10-04.md` (STATUS, DONE, NEXT, and DECIDED); the D627 row of
+`docs/work-inventory.md` (the deploy); `tasks/news-marks-missing-2026-10-04.md` (what a rollback
+puts back, which this deploy changes).
