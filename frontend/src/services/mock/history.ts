@@ -754,7 +754,6 @@ export interface HistoryParams {
   before?: number;
   since?: number | null;
   limit?: number;
-  [k: string]: unknown;
 }
 
 export interface MockHistoryReply {

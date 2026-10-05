@@ -173,15 +173,7 @@ export class MockDataSource implements DataSource {
         if (!isContractHistoryDomain(domain)) {
           throw new Error(`MockDataSource: unknown history domain "${String(domain)}"`);
         }
-        // Forward the nested per-domain filters (real backend: `msg.params`) into the flat
-        // mock bag `getMockHistory` reads. Spread the filters FIRST so the top-level paging args (before/since/limit) always WIN — a
-        // nested `params.{before,since,limit}` must never shadow the pager (FIX 7).
-        const domainFilters =
-          typeof params.params === 'object' && params.params !== null
-            ? (params.params as Record<string, unknown>)
-            : {};
         return getMockHistory(domain, product, {
-          ...domainFilters,
           before: numOrUndef(params.before),
           since: numOrNull(params.since),
           limit: numOrUndef(params.limit),
