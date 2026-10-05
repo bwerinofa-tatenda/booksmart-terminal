@@ -10636,3 +10636,107 @@ before 06:05:34Z still draws the capsules until it is reloaded.
 **Destination:** the commit that renames the row (in `tasks/intel-redesign-2026-10-04.md`, DONE);
 the D627 row of `docs/work-inventory.md`. The episodes need no change, and
 `tasks/intel-redesign-2026-10-04.md` says so under DECIDED.
+
+## 2026-10-05, each release on a news card prints its own numbers
+
+<!-- vale off -->
+> this was a comment about news in the other session, I want to implement this fix
+<!-- vale on -->
+
+Given at 2026-10-05T07:12:08Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-0d`. The message pastes a reply from another session, which had answered what a
+news mark does when several releases share a bar. That reply ends with a proposal. The words below
+are that session's, not the operator's, and they are the fix the operator names:
+
+<!-- vale off -->
+> I'd fix that by giving every release in the group its own actual-and-forecast line, so the order
+> stops mattering. That changes what the card says, so it's your call; say yes and I'll plan it as a
+> small follow-up to the news fix.
+<!-- vale on -->
+
+What is ruled. The fix goes ahead. On the hover card of a news mark that holds more than one
+release, every release prints its own numbers, and not the lead alone.
+
+My readings, not the operator's words.
+
+- "I want to implement this fix" is the go for product code, in words. It is not a go for a deploy.
+- "This fix" is the proposal as pasted: an actual-and-forecast line for every release. The proposal
+  doesn't say whether a release after the lead also gets the beat or miss row, the awaited-print
+  row, or the currency and level line. That is card wording, so I asked.
+
+The answer, given at 2026-10-05T07:18:18Z to a question with three options, each with a preview built
+from the three releases stored for 2026-10-02 12:30 UTC (numbers plus beat or miss, which I marked
+as my recommendation; the numbers row alone; a full block with a currency and level line under every
+release):
+
+<!-- vale off -->
+> Numbers + beat/miss (Recommended)
+<!-- vale on -->
+
+What that rules. Under each release after the lead, below its time and name: its numbers row
+(`Actual`, `Fc`, `Prev`), its own toned surprise row, and `awaiting print` or `no print recorded`
+where the lead would get one. No currency and level line under those releases. The operator went
+with a decision I recommended (D298).
+
+My readings, not the operator's words.
+
+- Three things the answer doesn't settle are my decisions, and the plan carries them as N3, N5 and
+  N6: a headline after the lead stays one line, because it has no numbers; the `+N more this bar`
+  line stays as it reads; and the card lists every release, with no cap.
+- The surprise row keeps the wording and the tone of rulings 15 and 16 of `tasks/news-mark-plan.md`,
+  which compare the two numbers and nothing else. So Unemployment Rate at 4.2% against 4.1% reads
+  `beat fc by 0.1pp` in green. The preview showed that line in green. I don't read the choice of
+  that preview as a ruling that a higher unemployment rate is a beat; nobody asked that question.
+
+**Destination:** `tasks/news-card-group-rows-2026-10-05.md` (the plan: its CONTRACT and its
+Decisions) and `tasks/news-card-group-rows-brief-2026-10-05.md` (the brief). The `Dnnn` row of
+`docs/work-inventory.md` is written when the change lands on `main`, and the plan's DONE cites it.
+
+## 2026-10-05, the delta profile is drawn at 12x, and phase A deploys in the daily break
+
+<!-- vale off -->
+> sure we'll deploy it in the daily break. I want to fold in another minor change, and you may need to launch chrome again. the delta profile needs to show more, scale it up more to make it visible, this applies to all products. ill let you decide on how much to scale. create a small artefact of the options before we lock in
+
+> i want 12x implement it, this should be a quick change
+<!-- vale on -->
+
+Given at 2026-10-05T07:03:11Z and at 2026-10-05T07:16:36Z, the stamps the two messages carry in the
+session's transcript, in session `booksmart-terminal-e0`. The first answers my report of about
+06:35Z, which recommended the CME daily break for the deploy of the heatmap look's phase A (D628).
+The second answers the options page I published at about 07:10Z, a private artifact named "Delta
+Profile Scale". It drew Friday's profile of each product at 3 (today's scale), 5, 8 and 12, with
+what each costs, and it marked 8 as my pick.
+
+What is ruled. Three things. Phase A of the heatmap look deploys in the daily break. The delta
+profile on the chart is scaled up on all products, in the same deploy. The scale is 12, and the
+change is to be implemented now.
+
+My readings, not the operator's words.
+
+- "The daily break" is 21:00Z to 22:00Z on 2026-10-05, the hour my report named. This session runs
+  the deploy attended, and no scheduled wake carries it out.
+- "Fold in" puts the delta change in that deploy. A deploy from `main` ships everything on `main` at
+  that hour, so what the other sessions have merged by then goes with it. Those sessions are told
+  before it starts.
+- "The delta profile" is the green or red tip on each row of the chart's volume profile band. Its
+  length is set by one constant, `DELTA_SCALE` in
+  `frontend/src/features/chart/engine/profileBand.ts`, which has been 3 since D342.
+- "This applies to all products" is one scale for ES, GC, and NQ, which is how the constant works
+  today. No product gets a value of its own.
+- "12x" is option C of the page: the constant becomes 12. The pick is the operator's. I recommended
+  8, and the record says so wherever it names the value.
+- The cost of 12 was on the page beside the option, so I read it as accepted: a row that leans one
+  twelfth or more of its volume draws fully coloured, which is 20% to 34% of rows by the
+  measurement. Nothing else about the band changes: the tip still has no floor, and the colours, the
+  band's width and the rows are as they are.
+- "Implement it" is the go in words for the product code. "This should be a quick change" is read as
+  a wish for no ceremony beyond what the rules bind. It is not leave to skip those: the decision row,
+  the brief, the red test before the green code, and the gates all run. There is no plan review and
+  no code review, and the plan's DECIDED gives the reason.
+- "Sure" needs no reading on the news card. My answer on releases that share a time ended with an
+  offer to plan a follow-up, and the operator gave that work to session `booksmart-terminal-0d` at
+  07:12:08Z (the entry above). This session plans nothing for it.
+
+**Destination:** `docs/work-inventory.md` (D630); `tasks/delta-profile-scale-2026-10-05.md` (the
+plan) and `tasks/delta-profile-scale-brief-2026-10-05.md` (the brief);
+`tasks/heatmap-look-plan-2026-10-04.md` (STATUS and NEXT, the deploy's hour).
