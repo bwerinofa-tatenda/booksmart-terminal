@@ -1,20 +1,31 @@
 # Chart shift: a toggle for room to the right, and live graphics that run to the end of the chart
 
 ```
-STATUS: THE IMPLEMENTER IS RUNNING. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
-LAST UPDATED: 2026-10-05T07:21:27Z (pasted), by the dispatching session, at the dispatch.
+STATUS: RED AND GREEN ARE ON THE BRANCH. A FIX LEG IS RUNNING for one type error and one gate nit. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
+LAST UPDATED: 2026-10-05T07:47:30Z (pasted), by the dispatching session, at the dispatch of the fix leg.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
 - This plan and the brief (`3acb14de`).
 - The worktree `D:\bs-worktrees\bs-chart-shift`, branch `chart-shift`, cut from `3acb14de`. Its `frontend\node_modules` is a junction to the main tree's.
-NEXT: DISPATCHED at 2026-10-05T07:21Z, `sonnet-implementer-high` (Sonnet 5.5 at high), one leg.
-- Scope: `tasks/chart-shift-brief-2026-10-05.md`, whole, in the worktree above. Red commit, then green.
-- Commit it reads: `3acb14de`. A line it cites resolves with `git show 3acb14de:<path>`.
-- Report path: `D:\bs-worktrees\bs-chart-shift\tasks\chart-shift-report-2026-10-05.md`.
-- What it left: `git -C D:\bs-worktrees\bs-chart-shift log --oneline 3acb14de..HEAD`, then `git -C D:\bs-worktrees\bs-chart-shift status --short`.
-- When it returns, or if this session died: read the report, then run the steps under `## Steps`. If the log shows a red commit and no green one, re-dispatch on the same brief with the report as the starting point.
+- Leg 1 (`sonnet-implementer-high`, dispatched 07:21Z, back 07:39Z): red `1c779f8e`, green `b897c1fe`, on `chart-shift` only. Its report is `tasks/chart-shift-report-2026-10-05.md` on that branch: 349 tests before in the section 8 files and 381 after, 0 failed; `src/store` 147, `src/features/chart` 978, `src/features/heatmap` 421, 0 failed.
+- The caller's gates on `b897c1fe`:
+  - The green diff read against the brief's sections 6.1 to 6.10: it matches.
+  - `npx tsc -p tsconfig.node.json --noEmit` exit 0; `check:no-legacy-client` clean.
+  - `node scripts/headless-heatmap.mjs`: exit 0, 135 `ok` lines (129 before, plus the 6 of phase 3b), 82.6 s. Phase 3's "nothing is drawn past the newest column" still passes.
+  - Three mutants, each killed by the arm named and then reverted. The hold given whenever a `holdFromMs` exists: `timeWindow.test.ts`, the boundary pair, `expected 5 to be +0`. The pad returning the shift's slots alone: `plotFrame.test.ts`, the 20-bar arm, `expected 23 to be 24`. The shader repeating column 0 in place of the newest: the pixel gate, "a held window repeats the newest column over the gap", 134 `ok` and 1 failed.
+  - FAILED: `npx tsc -p tsconfig.app.json --noEmit` exit 2, four `TS2339` at `ChartEngine.test.ts:1704` and `:1717`. The `veils` helper still types its rects as `{ y, h }`.
+NEXT: DISPATCHED at 2026-10-05T07:48Z, `sonnet-implementer-high` (Sonnet 5.5 at high), the fix leg.
+- Scope: `tasks/chart-shift-fix-brief-2026-10-05.md`, whole: the `veils` type, and the `newestAbs` line of the gate's phase 3b. One commit.
+- Commit it reads: `b897c1fe` on `chart-shift`. A line it cites resolves with `git show b897c1fe:<path>`.
+- Report path: `D:\bs-worktrees\bs-chart-shift\tasks\chart-shift-report-2026-10-05.md`, section `## Fix round 1`.
+- What it left: `git -C D:\bs-worktrees\bs-chart-shift log --oneline b897c1fe..HEAD`, then `git -C D:\bs-worktrees\bs-chart-shift status --short`.
+- When it returns, or if this session died: on the new head run both `npx tsc -p ... --noEmit` checks, the whole `npx vitest run --maxWorkers=2 --minWorkers=1`, and the pixel gate again (its script changed). Then the merge waits on the hold below.
 DECIDED:
+- The implementer's reference for the pixel arm stands: it draws a one-column window on the newest column and compares the gap to that colour. The brief asked for the pixel that samples the newest column, and at about 1.9 window columns per device pixel that column may own no pixel. The wrong-column mutant above shows the arm is sensitive.
+- At red, three `resolveTimeWindow` control arms failed on the missing `hold` field, where the brief expected them to pass. That follows from the field not existing yet, and it changes nothing at green.
+- Not fixed, with the reason: `sampleAt` holds one case the shader doesn't. When the last run is a single bar and the newest column closes exactly at that bar's open, the shader draws nothing (`count` is 0) and the readout reads the newest column. By mechanism (P11) that state lasts until the next live column, and closing it needs the run's `fromMs` as a fourth argument.
+- `npx eslint` over the 23 changed files reports one error, `react-hooks/set-state-in-effect` at `useChartHeatmap.ts:121`. The main tree's copy of the file gives the same error without this change, and the records already carry it, so it isn't this task's.
 - The design decisions S1 to S9 in `## Decisions` (mine).
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the engines were already read in this session, and a planner would have read them again to reach the same nine decisions.
 - Review need check: no review leg. The change is frontend only and two reverts undo it. Its one part a unit test can't show, the shader branch, gets a pixel phase in the headless gate, and the dispatching session reads the green diff against the brief, runs the gates, and runs two mutants: the stale-heat condition and the `max` in the pad.
