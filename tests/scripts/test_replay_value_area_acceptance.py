@@ -861,3 +861,18 @@ def test_a_kind_is_rescored_at_the_live_gates_and_its_own_fitted_cells():
         Cell("minute", "absolute", 2, 0.0, 150),
         Cell("beyond", "absolute", 2, 0.0, 150),
     ], "with no fit there are only the live gates"
+
+
+def test_every_signal_near_a_wait_is_listed():
+    wait = _wait(3)
+    signals = [
+        acceptance._Signal(f"GC-{number:04d}", wait + timedelta(seconds=number), None)
+        for number in range(201)
+    ]
+
+    rows = acceptance._signal_rows([(wait, "GCZ6")], signals)
+
+    assert len(rows) == 201, (
+        "201 signals fired within 30 minutes of the WAIT and each one is a row; 200 rows is "
+        "the cut the report used to make without saying so"
+    )
