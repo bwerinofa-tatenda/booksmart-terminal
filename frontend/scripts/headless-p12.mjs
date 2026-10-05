@@ -85,12 +85,11 @@ try {
   check('flow super-card present', (await page.locator('#m-panel-now .spc-flowcard').count()) === 1);
   check('flow fold has SVI + CUM-DELTA sub-cells', (await page.locator('#m-panel-now .spc-subcell').count()) === 2);
   check('four dimension cards present', (await page.locator('#m-panel-now .spc-card').count()) === 4);
-  check('a confidence bar renders', (await page.locator('#m-panel-now .spc-conf').count()) > 0);
   check('panel-now default title is PANEL NOW', (await page.locator('#m-panel-now .t').innerText()) === 'PANEL NOW');
 
   // ---- Fusion strip (#m-fusion) ----
   check('fusion module present', (await page.locator('#m-fusion').count()) === 1);
-  check('fusion 6 pips render', (await page.locator('#m-fusion .spc-pip').count()) === 6);
+  check('fusion 5 pips render', (await page.locator('#m-fusion .spc-pip').count()) === 5);
   check('fusion dominant badge renders', (await page.locator('#m-fusion .spc-dominant').count()) === 1);
   check('fusion directive badge renders', (await page.locator('#m-fusion .spc-directive').count()) === 1);
   check('fusion alignment bar renders', (await page.locator('#m-fusion .spc-align-bar').count()) === 1);

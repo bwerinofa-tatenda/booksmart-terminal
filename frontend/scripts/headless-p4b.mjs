@@ -67,20 +67,12 @@ try {
   await page.click('button:has-text("OVERLAYS")');
   await page.waitForSelector('.pop', { timeout: 5_000 });
   const rowCount = await page.locator('.pop .ov-pop > .row').count();
-  check('overlay popover shows 7 master rows', rowCount === 7);
-  const hasChartText = await page.evaluate(
-    () => document.querySelector('.pop')?.textContent?.includes('CHART TEXT') ?? false,
-  );
-  const hasScrollWheel = await page.evaluate(
-    () => document.querySelector('.pop')?.textContent?.includes('SCROLL WHEEL') ?? false,
-  );
-  check('popover has CHART TEXT seg', hasChartText);
-  check('popover has SCROLL WHEEL seg', hasScrollWheel);
+  check('overlay popover shows 9 master rows', rowCount === 9);
 
   // ---- toggle EVERY master overlay off then on ----
   const checkboxes = page.locator('.pop .ov-pop > .row input[type="checkbox"]');
   const n = await checkboxes.count();
-  check('7 master toggles', n === 7);
+  check('9 master toggles', n === 9);
   for (let i = 0; i < n; i++) {
     await checkboxes.nth(i).click(); // off (or on for pins)
     await page.waitForTimeout(120);
@@ -91,7 +83,8 @@ try {
   // ---- open + back each per-overlay gear ----
   const gears = page.locator('.pop .gear');
   const gearCount = await gears.count();
-  check('7 per-overlay gears', gearCount === 7);
+  // The News row has no gear: its one switch is the whole setting.
+  check('8 per-overlay gears', gearCount === 8);
   for (let i = 0; i < gearCount; i++) {
     await page.locator('.pop .gear').nth(i).click();
     await page.waitForSelector('.pop .ov-back', { timeout: 3_000 });
@@ -101,18 +94,23 @@ try {
     await page.waitForTimeout(60);
   }
 
-  // ---- sweep chart text sizes (xs..xl) ----
+  // close the popover
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+
+  // ---- both wheel modes, on the chart toolbar ----
+  for (const title of ['Scroll wheel pans time', 'Scroll wheel zooms']) {
+    await page.locator(`[aria-label="Scroll wheel mode"] button[title="${title}"]`).click();
+    await page.waitForTimeout(100);
+  }
+
+  // ---- sweep chart text sizes (xs..xl), in the settings popover ----
+  await page.click('button[aria-label="Settings"]');
+  await page.waitForSelector('.pop [aria-label="Chart text size"]', { timeout: 5_000 });
   for (const label of ['XS', 'S', 'M', 'L', 'XL', 'M']) {
     await page.locator('.pop [aria-label="Chart text size"] button', { hasText: new RegExp(`^${label}$`) }).click();
     await page.waitForTimeout(120);
   }
-  // ---- both wheel modes ----
-  for (const label of ['PAN TIME', 'ZOOM']) {
-    await page.locator('.pop [aria-label="Scroll wheel mode"] button', { hasText: label }).click();
-    await page.waitForTimeout(100);
-  }
-
-  // close the popover
   await page.keyboard.press('Escape');
   await page.waitForTimeout(150);
 
