@@ -11687,3 +11687,26 @@ and that a wake-up was set for 21:02Z.
   until 21:02Z. If it closes, nothing runs.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT).
+
+## 2026-10-06, the stopped deploy runs again, on a stack the operator stopped
+
+Recorded 2026-10-06T21:13:47Z by session `booksmart-terminal-dd`.
+
+<!-- vale off -->
+**The operator's words:** "memory freed, I stopped docker as well. bring it up and deploy"
+<!-- vale on -->
+
+It answers my report that the harness stopped the deploy for low memory and that the restart
+waited for the operator.
+
+**My reading, which is mine:**
+
+- It is the word the harness's rule asks for: `scripts/deploy.ps1 -Force` runs again, whole.
+- "Stopped docker" measured as all eight containers exited with the engine up, the database
+  and NATS included. The deploy script starts those two itself and creates the rest on the
+  new image, so I run it straight away instead of starting the old stack first; the tape is
+  down until it ends either way, and one start is shorter than two.
+- It changes nothing else: the roster plan's steps 5 and 6 and L9 follow, and no cadence is
+  set to `half`.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT, and "L8, the second run").

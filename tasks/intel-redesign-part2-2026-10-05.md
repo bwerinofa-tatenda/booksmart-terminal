@@ -77,8 +77,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T21:08:29Z (pasted), session `booksmart-terminal-dd`, after
-  the harness stopped the deploy for low memory and this session measured what it left.
+- **LAST UPDATED:** 2026-10-06T21:32:02Z (pasted), session `booksmart-terminal-dd`, after
+  the second run of the deploy shipped and the checks that need no open market passed.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -191,7 +191,18 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **nothing is running, and the deploy (L8) did NOT ship.** The harness stopped it
+- **NEXT:** **the deploy (L8) SHIPPED at 2026-10-06T21:29:13Z**, on the operator's word, as
+  `dce807ce-dirty` ("L8, the second run" below). **The next step is the checks that need an
+  open market**, after the 22:00Z reopen, each with `generated_at > '2026-10-06T21:29:13Z'`:
+  the roster plan's step 6 (`tasks/vp-roster-removal-2026-10-05.md`, Phase 2: 6 findings a
+  cycle and no profile row), L9's checks 3 and 4 after the first hourly cycle, and L9's
+  check 5, the first scheduled `30m` row in `booksmart_data.outlook_runs`, readable from
+  about 22:33Z. A one-shot job of this session is set for 22:37Z to run them; it lives only
+  while the session stays open, and if it didn't run, a cold reader runs the queries of
+  plan step L9 by hand. Then L10. The page look (L9's check 6) is the operator's: the live
+  site asks for the session password, which this session doesn't enter. Until the roster
+  plan's step 6 passes, nothing else is deployed. The text from here on is older.
+  Earlier: nothing was running, and the deploy (L8) did NOT ship. The harness stopped it
   at about 2026-10-06T21:07:52Z because the host was critically short of memory, and by its
   rule this session doesn't start it again without the operator's word. **The next step is
   the operator's: say when to run `.\scripts\deploy.ps1 -Force` again** (with `CADDY_DOMAIN`
@@ -762,10 +773,7 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     review: the change reaches no behaviour, and the existing tests pass with no assert
     edited.
 - **OPEN:** with the operator:
-  - When the deploy runs again. The harness stopped the run of 2026-10-06T21:05Z for low
-    memory, and this session doesn't restart it on its own. The host had 464 MB free
-    afterwards, so the run needs memory freed first, or the harness's stop turned off for
-    the session that runs it.
+  - The look at `/gc/intel`, `/es/intel` and `/nq/intel` on the live site (L9's check 6).
 
   Closed by the go of about 11:21Z on 2026-10-06 to finish the sprint: each later go (the
   code review, the merge, the deploy), and the full pytest run.
@@ -1700,6 +1708,38 @@ Not undone: the key line in `.env.prod` (it is wanted, and the old image doesn't
 and `frontend/dist.next` (the script rebuilds it). Memory at 21:08Z: 464 MB free, 11,523 MB
 of commit headroom. Nothing of the roster plan's steps 5 and 6 or of L9 ran, because no
 container changed.
+
+### L8, the second run
+
+At about 21:12Z the operator freed memory, stopped the stack, and said to bring it up and
+deploy (`tasks/operator-rulings.md`, 2026-10-06). Measured at 21:13:11Z: the engine up, all
+eight containers exited, 4,301 MB free. `main` had moved to `dce807ce`, another session's
+`tasks/` commit. That commit asks whoever deploys for a full suite on the deploy commit;
+the pass of 9,519 at `ada00bc1` is that run, because
+`git diff --name-only ada00bc1..dce807ce` over the backend paths lists no file. No image
+path was dirty. A graph rebuild that began at 21:10:20Z still held
+`graphify-out/.update.lock` after 17 minutes, as one process of 50 MB, so the deploy ran
+beside it with 4,855 MB free.
+
+`.\scripts\deploy.ps1 -Force` ran from 21:27:18Z to 21:31:36Z and exited 0: migration gate
+passed, the SPA swapped, health gate passed for the five containers, caddy check passed.
+**Deploy stamp for the later queries: 2026-10-06T21:29:13Z**, the creation of the three
+product containers. The script started `timescaledb` and `nats` without recreating them.
+
+| Check, at 21:32:02Z (pasted) | Result |
+|---|---|
+| Database revision | `0051` |
+| Roster plan step 5, `6 6` on each product | `6 6` on all three |
+| Roster plan step 5, `Specialist cross-input matrix is inconsistent` in the logs | 0 on all three, newest stamps after 21:30Z |
+| L9 check 1, the key's name in each product container | `OPENCODE_API_KEY` on all three |
+| L9 check 2, `outlook_runs` and the `cells` column | `booksmart_data`, and `1` |
+| L9 check 7, `outlook.run_failed`, a traceback, or an error-level line | 0 on all three |
+| Each product runs the `:latest` image | yes |
+| Caddy serves the new build | the page at `/gc/intel` names `assets/index-DjwyHOLe.js`, the file in `frontend/dist` of 21:28:42Z |
+| L9 check 6, the page look | not done: the live site asks for the session password |
+
+The market was in its daily break, so the roster plan's step 6 and L9's checks 3 to 5 have
+no rows to read yet; a zero now is not a pass.
 
 ## The requests
 
