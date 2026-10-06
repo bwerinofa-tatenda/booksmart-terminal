@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -187,6 +188,24 @@ async def test_a_bar_row_carries_the_applications_keys(store):
     assert row["sess_end"] == 1790974800
     assert row["bid_volume"] == 7
     assert row["ask_volume"] == 5
+
+
+async def test_the_bar_rows_are_made_off_the_event_loop(store, monkeypatch):
+    threads: dict[int, int] = {}
+
+    def recording_fields(ts, market_hours):
+        threads[int(ts.timestamp())] = threading.get_ident()
+        return session_fields(ts, market_hours)
+
+    monkeypatch.setattr("booksmart.outlook.loader.session_fields", recording_fields)
+    loop_thread = threading.get_ident()
+    bar_epochs = [1790949600, 1790949660]
+    await _load(store, _FakeBarRepo(bars=[_bar(epoch) for epoch in bar_epochs]))
+    for epoch in bar_epochs:
+        assert epoch in threads, f"the row for the bar at epoch {epoch} was never made"
+        assert threads[epoch] != loop_thread, (
+            f"the row for the bar at epoch {epoch} was made on the event loop's thread"
+        )
 
 
 async def test_the_book_is_the_newest_snapshot_and_only_it(store):

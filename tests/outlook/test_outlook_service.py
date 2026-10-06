@@ -13,7 +13,7 @@ from sqlalchemy import select
 from booksmart.core.booksmart_data_models import OutlookRunModel
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import OutlookRunCompleted
-from booksmart.outlook.facts import OutlookUnavailable, build
+from booksmart.outlook.facts import FactSheet, OutlookUnavailable, build
 from booksmart.outlook.loader import SheetInputs
 from booksmart.outlook.service import OutlookService
 from booksmart.products.registry import get_product_by_root
@@ -281,6 +281,31 @@ async def test_a_run_the_store_refuses_is_still_announced(bd_session, rig, gc_30
     (event,) = rig.events
     assert event.id is None
     assert event.status == "answered"
+
+
+async def test_the_fact_sheet_is_built_and_rendered_off_the_event_loop(
+    bd_session, rig, gc_30m, monkeypatch
+):
+    _, inputs = gc_30m
+    threads: dict[str, int] = {}
+
+    def recording_build(*args, **kwargs):
+        threads["build"] = threading.get_ident()
+        return build(*args, **kwargs)
+
+    real_render = FactSheet.render
+
+    def recording_render(sheet):
+        threads["render"] = threading.get_ident()
+        return real_render(sheet)
+
+    monkeypatch.setattr("booksmart.outlook.service.build", recording_build)
+    monkeypatch.setattr(FactSheet, "render", recording_render)
+    loop_thread = threading.get_ident()
+    await rig.service(load=_Load(inputs), ask=_Ask()).run_scheduled("30m", CLOSE)
+    assert set(threads) == {"build", "render"}, f"a step never ran: {sorted(threads)}"
+    for step, thread in threads.items():
+        assert thread != loop_thread, f"{step} of the fact sheet ran on the event loop's thread"
 
 
 def T(text: str) -> datetime:
