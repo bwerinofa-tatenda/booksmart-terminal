@@ -62,6 +62,16 @@ describe('contract enumerations match ws_contract.json', () => {
     expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_events');
     expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('signal_attempts');
   });
+
+  it('the terminal declares no brief event', () => {
+    expect(CONTRACT_EVENT_TYPES as readonly string[]).not.toContain('MARKET_BRIEF');
+  });
+
+  it('the terminal declares no brief history domain', () => {
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('market_briefs');
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('staging_market_briefs');
+    expect(CONTRACT_HISTORY_DOMAINS as readonly string[]).not.toContain('mech_directives');
+  });
 });
 
 describe('every mock event fixture matches the contract top-level keys (exact)', () => {

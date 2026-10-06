@@ -94,12 +94,27 @@ describe('the active product topic set', () => {
     expect(activeProductTopics(undefined, { heat: true })).toContain(HEAT_TOPIC);
   });
 
+  it('carries OUTLOOK and SPECIALIST_CYCLE on the intel section and nowhere else', () => {
+    expect(topicsForSection('intel') as readonly string[]).toContain('OUTLOOK');
+    expect(topicsForSection('intel') as readonly string[]).toContain('SPECIALIST_CYCLE');
+    expect(BASE_TOPICS as readonly string[]).not.toContain('OUTLOOK');
+    expect(topicsForSection('chart') as readonly string[]).not.toContain('OUTLOOK');
+  });
+
+  it('subscribes to no brief topic, on the base set or on any section', () => {
+    const sections = ['chart', 'flow', 'orderflow', 'structure', 'options', 'intel'] as const;
+    const all = [BASE_TOPICS, ...sections.map((s) => topicsForSection(s))].flat() as readonly string[];
+    expect(all).not.toContain('MARKET_BRIEF');
+    // The control: the same sweep does see a topic that is subscribed.
+    expect(all).toContain('OUTLOOK');
+  });
+
   it('subscribes to no signal topic, on the base set or on any section', () => {
     const sections = ['chart', 'flow', 'orderflow', 'structure', 'options', 'intel'] as const;
     const all = [BASE_TOPICS, ...sections.map((s) => topicsForSection(s))].flat() as readonly string[];
     expect(all).not.toContain('SIGNAL_CREATED');
     expect(all).not.toContain('SIGNAL_UPDATED');
     // The control: the same sweep does see a topic that is subscribed.
-    expect(all).toContain('MARKET_BRIEF');
+    expect(all).toContain('OUTLOOK');
   });
 });
