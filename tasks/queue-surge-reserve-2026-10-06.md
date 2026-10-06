@@ -2,9 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** the review is back and its findings are fixed on the branch; the full suite is
-  running on the fixed tip. Not merged, not deployed.
-- **LAST UPDATED:** 2026-10-06T09:38:43Z
+- **STATUS:** merged to `main` as `0a3de0c9` and pushed. In no image yet, so not live.
+- **LAST UPDATED:** 2026-10-06T09:45:50Z
 - **DONE:**
   - `838b9c93` on `main`: this spec, the ruling, and the pointer in the track C plan.
   - `261793e9` on `queue-reserve`: the red tests. 3 failed, each for its stated reason (test 1
@@ -22,15 +21,18 @@
   - `89724216` on `queue-reserve`: the review fix. 530 passed over the feed and heatmap files.
     Twelve mutants on it, all killed (the Mutants section).
   - `506502c9` on `main`: the D637 row.
-- **NEXT:** one job is running, started 2026-10-06T09:36Z: the full suite and ruff in the worktree
-  `D:\bs-worktrees\bs-queue-reserve` at `89724216`, as a background job of this session. Its
-  output is scratchpad `suite-queue-reserve-2.txt`; the last lines hold `pytest exit=` and
-  `ruff exit=`. If the file has no `pytest exit=` line and no python process runs, the job died:
-  run it again, outside 13:25Z to 20:00Z. When both exits are 0, merge `queue-reserve` into
-  `main` with `git merge --no-ff queue-reserve`, run the feed test files on the merge, push, and
-  put the merge sha in D637's status cell and here.
+  - The full suite at `89724216`: `9301 passed, 1 skipped, 26 deselected`, exit 0; ruff passes.
+  - `0a3de0c9` on `main`: the merge. 504 passed over `tests/feeds`, `tests/heatmap` and the two
+    `tests/integration` feed files on it; ruff passes.
+- **NEXT:** nothing runs. The change goes live with the next deploy from `main`, which the intel
+  session owns. At the first cash close on the new image, run D637's gate: read the ES
+  container's `pipeline_observability` lines for 19:59Z to 20:01Z and compare peak
+  `event_queue_depth` and `dropped_from_queue_by_type` with the close of 2026-10-05. No trade
+  evicted is the pass. To see whether an image carries the change:
+  `git merge-base --is-ancestor 0a3de0c9 <the image's commit>`.
 - **DECIDED:** see the section below.
-- **OPEN:** nothing blocks the work. The deploy is not this session's.
+- **OPEN:** the worktree `D:\bs-worktrees\bs-queue-reserve` and the branch `queue-reserve` are
+  merged and can be removed on the operator's go. The deploy is not this session's.
 
 ## CONTRACT
 
