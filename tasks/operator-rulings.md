@@ -11623,3 +11623,17 @@ merge of `main` into the branch (L3), the merge into `main` (L4), the key (L6) a
   the plan (a conflict at L3, a staged write at L5, a database recreate at L7) still comes back.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).
+
+## 2026-10-06, the stopped gate run goes again
+
+Recorded 2026-10-06T15:19:17Z by session `booksmart-terminal-dd`.
+
+**The operator's words:** "try again". It answers my report that the harness had stopped the
+gate run on the merged branch for host memory, and that the harness asks for the operator's
+word before the run starts again.
+
+**My reading, which is mine:** it is the word for that one run, the gates of L3 at the
+worktree's `ada00bc1`. It changes nothing else about the sitting or its window.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT, and "L2, the deploy notes,
+and L3, the merge of `main`").

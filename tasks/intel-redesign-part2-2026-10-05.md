@@ -192,8 +192,23 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **nothing is running, and the gates on the merged branch wait for the
-  operator's word.** The harness stopped the run before 2026-10-06T12:05:48Z (pasted)
+- **NEXT:** **nothing is running. L1 to L3 are done; the next step is the sitting, L4 to
+  L9, in the daily break of 2026-10-06, 21:00Z to 22:00Z** (this session's default; the
+  operator named no other window). The gates passed on the merged branch at `ada00bc1`, on
+  the operator's "try again" ("L2, the deploy notes, and L3" below). Order of the sitting:
+  merge `main` into the branch once more if `main` moved (it has, by this log's own
+  commits), the gates again only if a product path came in, then
+  `git merge --ff-only intel-part2` in the main tree (L4), L5, the key (L6), the dry run
+  (L7), the deploy (L8), the checks (L9). Before L8: hold `graphify-out/.update.lock`, check
+  the host's memory, and run steps 1 to 3 of "Phase 2" of
+  `tasks/vp-roster-removal-2026-10-05.md`, which the first deploy carrying D635 owes; its
+  steps 5 and 6 follow the deploy, and its step 7 isn't this session's. If the gates or a
+  stop of the plan aren't cleared by 22:00Z, no deploy runs today. L5's reading, taken early
+  at 2026-10-06T12:04:13Z (pasted): the env file's write time is 2026-09-23, earlier than
+  all five containers' creation on 2026-10-05, with 83 names and none starting `OPENCODE`.
+  The text from here on is older.
+  Earlier: nothing was running, and the gates on the merged branch waited for the
+  operator's word. The harness stopped the run before 2026-10-06T12:05:48Z (pasted)
   because the host was critically short of memory, and asks that it isn't started again
   without that word. It got as far as: ruff exit 0, and the backend suite at 50% with no
   failure printed (`m1-pytest.txt`); the five frontend gates didn't start. No process was
@@ -1532,7 +1547,23 @@ L3: `git merge main` in the worktree, from `60812152` with `main` at `27985e2a`,
 | `down_revision` lines naming `0049`, `0050`, or `0051` | two, so `main` gained no migration |
 | `frontend/package.json` and the lock file changed by the merge | no |
 | Files both sides changed | three: `src/booksmart/ai/orchestrator.py`, `tests/ai/test_mech_directive_wiring.py`, `tests/websocket/test_history_specialists.py` |
-| Every gate on the merged tree | NOT passed yet: the harness stopped the run for host memory at 50% of the backend suite, see NEXT |
+| Every gate on the merged tree | passed on the second run, table below. The harness stopped the first for host memory at 50% of the backend suite |
+
+The second run, on the operator's "try again", at `ada00bc1`, started at
+2026-10-06T15:10:55Z and ended at 15:19:01Z (both pasted), with a clean tree afterwards.
+Ruff is the first run's, at the same head.
+
+| Gate | Result | Against `30c133ef` |
+|---|---|---|
+| ruff | exit 0 | same |
+| full backend pytest | exit 0: 9519 passed, 1 skipped, 26 deselected | 93 more, from `main` |
+| `npx tsc -b --force` | exit 0 | same |
+| `npx vitest run` | 192 files, 2,799 tests passed | same |
+| `npm run lint` | exit 1, the base's four errors | same |
+| `npm run knip` | exit 1 with 33 entries, none under `src/features/intel` | same |
+| `npm run check:no-legacy-client` | exit 0 | same |
+
+**L3 is done.**
 
 `main` brought D635, the roster of six specialists. The plan's CONTRACT check 8 says a
 half-hour run stores seven finding rows; on the merged tree the roster decides the number,
