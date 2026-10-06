@@ -267,3 +267,222 @@ changed in the range); the per-second recompute of the grid model (not measured,
   the plan's text.
 - K56 changes `full_session_cvd` after a restart inside a session, and `ai/prompt_builder.py:1101`
   reads the same value. A ruled bug fix; named here only for its reach.
+
+## Round two: the fix commits (4705c47a..30c133ef)
+
+```
+STATUS: complete
+LAST UPDATED: 2026-10-06T11:50:42Z (pasted from Get-Date at the append)
+TOOLS: PowerShell works (git rev-parse printed
+       30c133ef3e2e46c05d90a5c256f39dafb7013e3a at the start and at the close).
+       Bash not used. No test, npm, build or docker was run in the worktree, as
+       the caller ruled. One attempt to run the two outlook test files in a
+       copy of 30c133ef extracted to the scratchpad was refused by the
+       permission classifier; the copy was deleted. So EVERY mutant in this
+       section is ANALYTIC (reasoned, not applied) unless it says "run by the
+       implementer", which cites the fix report and was not repeated here.
+       `git status --porcelain` on the worktree printed nothing at the close.
+RANGE: 4705c47a..30c133ef on intel-part2, in D:\bs-worktrees\bs-intel-part2,
+       seven commits. All file:line citations are against 30c133ef.
+DONE: fix 5 (loader, service, the two red tests); fix 1; fix 2; fixes 3 and 4;
+      the per-commit file scope
+NEXT: nothing. This is round two of two.
+```
+
+### Summary
+
+| severity | count | items |
+|---|---|---|
+| BLOCKER | 0 | |
+| MAJOR | 0 | |
+| MINOR | 3 | n1 to n3 (n2 and n3 are partly taste) |
+| refuted suspicions | 6 | S1 to S6 |
+
+**No finding is a blocker.** B1 is fixed by the reading of `intel.css` that found it. m1, m3 and
+m5 are fixed as the brief asked. The range touches nothing the brief didn't name.
+
+### Question 1. Fix 5 (`4e1a0ec4`, `30c133ef`)
+
+**Every path through `_once` stores and announces what it did before.** Read at
+`service.py:160-201`. `asyncio.to_thread` re-raises the worker's exception in the awaiting
+coroutine with its type and traceback, so the two `except` arms see what they saw before.
+All analytic.
+
+| path | where it leaves the `try` | `sheet` | `facts_text` | stored status, facts, contract | changed? |
+|---|---|---|---|---|---|
+| answered | end | set | set | `answered`, facts, contract | no |
+| no answer | end | set | set | `no_answer`, facts, contract | no |
+| unavailable, from the loader | `:161`, still on the loop | None | None | `unavailable`, error text, no facts | no |
+| unavailable, from `build` (`facts.py:256`, `:263`) | `:169`, raised in the worker | None | None | `unavailable`, error text, no facts | no |
+| load raises (now also `_bar_rows` in its worker) | `:161` | None | None | `failed`, no facts | no |
+| `build` raises | `:169` | None | None | `failed`, no facts | no |
+| `render` raises | `:170` | set | None | `failed`, no facts, contract kept | no (the same before) |
+| model call raises | `:171` | set | set | `failed`, with facts and contract | no |
+
+The existing tests pin six of the eight rows (`test_outlook_service.py:152`, `:208`, `:224`,
+`:238`, `:254`, `:263`). A `build` or `render` that raises something other than
+`OutlookUnavailable` has no test; it had none before either, and the range didn't change it.
+
+**Nothing is shared between the loop and a worker that both can touch at the same time.**
+
+| object | who holds it while the worker runs | verdict |
+|---|---|---|
+| `bars` (`loader.py:199`) | a fresh list of frozen `Bar` dataclasses, made by `[_model_to_bar(row) for row in models]` (`feeds/bars/repository.py:217`); not ORM rows, so no lazy load in the worker. The coroutine is parked on the `await` and reads `bars[-1]` only afterwards (`:215`) | not shared |
+| `market_hours` | shared with every task of the process, read-only: `MarketHoursSpec` is `@dataclass(frozen=True)` (`products/base.py:20`) and `session_fields` only reads it (`loader.py:34-50`) | shared, immutable |
+| `inputs` | a local of `_once`; nothing else has it | not shared |
+| `sheet` | built in one worker, rendered in a second, then `sheet.ids()` on the loop (`:172`), one after another, never at once. `render` and `ids` don't change the sheet (`facts.py:67-75`) | handed over, not shared |
+| module state under `outlook/` | a grep for module-level mutables, `lru_cache`, `@cache` and `global` finds only constant tables | none |
+
+The runs of one service are serial under `self._lock`, so two `build` calls never overlap in a
+service either.
+
+**The two red tests.** The red commit IS the mutant "remove the `to_thread` calls": production
+at `4e1a0ec4` has none. The implementer ran both at that commit and reports the two failures
+with the stated messages (fix report `:55-59`); not repeated here.
+
+- `test_the_fact_sheet_is_built_and_rendered_off_the_event_loop` (`test_outlook_service.py:286`)
+  records `build` and `render` under separate keys and asserts each. **Analytic mutants:**
+  `sheet = build(...)` back on the loop fails on `build`; `facts_text = sheet.render()` back on
+  the loop fails on `render`; so a change that moved only one of the two does NOT pass. A
+  rewrite that puts both in one worker call still passes, which is right: that is a
+  restructuring. It asserts no private state, and `set(threads) == {...}` stops it passing
+  vacuously if a wrapper is never reached.
+- `test_the_bar_rows_are_made_off_the_event_loop` (`test_outlook_loader.py:193`) records the
+  thread of each `session_fields` call by bar epoch. **Analytic mutant:** the inline loop back
+  in `load_inputs` fails on the first bar. See n3 for what it can't see.
+
+### Question 2. Fix 1 (`85f8623e`, `b0cc3615`)
+
+**Yes, every row is now in step.** The same reading as B1, at `CycleGrid.tsx:128-168` and
+`intel.css:69-83`. Analytic, no browser.
+
+| row | children | columns taken |
+|---|---|---|
+| day | empty `.itl-lab` (`:129`), then the day groups, whose spans sum to 24 (`intelView.ts:195-206`, one count per column) | 1 + 24 |
+| close | `.itl-lab` (`:135`), then 24 buttons | 1 + 24 |
+| each of the nine rows | `.itl-lab` (`:155`), then cells whose spans sum to 24 (`intelView.ts:273-281`: every column either opens a cell or adds 1 to the last one; a blank cell is still a `<div>` with its span, `CycleGrid.tsx:84`) | 1 + 24 |
+| separator | `grid-column:1/-1` (`intel.css:83`) | a whole row |
+
+Every row fills exactly 25 tracks, so auto-placement starts each row's label in column 1. The
+new cell matches the mockup's `el('div', 'lab')`.
+
+**The test is pinned to DOM order and a class name, which is most of what jsdom allows, but
+not all of it.** See n2.
+
+### Question 3. Fix 2 (`271c34a4`)
+
+**Yes.** `getByText('DEFER')` inside the options region matches an element whose own text is
+exactly `DEFER`. With the state rewritten to `CHAIN_STALE` in this test's arrangement
+(`IntelPage.test.tsx:182-186`), the only such element is the chip. The chip's `D` comes from
+`finding.degraded`, not from the state word (`intelView.ts:55-56`), so the arrangement doesn't
+change the chip it is there to see. The mutant `'DEFER'` to `'DEFERRED'` at
+`SpecialistCard.tsx:21` was **run by the implementer** and failed with `Unable to find an
+element with the text: DEFER` (fix report `:21-24`).
+
+Nothing else in the test is weaker. The other assertions are untouched and none reads
+the state word. If the fixture ever stops writing `state: 'DEFER'`, the `map` changes no row,
+the region again holds the word twice, and `getByText` throws on the second match, so the
+arrangement can't go stale in silence. `testFixtures.ts` is not in this commit.
+
+### Question 4. Fixes 3 and 4 (`2394d8e8`, `a587ec68`)
+
+**Nothing else changed.** `git diff --numstat 4705c47a..a587ec68` on the four files prints
+`1 1`, `3 3`, `8 8`, `1 1`. Read line by line: one comment line lost the parenthesis and
+nothing else; twelve lines each lost the word `export` and nothing else (3 in `intelView.ts`,
+8 in `outlookRun.ts`, 1 in `testFixtures.ts`). A grep of `frontend/src` for the eleven
+type and function names finds them only in their own two files, and no import of `iso` from
+`testFixtures`. The comment line was not re-wrapped, which is what "leave the rest" asked.
+
+### Question 5. Each commit's files
+
+**Each commit touches only the files its fix names** (`git log --stat 4705c47a..30c133ef`).
+
+| commit | files | named by the brief |
+|---|---|---|
+| `85f8623e` | `CycleGrid.test.tsx` | yes |
+| `b0cc3615` | `CycleGrid.tsx` | yes |
+| `271c34a4` | `IntelPage.test.tsx` | yes |
+| `2394d8e8` | `regimeTransition.ts` | yes |
+| `a587ec68` | `intelView.ts`, `outlookRun.ts`, `testFixtures.ts` | yes |
+| `4e1a0ec4` | `tests/outlook/test_outlook_loader.py`, `test_outlook_service.py` | yes |
+| `30c133ef` | `outlook/loader.py`, `outlook/service.py` | yes |
+
+Each red commit comes before its green one. The seven messages carry no em dash, no double
+hyphen and no attribution line.
+
+### Findings
+
+#### n1. MINOR. Nobody measured the loop after fix 5, and a thread doesn't free it completely
+
+`loader.py:205`, `service.py:169-170`; commit message of `30c133ef`.
+
+The tests show WHICH thread runs the work. Nothing in the range shows what the feed's loop
+now waits. Two reasons the answer isn't zero. **Mechanism, not measured:** the bar loop,
+`build` and `render` are pure Python, so the worker holds the interpreter lock while it runs
+and the loop thread gets it back only at a switch (5 ms by default); a 140 to 280 ms stall
+becomes a run of short waits over the same span, which is a real gain and not the removal of
+the cost. **Stated in round one and still true:** the hydration of 6,500 to 11,000 bar rows in
+`bar_repo.load_range` (`repository.py:210-217`) stays on the loop, because the brief said the
+database reads stay where they are, and it was never measured.
+
+This is a gap in the evidence and not a defect in the code. If the tape lateness of this
+process matters at a bias run, measure the loop's lag across one run after the deploy.
+
+#### n2. MINOR, partly taste. The grid test pins the one cell that was wrong and not the rule that every row is in step
+
+`CycleGrid.test.tsx:93-104`.
+
+It asserts that the first child of `.itl-tl` has `className` exactly `'itl-lab'`, is empty,
+and is followed by a `.itl-day`. **Analytic mutants:**
+
+| change to `CycleGrid.tsx` | layout | this test |
+|---|---|---|
+| delete the new cell, or move it after the day groups | broken | fails (correct) |
+| drop the `.itl-lab` of the close row (`:135`) or of the specialist rows (`:155`) | broken, B1's shape one row down | passes (blind) |
+| a `dayGroupsOf` or a row builder (`intelView.ts:273`) whose spans sum to 23 | broken | passes (blind) |
+| add a second class to the new cell | unchanged | fails (false alarm: `toBe` on the whole `className`, where the next assertion uses `classList.contains`) |
+
+jsdom can see more than this without layout: walk the grid's children, count 1 for a label
+or a button and `n` for a `gridColumn: span n` style, restart at `.itl-sepr`, and assert
+every row sums to 25. That is the behaviour B1 broke, stated once for all eleven rows. The
+implementer wrote the test the brief specified, so the thinness is the brief's. The fix
+itself is right (question 2).
+
+#### n3. MINOR, taste. The loader test sees the `session_fields` calls and nothing else of the row work
+
+`test_outlook_loader.py:193-208`.
+
+**Analytic mutant:** a `_bar_rows` that computes only `session_fields` in the worker and
+assembles the twelve-key rows back on the loop passes. That is the cheaper part of the loop
+and nobody would write it that way, so this costs little. The seam is a `monkeypatch` of a
+module name, which the brief allowed where no seam exists; the `epoch in threads` assertion
+makes a moved name fail loudly.
+
+### Refuted suspicions
+
+- **S1. A worker reads ORM rows and triggers a lazy load off the loop.** `load_range` returns
+  frozen `Bar` dataclasses built by `_model_to_bar` before it returns
+  (`repository.py:217`, `feeds/bars/series.py:29-30`).
+- **S2. The loader test can fail by accident, because `load_inputs` also calls
+  `session_fields` on the loop for `ref_ny` (`loader.py:214`) and the recorder keys by epoch.**
+  That call's key is the reference, 1790949750; the two bars are 1790949600 and 1790949660
+  (`test_outlook_loader.py:19`, `:202`). No collision.
+- **S3. The state override in fix 2 turns the DEFER chip into something else.** The chip
+  follows `degraded` (`intelView.ts:56`).
+- **S4. The new awaits open a window for a second run.** `_in_flight` is set before `_once`
+  (`service.py:133`), so `request_run` still answers busy, and a scheduled run still waits on
+  the lock. A cancellation at one of the two new awaits leaves by the same `finally` the model
+  call's await already used.
+- **S5. The default thread pool is contended and `build` now queues.** A grep of
+  `src/booksmart` finds `to_thread` or `run_in_executor` in six files, ten call sites. The
+  model call of the same run already used that pool.
+- **S6. Losing `export` on `GridDayGroup` and `GridRow` breaks the type of `gridModel`, which
+  `CycleGrid.tsx:15` reads through `ReturnType`.** TypeScript allows an exported function to
+  return an unexported type when no declaration files are emitted; the implementer's type
+  check exited 0 (fix report `:47`). Not run here.
+
+### Not covered
+
+No test, type check, lint or knip run was repeated; the counts in the fix report (110 outlook
+tests, 319 intel tests, knip 33 entries against the brief's 34) are the implementer's. The
+knip difference of one on both sides of the brief's table was not checked.

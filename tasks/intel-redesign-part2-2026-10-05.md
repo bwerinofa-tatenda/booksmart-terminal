@@ -1438,6 +1438,21 @@ The leg corrected one number of this log: knip's entries at `4705c47a` are 45 (1
 exports, 17 types), not 46, and 33 after fix 4. This session's count had one line too many
 on each side, so `main` has 34.
 
+### L1, round two of the review
+
+One `opus-code-reviewer` run read `4705c47a..30c133ef` alone and appended "Round two" to
+`docs/intel-redesign-part2-code-review.md`. **No blocker, no major finding**, three minor
+ones, six refuted suspicions. It ran nothing but git and greps, so its mutants are reasoned.
+It found fix 5 unchanged for a caller on all eight paths through `_once`, with nothing shared
+between the loop and a worker thread, and every grid row in step after fix 1. The review
+stops here, at two rounds. This session's ruling on the three:
+
+| Finding | Ruling |
+|---|---|
+| n1: nobody measured the loop after fix 5. The work is pure Python, so the worker holds the interpreter lock and the loop gets it back at each 5 ms switch: a long stall becomes short waits, not none. The row load in `bar_repo.load_range` stays on the loop, unmeasured | no code. A work-inventory row at L10, with the trigger "tape lateness at a candle close" |
+| n2: the grid test pins the first cell and not the rule that every row fills 25 tracks; `toBe` on the whole class name fails if the cell gains a class | no change before the merge. The test is the one the brief asked for and it kills the defect found; same row at L10 |
+| n3: the loader test would pass if only the `session_fields` calls moved to the worker | no change; taste, and the code moves the whole loop |
+
 ## The requests
 
 The operator, verbatim, at 2026-10-05T00:29:16Z, as the first message of this session:
