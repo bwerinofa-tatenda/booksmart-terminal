@@ -38,7 +38,7 @@ import { useEffect } from 'react';
 import { useDataSource } from '../../../app/dataSourceContext';
 import { useSpecialistCache } from './specialistCache';
 import { isObject } from '../../../lib/guard';
-import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../../lib/historyRow';
+import { normalizeHistoryRows } from '../../../lib/historyRow';
 import { onEachConnect } from '../../../services/datasource/connectionGate';
 import type { ProductId } from '../../../products/registry';
 import type { ContractHistoryDomain } from '../../../types/history';
@@ -52,10 +52,9 @@ import {
   normalizeMech,
   type SpecialistCycle,
 } from './specialistCycle';
+import { pageRange, type DomainRows } from './pageRange';
 
 const CURSOR = 'generated_at';
-const MAX_PAGES = 5;
-const PAGE_LIMIT = 1000;
 // One panel = 6 findings. FINDINGS_LIMIT / 6 ≈ PANEL_LIMIT so the newest findings
 // cycles and the newest fusion/brief cycles cover the SAME window (no half-populated
 // boundary columns). ~50 cycles = comfortably more than the timeline's default 24.
@@ -72,11 +71,6 @@ export interface SpecialistCyclesResult {
 
 const IDLE: SpecialistCyclesResult = { cycles: [], status: 'idle', truncated: false };
 
-interface DomainRows {
-  rows: Record<string, unknown>[];
-  truncated: boolean;
-}
-
 /** One connection-gated LIVE read: the newest `limit` rows (no before/since). */
 async function fetchLive(
   ds: DataSource,
@@ -87,50 +81,6 @@ async function fetchLive(
   const reply = await ds.request(product, 'get_history', { domain, limit });
   const raw = isObject(reply) && Array.isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
   return { rows: normalizeHistoryRows(raw, CURSOR), truncated: false };
-}
-
-/** Page one domain older over [sinceS, beforeS] via the `generated_at` cursor. */
-async function pageRange(
-  ds: DataSource,
-  product: ProductId,
-  domain: ContractHistoryDomain,
-  sinceS: number,
-  beforeS: number,
-  isAborted: () => boolean,
-): Promise<DomainRows> {
-  let before = beforeS;
-  let all: Record<string, unknown>[] = [];
-  const seen = new Set<string>();
-  let truncated = false;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const reply = await ds.request(product, 'get_history', {
-      domain,
-      before,
-      since: sinceS,
-      limit: PAGE_LIMIT,
-    });
-    if (isAborted()) return { rows: [], truncated: false };
-    const rawRows = isObject(reply) && Array.isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
-    if (rawRows.length === 0) break; // empty page = end of history
-    const rows = normalizeHistoryRows(rawRows, CURSOR); // ISO generated_at → epoch
-    const fresh: Record<string, unknown>[] = [];
-    for (let i = 0; i < rows.length; i++) {
-      const key = historyRowKey(rawRows[i]);
-      if (seen.has(key)) continue; // re-fetched boundary row → drop
-      seen.add(key);
-      fresh.push(rows[i]);
-    }
-    if (fresh.length === 0) break; // page re-read only the boundary → end of history
-    all = [...fresh, ...all];
-    if (page === MAX_PAGES - 1) {
-      truncated = true;
-      break;
-    }
-    const next = nextHistoryCursor(rawRows[0], CURSOR);
-    if (next === null) break;
-    before = next;
-  }
-  return { rows: all, truncated };
 }
 
 export function useSpecialistCycles(product: ProductId, ctx: TimeContext): SpecialistCyclesResult {
