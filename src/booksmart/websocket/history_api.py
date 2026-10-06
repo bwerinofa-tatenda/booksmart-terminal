@@ -32,6 +32,7 @@ from booksmart.core.booksmart_data_models import (
     MarketBriefModel,
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
+    OutlookRunModel,
     SignalAttemptModel,
     SignalEventModel,
     StagingFusionPanelModel,
@@ -762,6 +763,22 @@ def normalize_fusion_panel_history(row: StagingFusionPanelModel) -> dict:
     }
 
 
+def normalize_outlook_run_history(row: OutlookRunModel) -> dict:
+    """outlook_runs row to the lean wire shape: the verdict, never the answer or the facts."""
+    return {
+        "id": row.id,
+        "generated_at": _iso(row.generated_at),
+        "as_of": _iso(row.as_of),
+        "frame": row.frame,
+        "close_at": _iso(row.close_at),
+        "trigger": row.trigger,
+        "status": row.status,
+        "permission": row.permission,
+        "confidence": row.confidence,
+        "model": row.model,
+    }
+
+
 def normalize_staging_market_brief_history(row: StagingMarketBriefModel) -> dict:
     """staging_market_briefs row → the per-cycle canonical-brief wire shape.
 
@@ -1008,6 +1025,14 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
         product_stamped=True,
     ),
+    "outlook_runs": _DomainSpec(
+        OutlookRunModel,
+        "generated_at",
+        "bd",
+        normalize_outlook_run_history,
+        keying="optional",
+        product_stamped=True,
+    ),
 }
 
 # Domains whose SELECT projects only the wire-serialized columns. Every name listed
@@ -1053,6 +1078,18 @@ _WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
         "instant_regime",
         "confirmed_regime",
         "transitions",
+    ),
+    "outlook_runs": (
+        "id",
+        "generated_at",
+        "as_of",
+        "frame",
+        "close_at",
+        "trigger",
+        "status",
+        "permission",
+        "confidence",
+        "model",
     ),
 }
 
