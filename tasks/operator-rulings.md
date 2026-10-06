@@ -11569,3 +11569,25 @@ coding and costs the same )". **So the model for the legs after leg 3b is
 above stands.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).
+
+## 2026-10-06 - the NQ headroom fix is implemented in the main thread
+
+Recorded 2026-10-06T09:59:24Z by the session that owns track C.
+
+**The operator's words:** "implement it here in the main thread", after "estimate: how big is the
+plan? answer only" and my answer of two to three phases. Before that: "no the intel session will
+take the deploy."
+
+**My reading, which is mine:**
+
+- It is a go, in words, for the NQ headroom fix: NQ's loop thread needs 62% of a core on ordinary
+  input, so a host slowdown of 1.35 to 1.6 times fills its queue
+  (`docs/queue-bursts-diagnosis-2026-10-06.md`).
+- "In the main thread" means this session writes it and dispatches no implementer. The other rules
+  stand: a spec with a contract, a measurement before any design, red before green, the gates.
+- It names no deploy. The deploy stays with the intel session, as the operator said.
+- The go doesn't lift a refusal by the safety classifier. The first step is a profile of the live
+  NQ process, and the classifier refused the read of that container on 2026-10-06. That goes back
+  to the operator.
+
+**Destination:** `tasks/nq-headroom-2026-10-06.md` (the spec and its STATUS).
