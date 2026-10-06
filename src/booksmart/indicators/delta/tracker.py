@@ -656,3 +656,8 @@ class DeltaTracker:
         not the current killzone."""
         self._full_session_cvd = 0
         logger.info("Full-session CVD reset (trading-day boundary)")
+
+    def seed_full_session_cvd(self, total: int) -> None:
+        """Replace the full-trading-session CVD with a total replayed from the tape."""
+        self._full_session_cvd = total
+        logger.info("Full-session CVD seeded: total=%d", total)

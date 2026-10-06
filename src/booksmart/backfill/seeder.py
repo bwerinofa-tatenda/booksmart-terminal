@@ -292,6 +292,7 @@ class ReplaySeeder:
             # tape arriving outside one indicator's cutoff.
             "replay_rows": 0,
         }
+        session_cvd = 0
 
         async for row in self._iter_trade_rows(
             instrument=instrument,
@@ -318,6 +319,9 @@ class ReplaySeeder:
                 await delta.on_trade(event)
                 stats["delta_trades"] += 1
 
+            if delta is not None and session_open is not None and ts >= session_open:
+                session_cvd += event.volume if event.side == Side.BUY else -event.volume
+
             if volume_profile is not None and session_open is not None and ts >= session_open:
                 volume_profile.on_trade(event)
                 stats["vp_trades"] += 1
@@ -325,6 +329,11 @@ class ReplaySeeder:
             if svi is not None and svi_cutoff is not None and ts >= svi_cutoff:
                 await svi.on_trade(event)
                 stats["svi_trades"] += 1
+
+        # The replay feeds the tracker from the delta window's start, which is
+        # not the session's open, so its running day total covers another span.
+        if delta is not None and session_open is not None:
+            delta.seed_full_session_cvd(session_cvd)
 
         if svi is not None:
             state = await svi.get_current_state(instrument)
