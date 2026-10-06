@@ -736,6 +736,7 @@ def normalize_specialist_finding_history(row: StagingSpecialistFindingModel) -> 
         "latency_ms": row.latency_ms,
         "provider": row.provider,
         "model": row.model,
+        "cells": row.cells,
     }
 
 
@@ -1031,6 +1032,7 @@ _WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
         "latency_ms",
         "provider",
         "model",
+        "cells",
     ),
     # trades is narrow already, but it is the highest-row-count domain here and the
     # projection keeps aggressor_raw and source off every page.
