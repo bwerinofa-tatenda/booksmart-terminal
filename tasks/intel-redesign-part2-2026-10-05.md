@@ -40,9 +40,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T06:58:33Z (pasted), session `booksmart-terminal-dd`, at the end
-  of phase 4. The update before it was at 2026-10-06T06:41:07Z, after phase 3's last commit
-  and the stopped gate run.
+- **LAST UPDATED:** 2026-10-06T07:04:39Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of the first frontend leg. The update before it was at 2026-10-06T06:58:33Z, at the
+  end of phase 4.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -116,12 +116,33 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
   exit 0 and 9345 plus the new tests of phases 3 and 4 (50 and 36). (2) The frontend, phases 5
-  and 6, by the operator's route: read the Zen page's data terms for
-  `opencode/space-bunny-free` and state them to the operator, measure the frontend baselines
-  that are still missing (`MockDataSource.test.ts`, `specialistCycle.test.ts`,
-  `topics.test.ts`, `router.test.tsx`, `src/features/intel src/app`), write the first brief
-  file under `tasks/` for steps 5.1 to 5.18, and run a one-leg probe before the first leg.
-  Nothing runs outside the tree. A cold reader finds how far the backend got with `git -C
+  and 6, by the operator's route. **A leg is running outside the tree**, dispatched at
+  2026-10-06T07:04Z after a one-leg probe that answered from the worktree:
+  - **What:** `opencode run -m opencode/space-bunny-free --agent build --auto` (opencode
+    1.18.34), a background task of this session with the worktree as its directory. Its brief
+    is `tasks/intel-part2-frontend-leg1-brief-2026-10-06.md`, loaded through the worktree's
+    ignored `opencode.json`.
+  - **Scope:** plan steps 5.1 to 5.18, one commit a step, files under `frontend/src` and
+    `frontend/contract/ws_contract.json` only. No type check, no whole suite, no build.
+  - **The commit it reads:** `9a83a4ff`.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg1-report.md`; its console output is
+    `leg1-out.txt` in this session's scratchpad.
+  - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
+    9a83a4ff..HEAD` (one commit a step, in the plan's order) with `git status --porcelain`
+    beside it, and `Get-Process opencode` for whether it still runs. The host is short of
+    memory (534 MB available at launch), so the harness may stop the leg; what it committed
+    stays. A refusal on the free tier hangs silently; the signal is a count of limit lines in
+    `~/.local/share/opencode/log/opencode.log` above 726, the count at launch.
+  - **After it:** this session reads its commits, runs `npx tsc -b` and `npx vitest run
+    src/features/intel src/services` (the plan's gates between the two dispatches), then
+    writes the second brief, for steps 5.19 to 5.32. Baselines at `9a83a4ff`:
+    `src/features/intel src/app` 109 in 12 files, `contract.test.ts` 70,
+    `MockDataSource.test.ts` 14, `specialistCycle.test.ts` 28.
+  - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
+    to the operator before the leg: "Its provider follows a zero-retention policy and does
+    not use your data for model training." The brief holds no key and no `.env` content.
+
+  A cold reader finds how far the backend got with `git -C
   D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
   the plan, in the plan's order, so the next step is the one after the last commit.
 
