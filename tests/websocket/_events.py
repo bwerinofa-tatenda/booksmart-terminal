@@ -26,6 +26,7 @@ from booksmart.core.types import (
     Side,
     SignalGenerated,
     SignalUpdated,
+    SpecialistCycleStored,
     SVIAlert,
     SVIUpdate,
     SweepEvent,
@@ -319,6 +320,10 @@ def make_outlook_run_completed(*, run_id: int | None = 7) -> OutlookRunCompleted
     return OutlookRunCompleted(
         id=run_id, frame="30m", trigger="scheduled", status="answered", timestamp=TS
     )
+
+
+def make_specialist_cycle_stored() -> SpecialistCycleStored:
+    return SpecialistCycleStored(cycle_id="c-1", cycle_mode="half_hour", timestamp=TS)
 
 
 def make_regime_transition(

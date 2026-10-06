@@ -120,6 +120,7 @@ def _serializer_event_payloads() -> dict[str, dict]:
         ),
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
         "OUTLOOK": S.serialize(E.make_outlook_run_completed()),
+        "SPECIALIST_CYCLE": S.serialize(E.make_specialist_cycle_stored()),
         "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
         "EPISODE": S.serialize(E.make_episode()),
         # Built by the poll rather than by a serializer, so the builder is what this
