@@ -11396,3 +11396,54 @@ My readings, not the operator's words.
 
 **Destination:** STATUS, NEXT, DONE, and DECIDED of `tasks/intel-redesign-part2-2026-10-05.md`; the
 brief `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`.
+
+## 2026-10-06, the implementer leg runs at its top effort; xhigh named this session
+
+<!-- vale off -->
+> to be clear i meant that i changed the effort level in the main thread from high to xhigh, not that the implementer(spacebunny) should be at xhigh effort, i want it at the max available effort
+<!-- vale on -->
+
+Given at 2026-10-06T07:35:47Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It corrects the entry above.
+
+What is ruled. The xhigh of the 07:14:09Z message is this session's effort. The Space Bunny
+implementer runs at the highest effort that it has.
+
+What this corrects. The second reading of the entry above, that the leg is launched with `--variant
+xhigh`, was mine and it was wrong. I had taken both readings of one sentence in place of settling
+which one was meant, and the one I added set the leg's effort below what the operator wants. The
+other readings of that entry stand. Its fourth now reads: every leg still to come is launched at the
+top variant.
+
+My readings, not the operator's words.
+
+- "the max available effort" is the variant `max`, the top of the five that
+  `opencode/space-bunny-free` lists (`low`, `medium`, `high`, `xhigh`, `max`).
+- The leg that was running at xhigh is stopped and launched again at `max`. It isn't left to finish
+  at xhigh, because the message says which effort the implementer is to run at and that leg wasn't
+  running at it.
+- "not to redo anything", from the 07:14:09Z message, still holds. The xhigh leg had committed steps
+  5.8 to 5.11 (`89ce9cdd`, `fad0a659`, `e80b0a66`, `14d65fc7`) and its tree was clean when this
+  session stopped it at 07:36:39Z. Those commits stay. The leg at `max` starts at step 5.12.
+
+**Destination:** STATUS, NEXT, DONE, and DECIDED of `tasks/intel-redesign-part2-2026-10-05.md`; the
+brief `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md`; `tasks/lessons.md`.
+
+---
+
+## 2026-10-06, the second queue fix can be started now
+
+**Operator, in the track C session, at about 07:38Z:** "that can be done now"
+
+It answered my list of what is still open, which ended: the second queue fix "is the one I'd pick
+up next". The deploy was also on that list, with a question about tonight's break.
+
+**My reading, not the operator's words:**
+
+- "that" is the second queue fix, the last thing I named. It isn't the deploy: the operator said
+  at 04:11:46Z that there is no deploy now, and the market is open.
+- "done now" starts the diagnosis and the plan. A plan still ends the work, so product code waits
+  for a go in words.
+
+**Destination:** NEXT of `tasks/queue-overflow-fix-2026-10-04.md`; the brief
+`tasks/queue-bursts-diagnosis-brief-2026-10-06.md`.
