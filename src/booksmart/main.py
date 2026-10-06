@@ -1364,6 +1364,7 @@ def _plain_table_prune_targets(settings) -> list[tuple[str, str, str, int]]:
         ("booksmart_data", "staging_specialist_findings", "generated_at", staging_days),
         ("booksmart_data", "staging_fusion_panels", "generated_at", staging_days),
         ("booksmart_data", "staging_market_briefs", "generated_at", staging_days),
+        ("booksmart_data", "outlook_runs", "generated_at", staging_days),
     ]
 
 
