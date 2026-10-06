@@ -1,6 +1,6 @@
 """Unit tests for the outlook's refresh cadence (pure functions)."""
 
-from datetime import datetime, timedelta, timezone  # noqa: I001
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from booksmart.outlook import schedule

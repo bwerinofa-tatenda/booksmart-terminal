@@ -1,0 +1,90 @@
+"""When each frame's outlook is due: candle closes on the exchange clock, plus a settle delay."""
+
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from zoneinfo import ZoneInfo
+
+    from booksmart.products.base import MarketHoursSpec
+
+# A trading day opens at 18:00 and the 4h candles run 18-22, 22-02, 02-06, 06-10, 10-14, then
+# 14-17, so the last one is three hours. Close times as minutes after exchange midnight.
+CLOSES = {
+    "30m": tuple(range(0, 24 * 60, 30)),
+    "4h": tuple(hour * 60 for hour in (2, 6, 10, 14, 17, 22)),
+}
+
+# A candle counts as closed this long after its end, so its closing minute bar is written.
+SETTLE_SECONDS = 150
+
+
+def frame_of(value: object) -> str:
+    """The supported frame a caller asked for; anything else is the 30m frame."""
+    text = str(value or "").strip().lower()
+    return text if text in CLOSES else "30m"
+
+
+def _close_at(date, minute: int, tz: ZoneInfo) -> datetime:
+    return datetime.combine(date, time(minute // 60, minute % 60), tzinfo=tz)
+
+
+def next_refresh(
+    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int = SETTLE_SECONDS
+) -> datetime:
+    """The first moment after a candle close (plus the settle delay) that is after ``now``.
+
+    A naive ``now`` is local time and so is the result; an aware ``now`` gets an aware
+    result in its own zone.
+    """
+    settle = timedelta(seconds=settle_seconds)
+    ny_now = (now.astimezone() if now.tzinfo is None else now).astimezone(tz)
+    for day in range(2):  # a close is always at most one exchange day away
+        date = ny_now.date() + timedelta(days=day)
+        for minute in CLOSES[frame_of(frame)]:
+            due = _close_at(date, minute, tz) + settle
+            if due > ny_now:
+                if now.tzinfo is None:
+                    return due.astimezone().replace(tzinfo=None)
+                return due.astimezone(now.tzinfo)
+    raise AssertionError("every day has a candle close")  # pragma: no cover
+
+
+def latest_close(
+    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int = SETTLE_SECONDS
+) -> datetime:
+    """The newest close of the frame whose settle delay has passed at ``now``."""
+    settle = timedelta(seconds=settle_seconds)
+    ny_now = now.astimezone(tz)
+    for day in range(2):  # the newest settled close is at most one exchange day back
+        date = ny_now.date() - timedelta(days=day)
+        for minute in reversed(CLOSES[frame_of(frame)]):
+            close = _close_at(date, minute, tz)
+            if close + settle <= ny_now:
+                return close.astimezone(now.tzinfo)
+    raise AssertionError("every day has a candle close")  # pragma: no cover
+
+
+def is_scheduled_close(close_at: datetime, market_hours: MarketHoursSpec) -> bool:
+    """True when the candle that closes at ``close_at`` traded: the market was open just before."""
+    return market_hours.is_open(close_at - timedelta(seconds=1))
+
+
+def due_runs(
+    now: datetime, armed: Mapping[str, datetime], market_hours: MarketHoursSpec
+) -> tuple[list[tuple[str, datetime]], dict[str, datetime]]:
+    """The frames to run at ``now`` and the armed times after it. ``armed`` isn't changed."""
+    tz = market_hours.tz
+    runs: list[tuple[str, datetime]] = []
+    after = dict(armed)
+    for frame in CLOSES:
+        if now < armed[frame]:
+            continue
+        close = latest_close(now, frame, tz=tz)
+        if is_scheduled_close(close, market_hours):
+            runs.append((frame, close))
+        after[frame] = next_refresh(now, frame, tz=tz)
+    return runs, after
