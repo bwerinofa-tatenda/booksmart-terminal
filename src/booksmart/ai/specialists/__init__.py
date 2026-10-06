@@ -29,7 +29,6 @@ from booksmart.ai.specialists.fusion import (
     FusionPanel,
     fuse_flow_vote,
     fuse_panel,
-    fuse_shared_level,
     render_panel_block,
     validate_directive,
 )
@@ -70,7 +69,6 @@ __all__ = [
     "assert_matrix_consistency",
     "fuse_flow_vote",
     "fuse_panel",
-    "fuse_shared_level",
     "load_specialist_prompt",
     "parse_finding",
     "parse_specialist",

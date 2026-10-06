@@ -23,7 +23,6 @@ _SAMPLE: dict[str, tuple[str, str, str]] = {
     "svi": ("LONG", "TRENDING_LONG", "STRENGTHENING"),
     "cumulative_delta": ("LONG", "TRENDING", "STRENGTHENING"),
     "liquidity": ("SHORT", "ABSORPTION_WALL", "REVERSED"),
-    "volume_profile": ("NEUTRAL", "BALANCE", "STABLE"),
     "large_trades": ("LONG", "CONTINUATION", "STRENGTHENING"),
     "options": ("NEUTRAL", "REVERSAL", "FADING"),
     "candles": ("NEUTRAL", "CORRECTION_AGAINST_BUYERS", "STABLE"),
@@ -94,13 +93,13 @@ def test_primary_level_fields_parse():
     assert f.primary_level_role == "RESISTANCE"
 
 
-@pytest.mark.parametrize("key", ["liquidity", "volume_profile"])
+@pytest.mark.parametrize("key", ["liquidity"])
 def test_shipped_prompt_declares_primary_level_fields(key):
-    """The SHIPPED liquidity/VP prompts must declare PRIMARY_LEVEL + ROLE.
+    """The SHIPPED liquidity prompt must declare PRIMARY_LEVEL + ROLE.
 
-    Without these in the output contract, production findings parse them as None and
-    the fusion 1.5 co-location branch is unreachable. This asserts the field names
-    are present in the actual tracked prompt body (not just the parser).
+    Without these in the output contract, production findings parse them as None.
+    This asserts the field names are present in the actual tracked prompt body
+    (not just the parser).
     """
     from booksmart.ai.specialists import load_specialist_prompt
 
@@ -109,7 +108,7 @@ def test_shipped_prompt_declares_primary_level_fields(key):
     assert "PRIMARY_LEVEL_ROLE:" in body
 
 
-@pytest.mark.parametrize("key", ["liquidity", "volume_profile"])
+@pytest.mark.parametrize("key", ["liquidity"])
 def test_realistic_prompt_format_emission_parses_primary_level(key):
     """A realistic emission in the SHIPPED contract order round-trips PRIMARY_LEVEL.
 
@@ -187,17 +186,17 @@ def test_unknown_key_raises():
 
 
 def test_mismatched_specialist_label_is_rejected():
-    # A volume_profile response (SPECIALIST: volume_profile) with a STATE that is
+    # A large_trades response (SPECIALIST: large_trades) with a STATE that is
     # ALSO legal for options (CONTINUATION) must NOT be accepted as an options
-    # finding — the emitted label names volume_profile, not options.
-    vp_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="volume_profile")
-    # CONTINUATION is in BOTH options and volume_profile enums (the overlap that
+    # finding — the emitted label names large_trades, not options.
+    lt_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="large_trades")
+    # CONTINUATION is in BOTH options and large_trades enums (the overlap that
     # made the identity collision possible).
     assert "CONTINUATION" in STATE_ENUMS["options"]
-    assert "CONTINUATION" in STATE_ENUMS["volume_profile"]
-    # Routed to options ⇒ rejected (label mismatch); routed to volume_profile ⇒ ok.
-    assert parse_finding("options", vp_response) is None
-    assert parse_finding("volume_profile", vp_response) is not None
+    assert "CONTINUATION" in STATE_ENUMS["large_trades"]
+    # Routed to options ⇒ rejected (label mismatch); routed to large_trades ⇒ ok.
+    assert parse_finding("options", lt_response) is None
+    assert parse_finding("large_trades", lt_response) is not None
 
 
 def test_absent_specialist_label_is_tolerated():

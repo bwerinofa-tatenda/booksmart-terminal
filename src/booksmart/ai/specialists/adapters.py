@@ -179,7 +179,6 @@ def _consumer_target_levels(consumer: str | None, ctx: dict) -> list[float] | No
     review's false-confluence finding). The generic any-row fallback is kept ONLY for a
     non-level-bound caller (``consumer=None``):
       * options        -> the dealer call/put walls ("AT wall strike", "block on a wall side");
-      * volume_profile -> the VP value nodes (developing POC/VA, session POC/VA/HVN fallbacks);
       * liquidity      -> its OWN heatmap key levels, via ``_liquidity_levels``;
       * large_trades   -> the nearest structural levels (heatmap key levels plus VP value
         nodes) the large-print read is supposed to be located against.
@@ -190,8 +189,6 @@ def _consumer_target_levels(consumer: str | None, ctx: dict) -> list[float] | No
     if consumer == "options":
         hp = ctx.get("hedging_pressure")
         return _hedging_walls(hp) if isinstance(hp, dict) else []
-    if consumer == "volume_profile":
-        return _vp_levels(ctx)
     if consumer == "liquidity":
         return _liquidity_levels(ctx)
     if consumer == "large_trades":
@@ -572,50 +569,6 @@ def SVIRegimeAdapter(ctx: dict, **_) -> CrossInput:
     return CrossInput.present("SVI " + " ".join(bits))
 
 
-def HedgingRegimeAdapter(ctx: dict, **_) -> CrossInput:
-    """Options hedging-pressure regime + call/put walls (thin wrapper).
-
-    Reads the real ``call_wall_strike`` / ``put_wall_strike`` the hedging engine
-    emits (verified options/engine.py), not a non-existent ``walls`` key.
-    """
-    hp = ctx.get("hedging_pressure")
-    if not isinstance(hp, dict):
-        return CrossInput.absent("no hedging_pressure in context")
-    regime = hp.get("regime")
-    if regime is None:
-        return CrossInput.absent("hedging_pressure has no regime")
-    bits = [f"regime={regime}"]
-    call_w = hp.get("call_wall_strike")
-    put_w = hp.get("put_wall_strike")
-    if isinstance(call_w, (int, float)) and call_w > 0:
-        bits.append(f"call_wall={call_w}")
-    if isinstance(put_w, (int, float)) and put_w > 0:
-        bits.append(f"put_wall={put_w}")
-    if "call_wall=" not in " ".join(bits) and "put_wall=" not in " ".join(bits):
-        legacy = hp.get("walls") or hp.get("nearest_wall")
-        if legacy:
-            bits.append(f"wall={legacy}")
-    return CrossInput.present("hedging " + " ".join(bits))
-
-
-def PriceChainAdapter(ctx: dict, **_) -> CrossInput:
-    """Current price via the canonical Delta→LargeTrades→Liquidity chain."""
-    delta = ctx.get("delta")
-    if isinstance(delta, dict) and delta.get("last_price") is not None:
-        return CrossInput.present(f"price={delta['last_price']} (delta)")
-    lt = ctx.get("large_trades")
-    if isinstance(lt, dict) and lt.get("last_seen_trade_price") is not None:
-        return CrossInput.present(f"price={lt['last_seen_trade_price']} (large_trades)")
-    levels = ctx.get("heatmap_key_levels")
-    if isinstance(levels, list) and levels:
-        first = levels[0]
-        if isinstance(first, dict):
-            price = _level_price(first)
-            if price is not None:
-                return CrossInput.present(f"price~{price} (heatmap reconstruction)")
-    return CrossInput.absent("no price available on the Delta→LargeTrades→Liquidity chain")
-
-
 # Registry of adapter-name → callable. The assembler resolves CROSS_INPUT_SPEC
 # entries through this table.
 ADAPTERS = {
@@ -625,8 +578,6 @@ ADAPTERS = {
     "LiquidityLevelAdapter": LiquidityLevelAdapter,
     "VolumeProfileLevelAdapter": VolumeProfileLevelAdapter,
     "SVIRegimeAdapter": SVIRegimeAdapter,
-    "HedgingRegimeAdapter": HedgingRegimeAdapter,
-    "PriceChainAdapter": PriceChainAdapter,
     "WallCoincidenceAdapter": None,  # set below (needs forward ref to itself)
 }
 

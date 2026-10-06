@@ -1,4 +1,4 @@
-"""Specialist registry — the canonical 7-key roster + tracked-prompt loader.
+"""Specialist registry — the canonical 6-key roster + tracked-prompt loader.
 
 Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 (``specialist_label``), and ``load_specialist_prompt`` (delegates to the existing
@@ -6,7 +6,7 @@ Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 ``skills/specialists/<key>.md``, never from the gitignored ``docs/``).
 
 Absorption is NOT a standalone key — it ships inside the liquidity contract as its
-decisive sub-stream, so the roster is 7 keys and every key emits a UNIQUE
+decisive sub-stream, so the roster is 6 keys and every key emits a UNIQUE
 ``SPECIALIST:`` label.
 
 Phase 2 extends this module with the cross-input specification
@@ -23,14 +23,13 @@ from functools import lru_cache
 
 from booksmart.ai.prompt_builder import PromptBuilder
 
-# The 7 specialist keys. absorption is merged into liquidity (no standalone key);
+# The 6 specialist keys. absorption is merged into liquidity (no standalone key);
 # the flow duo (svi / cumulative_delta) collapses to ONE vote downstream in
 # fusion, but each is still its own specialist here.
 SPECIALISTS: tuple[str, ...] = (
     "svi",
     "cumulative_delta",
     "liquidity",
-    "volume_profile",
     "large_trades",
     "options",
     "candles",
@@ -38,7 +37,7 @@ SPECIALISTS: tuple[str, ...] = (
 
 # The literal ``SPECIALIST:`` contract label each key emits. liquidity's prompt
 # (carrying the absorption sub-stream) emits ``SPECIALIST: liquidity``; the label
-# equals the key for all 7, so no two keys collide.
+# equals the key for all 6, so no two keys collide.
 _SPECIALIST_LABELS: dict[str, str] = {key: key for key in SPECIALISTS}
 
 # The prompt renderer, built on first USE rather than at import.
@@ -177,22 +176,6 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
         CrossInputSpec("AbsorptionAtLevelAdapter", "ABS",
                        "absorption detector flow_absorption HELD/BROKEN", "CORROBORATE"),
     ),
-    # Volume Profile (Dim 6) — ✓DLT(flow-quality) ✓LIQ(price last-resort) ✓ABS ✓OPT
-    # ✓LGT ✓BAR(price chain). SVI is NOT a second flow leg (lead facet rides in via
-    # the single Delta-fronted input #2).
-    "volume_profile": (
-        CrossInputSpec("PriceChainAdapter", "BAR",
-                       "price chain (Delta→LargeTrades→Liquidity)", "CONTEXTUALIZE"),
-        CrossInputSpec("FlowRewardAdapter", "DLT",
-                       "cumulative delta flow-quality (reward_check + signed-vol)",
-                       "CONTEXTUALIZE"),
-        CrossInputSpec("AbsorptionAtLevelAdapter", "ABS",
-                       "absorption-at-levels at the VP level", "CORROBORATE"),
-        CrossInputSpec("HedgingRegimeAdapter", "OPT",
-                       "options hedging regime + walls", "CONTEXTUALIZE"),
-        CrossInputSpec("LargePrintAtLevelAdapter", "LGT",
-                       "large print at/just beyond a VP level", "CORROBORATE"),
-    ),
     # Large Trades (Dim 5) — ✓LIQ ✓ABS ✓SVI ✓DLT(tape baseline).
     # OPT / VP excluded.
     "large_trades": (
@@ -244,7 +227,6 @@ OWN_INPUT: dict[str, str] = {
     "svi": "svi",
     "cumulative_delta": "delta",
     "liquidity": "heatmap_key_levels",
-    "volume_profile": "volume_profile",
     "large_trades": "large_trades",
     "options": "hedging_pressure",
     "candles": "candles",
@@ -278,7 +260,6 @@ OWN_PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
         "absorption_sweeps",
         "absorption_at_levels",
     ),
-    "volume_profile": ("volume_profile",),
     "large_trades": ("large_trades",),
     "options": ("hedging_pressure", "options", "options_0dte"),
     "candles": ("candles",),
@@ -298,8 +279,6 @@ _MATRIX_ALLOWED_SOURCES: dict[str, frozenset[str]] = {
     "cumulative_delta": frozenset({"SVI", "ABS", "VP", "BAR"}),
     # Liquidity: ✓DLT ✓ABS ✓BAR(via DLT)  ((g)OPT, ·SVI, ·VP-intra excluded)
     "liquidity": frozenset({"DLT", "ABS", "BAR"}),
-    # Volume Profile: ✓DLT ✓LIQ ✓ABS ✓OPT ✓LGT ✓BAR  (·SVI second-leg)
-    "volume_profile": frozenset({"DLT", "LIQ", "ABS", "OPT", "LGT", "BAR"}),
     # Large Trades: ✓SVI ✓DLT ✓LIQ ✓ABS
     "large_trades": frozenset({"SVI", "DLT", "LIQ", "ABS"}),
     # Options: ✓SVI ✓DLT ✓LIQ ✓ABS ✓LGT ✓VP ✓BAR(via DLT)

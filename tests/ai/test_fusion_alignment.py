@@ -3,9 +3,9 @@
 A4 (2026-08-12) removed volume_profile from the counted set, so the file's
 subject moved with it. What the shared level still does, and no longer does:
 
-  * ``fuse_shared_level`` still returns 1.5 for a co-located non-degraded pair
-    and 1.0 otherwise. It is persisted and rendered as an OBSERVABLE;
-  * it no longer weights any dimension and never folds liquidity's own vote.
+  * ``shared_level_weight`` is a stored field that reads 1.0 (D635); nothing
+    computes it any more;
+  * it weights no dimension and never folds liquidity's own vote.
     VP is absent from ``dim_votes`` and from the rendered ledger entirely;
   * a DEFER/degraded finding contributes 0 (excluded from the score);
   * the render emits a single <flow_vote>, a <flow_detail> "do not re-count" label,
@@ -20,7 +20,7 @@ import time
 import pytest
 
 from booksmart.ai.specialists.contract import Finding, parse_finding
-from booksmart.ai.specialists.fusion import fuse_panel, fuse_shared_level, render_panel_block
+from booksmart.ai.specialists.fusion import fuse_panel, render_panel_block
 from booksmart.ai.specialists.runtime import SpecialistPanel
 
 
@@ -60,56 +60,13 @@ def _all_long(**overrides):
     return base
 
 
-def test_shared_level_weight_15_when_colocated():
-    vp = _f("volume_profile", "LONG", "CONTINUATION", primary_level=2350.5)
-    liq = _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0)
-    assert fuse_shared_level(vp, liq) == 1.5
-
-
-def test_shared_level_weight_10_when_apart():
-    vp = _f("volume_profile", "LONG", "CONTINUATION", primary_level=2360.0)
-    liq = _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0)
-    assert fuse_shared_level(vp, liq) == 1.0
-
-
-def test_shared_level_weight_10_when_level_missing_or_degraded():
-    vp = _f("volume_profile", "LONG", "CONTINUATION", primary_level=None)
-    liq = _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0)
-    assert fuse_shared_level(vp, liq) == 1.0
-    vp2 = _f("volume_profile", "LONG", "CONTINUATION", primary_level=2350.0, degraded=True)
-    assert fuse_shared_level(vp2, liq) == 1.0
-
-
-def test_shared_level_weight_10_when_colocated_but_opposite_direction():
-    # SAME level (within $2) but OPPOSITE bias: VP SHORT into a level the book is
-    # defending LONG is a CONFLICT, not confluence — no 1.5 bonus.
-    vp = _f("volume_profile", "SHORT", "REVERSAL", primary_level=2350.5)
-    liq = _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0)
-    assert fuse_shared_level(vp, liq) == 1.0
-
-
-def test_colocation_is_observable_only_and_never_reaches_the_score():
-    # The co-located pair still REPORTS 1.5, and the score is unmoved by it:
-    # flow(1) + liquidity(1) + options(1) + large_trades(1) = 4.0 either way.
-    # This is the pair of assertions A4 turned from contradictory into compatible.
+def test_a_stray_volume_profile_finding_reports_no_shared_level():
     fusion = fuse_panel(_panel(_all_long()))
-    assert fusion.shared_level_weight == 1.5
-    assert fusion.alignment_score == 4.0
-    assert fusion.flow_vote.vote == 1
-
-
-def test_volume_profile_apart_is_also_not_counted():
-    # VP far from liquidity ⇒ NOT co-located ⇒ shared weight 1.0. The counted set
-    # is the same four dimensions as the co-located case, so the score is the same
-    # 4.0: VP adds no fifth dimension from either distance.
-    findings = _all_long(
-        volume_profile=_f("volume_profile", "LONG", "CONTINUATION", primary_level=2400.0)
+    assert fusion.shared_level_weight == 1.0, (
+        f"shared_level_weight was {fusion.shared_level_weight}, expected 1.0: the "
+        "volume_profile specialist is removed, so the co-located pair "
+        "(volume_profile at 2350.5, liquidity at 2350.0) must not raise the weight"
     )
-    fusion = fuse_panel(_panel(findings))
-    assert fusion.shared_level_weight == 1.0
-    assert "VOLUME-PROFILE" not in fusion.dim_votes
-    assert fusion.alignment_score == 4.0
-    assert fusion.dimensions_aligned == 4
 
 
 def test_volume_profile_is_not_a_counted_dimension():
@@ -250,7 +207,6 @@ def test_rendered_ledger_has_no_volume_profile_row_and_never_folds_liquidity():
 
     panel = _panel(_all_long())
     fusion = fuse_panel(panel)
-    assert fusion.shared_level_weight == 1.5  # still computed, still persisted
     block = render_panel_block(fusion, panel)
 
     # Parse the rendered vote_weight off each votable dim row.
@@ -289,32 +245,24 @@ def _emission(key, bias, state, *, primary_level, role):
 
 
 def test_realistic_text_parses_then_fuses_end_to_end():
-    """realistic liq + VP TEXT → parse_finding → fuse_panel, through the real parser.
+    """realistic liquidity TEXT → parse_finding → fuse_panel, through the real parser.
 
     The other tests either parse text OR hand-build Findings; this one closes the
-    gap by threading the ACTUAL parser output into fusion. Two realistic co-located
-    LONG emissions (liquidity + volume_profile, PRIMARY_LEVEL within $2) must report
-    shared_level_weight 1.5 and still score exactly 1.0: liquidity's own vote, with
-    the VP emission parsed, co-located, and counted nowhere.
+    gap by threading the ACTUAL parser output into fusion. One realistic LONG
+    liquidity emission must score exactly 1.0: its own vote, with no flow, options
+    or large_trades dimension beside it.
     """
     liq = parse_finding(
         "liquidity",
         _emission("liquidity", "LONG", "CONTINUATION", primary_level=2350.0, role="SUPPORT"),
     )
-    vp = parse_finding(
-        "volume_profile",
-        _emission("volume_profile", "LONG", "CONTINUATION", primary_level=2350.5, role="SUPPORT"),
-    )
-    # The parser actually extracted the levels (the co-location precondition).
-    assert liq is not None and vp is not None
+    # The parser actually extracted the level.
+    assert liq is not None
     assert liq.primary_level == pytest.approx(2350.0)
-    assert vp.primary_level == pytest.approx(2350.5)
 
-    # End-to-end through fusion: of the two parsed findings only liquidity is a
-    # counted dimension (no flow, no options/large_trades) ⇒ score exactly 1.0.
-    fusion = fuse_panel(_panel({"liquidity": liq, "volume_profile": vp}))
-    assert fusion.shared_level_weight == 1.5
-    assert "VOLUME-PROFILE" not in fusion.dim_votes
+    # End-to-end through fusion: the one parsed finding is a counted dimension
+    # (no flow, no options/large_trades) ⇒ score exactly 1.0.
+    fusion = fuse_panel(_panel({"liquidity": liq}))
     assert fusion.alignment_score == 1.0
     assert fusion.dimensions_aligned == 1
 

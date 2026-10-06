@@ -80,8 +80,8 @@ async def test_digest_text_summarises_seeded_findings(_init_bd):
     assert "Specialist runtime digest" in text
     assert f"findings: {len(panel.findings)}" in text
     assert "degraded 1" in text
-    # one degraded of seven ⇒ 85.7% well-formed ⇒ below the 90% NO-GO floor.
-    assert "G1 well-formed: 85.7%" in text
+    # one degraded of six ⇒ 83.3% well-formed ⇒ below the 90% NO-GO floor.
+    assert "G1 well-formed: 83.3%" in text
     assert "[NO-GO]" in text
     assert "options:1" in text
 
@@ -186,7 +186,7 @@ async def test_digest_counts_only_its_own_product(_init_bd):
     assert "Specialist runtime digest — GC (last 24h)" in text
     panel_size = len(_seed_panel().findings)
     assert f"findings: {panel_size} (degraded 1)" in text
-    assert "G1 well-formed: 85.7%" in text
+    assert "G1 well-formed: 83.3%" in text
     assert f"briefs: {1}" in text
     assert "G2 directive-match: 100.0%" in text
     # One GC panel, not the two that exist — this kills the "unscope panels only" mutant.
@@ -241,7 +241,7 @@ async def test_digest_excludes_unattributable_rows(_init_bd):
     text = await build_digest_text()
     panel_size = len(_seed_panel().findings)
     assert f"findings: {panel_size} (degraded 1)" in text
-    assert "G1 well-formed: 85.7%" in text
+    assert "G1 well-formed: 83.3%" in text
 
     # The unscoped view (instrument=None) still reaches them, so the rows are excluded
     # from the per-product digest rather than unreachable.
@@ -329,6 +329,40 @@ async def test_digest_reports_the_excluded_unattributable_count(_init_bd):
     assert blended["excluded_findings"] == 0
     assert blended["excluded_panels"] == 0
     assert blended["excluded_briefs"] == 0
+
+
+async def test_a_retired_specialist_key_stays_out_of_the_findings_counts(_init_bd):
+    from datetime import datetime, timedelta, timezone
+
+    from booksmart.core.booksmart_data import get_bd_session
+
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    now = datetime.now(timezone.utc)
+    async with get_bd_session() as db:
+        db.add(
+            signal_repository.StagingSpecialistFindingModel(
+                panel_id="p-retired", cycle_id="c-retired", instrument="GCQ6:COMEX",
+                specialist_key="volume_profile", degraded=True, generated_at=now,
+            )
+        )
+
+    panel_size = len(_seed_panel().findings)
+    since = now - timedelta(hours=24)
+    scoped = await signal_repository.summarize_staging_specialist_findings(
+        since, instrument="GC"
+    )
+    unscoped = await signal_repository.summarize_staging_specialist_findings(since)
+    for view, summary in (("scoped", scoped), ("unscoped", unscoped)):
+        assert summary["findings_total"] == panel_size, (
+            f"{view}: expected findings_total {panel_size}, "
+            f"found {summary['findings_total']}"
+        )
+        assert "volume_profile" not in summary["degraded_by_key"], (
+            f"{view}: expected no volume_profile key in degraded_by_key, "
+            f"found {summary['degraded_by_key']}"
+        )
 
 
 async def test_digest_excluded_line_appears_only_when_something_is_excluded(_init_bd):

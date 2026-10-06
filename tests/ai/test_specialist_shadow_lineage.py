@@ -107,7 +107,6 @@ def _conflict_panel() -> SpecialistPanel:
         "liquidity": _bias_finding("liquidity", "SHORT"),
         "options": _bias_finding("options", "SHORT"),
         "large_trades": _bias_finding("large_trades", "SHORT"),
-        "volume_profile": _bias_finding("volume_profile", "NEUTRAL"),
     }
     return SpecialistPanel(
         findings=findings, generated_at=0.0, cycle_id="will_be_overwritten",

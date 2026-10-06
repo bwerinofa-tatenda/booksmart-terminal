@@ -159,15 +159,10 @@ _NQ_LIQ_FEED_NOTE = """- NQ-specific: blocks are absent from the Rithmic NQ feed
   large-trades tape proxy, not a true block channel. The NQ book is thin at ALL hours — false absorption
   (low level_avg_volume) and phantom walls are the default risk, worst off-RTH — down-weight accordingly."""
 
-# vp_grid names BOTH grids, which is the whole of its job since D268 gave the
-# profile its own finer width while the heatmap kept the key-level one. A single
-# figure here is necessarily one stated as the other; it was the heatmap's. D272.
 _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     "GC": {
         "cd_instrument": "CME gold, GC",
         "vp_product": "gold futures (GC)",
-        "vp_grid": "your profile bars are $1.00 / 10 ticks wide, "
-                   "the book's clusters $2.00 / 20 ticks",
         "liq_instrument": "GC\ngold futures, Rithmic feed",
         "svi_dmin_note": "= 5 on GC, the template value",
         "obi_note": "GC is a **large-tick** instrument,",
@@ -182,8 +177,6 @@ _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     "ES": {
         "cd_instrument": "CME E-mini S&P 500, ES",
         "vp_product": "E-mini S&P 500 futures (ES)",
-        "vp_grid": "your profile bars are 1.00 point / 4 ticks wide, "
-                   "the book's clusters 4.0 points / 16 ticks",
         "liq_instrument": "ES E-mini S&P 500 futures, Rithmic feed",
         "svi_dmin_note": "= 5 on ES, the template value",
         "obi_note": "ES is a **thick-queue, large-tick** instrument,",
@@ -199,8 +192,6 @@ _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
     "NQ": {
         "cd_instrument": "CME E-mini Nasdaq-100, NQ",
         "vp_product": "E-mini Nasdaq-100 futures (NQ)",
-        "vp_grid": "your profile bars are 5.00 points / 20 ticks wide, "
-                   "the book's clusters 15.0 points / 60 ticks",
         "liq_instrument": "NQ E-mini Nasdaq-100 futures, Rithmic feed",
         "svi_dmin_note": "= 5 on NQ, the template value",
         "obi_note": "NQ's book is thin and fine-ticked — the ratio is noisier here,",

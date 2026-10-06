@@ -26,14 +26,14 @@ _TREND_LABELS = frozenset({"DRIFT_UP", "TRENDING_UP", "DRIFT_DOWN", "TRENDING_DO
 _TREND_DOWN = frozenset({"DRIFT_DOWN", "TRENDING_DOWN"})
 _TREND_UP = frozenset({"DRIFT_UP", "TRENDING_UP"})
 
-# The six specialist keys the synthesizer reads (fusion collapses svi + delta).
+# The five dimension keys rendered in the dimension loop (fusion collapses svi +
+# delta); candles is appended separately.
 _EVIDENCE_ORDER = (
     "svi",
     "cumulative_delta",
     "liquidity",
     "options",
     "large_trades",
-    "volume_profile",
 )
 # §1.8 DIM-KEY labels. The sheet's map covers only the four non-flow dims; the
 # "FLOW-SVI" / "FLOW-DELTA" pair naming the collapsed flow duo is
@@ -44,7 +44,6 @@ _EVIDENCE_LABEL = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
-    "volume_profile": "VOLUME-PROFILE",
     "candles": "CANDLES",
 }
 
@@ -101,16 +100,6 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("liquidity", "TWO_SIDED"): (
         "The book is two-sided: balanced stacking, with no tested wall or absorption event."
     ),
-    ("volume_profile", "CONTINUATION"): (
-        "Value is migrating with price and acceptance favours continuation; bias reads {bias}."
-    ),
-    ("volume_profile", "REVERSAL"): (
-        "Price is probing outside value without volume and the extension is failing; "
-        "bias reads {bias}."
-    ),
-    ("volume_profile", "BALANCE"): (
-        "Price is inside a balanced profile near the POC, with no directional edge."
-    ),
     ("large_trades", "CONTINUATION"): (
         "Large prints are showing follow-through; bias reads {bias} and is {traj}."
     ),
@@ -128,8 +117,8 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
         "No qualifying large prints, so this dimension carries no directional signal."
     ),
     # options: deliberately NOT phrased as a gamma sign. This STATE enum is the
-    # CONTINUATION/REVERSAL/BALANCE triple volume_profile uses and does not carry
-    # one; live samples line up but the contract does not (M3 note 4).
+    # CONTINUATION/REVERSAL/BALANCE triple and does not carry one; live samples
+    # line up but the contract does not (M3 note 4).
     ("options", "CONTINUATION"): (
         "Options positioning favours continuation of the move; bias reads {bias}."
     ),
@@ -141,7 +130,7 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
         "Options positioning is balanced, with no directional edge."
     ),
     # candles is not in _EVIDENCE_ORDER: _build_digest renders it once, after the
-    # capped dimension loop, so it never takes one of the five slots.
+    # dimension loop.
     ("candles", "BUYERS_HOLD_BOTH"): (
         "The last closed 4h candle and the last closed 30m candle both closed with "
         "buyers holding the move."
@@ -476,11 +465,10 @@ def synthesize_directive(
     svi = findings.get("svi")
     delta = findings.get("cumulative_delta")
     liq = findings.get("liquidity")
-    # No `options` local: alone among the six dimensions it reaches synthesis
+    # No `options` local: alone among the five dimensions it reaches synthesis
     # PRE-DERIVED as `inputs.options_regime`, which is what the archetype-D gate
     # and R5 read, so `findings["options"]` carries nothing the rules need.
     large = findings.get("large_trades")
-    vp = findings.get("volume_profile")
 
     price = inputs.price
     vah = inputs.vah
@@ -684,13 +672,11 @@ def synthesize_directive(
         and val is not None
         and price is not None
         and (price > vah + (vah - val) or price < val - (vah - val))
-        and _fstate(vp) != "CONTINUATION"
     ):
         r8_raw = True
 
-    # F7: the CONTINUATION escape above is dead, so R8 refused every trend that
-    # carries out of value. The trend supplies the escape instead, PAIRED to the
-    # side price left value on. r8_raw is left raw for the suspension below. D332.
+    # R8 has no finding escape (D635). The trend supplies it, PAIRED to the side
+    # price left value on. r8_raw is left raw for the suspension below. D332.
     r8_trend_carries = r8_raw and (
         (price > vah and pt in _TREND_UP) or (price < val and pt in _TREND_DOWN)
     )
@@ -825,7 +811,6 @@ def synthesize_directive(
         val=val,
         liq_level=liq_level,
         liq_role=liq_role,
-        vp_level=_flevel(vp),
         tick=tick,
     )
 
@@ -975,7 +960,6 @@ def _select_invalidation(
     val: float | None,
     liq_level: float | None,
     liq_role: str | None,
-    vp_level: float | None,
     tick: float,
 ) -> str:
     """§1.6 priority-ordered invalidation selection — first row whose inputs exist."""
@@ -1004,23 +988,13 @@ def _select_invalidation(
         return "DELTA_FLIP:LONG"
 
     if regime == "REVERSAL_TOP":
-        above = [
-            lvl
-            for lvl in (liq_level, vp_level)
-            if lvl is not None and price is not None and lvl > price
-        ]
-        if above:
-            return f"PRICE_CLOSE:ABOVE@{_fmt_price(max(above), tick)}"
+        if liq_level is not None and price is not None and liq_level > price:
+            return f"PRICE_CLOSE:ABOVE@{_fmt_price(liq_level, tick)}"
         return "SVI_REGIME:TRENDING_LONG"
 
     if regime == "REVERSAL_BOTTOM":
-        below = [
-            lvl
-            for lvl in (liq_level, vp_level)
-            if lvl is not None and price is not None and lvl < price
-        ]
-        if below:
-            return f"PRICE_CLOSE:BELOW@{_fmt_price(min(below), tick)}"
+        if liq_level is not None and price is not None and liq_level < price:
+            return f"PRICE_CLOSE:BELOW@{_fmt_price(liq_level, tick)}"
         return "SVI_REGIME:TRENDING_SHORT"
 
     # BALANCE / COILING — VALUE_ACCEPT in the lean direction (@VAH/@VAL documentary alias).
@@ -1137,8 +1111,6 @@ def _build_digest(
         # no longer silently dropped out of KEY EVIDENCE entirely.
         if f is not None and not f.degraded:
             evidence_lines.append(f"- [{_EVIDENCE_LABEL[key]}] {_evidence_sentence(key, f)}")
-        if len(evidence_lines) >= 5:
-            break
     candles = findings.get("candles")
     if candles is not None and not candles.degraded:
         evidence_lines.append(
