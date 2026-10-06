@@ -4,6 +4,7 @@ import {
   candleVote,
   cycleInForce,
   deltaCount,
+  engineName,
   fusionLine,
   gridModel,
   h12Sentence,
@@ -27,6 +28,8 @@ import {
   C1100,
   cycleRows,
   cyclesOf,
+  findingRow,
+  fusionRow,
   leanRun,
   NOW_S,
   NY_CAL,
@@ -673,5 +676,40 @@ describe('the since line', () => {
   it('no since line under a run on demand or a run with no answer', () => {
     expect(at({ runs: [stored(onDemandRun(2, '30m', 1_790_949_800))] }).since).toBeNull();
     expect(at({ runs: [r(1_790_949_600, { status: 'no_answer' })] }).since).toBeNull();
+  });
+});
+
+describe('engineName', () => {
+  /** One cycle whose findings store the models given, on the three keys K49 names. */
+  function withModels(...models: (string | null)[]): SpecialistCycle {
+    const keys = ['svi', 'cumulative_delta', 'liquidity'];
+    return cyclesOf({
+      findings: models.map((model, i) => findingRow('c-m', 1_790_953_205, keys[i], { model })),
+      fusion: fusionRow('c-m', 1_790_953_205),
+    })[0];
+  }
+
+  it('one model across the panel is the name of the engine', () => {
+    expect(
+      engineName(withModels('mech-dimensions-v1', 'mech-dimensions-v1', 'mech-dimensions-v1')),
+    ).toBe('mech-dimensions-v1');
+  });
+
+  it('a finding with no stored model is skipped', () => {
+    expect(engineName(withModels('mech-dimensions-v1', null, 'mech-dimensions-v1'))).toBe(
+      'mech-dimensions-v1',
+    );
+  });
+
+  it('two models give no name', () => {
+    expect(engineName(withModels('mech-dimensions-v1', 'm-2'))).toBeNull();
+  });
+
+  it('no stored model gives no name', () => {
+    expect(engineName(cyclesOf(C1100)[0])).toBeNull();
+  });
+
+  it('no cycle gives no name', () => {
+    expect(engineName(null)).toBeNull();
   });
 });
