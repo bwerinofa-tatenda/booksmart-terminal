@@ -11447,3 +11447,9 @@ up next". The deploy was also on that list, with a question about tonight's brea
 
 **Destination:** NEXT of `tasks/queue-overflow-fix-2026-10-04.md`; the brief
 `tasks/queue-bursts-diagnosis-brief-2026-10-06.md`.
+
+**Correction, 2026-10-06, a few minutes later.** The operator stopped the diagnosis leg and said:
+"no i meant what from the list of open items can be done now". So the message was a question
+about the list, and my reading above was wrong: it started nothing. The second queue fix has no
+go to start. The lesson is in the reading itself: a short reply to a list is a question until it
+names an item.
