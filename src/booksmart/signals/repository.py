@@ -617,6 +617,7 @@ async def save_staging_specialist_findings(
     provider: str | None = None,
     model: str | None = None,
     instrument: str | None = None,
+    cells: dict[str, dict] | None = None,
 ) -> int:
     """Persist every Finding in a ``SpecialistPanel`` to ``staging_specialist_findings``.
 
@@ -663,6 +664,7 @@ async def save_staging_specialist_findings(
                         model=model,
                         generated_at=now,
                         raw=finding.raw or None,
+                        cells=(cells or {}).get(key),
                     )
                 )
                 written += 1
