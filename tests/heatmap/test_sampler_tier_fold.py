@@ -232,6 +232,60 @@ def test_tier_one_closes_once_and_whole_when_tier_zero_fails_at_that_close() -> 
     )
 
 
+def test_tier_one_keeps_a_short_second_whose_tier_zero_row_fails_to_store() -> None:
+    book = _Book()
+    sampler = _sampler(book)
+    rows = _Rows()
+    failed = False
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        nonlocal failed
+        if tier == 0 and ts_ms == 4000 and not failed:
+            failed = True
+            raise RuntimeError("the writer queue is full")
+        rows.emit(frame, ts_ms, tier)
+
+    for second in range(3):
+        _drive(sampler, rows, _second(second), emit=emit)
+    _drive(sampler, rows, _second(3, drop_last=1), emit=emit)
+    _drive(sampler, rows, [4000], emit=emit)
+
+    assert failed, "the arm reached the failure it is about"
+    assert rows.tier(1) == [(4000, 4000, 79, True, 9)], (
+        "second 3 lost its last sample and tier 0 failed to store it at 4000; "
+        f"tier 1 still closes with all 79 sources at that sample; got {rows.tier(1)}"
+    )
+
+
+def test_a_sample_repeated_after_tier_zeros_failed_close_counts_once() -> None:
+    book = _Book()
+    sampler = _sampler(book)
+    rows = _Rows()
+    failed = False
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        nonlocal failed
+        if tier == 0 and not failed:
+            failed = True
+            raise RuntimeError("the writer queue is full")
+        rows.emit(frame, ts_ms, tier)
+
+    _drive(sampler, rows, _second(0), emit=emit)
+    # Off the grid on purpose: the closing slot of second 0 is taken again
+    # while tier 0 still holds that second's unsaved row.
+    _drive(sampler, rows, [950], emit=emit)
+    for second in range(1, 4):
+        _drive(sampler, rows, _second(second), emit=emit)
+
+    assert rows.tier(0)[0][:4] == (950, 1000, 21, False), (
+        f"tier 0 stores second 0 with the repeated sample in it; got {rows.tier(0)[:1]}"
+    )
+    assert rows.tier(1) == [(3950, 4000, 81, False, 10)], (
+        "tier 1 counts the repeated sample once, on top of its eighty; "
+        f"got {rows.tier(1)}"
+    )
+
+
 def test_a_late_tier_one_row_holds_its_own_bucket_and_nothing_after_it() -> None:
     book = _Book()
     sampler = _sampler(book)
