@@ -48,6 +48,12 @@ def _server(api: HistoryApi | None = None) -> WebSocketServer:
     )
 
 
+async def _refusal(api: HistoryApi, msg: dict) -> str:
+    with pytest.raises(BadRequestError) as exc:
+        await api.set_specialist_cadence(msg)
+    return str(exc.value)
+
+
 async def test_the_cadence_reads_hour_before_any_save(history_api) -> None:
     assert await history_api.get_specialist_cadence({}) == {"cadence": "hour"}
 
@@ -60,11 +66,16 @@ async def test_a_saved_cadence_is_returned_and_read_back(history_api) -> None:
 
 
 async def test_the_cadence_is_saved_for_the_active_product_only(history_api, monkeypatch) -> None:
+    monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "ES"))
     await history_api.set_specialist_cadence({"cadence": "half"})
 
+    monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "GC"))
+    read_as_gc = await history_api.get_specialist_cadence({})
     monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "ES"))
+    read_as_es = await history_api.get_specialist_cadence({})
 
-    assert await history_api.get_specialist_cadence({}) == {"cadence": "hour"}
+    assert read_as_gc == {"cadence": "hour"}, f"GC read ES's cadence: {read_as_gc}"
+    assert read_as_es == {"cadence": "half"}, f"ES lost its own cadence: {read_as_es}"
 
 
 @pytest.mark.parametrize(
@@ -73,11 +84,15 @@ async def test_the_cadence_is_saved_for_the_active_product_only(history_api, mon
     ids=["unknown", "missing", "not_a_string", "wrong_case"],
 )
 async def test_a_bad_cadence_is_refused_and_nothing_is_saved(history_api, msg: dict) -> None:
-    with pytest.raises(BadRequestError) as exc:
-        await history_api.set_specialist_cadence(msg)
+    refused_first = await _refusal(history_api, msg)
+    read_first = await history_api.get_specialist_cadence({})
+    await history_api.set_specialist_cadence({"cadence": "half"})
+    refused_after_a_save = await _refusal(history_api, msg)
+    read_after = await history_api.get_specialist_cadence({})
 
-    assert str(exc.value) == "bad_cadence"
-    assert await history_api.get_specialist_cadence({}) == {"cadence": "hour"}
+    assert (refused_first, refused_after_a_save) == ("bad_cadence", "bad_cadence")
+    assert read_first == {"cadence": "hour"}
+    assert read_after == {"cadence": "half"}, f"a refused save replaced the cadence: {read_after}"
 
 
 async def test_a_save_the_store_refuses_is_reported(history_api) -> None:
