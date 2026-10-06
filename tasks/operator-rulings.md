@@ -11457,3 +11457,39 @@ names an item.
 **The go, 2026-10-06, after the correction.** The operator: "ok start the diagnosis, use a token
 efficient approach". The diagnosis of the queue's two remaining bursts starts, read-only. The
 brief carries the cost rule as a section. A plan after it needs its own go.
+
+## 2026-10-06, the volume profile work is merged as far as it is built, and the rest goes on ice
+
+<!-- vale off -->
+> I want to put this on ice, lets merge whats been done and ice the remaining work after that. we'll likely do it on the weekend if necessary
+<!-- vale on -->
+
+Given before 2026-10-06T08:55:52Z, the stamp pasted when I read it, in the session that carries the
+volume profile go-live (`booksmart-terminal-da`). It answers my status table of the two plans, which
+ended with two decisions: A, B, or C for the repair's plan, and "say run the suite" for the roster
+merge.
+
+What is ruled. What is built gets merged. Everything else in this session's work stops after the
+merge, with no date fixed for its return.
+
+My readings, not the operator's words.
+
+- "merge whats been done" is the branch `vp-roster-removal`: phase 1 of the roster removal with its
+  review fixes, tip `48b5ae5a`. Nothing else built in this session is off `main`. The merge keeps
+  its gate, the full suite on the tip, because the last run was stopped by the harness and left no
+  result, and the reply this answers said the merge needs that run. So I read the message as the
+  ask to run it. It names no deploy.
+- "ice the remaining work" covers the repair's plan (no option chosen, no review, no phase built,
+  the contract not frozen), phase 2 of the roster removal (the checks after the deploy and the
+  deletion of the skill file), the two template mutants, the read of the stored tape, the loaded
+  cost reading with its scheduled wake, and the later items the go-live file lists. Nothing of it
+  restarts without the operator's word.
+- "likely on the weekend if necessary" sets no schedule. The weekend is 2026-10-10 and 2026-10-11.
+  "If necessary" leaves open that the work doesn't come back.
+- One consequence stands, and the operator was told it twice before this message: once the branch
+  is on `main`, the next deploy made out of `main` carries the roster removal. That deploy is
+  session dd's. The ice doesn't hold it, and the checks of phase 2 go to dd with the merge note.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN);
+`tasks/vp-roster-removal-2026-10-05.md` (its STATUS block); D635 in `docs/work-inventory.md` (the
+merge sha in its status cell).
