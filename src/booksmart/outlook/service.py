@@ -166,8 +166,8 @@ class OutlookService:
                 pg_session_factory=self._pg_session_factory,
                 market_hours=self._market_hours,
             )
-            sheet = build(self._root, inputs, frame)
-            facts_text = sheet.render()
+            sheet = await asyncio.to_thread(build, self._root, inputs, frame)
+            facts_text = await asyncio.to_thread(sheet.render)
             result = await asyncio.to_thread(
                 self._ask, sheet.product, facts_text, sheet.ids(), frame
             )

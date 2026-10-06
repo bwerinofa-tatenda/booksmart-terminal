@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -154,6 +155,29 @@ async def _prints(
     ]
 
 
+def _bar_rows(bars: list[Any], market_hours: MarketHoursSpec) -> list[Mapping[str, Any]]:
+    rows = []
+    for bar in bars:
+        fields = session_fields(_utc(bar.epoch), market_hours)
+        rows.append(
+            {
+                "epoch": int(bar.epoch),
+                "ny": fields["ny"],
+                "ny_min": fields["ny_min"],
+                "sess_start": fields["sess_start"],
+                "sess_end": fields["sess_end"],
+                "open": _real(bar.open),
+                "high": _real(bar.high),
+                "low": _real(bar.low),
+                "close": _real(bar.close),
+                "volume": int(bar.volume),
+                "bid_volume": int(bar.bid_volume),
+                "ask_volume": int(bar.ask_volume),
+            }
+        )
+    return rows
+
+
 async def load_inputs(
     *,
     root: str,
@@ -178,25 +202,7 @@ async def load_inputs(
     if not bars:
         raise no_bars
 
-    bar_rows = []
-    for bar in bars:
-        fields = session_fields(_utc(bar.epoch), market_hours)
-        bar_rows.append(
-            {
-                "epoch": int(bar.epoch),
-                "ny": fields["ny"],
-                "ny_min": fields["ny_min"],
-                "sess_start": fields["sess_start"],
-                "sess_end": fields["sess_end"],
-                "open": _real(bar.open),
-                "high": _real(bar.high),
-                "low": _real(bar.low),
-                "close": _real(bar.close),
-                "volume": int(bar.volume),
-                "bid_volume": int(bar.bid_volume),
-                "ask_volume": int(bar.ask_volume),
-            }
-        )
+    bar_rows = await asyncio.to_thread(_bar_rows, bars, market_hours)
 
     async with pg_session_factory() as session:
         book = await _book(session, contract, ref)
