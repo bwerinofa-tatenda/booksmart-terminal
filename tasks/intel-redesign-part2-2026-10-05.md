@@ -32,9 +32,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   09:23:40Z: it finished step 5.28, wrote steps 5.29 to 5.32 and the two mends, and ended
   whole. **Phase 5 is done**, and this session's gates on it pass ("Phase 5, leg 3b"). The
   operator then ruled the model for the later legs: `opencode-go/glm-5.3-flash`. **Leg 4,
-  steps 6.1 to 6.5 of phase 6, runs on it since 09:52:09Z** (NEXT). The work
+  steps 6.1 to 6.5 of phase 6, ran on it and ended whole at 10:49:28Z**, with the new page
+  mounted and this session's checks at its head passing ("Phase 6, leg 4"). **Leg 5, steps
+  6.6a to 6.8, the removals, runs on the same model since 10:54:30Z** (NEXT). The work
   is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 98 commits over `53e19be1`, HEAD `da0425f6` at the
+  `D:\bs-worktrees\bs-intel-part2`, 105 commits over `53e19be1`, HEAD `ec01c1da` at the
   dispatch, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
@@ -64,9 +66,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T09:52:09Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of leg 4. The update before it was at 2026-10-06T09:23:40Z, at the dispatch of
-  leg 3b on the Go route.
+- **LAST UPDATED:** 2026-10-06T10:54:30Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 5. The update before it was at 2026-10-06T09:52:09Z, at the dispatch of
+  leg 4.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -208,7 +210,32 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   `D:\bs-worktrees\intel-part2-leg3-report.md`, with rows up to step 5.27, and its console
   output is `leg3-out.txt`. Leg 3b ended whole (nine commits, `124823eb..da0425f6`, a clean
   tree; report `D:\bs-worktrees\intel-part2-leg3b-report.md`, console `leg3b-out.txt`).
-  **Leg 4 is running outside the tree**, dispatched at 2026-10-06T09:52:09Z:
+  Leg 4 ended whole at 10:49:28Z (seven commits, `da0425f6..ec01c1da`, a clean tree; report
+  `D:\bs-worktrees\intel-part2-leg4-report.md`, console `leg4-out.txt`).
+  **Leg 5 is running outside the tree**, dispatched at 2026-10-06T10:54:30Z:
+  - **Leg 5, what it is:** `opencode run -m opencode-go/glm-5.3-flash --variant max --agent
+    build --auto`, a background task of this session with the worktree as its directory and
+    the output cap at 100,000. Its brief is
+    `tasks/intel-part2-frontend-leg5-brief-2026-10-06.md`, alone in the worktree's ignored
+    `opencode.json`.
+  - **Scope:** plan steps 6.6a to 6.8, one commit each: a test for where the old tab's path
+    lands; the removal of the 21 whole files of the plan's lines 1080 to 1091 with the names
+    that only they read; two test files that pin that the terminal declares no brief; and
+    the brief's event and history domains out of the terminal's types and mock. It may
+    `git rm` those 21 paths and no other. Nothing of the backend changes.
+  - **The commit it reads:** `ec01c1da`, with a clean tree.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg5-report.md`; console `leg5-out.txt` in
+    this session's scratchpad.
+  - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
+    ec01c1da..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode`.
+  - **After it:** read its report and commits, and check that
+    `git show --name-status --diff-filter=D` over its range lists the plan's 21 files and no
+    other. Then step 6.9, the lock file, which is this session's, and the gates after phase
+    6: `npx tsc -b --force`, a whole `npx vitest run`, `npm run lint`, `npm run knip`,
+    `npm run check:no-legacy-client`, the ruff check, the Vale check, and a look at the page
+    in a browser on the mock. Then the stop before L1.
+
+  The bullets below are the record of leg 4's dispatch:
   - **Leg 4, what it is:** `opencode run -m opencode-go/glm-5.3-flash --variant max --agent
     build --auto`, a background task of this session with the worktree as its directory and
     the output cap at 100,000. The model is the operator's ruling of about 09:45Z (in the
@@ -1153,6 +1180,58 @@ over `53e19be1` is among them, so they come from the base and not from this task
 Baselines for leg 4 at `da0425f6`: `intelView.test.ts` 68 passed, `IntelPage.test.tsx` 2,
 `app/router.test.tsx` 6, `theme/uiScale.cssContract.test.ts` 6, and `src/features/intel
 src/app` 25 files with 379 passed.
+
+### Phase 6, leg 4
+
+Written by `opencode-go/glm-5.3-flash` with `--variant max` and the output cap at 100,000,
+dispatched at 2026-10-06T09:52:09Z and ended at 10:49:28Z with exit code 0 and a clean tree.
+
+| step | commit |
+|---|---|
+| 6.1 R, `engineName`'s tests | `6b4fc5f3` |
+| 6.2 G, `engineName` | `7b8421c0` |
+| 6.3 R, the page's tests | `96a51e3b` |
+| mend of 6.3, two queries that matched twice | `f9a5618f` |
+| mend of 6.3, one parameter's type | `714c78b3` |
+| 6.4 G, the page | `829d09a2` |
+| 6.5 G, the stylesheet | `ec01c1da` |
+
+Its report says that every verify printed what the plan predicts, on the brief's corrected
+baselines. This session's checks at `ec01c1da`, from the worktree's `frontend/`, with the
+deploy guard at 0:
+
+| check | result |
+|---|---|
+| the type check that writes no build info | `tsc_exit=0` |
+| `npx vitest run src/features/intel src/app` | `Test Files  25 passed (25)`, `Tests  410 passed (410)` |
+| `npx eslint src/features/intel` | exit 0 |
+| `git status --porcelain` | nothing |
+
+This session did not read the seven diffs line by line. That reading belongs to the review
+at L1, and the report names six things for it:
+
+1. The two mends of step 6.3 changed queries in tests that were already committed red:
+   `within(options).getByText('DEFER')` became `toHaveTextContent('DEFER')` on the region,
+   because the card draws the word twice, and `screen.getByRole('status')` was scoped to
+   the Bias region, because the toast provider draws a second one.
+2. Step 6.5 edited two components for the class-name check: `FusionLine.tsx` gained
+   `itl-solo`, and in `BiasCard.tsx` the DOM-id prefix became `intel-fact-` (the brief's
+   instruction) and `ReasonList` gained an optional `list` prop that carries `itl-against`
+   and `itl-chg`.
+3. `.itl-tag` was carried although the plan's table excludes the mockup's lines 92 to 93
+   for M7. The leg read the exclusion as scoped to the PLANNED variant, because
+   `CandlesCard` draws the base tag.
+4. The mockup's `.past` rule and `.tag.plan` rule were not carried, for want of a carrier.
+5. One lint and type-check run went out from the repository's root by mistake, so `npx`
+   fetched its own tools. The leg ran both again from `frontend/`, and the tree stayed clean.
+6. The leg wrote its own row labels for the tests that the plan gives as tables.
+
+Baselines for leg 5 at `ec01c1da`, measured at 2026-10-06T10:53:32Z: `app/router.test.tsx`
+6 passed, `specialistCycle.test.ts` 38, `contract.test.ts` 73, `topics.test.ts` 10,
+`MockDataSource.test.ts` 18, `src/services` 15 files with 234 passed, and `src/features/intel
+src/app` as above. The count check of the plan's step 6.6b prints 189 and that of step 6.8
+prints 88. All 21 files that the plan removes are present, and outside those 21 the one
+importer of any of them is `app/DetailRoute.tsx`.
 
 ## The requests
 
