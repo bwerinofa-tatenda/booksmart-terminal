@@ -2,10 +2,10 @@
 
 ```
 STATUS: complete
-LAST UPDATED: 2026-10-05T18:15:06Z, by the fourth planner run (its brief is `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`), after the DECIDED and OPEN lines of this block were brought up to date. Before that: the last pass, which is written out at the end of N64 with its two entries of 18:11Z (the paths outside the eleven, and P115 measured again); the premise rows P117 to P173 (three new subsections at the end of `## Premises`); note N64; and the risk rows R24 and R25. ON DISK: `## CONTRACT` (C1 to C9, the checks, the anti-goals; `**FROZEN:**` is a placeholder); `## Premises` P1 to P173, 173 rows by a count at 18:07:04Z (P117 to P131 are the numbers that the second and third runs cited, each established again by the fourth run in N64, but for P122 and P123, which are the second run's measurements in N45; P132 to P169 are what phase 6 and the landing steps rest on; P170 to P173 are the fourth run's reasons for not doing work); `## Decisions` K1 to K54 with the data shapes, tables A (A1 to A19), M (M1 to M20) and W (W1 to W17), the component map with phase 5's amendment, and "Deletions that the go covers"; the conventions of `## Steps` (the worktree, the implementer's rules, the dispatches, the baselines table, the key table); phases 1 to 5, 83 steps by a count of their headings at 17:40:54Z (this block said 82 until then, the number of delta 4's index; steps 2.1a and 2.1b are two headings), each phase with the caller's gates after it (phase 5 is closed, and N57 holds its check against the mockup); phase 6 whole, ten steps: 6.1 to 6.5, 6.6a, 6.6b, and 6.7 to 6.9 (the engine's name; the page's tests and the page, which is the swap of the route; the stylesheet, with its class-name check; the removed detail route and the deletions under `features/intel`, `app` and `frontend/scripts`; the brief's names out of the contract, the types, the topics and the mock; the caller's lock-only install), with the caller's gates and the caller's look at the page after it; the section "After phase 6: the review, the merge, the key, and the deploy", ten caller steps L1 to L10 (L6 is the operator's `.env.prod` step by the name `OPENCODE_API_KEY`), with the order against migrations `0050` and `0051`, the dry run that measures the recreate, the checks after the deploy, and the route for a deploy that ran without the key; the amendments, dated 17:22Z, of the older lines that named phase 6's steps (the deletions table, the component map, the baselines table, K47, steps 5.17 and 5.18, N43), and one dated 17:32Z of step 4 of "The worktree and its base"; `## Risks and escalation`, above the notes: the high-risk surfaces with the steps that touch them, R1 to R25 (a count of the rows at 18:07:04Z printed 25; R24 and R25 were added with the premises), the hard stops, and the operator's list; `## Working notes` N1 to N64, where N59 to N64 hold the fourth run's reads, N63 holds the measurements behind L1 to L10 and behind R3, R6 and R23, and N64 holds the reads behind P117 to P131 and four later ones; K50 carries one dated amendment of 18:06Z. NOT ON DISK: nothing that delta 4 lists as missing. THE LAST PASS (18:07Z to 18:10Z, N64): every cited P, K, R, C, A, M, W, N and L identifier has a definition, none is defined twice, and no number is missing below the highest of its family (P173, K54, R25, C9, A19, M20, W17, N64, L10); 93 step headings and every cited step number resolves, but for the "6.6" of N60's heading, which now carries a dated sentence; the deletions table and the component map agree with phase 6's ten steps; six `### Phase` headings. The census script was run once more at 18:15:06Z, after the DECIDED and OPEN lines were edited, and printed the same counts. The file was 8,744 lines at 18:15:06Z, and `git diff --stat HEAD` on it printed 1,998 insertions and 18 deletions: it is modified and not committed, as the brief asks. The earlier texts of this block, one from each run, are in git: `git show 15c92271:tasks/intel-redesign-part2-plan-2026-10-05.md`
+LAST UPDATED: 2026-10-06T04:48:38Z, by the dispatching session, for the operator's ruling of 2026-10-06T04:28:11Z (table M accepted except M2, which is overruled). ADDED: premises P174 to P183; decisions K55 (the session's price change, from the in-memory minute bars through `SessionChangeProvider`, stored as `session_points` in the delta cells) and K56 (after a process start inside a session, the seeder gives the tracker that session's own delta total; a bug found in the task, P181); steps 1.11 to 1.14; risks R26 to R28; note N65, which holds the reads, the two measurements and the census. AMENDED, each with its date in place: C1, K22, K38 (no plan review), the `cells` table, table M's head and M2, steps 1.3, 1.4, 1.7, 1.8, 1.10, 5.9, 5.10, 5.27 and 5.28, check 3 of L9, R1 and R21 (both closed as questions), the surfaces table, "For the operator", N16, N20 and N32's cells line. THE COUNTS NOW: P1 to P183, K1 to K56, R1 to R28, N1 to N65, 97 step headings (87 in phases 1 to 5); the counts in the text that follows are the fourth run's and are 10 premises, 2 decisions, 3 risks, 1 note and 4 steps lower. Code lines in the added rows are against `bd870a27`. `**FROZEN:**` is still the placeholder: this amendment is not a go. BEFORE THAT: 2026-10-05T18:15:06Z, by the fourth planner run (its brief is `tasks/intel-redesign-part2-plan-brief-delta-4-2026-10-05.md`), after the DECIDED and OPEN lines of this block were brought up to date. Before that: the last pass, which is written out at the end of N64 with its two entries of 18:11Z (the paths outside the eleven, and P115 measured again); the premise rows P117 to P173 (three new subsections at the end of `## Premises`); note N64; and the risk rows R24 and R25. ON DISK: `## CONTRACT` (C1 to C9, the checks, the anti-goals; `**FROZEN:**` is a placeholder); `## Premises` P1 to P173, 173 rows by a count at 18:07:04Z (P117 to P131 are the numbers that the second and third runs cited, each established again by the fourth run in N64, but for P122 and P123, which are the second run's measurements in N45; P132 to P169 are what phase 6 and the landing steps rest on; P170 to P173 are the fourth run's reasons for not doing work); `## Decisions` K1 to K54 with the data shapes, tables A (A1 to A19), M (M1 to M20) and W (W1 to W17), the component map with phase 5's amendment, and "Deletions that the go covers"; the conventions of `## Steps` (the worktree, the implementer's rules, the dispatches, the baselines table, the key table); phases 1 to 5, 83 steps by a count of their headings at 17:40:54Z (this block said 82 until then, the number of delta 4's index; steps 2.1a and 2.1b are two headings), each phase with the caller's gates after it (phase 5 is closed, and N57 holds its check against the mockup); phase 6 whole, ten steps: 6.1 to 6.5, 6.6a, 6.6b, and 6.7 to 6.9 (the engine's name; the page's tests and the page, which is the swap of the route; the stylesheet, with its class-name check; the removed detail route and the deletions under `features/intel`, `app` and `frontend/scripts`; the brief's names out of the contract, the types, the topics and the mock; the caller's lock-only install), with the caller's gates and the caller's look at the page after it; the section "After phase 6: the review, the merge, the key, and the deploy", ten caller steps L1 to L10 (L6 is the operator's `.env.prod` step by the name `OPENCODE_API_KEY`), with the order against migrations `0050` and `0051`, the dry run that measures the recreate, the checks after the deploy, and the route for a deploy that ran without the key; the amendments, dated 17:22Z, of the older lines that named phase 6's steps (the deletions table, the component map, the baselines table, K47, steps 5.17 and 5.18, N43), and one dated 17:32Z of step 4 of "The worktree and its base"; `## Risks and escalation`, above the notes: the high-risk surfaces with the steps that touch them, R1 to R25 (a count of the rows at 18:07:04Z printed 25; R24 and R25 were added with the premises), the hard stops, and the operator's list; `## Working notes` N1 to N64, where N59 to N64 hold the fourth run's reads, N63 holds the measurements behind L1 to L10 and behind R3, R6 and R23, and N64 holds the reads behind P117 to P131 and four later ones; K50 carries one dated amendment of 18:06Z. NOT ON DISK: nothing that delta 4 lists as missing. THE LAST PASS (18:07Z to 18:10Z, N64): every cited P, K, R, C, A, M, W, N and L identifier has a definition, none is defined twice, and no number is missing below the highest of its family (P173, K54, R25, C9, A19, M20, W17, N64, L10); 93 step headings and every cited step number resolves, but for the "6.6" of N60's heading, which now carries a dated sentence; the deletions table and the component map agree with phase 6's ten steps; six `### Phase` headings. The census script was run once more at 18:15:06Z, after the DECIDED and OPEN lines were edited, and printed the same counts. The file was 8,744 lines at 18:15:06Z, and `git diff --stat HEAD` on it printed 1,998 insertions and 18 deletions: it is modified and not committed, as the brief asks. The earlier texts of this block, one from each run, are in git: `git show 15c92271:tasks/intel-redesign-part2-plan-2026-10-05.md`
 TOOLS: fourth run: Bash answered `git rev-parse HEAD` with 15c9227164893f4f75ab4c914e53d1dad11fc02f at 2026-10-05T16:12Z, and PowerShell gave the same sha at 16:13:01Z and 16:13:36Z, and c43bae071e85ec0417dd1cfcc4761f9007e90ea1 at 17:08:46Z, 17:13:43Z, 17:20:48Z, 17:25:12Z, 17:31:57Z and 17:35:51Z (another session committed in between); Bash gave that sha too at 17:28:44Z, 17:36:16Z, 17:40:54Z, 17:47:29Z, 17:52:59Z and 17:53:28Z, and at every call from 17:55:04Z to 18:11:33Z (each stamp is in N64, beside the command it led), and at 18:14:07Z and 18:15:06Z, the two calls behind this block's last edits. The plan cites code lines against bab53de5805dcb38cfa8b4d455a116e43fec6f2d, the sha of the first run's first answer at 06:38Z; other sessions have committed all day, so HEAD is not the revision. The path check (`git diff --name-only bab53de5 HEAD` over `src`, `tests`, `frontend`, `docs/intel-redesign-mockup.html`, `alembic`, `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example`) was run by the third run at 14:46:04Z, 37 files (N58), and once more by the fourth run in the last pass, at 18:08:44Z against HEAD c43bae07: 37 files again (the control over `tasks` printed 775). Two of the 37 are files this plan cites by line, `frontend/src/components/KitchenSink.tsx` (`:12`, `:121`) and `frontend/src/features/heatmap/chart/useChartHeatmap.test.tsx` (`:395`, `:397`, `:1109`); `git show bab53de5:<path>` through `grep -n` at 18:08:55Z printed the same five line numbers, so the citations under those eleven paths hold at 18:08Z. Outside them, `scripts/deploy.ps1`, `scripts/test_hygiene.py`, `docs/deploy-notes.md`, `Dockerfile` and `.gitattributes` are unchanged since bab53de5 (18:11:23Z); `.gitignore` changed at 12:35:57Z, and P115, the one premise that rests on it, was measured again at 18:11:33Z and holds (N64). One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). The sha that each earlier run printed, with its time, is in git: `git show 15c92271:tasks/intel-redesign-part2-plan-2026-10-05.md`
 DECIDED: four operator rulings of 2026-10-05T07:23:02Z (delta 1, N21): (1) the hourly / every-30m-close switch for the specialists is kept as a real control, opening on hourly; (2) the bias's business logic is copied from the half-hour chime application as it is; (3) the briefs reader is removed from the terminal, the backend's brief untouched; (4) the wording the mockup lacks is decided in the plan, as a recommendation of the session that the operator went with. The planner's decisions K5 to K38 are locked by the Decisions section: the code name `outlook`; the bias computed in each product's process from a port of the application; the store `outlook_runs` with every run stored; the application's schedule gated to scheduled closes; one run at a time on the service's own lock; a run on demand stored and marked; two trigger events, one history domain and four keyed actions; cells stored on the finding rows; the half-hour run as the panel stage only, never installed; the cadence in `user_settings`, one per product; one window load for the grid; the FUSION line on the backend's fields; fixtures as the port's proof; the copied-file rule (K31); six phases on one branch with one merge and one deploy. Review need check (K38): a review is needed, because the change reaches the running system through two migrations, a cron job and a loop task in `main.py`, and a prefactor of the live cycle function. The decisions K39 to K54, taken by the second, third and fourth runs while phases 3 to 6 were written, are locked by the same section: the service's four outside-world calls as constructor arguments (K39); the history domain's ten wire columns (K40); one test file for the two trigger events (K41); the panel stage's frozen `PanelStage` (K42); `SpecialistCycleStored` in the pair 4.2 and 4.3 (K43); the cadence module's edges (K44); the page's rules in four pure modules (K45); phase 5's tests on the terminal's own fake data source (K46); a card's words chosen by a stored field (K47); the bias list in `useOutlook`'s own state (K48); the engine's name as one pure function (K49); the page's tests fake `Date` and nothing else (K50, with its amendment of 18:06Z; R25 says what the implementer does if the first run disagrees); one calendar value for both hooks (K51); the bias column's literal offset, checked once in a browser by the caller (K52); "older columns not loaded" when either window load was cut (K53); the page's body before the product's facts arrive (K54). The landing order after phase 6 is locked as written, L1 to L10: the code review, the deploy note, `main` into the branch with the gates on that tree, the merge, the check for an earlier staged write, the operator's key, the dry run, the deploy, the checks after it, and the record
-OPEN: nothing blocks the plan, and no decision is left for the implementer. The baseline counts of the Steps conventions aren't measured: no planner run ran a test suite, and they are the dispatching session's to measure before any dispatch (R14). The plan's own prose gate, `python scripts/vale_changed.py`, is the dispatching session's too and wasn't run. For the operator ("For the operator", at the end of `## Risks and escalation`): (1) a ruling on the half-hour run's effect on what the signal slot reads, whose size isn't measured; the plan's recommendation is to accept it as designed (K35, N39, R1); (2) the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read that the permission system refused at about 09:35Z and that isn't to be retried by any route (N44, R21); (3) the key in `.env.prod` by its name, which is step L6, with the recreate that it stages and the window of the deploy, which the go for L8 names (R5); (4) the spend: tokens per call aren't measured, so the plan gives no figure for it (P55, R6); (5) M20, the terminal's chip and switch in place of the mockup's, a departure that the operator can overrule alone; (6) each go, in words: the plan review (K38), the implementation with the deletions table (R7), the capture of step 2.1b (R12), the code review (L1), the merge (L4), the key (L6), and the deploy (L8). Not measured by any run, and carried as risks and not as premises: whether `npm ci` exits nonzero on a lock mismatch (P158, R23); the comment at `scripts/deploy.ps1:590` about the caddy recreate (P160, R24); which containers the deploy's `up -d` recreates once the key is in the file, which L7's dry run measures; the size of the default executor's pool in the container (P167, R6); and a page test with `Date` alone faked, which step 6.3's red test runs first (P173, R25)
+OPEN: AS OF 2026-10-06T04:48:38Z: of the six operator items below, (1), (2), (4) and (5) are closed and (3) is this session's step at L6 (the amendment under "For the operator" says how each closed); of (6), the plan review is gone, and the gos still owed are the implementation with the deletions table, the capture of step 2.1b, the code review, the merge, and the deploy. Not reproduced by any run: P181, which step 1.13's red test reproduces. THE FOURTH RUN'S TEXT: nothing blocks the plan, and no decision is left for the implementer. The baseline counts of the Steps conventions aren't measured: no planner run ran a test suite, and they are the dispatching session's to measure before any dispatch (R14). The plan's own prose gate, `python scripts/vale_changed.py`, is the dispatching session's too and wasn't run. For the operator ("For the operator", at the end of `## Risks and escalation`): (1) a ruling on the half-hour run's effect on what the signal slot reads, whose size isn't measured; the plan's recommendation is to accept it as designed (K35, N39, R1); (2) the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read that the permission system refused at about 09:35Z and that isn't to be retried by any route (N44, R21); (3) the key in `.env.prod` by its name, which is step L6, with the recreate that it stages and the window of the deploy, which the go for L8 names (R5); (4) the spend: tokens per call aren't measured, so the plan gives no figure for it (P55, R6); (5) M20, the terminal's chip and switch in place of the mockup's, a departure that the operator can overrule alone; (6) each go, in words: the plan review (K38), the implementation with the deletions table (R7), the capture of step 2.1b (R12), the code review (L1), the merge (L4), the key (L6), and the deploy (L8). Not measured by any run, and carried as risks and not as premises: whether `npm ci` exits nonzero on a lock mismatch (P158, R23); the comment at `scripts/deploy.ps1:590` about the caddy recreate (P160, R24); which containers the deploy's `up -d` recreates once the key is in the file, which L7's dry run measures; the size of the default executor's pool in the container (P167, R6); and a page test with `Date` alone faked, which step 6.3's red test runs first (P173, R25)
 ```
 
 Brief: `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (committed at `bab53de5`), amended by
@@ -24,7 +24,10 @@ key, and the deploy), which aren't a phase.
 - **C1. Cells stored with each specialist run.** A nullable JSONB column `cells` on
   `booksmart_data.staging_specialist_findings` (migration `0050`). Each mechanical run stores the
   delta timeframe cells on its `cumulative_delta` row and the candle cells on its `candles` row.
-  The `specialist_findings` history rows carry `cells`.
+  The `specialist_findings` history rows carry `cells`. The delta cells carry the session's delta
+  and the session's price change in points (the operator's ruling of 2026-10-06T04:28:11Z, K55),
+  and after a process start inside a session the session's delta is that session's own total
+  (K56).
 - **C2. The `outlook` package**, `src/booksmart/outlook/`: the half-hour chime application's bias
   logic (fact sheet, prompt, validation, model route and fallback chain, frames, closes, settle
   delay) copied as it is, with its reads moved to the backend's database layer. Three captured
@@ -340,6 +343,25 @@ later one; the landing steps name the command that reads it again.
 | P172 | No second cache for the bias list: after phase 6 the page unmounts only when the trader leaves Intel. | mechanism | P125; `frontend/src/app/router.tsx:71-72` and `app/DetailRoute.tsx:24` (N63), which step 6.6b removes; R22 names what would reopen it |
 | P173 | No probe of the page tests' clock in a planner run: the pieces are read (P134 to P136), and the brief keeps every vitest run with the caller. | mechanism | P134, P135, P136; P137 says what has no precedent here |
 
+### The session's price change, and the session's delta after a start
+
+Added on 2026-10-06 by the dispatching session, after the operator overruled M2 (the ruling of
+2026-10-06T04:28:11Z in `tasks/operator-rulings.md`). Code lines are against `bd870a27`, the HEAD
+of the reads; N65 holds the commands and their output.
+
+| id | claim | label | evidence |
+|---|---|---|---|
+| P174 | The mockup's `session` cell draws four things: the name, the session delta, a price change with ` pts`, and `not scored`. Its fact line calls the price change the move "from the session open". | measured | `Read` of `docs/intel-redesign-mockup.html:900-909` (`cell('ses', 'session', d.ses[0], d.ses[1], '', 'not scored')`), `:571-574` and `:712`, on 2026-10-06 |
+| P175 | Each product process keeps its one-minute bars in memory, keyed by the minute's opening edge, in a series whose length is `BARS_LOOKBACK_HOURS * 60`. The code default is 16 hours. | mechanism | `feeds/bars/config.py` (`lookback_hours: int = 16`); `feeds/bars/series.py` (`BarSeries`, `bar_at_or_after`, `latest`); `main.py:2682-2684` |
+| P176 | *Expires.* In production the series holds 25 hours on all three products, which is longer than a trading day of 23 hours. | measured | at 2026-10-06T04:35:03Z, `docker compose --env-file .env.prod -p booksmart exec -T <service> python -c` printing `load_bars_config().lookback_hours`, on `booksmart`, `booksmart-es` and `booksmart-nq`: `25` each. One parsed setting was printed, never the environment |
+| P177 | *Expires.* Every session that opened in the last 45 evenings has a stored one-minute bar keyed exactly at the 18:00 New York open, on all three products. | measured | at 2026-10-06T04:38:01Z, a query of `public.minute_bars` (N65): for ES, GC and NQ each, 45 evenings, 31 with a first bar inside six hours of the open, and 31 of those 31 with a gap of 0 s. The other 14 evenings are weekend and holiday evenings, with no session |
+| P178 | `BarReturnsProvider.get_returns` accepts an anchor bar as long as the span reaches 0.75 of the window it was asked for. | mechanism | `feeds/bars/returns.py` (`returns_span_floor`); `feeds/bars/config.py` (`returns_span_floor=0.75`) |
+| P179 | The orchestrator takes its providers as keyword arguments that default to None, and `main.py` builds one orchestrator that runs the bias cycle in production. | mechanism | `ai/orchestrator.py:422-470`, `:522`, `:4017` (`atr_provider`); `main.py:3559`, with its comment, and `:3585` |
+| P180 | A product's market hours give the session's open as a wall time in the exchange's zone, and no method of `MarketHoursSpec` returns the session's open instant. | mechanism | `products/base.py` (`MarketHoursSpec`: `tz`, `open`, `open_since`, which returns the latest reopen edge and so counts the end of a break); `ai/cross_context.py:110-122` holds a private copy of the open instant |
+| P181 | After a process start inside a session, the delta tracker's `full_session_cvd` is the net of the last `SEED_DELTA_HOURS` of stored trades, and not the session's total, until the next 18:00 New York open. | mechanism | `backfill/seeder.py:270-272`, `:317-319` (the tracker is fed every trade from `now - seed_delta_hours`); `indicators/delta/tracker.py:300-307` (every trade it is fed moves the total); `main.py:6077-6107` (the first pass of `session_monitor` has no old session, so it resets nothing); `seed_delta_hours` printed `16` on all three products at 2026-10-06T04:35:03Z. No run reproduced it: step 1.13's red test is the reproduction |
+| P182 | Outside the tracker, `full_session_cvd` is read by the brief's prompt and by the DELTA event that the FLOW page and the peek dock draw, and by no signal construction code. | measured | `Grep` for `full_session_cvd` over `src` at 2026-10-06T04:46Z: `core/types.py`, `websocket/serializers.py:174`, `ai/prompt_builder.py:1101`, and `indicators/delta/tracker.py`; no line under `signals/`. The control, the same pattern over `frontend/src`, finds 11 files |
+| P183 | No tracked document records P181. | measured | `Grep` for `full_session_cvd` beside `restart`, `seed` or `seeder` over `docs/*.md` and `tasks/*.md` on 2026-10-06: no line that states it. The healthy case would be a `Dnnn` row or a lessons entry naming the seeder and the day total |
+
 ## Decisions
 
 Each decision is locked by this section. `Rejected` says what it replaced, so the next run doesn't
@@ -542,6 +564,8 @@ propose it again. A path with no root is under `src/booksmart/`.
   fault can't abort a cycle. `save_staging_specialist_findings` gains the keyword `cells:
   dict[str, dict] | None = None`, keyed by specialist key. Both cards draw the stored cells of the
   run in force, live and at a past close (departure M4). Shapes are in the table "`cells`".
+  (Amended 2026-10-06, K55: the call is `build_cells(ctx, session_points=...)`, and the session's
+  price change comes from outside the context.)
   Rejected: the live DELTA frame for the live card (two sources for one card, and the past close
   would still need the stored one); a rebuild from stored rows (P22); a separate table (a second
   write that can fail apart from its run).
@@ -728,6 +752,9 @@ propose it again. A path with no root is under `src/booksmart/`.
   function. So a plan review comes before the go, and one code review of the branch comes before
   the merge, with the affected files and their direct callers as its scope. Each waits for the
   operator's go in words.
+  (Amended 2026-10-06. The operator ruled at 2026-10-05T19:44:29Z: "no plan review we are going
+  into implementation". There is no plan review. The code review of the branch before the merge,
+  L1, stands.)
 
 Identifiers follow the order the decisions were taken, with one exception: the CONTRACT cites
 K31, so the copied-file rule kept that number where it sits.
@@ -745,6 +772,7 @@ K31, so the copied-file rule kept that number where it sits.
 | | `timeframes[].verdict` | `FLAT`, `REWARDED`, `DIVERGENT`, `UNREWARDED`, or null | `axis_r_verdict(name, row)`; null when it returns None (P29) |
 | | `timeframes[].below_floor` | boolean or null | the verdict's below-floor flag; null with a null verdict |
 | | `session_delta` | number or null | `ctx["delta"]["full_session_cvd"]` (P24) |
+| | `session_points` | number or null | the `session_points` argument of `build_cells`, which the cycle reads from the session-change provider (K55): the last bar's close less the open of the bar at the session's open minute. Null when there is no provider, no bar at the open minute, or no fresh bar. The key is present whenever the `cumulative_delta` key is. A row stored before this column's first deploy can't lack it, because the column and the key ship together |
 | `candles` | `timeframes` | list in the order `15m, 30m, 1h, 4h, daily`; a timeframe the payload lacks is skipped | |
 | | `timeframes[].tf` | text | the timeframe's name |
 | | `timeframes[].state` | text | the candle's state |
@@ -863,10 +891,16 @@ runs no missed one (`app/app.py:112`, `:788`, read 2026-10-05).
 
 ### Table M: departures from the mockup
 
+**The operator's ruling of 2026-10-06T04:28:11Z** (`tasks/operator-rulings.md`): "I accept all the
+changes made in the plan except for m2, I want to see points there and add that data to the
+backend as well". So M1 and M3 to M20 stand as written, accepted, and M2 is overruled and is no
+longer a departure. M13, M17, M18 and M19 were this session's recommendations, which the operator
+went with; M20, which the plan had left for the operator to overrule alone, stands.
+
 | id | departure | reason |
 |---|---|---|
 | M1 | The cadence switch sits in the strip after the `INTEL` title, without the words TODAY and PLANNED. | The mockup has it in the sample-data banner, which the live page doesn't have (delta 1 section 1). |
-| M2 | The delta card's `session` cell has no "pts" value. | The context holds no session price change (P25). |
+| M2 | **Overruled 2026-10-06; not a departure any more.** The `session` cell draws what the mockup draws: the session delta, the session's price change in points, and `not scored` (P174). The backend computes the price change and stores it with the run (K55). The first wording was: "The delta card's `session` cell has no "pts" value." | The first reason was that the context holds no session price change (P25). That is still true of the context; K55 takes the value from the minute bars instead. |
 | M3 | No `from cache` chip. | No stored column says a finding came from a cache (P26). |
 | M4 | The delta and candles cards draw the stored cells of the run in force, not the live DELTA frame. | One source for the live card and a past close (K22); the mockup's note names the frame only as a source. |
 | M5 | The strip's "hourly run" or "half-hour run" comes from the fusion row's `cycle_mode`. | The mockup reads it off the run's minute; a catch-up run off the hour is still an hourly run. |
@@ -1302,6 +1336,59 @@ notes N48 to N56, and each says which lines it was read from.
   the BIAS card with its own loading words beside it (the card's head needs the product's symbol
   and contract, which are the facts that haven't arrived); new words for the state (W14 already
   says what is true, and delta 1 section 4 asks for the terminal's own words).
+- **K55. The session's price change comes from the in-memory minute bars, through a provider of
+  its own, and is stored in the delta cells.** (Taken 2026-10-06 by the dispatching session, on
+  the operator's ruling that overrules M2. Where the backend takes the value from is a coding
+  decision; the ruling fixes only that the cell shows points and the backend carries them.) A
+  new module, `src/booksmart/feeds/bars/session_change.py`, holds `SessionChangeProvider(series,
+  market_hours, *, staleness_s)` with one method, `get_session_points(*, now_epoch=None) ->
+  float | None`, on the pattern of `BarReturnsProvider` and `MinuteBarATR`. Its rules:
+  - The session's open is the latest instant at or before now whose wall time in
+    `market_hours.tz` is `market_hours.open`. It is worked out on the local calendar date, so a
+    daylight time change doesn't move it (22:00Z in summer, 23:00Z in winter).
+  - The anchor is the bar keyed exactly at that minute. With no such bar the answer is None; a
+    later bar is never used in its place (P177 says the bar is there on every session measured).
+  - The answer is None when the series is empty, and when the latest bar is older than
+    `staleness_s` by `data_age_seconds`. That covers the weekend, the daily break after three
+    minutes, and a dead feed.
+  - Otherwise it is the latest bar's `close` less the anchor's `open`, rounded to 4 places.
+
+  `main.py` builds one beside `bar_returns_provider`, from `bar_series`, `active_market_hours`
+  and `bars_cfg.staleness_seconds`, and passes it to the one orchestrator that runs the bias
+  cycle (P179) as a new keyword, `session_change`, which is None when `bars_cfg.enabled` is
+  false. `_build_specialist_bias_cycle` reads it once, before the findings write, under a guard
+  of its own: a provider that raises is logged as `specialist.session_points_failed` and read
+  as None, so it can't abort a cycle. The value goes to `build_cells(ctx, session_points=...)`,
+  which stores it as `cells["cumulative_delta"]["session_points"]`. The delta tracker, `ctx`,
+  and every prompt are untouched. On the page the value is drawn as a timeframe cell's price
+  change is: `fmtSigned(points, 1)` and ' pts', or `—` with no unit when it is null.
+  Rejected: `get_returns` with a session-long window (P178: it would report a change anchored
+  up to a quarter of the session late under the session's name); a key in the tracker's state
+  or in `ctx` (every reader of `ctx["delta"]` would get it, and a state mapping can reach a
+  prompt whole); the candle payload's `daily` entry (it holds closed candles only, so it is the
+  day before); a read of stored bars inside the cycle (a database read on the bias cycle that
+  the 25 hours of P176 make unnecessary); a longer default for `BARS_LOOKBACK_HOURS` in code (a
+  structure that the signal path shares, and `config.py` is an anti-goal). R26 and R27 say what
+  the choice costs.
+- **K56. After a process start inside a session, the session's delta is that session's own
+  total.** (Taken 2026-10-06 by the dispatching session. It is a bug found while doing the task,
+  P181, and it is inside C1: the page draws `session_delta` under the word `session`, beside a
+  price change that K55 anchors at the session's open, and after a restart the two would cover
+  different spans.) The seeder already replays every stored trade from the earlier of the delta
+  window's start and the session's open. While it does, it sums the signed volume of the
+  trades at or after the session's open, by the tracker's own rule (a buy adds its volume, any
+  other side subtracts it), and after the replay it hands that sum to the tracker through a new
+  public method, `seed_full_session_cvd(total)`, which replaces the day total and nothing else.
+  With no session open at the start (`_current_gc_session_open` returns None), the seeder calls
+  nothing and the total stays as it is today. The fix changes three numbers to the true one:
+  the cell's `session_delta`, the `day_cvd` line of the brief's prompt, and the DELTA event's
+  `full_session_cvd` (P182). It reaches no signal construction code. The sum is as complete as
+  the stored tape (R28). The caller allocates the `Dnnn` at the commit, with the ruled-out
+  causes that N65 lists. Rejected: a reset when the replay crosses the session's open (it loses
+  the hours before the delta window when the session is older than `SEED_DELTA_HOURS`); feeding
+  the tracker every trade from the session's open (it changes what the timeframe windows are
+  seeded with); a risk row and a work-inventory row, with no fix (the card would pair two spans
+  under one label, and the bug rule puts a bug found in a task into that task).
 
 ## Steps
 
@@ -1482,6 +1569,8 @@ mapping. A delta row is `{"delta", "returns_points", "window_fill_pct"}` under
 | `test_delta_cells_follow_the_tracker_order_and_carry_the_verdict` | timeframes inserted in the order `24h`, `15m`, `5m`. `5m`: delta `5 * REWARD_DELTA_FLOOR["5m"]`, returns `-1.0`, fill 0.9. `15m`: delta `0`, returns `1.0`, fill 0.9 | the `tf` values are `["5m", "15m"]`; the `5m` cell has `verdict == "DIVERGENT"`, `below_floor is False`, and `delta` and `points` equal to the row's; the `15m` cell has `verdict == "FLAT"` and `below_floor is True` |
 | `test_a_timeframe_under_half_a_window_has_a_null_verdict` | `5m` with fill 0.4 | `verdict is None` and `below_floor is None`; `delta` and `points` still equal the row's |
 | `test_session_delta_is_the_trading_days_total` | `ctx["delta"]["full_session_cvd"] = -1234.0` | `cells["cumulative_delta"]["session_delta"] == -1234.0` |
+| `test_session_points_is_the_value_the_caller_passes` (added 2026-10-06, K55) | a `ctx` with one delta timeframe; the call is `build_cells(ctx, session_points=14.5)` | `cells["cumulative_delta"]["session_points"] == 14.5` |
+| `test_session_points_is_null_when_the_caller_passes_none` (added 2026-10-06, K55) | the same `ctx`; the call is `build_cells(ctx)` | the key `session_points` is in `cells["cumulative_delta"]`, and its value `is None` |
 | `test_candle_cells_keep_the_fixed_order_and_skip_a_missing_timeframe` | entries inserted `daily`, `15m`, `1h`; the `15m` entry is `SELLERS_IN_CONTROL`, `FLOW_WITH` | the `tf` values are `["15m", "1h", "daily"]`; the `15m` cell is `state == "SELLERS_IN_CONTROL"`, `flow == "FLOW_WITH"`, `lean == "DOWN"` |
 | `test_no_delta_and_no_candles_gives_no_cells` | `{}` | `build_cells({}) == {}` |
 | `test_a_malformed_ctx_gives_no_cells_and_does_not_raise` | `{"delta": "not a mapping", "candles": 7}` | the result is `{}` |
@@ -1492,17 +1581,20 @@ from `REWARD_DELTA_FLOOR` itself. -> verify: `PYTHONPATH=src python -m pytest
 tests/ai/test_specialist_cells.py -q` ends in a collection error, `ModuleNotFoundError: No module
 named 'booksmart.ai.specialist_cells'`.
 
-**1.4 G.** New file `src/booksmart/ai/specialist_cells.py` with `build_cells(ctx) -> dict[str,
-dict]`, shaped as the table "`cells`" says. Delta: for each name of the tracker's `TIMEFRAMES`, in
+**1.4 G.** New file `src/booksmart/ai/specialist_cells.py` with `build_cells(ctx, *,
+session_points=None) -> dict[str, dict]`, shaped as the table "`cells`" says. (Amended
+2026-10-06, K55: the keyword, which the function stores as `session_points` on the
+`cumulative_delta` entry as it was passed: a number or None.) Delta: for each name of the tracker's `TIMEFRAMES`, in
 that order, that the context holds, one cell with the row's `delta` and `returns_points`, and the
 verdict and below-floor flag of `axis_r_verdict(name, row)` (both null when it returns None);
 `session_delta` is `full_session_cvd`. Candles: the order `15m, 30m, 1h, 4h, daily`, a missing
 one skipped, `lean` from `lean_of(state)`. The key `cumulative_delta` is present only when the
 context has a delta state, and `candles` only with at least one timeframe. The function never
 raises: on any error it logs `specialist.cells_failed` and returns `{}`. -> verify: the 1.3
-command prints `6 passed`.
-Mutation: remove the never-raises guard (`test_a_malformed_ctx_gives_no_cells_and_does_not_raise`
-fails).
+command prints `8 passed` (six until 2026-10-06; K55 added two tests).
+Mutations: remove the never-raises guard (`test_a_malformed_ctx_gives_no_cells_and_does_not_raise`
+fails); store None for `session_points` whatever was passed
+(`test_session_points_is_the_value_the_caller_passes` fails).
 
 **1.5 R.** New file `tests/ai/test_specialist_cells_store.py`, on the `bd_session` fixture. It
 builds its own `SpecialistPanel` of two findings, `svi` and `cumulative_delta`, on the pattern of
@@ -1532,16 +1624,42 @@ production shape, as `:859-860` does (`AI_SPECIALIST_ENABLED` set to `false` in 
 Assertions, in order: the `cumulative_delta` row's `cells is not None`, with a message saying the
 cycle stored no cells; `cells["timeframes"][0]["tf"] == "5m"`; its `delta == 200` and `points ==
 6.0` (the values of `_StubContext`, `:155`); `cells["session_delta"] is None`; and the `svi`
-row's `cells is None`. No verdict is asserted here. -> verify: `PYTHONPATH=src python -m pytest
-tests/ai/test_mech_directive_wiring.py -q` prints the baseline passed and `1 failed`, on the
-first assertion.
+row's `cells is None`. No verdict is asserted here.
+
+Added 2026-10-06 (K55). The helper `_specialist` (`:179-197`) gains a keyword, `session_change=None`,
+which it forwards to the `AIOrchestrator` it builds; no existing call changes. The first test
+gains one assertion after `session_delta`: `cells["session_points"] is None`, because that
+orchestrator has no provider. Two more tests, each on the production shape of the first, with a
+stub class in the test file that has one method, `get_session_points(*, now_epoch=None)`:
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_the_bias_cycle_stores_the_session_points_of_its_provider` | `_specialist(..., session_change=<a stub that returns 14.5>)` | the `cumulative_delta` row's `cells["session_points"] == 14.5`, with a message that says the cycle didn't store the provider's value |
+| `test_a_failing_session_points_provider_does_not_stop_the_cycle` | a stub whose method raises `RuntimeError` | the `cumulative_delta` row exists and its `cells["session_points"] is None`; `cells["timeframes"][0]["tf"] == "5m"` (the other cells were still stored); and `_fusion_rows(bd)` has one row (the cycle ran to its end) |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive_wiring.py -q` prints the
+baseline passed and `3 failed`: the first test on its first assertion, and the two new ones with
+`TypeError` naming the unexpected keyword argument `session_change`.
 
 **1.8 G.** In `src/booksmart/ai/orchestrator.py`: a module-level import of `build_cells`, and in
-`_build_specialist_bias_cycle`, `build_cells(ctx)` computed before the findings write at `:2710`
-and passed to it as `cells=`. The second caller of `save_staging_specialist_findings`, at `:3038`
-in the shadow-compare pipeline, isn't touched (P117). -> verify: the 1.7 command prints the
-baseline plus 1 passed.
-Mutation: drop the `cells=` argument at `:2710` (the 1.7 test fails on its first assertion).
+`_build_specialist_bias_cycle`, the cells computed before the findings write at `:2710` and
+passed to it as `cells=`. The second caller of `save_staging_specialist_findings`, at `:3038` in
+the shadow-compare pipeline, isn't touched (P117).
+
+Amended 2026-10-06 (K55). `AIOrchestrator.__init__` gains the keyword `session_change=None` after
+`atr_provider` (`:422-470`), kept on the object as `atr_provider` is (`:522`). In
+`_build_specialist_bias_cycle`, before the cells are built, the session's points are read: None
+with no provider; otherwise the provider's `get_session_points()`, and when that raises, the
+event `specialist.session_points_failed` is logged with the instrument and the value is None.
+The call is then `build_cells(ctx, session_points=<that value>)`. The read is not inside
+`build_context` and adds no key to `ctx`.
+
+-> verify: the 1.7 command prints the baseline plus 3 passed.
+Mutations, each undone before the next: drop the `cells=` argument at `:2710` (all three tests
+fail, the first on its first assertion); pass no `session_points` to `build_cells`
+(`test_the_bias_cycle_stores_the_session_points_of_its_provider` fails); remove the guard around
+the provider's call (`test_a_failing_session_points_provider_does_not_stop_the_cycle` fails with
+the `RuntimeError`).
 
 **1.9 R.** `frontend/contract/ws_contract.json`: `"cells"` appended to
 `history.specialist_findings` as its 18th field. In `tests/websocket/test_history_specialists.py`,
@@ -1558,9 +1676,88 @@ commit too, until 1.10.
 returns `cells` as stored; `_WIRE_COLUMNS["specialist_findings"]` (`:1015`) gains `"cells"`. In
 `frontend/src/services/mock/history.ts`, the findings builder (`:568`) gives every row a `cells`
 key: a delta sample on the `cumulative_delta` row (two timeframes, one of them below its floor,
-and a `session_delta`), and null on the others. -> verify: the 1.9 command prints both baselines
+a `session_delta`, and a `session_points`, which was added on 2026-10-06 by K55), and null on
+the others. -> verify: the 1.9 command prints both baselines
 plus 1 passed; and, after the guard, `cd frontend; npx vitest run
 src/services/mock/fixtures/contract.test.ts` prints its baseline with no failure.
+
+Steps 1.11 to 1.14 were added on 2026-10-06, after the operator overruled M2. Steps 1.11 and
+1.12 are K55's provider and its wiring; steps 1.13 and 1.14 are K56's fix. Step 1.7's stub
+stands in for the provider, so the order of the steps holds.
+
+**1.11 R.** New file `tests/feeds/bars/test_session_change.py`, for `SessionChangeProvider` of
+the module `booksmart.feeds.bars.session_change`, imported at the top of the file. Each test
+builds a real `BarSeries` and a real `MarketHoursSpec` with `tz` `America/New_York` and `open`
+18:00, on the pattern of `tests/feeds/bars/test_bar_returns_provider.py`, upserts its bars, and
+calls `get_session_points(now_epoch=...)` with an explicit epoch, so no test reads the wall
+clock. `staleness_s` is 180. A bar is named by the UTC minute of its key.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_points_are_the_last_close_less_the_open_of_the_open_bar` | a summer date: a bar at 22:00Z with open 4297.3, bars up to one at 02:10Z with close 4311.8; now is 02:11:30Z | the result equals `pytest.approx(14.5, abs=1e-6)` |
+| `test_no_bar_at_the_open_minute_gives_none` | the same, with the first bar at 22:01Z | the result `is None`, with a message that says a later bar was used as the anchor |
+| `test_a_bar_before_the_open_is_not_the_anchor` | bars at 21:58Z, 21:59Z and 22:01Z onward, none at 22:00Z | the result `is None` |
+| `test_a_stale_last_bar_gives_none` | the open bar and a last bar keyed at 02:10Z; now is 02:20:00Z | the result `is None` |
+| `test_an_empty_series_gives_none` | no bar | the result `is None` |
+| `test_the_winter_open_is_an_hour_later_in_utc` | a January date: bars at 22:00Z (open 4000.0) and 23:00Z (open 4010.0), and a last bar with close 4025.0; now is one minute after the last bar's minute ends | the result equals `pytest.approx(15.0, abs=1e-6)`, so the anchor is the 23:00Z bar |
+| `test_a_morning_reads_from_the_evening_before` | a summer date: the open bar at 22:00Z of day D (open 100.0) and a last bar at 13:00Z of day D+1 (close 97.5); now is 13:01:30Z | the result equals `pytest.approx(-2.5, abs=1e-6)` |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/feeds/bars/test_session_change.py -q` ends in a
+collection error, `ModuleNotFoundError: No module named 'booksmart.feeds.bars.session_change'`.
+
+**1.12 G.** New file `src/booksmart/feeds/bars/session_change.py` with `SessionChangeProvider`,
+whose behaviour is K55's four rules. It reads the series and writes nothing, and it does no I/O.
+Then the wiring in `src/booksmart/main.py`, which has no red step for the reason step 3.11
+gives (P99):
+
+| where | the change |
+|---|---|
+| beside `bar_returns_provider` (`:2684`) | one `SessionChangeProvider(bar_series, active_market_hours, staleness_s=bars_cfg.staleness_seconds)` |
+| the construction of `specialist_shadow_orchestrator` (`:3559`), beside `atr_provider=` (`:3585`) | `session_change=` that provider when `bars_cfg.enabled`, else None. The other two orchestrators (`:3413`, `:3473`) aren't given it: they don't run the bias cycle (P179) |
+
+-> verify: the 1.11 command prints `7 passed`; `PYTHONPATH=src python -c "import booksmart.main"`
+exits 0 and prints nothing; `Grep` for `SessionChangeProvider\(|session_change=` over
+`src/booksmart/main.py` finds two lines, one for each; `python -m ruff check --no-cache
+src/booksmart/main.py src/booksmart/feeds/bars/session_change.py` prints `All checks passed!`.
+Mutations, each undone before the next: anchor on `bar_at_or_after` without the check that the
+bar's key is the open minute (`test_no_bar_at_the_open_minute_gives_none` fails); drop the
+staleness check (`test_a_stale_last_bar_gives_none` fails); work the open out at a fixed 22:00Z
+(`test_the_winter_open_is_an_hour_later_in_utc` fails); take the open of the calendar day of now
+with no step back (`test_a_morning_reads_from_the_evening_before` fails).
+
+**1.13 R.** In `tests/test_replay_seeder.py`, three tests on the file's own pattern: a real
+`DeltaTracker` in `_build_bundle`, rows through `_insert_trade_rows`, `ReplaySeeder(...,
+SimpleNamespace(active_instrument=..., seed_delta_hours=...))`, `await seeder.seed(now)`, and
+the assertion through `bundle.delta.get_state(INSTRUMENT)["full_session_cvd"]`. The dates are
+in June, where the session opens at 22:00Z, as `:787` does.
+
+| test | arrange | the assertion |
+|---|---|---|
+| `test_a_seed_inside_a_young_session_counts_only_that_session` | now is 00:30Z, two and a half hours into the session; `seed_delta_hours=8`. Stored: a buy of 50 at 20:00Z (the session before) and, in the session, a buy of 30 at 22:10Z and a sell of 10 at 23:00Z | the total `== 20`, with a message that names the 70 that the delta window's net would give |
+| `test_a_seed_inside_an_old_session_counts_from_its_open` | now is 16:00Z, 18 hours into the session; `seed_delta_hours=8`. Stored: a buy of 40 at 22:30Z (in the session and before the delta window) and a sell of 15 at 12:00Z | the total `== 25`, with a message that names the -15 of the delta window alone |
+| `test_a_seed_with_the_market_closed_leaves_the_total_to_the_replay` (the control) | now is a Saturday 12:00Z; `seed_delta_hours=24`; a buy of 5 stored at Friday 20:00Z | the total `== 5`: with no session open the seeder corrects nothing |
+
+-> verify: `PYTHONPATH=src python -m pytest tests/test_replay_seeder.py -q` prints the baseline
+passed and `2 failed`: the first test with 70 where it expects 20, and the second with -15 where
+it expects 25. The control passes. A first test that passes is the hard stop for a red step: it
+would mean P181 is wrong, and the caller reads it before any green step.
+
+**1.14 G.** `DeltaTracker` (`src/booksmart/indicators/delta/tracker.py`) gains a public method,
+`seed_full_session_cvd(total)`, beside `reset_full_session_cvd` (`:650`): it replaces the day
+total and touches no other state. In `_seed_trade_indicators`
+(`src/booksmart/backfill/seeder.py:264`): when there is a tracker and a session open, the loop
+sums the signed volume of each replayed trade at or after `session_open`, by the tracker's rule
+(`tracker.py:300-307`: a buy adds, any other side subtracts), and after the loop the sum is
+handed to `seed_full_session_cvd`. With no session open, nothing is called. What the tracker is
+fed, and from when, doesn't change. -> verify: the 1.13 command prints the baseline plus 3
+passed; `PYTHONPATH=src python -m pytest tests/test_delta_tracker.py
+tests/indicators/test_session_cvd_seat_and_firmness.py tests/test_delta_feed_gap.py -q` prints
+its baseline with no failure.
+Mutations, each undone before the next (this is the data-integrity path, so each is run, killed
+and reported): don't call the new method (both red tests fail); sum from `replay_start` and not
+from `session_open` (the first test fails with 70); sum only the trades that the tracker is fed
+(the second test fails with -15); add the sum to the total and don't replace it (the first test
+fails); count a sell as a buy (the first test fails with 40).
 
 **Caller's gates after phase 1:** `PYTHONPATH=src python -m pytest tests -q`; `python -m ruff
 check --no-cache src scripts tests`; in `frontend/`, `npx tsc -b` and `npx vitest run`.
@@ -2645,7 +2842,8 @@ New York reading goes through `etFields` of `products/tradingDay.ts`, and the op
 
 | test | rows | the assertion |
 |---|---|---|
-| 'a cumulative_delta row carries its delta cells' | 1 | with `cells: {timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', below_floor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', below_floor: true}], session_delta: 1250}`: `deltaCells` equals `{timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', belowFloor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', belowFloor: true}], sessionDelta: 1250}`, and `candleCells` is null |
+| 'a cumulative_delta row carries its delta cells' | 1 | with `cells: {timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', below_floor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', below_floor: true}], session_delta: 1250, session_points: 14.5}`: `deltaCells` equals `{timeframes: [{tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', belowFloor: false}, {tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', belowFloor: true}], sessionDelta: 1250, sessionPoints: 14.5}`, and `candleCells` is null (`session_points` added 2026-10-06, K55) |
+| 'session points that are missing or not a number read as null' (added 2026-10-06, K55) | 1 | a `cumulative_delta` row whose `cells` is `{timeframes: [], session_delta: 5}`, and one whose `cells` adds `session_points: 'x'`: `deltaCells.sessionPoints` is null for both, and `deltaCells.sessionDelta` is 5 |
 | 'a candles row carries its candle cells' | 1 | with `cells: {timeframes: [{tf: '15m', state: 'BUYERS_IN_CONTROL', flow: 'FLOW_WITH', lean: 'UP'}, {tf: '30m', state: 'SELLERS_IN_CONTROL', flow: 'FLOW_AGAINST', lean: 'DOWN'}]}`: `candleCells` equals `{timeframes: [<the same two entries>]}`, and `deltaCells` is null |
 | 'a row with no cells has neither' | 1 | a `cumulative_delta` row with `cells: null`, and one with no `cells` key: `deltaCells` is null for both |
 | 'cells on another specialist are ignored' | 1 | an `svi` row carrying the delta cells of the first test: `deltaCells` and `candleCells` are both null |
@@ -2653,21 +2851,21 @@ New York reading goes through `etFields` of `products/tradingDay.ts`, and the op
 | 'a verdict outside the four words reads as null, and an entry without a name is dropped' | 1 | with `timeframes: [{tf: '5m', delta: 1, points: 1, verdict: 'ODD', below_floor: false}, {delta: 2}]`: `deltaCells.timeframes` equals `[{tf: '5m', delta: 1, points: 1, verdict: null, belowFloor: false}]` |
 
 -> verify: `cd frontend; npx vitest run src/features/intel/specialists/specialistCycle.test.ts`
-prints `9 failed` and its baseline passed; the first test fails with `deltaCells` being
-`undefined`.
+prints `10 failed` and its baseline passed (nine until 2026-10-06; K55 added one test); the first
+test fails with `deltaCells` being `undefined`.
 
 **5.10 G.** In `features/intel/specialists/specialistCycle.ts`: four exported types and two fields
 (the data shapes of the Decisions section give the wire form).
 
 | where | the behaviour it must have |
 |---|---|
-| `DeltaCell`, `DeltaCells` | `{tf, delta, points, verdict, belowFloor}` and `{timeframes, sessionDelta}`. `delta`, `points` and `sessionDelta` are a finite number or null; `verdict` is an `AxisRVerdict` (`types/events.ts:593-594`) or null; `belowFloor` is true only for a stored `true` |
+| `DeltaCell`, `DeltaCells` | `{tf, delta, points, verdict, belowFloor}` and `{timeframes, sessionDelta, sessionPoints}` (`sessionPoints`, from the stored `session_points`, added 2026-10-06 by K55). `delta`, `points`, `sessionDelta` and `sessionPoints` are a finite number or null; `verdict` is an `AxisRVerdict` (`types/events.ts:593-594`) or null; `belowFloor` is true only for a stored `true` |
 | `CandleCell`, `CandleCells` | `{tf, state, flow, lean}` and `{timeframes}`. `state` is text or null; `flow` is one of `FLOW_WITH`, `FLOW_AGAINST`, `FLOW_FLAT` or null; `lean` is one of `UP`, `DOWN`, `NONE` or null |
 | `SpecialistFinding` and `normalizeFinding` (`:147-170`) | gain `deltaCells`, which is non-null on a `cumulative_delta` row only, and `candleCells`, non-null on a `candles` row only. Either is null unless the stored `cells` is an object whose `timeframes` is a list. An entry that isn't an object with a text `tf` is dropped. The order of the entries is the stored order. Nothing throws |
 
 Every `SpecialistFinding` in `frontend/src` is built through `normalizeFinding` (N53), so the two
 new fields break no literal. -> verify: the 5.9 command prints its
-baseline plus 9 passed.
+baseline plus 10 passed.
 
 **5.11 R.** A stored bias run, red (K19). New file
 `features/intel/outlook/outlookRun.test.ts`; `testFixtures.ts` gains `iso`, `leanRun`,
@@ -3129,7 +3327,8 @@ side's class (the mockup, `:928`), not as bare text. Step 5.25's 'dominant NONE'
 
 -> verify: the 5.25 command prints `Test Files  2 passed (2)` and `Tests  15 passed (15)`.
 
-**5.27 R.** The delta card and the candles card, red (K22, K47, M2, W10). New files
+**5.27 R.** The delta card and the candles card, red (K22, K47, K55, W10; M2 was cited here until
+the operator overruled it on 2026-10-06). New files
 `features/intel/specialists/DeltaCard.test.tsx` and
 `features/intel/specialists/CandlesCard.test.tsx`. Each card is the region named by its key, and
 each timeframe cell is a list item named by its timeframe.
@@ -3140,7 +3339,7 @@ each timeframe cell is a list item named by its timeframe.
 '10m', delta: -40, points: -0.3, verdict: 'UNREWARDED', below_floor: true}, {tf: '15m', delta: 0,
 points: 0, verdict: 'FLAT', below_floor: false}, {tf: '30m', delta: 300, points: -2, verdict:
 'DIVERGENT', below_floor: false}, {tf: '1h', delta: null, points: null, verdict: null,
-below_floor: false}], session_delta: 2100}`.
+below_floor: false}], session_delta: 2100, session_points: 14.5}`.
 
 | test | rows | the assertion |
 |---|---|---|
@@ -3149,7 +3348,8 @@ below_floor: false}], session_delta: 2100}`.
 | 'a negative delta, a flat cell and a divergent one' | 3 | the `10m` cell contains '−40', '−0.3 pts' and '~ UNREWARDED'; the `15m` cell contains '+0', '+0.0 pts' and `·`, and not the word `FLAT`; the `30m` cell contains '+300', '−2.0 pts' and '✗ DIVERGENT' |
 | 'a cell with no stored values draws dashes and no unit' | 1 | the `1h` cell's text holds `—` three times and doesn't contain `pts` |
 | 'a cell that the card does not count is dim' | 1 | the `10m`, `15m` and `1h` cells have the class `itl-low`; the `5m` and `30m` cells don't |
-| 'the session cell shows the session delta and is not scored' | 1 | the `session` cell contains '+2,100' and 'not scored', and doesn't contain `pts` (M2) |
+| 'the session cell shows the session delta, the session points, and is not scored' (rewritten 2026-10-06, K55; it asserted no `pts`) | 1 | the `session` cell contains '+2,100', '+14.5 pts' and 'not scored' |
+| 'a session cell with no stored points draws a dash and no unit' (added 2026-10-06, K55) | 2 | with `session_points: null`, and with no `session_points` key: the `session` cell contains '+2,100', `—` and 'not scored', and doesn't contain `pts` |
 | 'a run that stored no cells says so' | 1 | with `cells: null`: the card contains 'No timeframe cells for this run.', `REWARDED` and 'delta paid', and doesn't contain `counted`; no list item is drawn |
 | 'a card with no stored finding draws no reading' | 1 | with a null finding: the card contains `cumulative_delta` and `no reading`, and none of `counted`, `per timeframe` |
 | 'the fine line explains a cell' | 1 | the card contains "per timeframe: the delta, the price change over the same window, then the reward check: ✓ rewarded · ~ unrewarded · ✗ divergent. A dim cell is under its delta floor: it keeps its word and the card doesn't count it." |
@@ -3185,7 +3385,7 @@ reading` and nothing else.
 |---|---|
 | `DeltaCard`, the head and the sentence | the key, the stored state (or `—`), `VoteChip`, and `deltaCount(cells)` when the finding has cells; then the stored sentence when there is one (`:378-388`) |
 | `DeltaCard`, a timeframe cell | a list item named by its `tf`, in the stored order. It draws the name; the delta through `fmtDeltaFull`, or `—` when it is null; the price change through `fmtSigned(points, 1)` and then ' pts', or `—` with no unit when it is null; and the reward check: `✓ REWARDED`, `~ UNREWARDED`, `✗ DIVERGENT`, `·` for `FLAT`, and `—` for no verdict (`:770`, `:893-910`). It carries `itl-low` when it is below its floor, when its verdict is `FLAT`, or when it has no verdict: the cells that `deltaCount` leaves out |
-| `DeltaCard`, the session cell | the last list item, named `session`: the session delta through `fmtDeltaFull`, or `—`, and the words 'not scored'. No price change (M2) |
+| `DeltaCard`, the session cell | the last list item, named `session`, drawn as the mockup's is (`:909`, P174): the session delta through `fmtDeltaFull`, or `—`; then the session's price change through `fmtSigned(sessionPoints, 1)` and ' pts', or `—` with no unit when it is null, which is a timeframe cell's rule; then the words 'not scored'. (Rewritten 2026-10-06, K55. It read "No price change (M2)".) |
 | `DeltaCard`, no cells | with `deltaCells` null it draws W10 in place of the list and no counted line |
 | `DeltaCard`, the fine line | the text of the ninth test, after the cells or after W10 |
 | `CandlesCard`, the head | the key, the stored state (or `—`), `VoteChip`, and `candleVote(cells)` when it isn't null. The card draws no sentence, as the mockup's doesn't (`:397-410`) |
@@ -3200,7 +3400,8 @@ neither at zero or with no value (`:903`); a reward word carries `itl-up` for `R
 `itl-ses` (`:909`). In the candles card: the lean word carries `itl-up` for `▲ up` and `itl-dn`
 for `▼ down` (`:767`, `:883`); the flow word carries none.
 
--> verify: the 5.27 command prints `Test Files  2 passed (2)` and `Tests  21 passed (21)`.
+-> verify: the 5.27 command prints `Test Files  2 passed (2)` and `Tests  23 passed (23)` (21
+until 2026-10-06; K55 added a test of two rows).
 
 **5.29 R.** The Cycles grid, red (K30, W16). New file
 `features/intel/specialists/CycleGrid.test.tsx`. A local helper renders the component with
@@ -3995,7 +4196,11 @@ runs.
 3. The cells (C1), after the first hourly cycle that follows the deploy. `select count(*) from
    booksmart_data.staging_specialist_findings where generated_at > now() - interval '2 hours'
    and cells is not null;` -> verify: more than 0. Each hourly cycle adds two such rows per
-   product, the `cumulative_delta` row and the `candles` row.
+   product, the `cumulative_delta` row and the `candles` row. Added 2026-10-06 (K55, R26):
+   `select instrument, cells->'session_points' from booksmart_data.staging_specialist_findings
+   where specialist_key = 'cumulative_delta' and generated_at > now() - interval '2 hours' order
+   by generated_at desc limit 6;` -> verify: in an open session, a number for each product and
+   not `null`. A `null` there with the market open is R26's signal.
 4. CONTRACT check 9, its first half. The query of that check -> verify: `0`, with every cadence
    at `hour`, which is where the setting opens (K24).
 5. CONTRACT check 9, its second half, and the seam. `select instrument, frame, trigger, status,
@@ -4057,7 +4262,7 @@ phase 6. Each of those rows is the risk that its citing lines mean. The other el
 when the fourth run wrote this section, on 2026-10-05. No earlier run wrote a list of risks, so
 no row was lost with one. R24 and R25 were added at 18:06Z of the same day, when the premises
 P117 to P173 were written and two of them (P160, P137) showed a risk that no row carried. That
-makes 25 rows.
+made 25 rows. R26, R27 and R28 were added on 2026-10-06 with K55 and K56, which makes 28.
 
 ### The high-risk surfaces, and the steps that touch them
 
@@ -4068,7 +4273,8 @@ and the closer review. No step rewrites or backfills a row that exists today (P8
 
 | surface | steps | what guards it | row |
 |---|---|---|---|
-| the function that the hourly cycle runs, which builds the directive that the signal slots read | 1.8 (the cells on the stored findings), 4.1 (the prefactor), 4.3 (the publish after the fusion row) | the stored-row tests of `tests/ai/test_mech_directive_wiring.py` (steps 1.7 and 4.2); the mutations of steps 1.8 and 4.3; the four-file command of step 4.1, and its stop on any test edit | R3 |
+| the function that the hourly cycle runs, which builds the directive that the signal slots read | 1.8 (the cells on the stored findings, and since 2026-10-06 the guarded read of the session's points), 4.1 (the prefactor), 4.3 (the publish after the fusion row) | the stored-row tests of `tests/ai/test_mech_directive_wiring.py` (steps 1.7 and 4.2); the mutations of steps 1.8 and 4.3; the four-file command of step 4.1, and its stop on any test edit | R3 |
+| the delta tracker's day total, which the brief's prompt and the DELTA event read (added 2026-10-06) | 1.14 (the seeder's sum and the tracker's new method) | the three tests of step 1.13, with the five mutations of step 1.14; the three delta test files of its verify line | R28 |
 | state that the signal slot reads, sampled by a second caller | 4.3 and 4.14, and only while a product's cadence is `half` | nothing measures it; the switch opens on `hour` (K24) | R1 |
 | a second holder of `brief_generation_lock` | 4.7 (the tick), 4.14 (its wiring) | the tests of step 4.6, with the six mutations of step 4.7 | R3 |
 | the bias's own lock, its loop task, and a thread held for one model call | 3.2, 3.4, 3.11 | the tests of steps 3.1 and 3.3, with the mutations of steps 3.2 and 3.4; no test reaches the wiring (P99) | R4, R6 |
@@ -4092,6 +4298,9 @@ and the closer review. No step rewrites or backfills a row that exists today (P8
   goes to the operator and is under OPEN. The plan's recommendation is K35: accept it as
   designed. K35 also lists the three ways of removing the effect that the plan rejected, and
   N39 holds the reads.
+  (Amended 2026-10-06. The operator answered at 2026-10-05T19:56:20Z, "1. ill go with your
+  recommendations": the half-hour run is accepted as designed. The recommendation was this
+  session's and stays this session's. The row is closed as a question and stays as a risk.)
 - **R2. Two migrations whose first real run is the deploy's gate, and a new entry in the
   pruner.** The tests of steps 1.1 and 2.10 replace `op` with a `Mock` (P109, P110): they pin the
   calls, the schema keyword and the chain, and they never run SQL. Both migrations add and
@@ -4253,6 +4462,9 @@ and the closer review. No step rewrites or backfills a row that exists today (P8
   the port alike, and the port stores it as `failed`. The plan adds no guard for it, because
   ruling 2 copies the logic as it is. A nonzero count is therefore a question for the
   operator, a departure in table A, and not a fix that the implementer makes.
+  (Amended 2026-10-06. After the operator granted the read, the dispatching session ran it at
+  2026-10-05T19:57:15Z: 0 of 13,961 rows and 0 of 658 rows. Both counts are the healthy answer,
+  so the row is closed; the part 2 log holds the command.)
 - **R22. The bias runs have no cache of their own** (K48). A return to Intel from another
   section shows the loading line (W14) on the bias column for one list read and one
   `get_outlook_run`, while the specialists' side draws at once. The trigger that reopens K48:
@@ -4282,6 +4494,27 @@ and the closer review. No step rewrites or backfills a row that exists today (P8
   stop for a red step: the implementer reports the test's name and its output, and changes
   neither the clock setup nor `IntelPage`'s props. The two routes that K50 rejected stay
   rejected unless the caller reopens K50.
+- **R26. The session's points need 23 hours of bars in memory, and the code default is 16**
+  (K55, P175, P176; added 2026-10-06). Production holds 25 hours through `BARS_LOOKBACK_HOURS`,
+  which lives in `.env.prod`. A deployment without that key, or a later edit that lowers it
+  under 23, loses the open bar 16 hours into each session, and the cell then draws `—` for the
+  rest of the session. It never draws a wrong number, because the anchor is the bar at the open
+  minute or nothing. The same `—` follows a process start whose bar backfill doesn't reach the
+  session's open. Check 3 of L9 reads the stored value after the deploy; a null there in an open
+  session is the signal to read the setting, by its name only.
+- **R27. On a roll day the session cell pairs two spans** (K55; added 2026-10-06). A contract
+  roll zeroes the tracker's day total (`indicators/delta/tracker.py:283`), so the session delta
+  counts from the roll, while the points still run from the session's open, on whatever bars
+  the series holds for the roll. It lasts until the next open. Nothing in this plan changes
+  it; the rolls are done by hand and are rare. The trigger for a row in
+  `docs/work-inventory.md`: the operator reads the cell on a roll day and reports it.
+- **R28. The seeded session delta is as complete as the stored tape** (K56, P181; added
+  2026-10-06). The seeder sums stored trades, and the trade store is known to run behind the
+  live feed inside the cash session and to have holes. So after a start the session's delta can
+  still be short of the true total, by what the store lacks between the open and the start. It
+  is nearer the truth than the 16-hour net that it replaces, and it corrects at the next open.
+  The fix also changes the `day_cvd` number in the brief's prompt after a restart, to the
+  session's own; that is the number the prompt's label already claims.
 
 ### Hard stops
 
@@ -4313,6 +4546,15 @@ its output, and the caller decides or takes it to the operator.
 | the spend | a model call on a schedule, on the operator's account; tokens per call aren't measured, so no figure is given | R6, P55 |
 | the terminal's chip and switch in place of the mockup's | a departure from the mockup that the operator can overrule alone | M20 |
 | each go, in words | the plan review (K38), the implementation with the deletions table (R7), the capture of step 2.1b (R12), the code review (L1), the merge (L4), the key (L6), and the deploy (L8) | "A written plan ENDS the work" |
+
+Amended 2026-10-06, from the operator's answers of 2026-10-05T19:44:29Z and 19:56:20Z and of
+2026-10-06T04:28:11Z (each is in `tasks/operator-rulings.md`). Row 1 is answered: the half-hour
+run is accepted as designed (R1). Row 2 is closed: the read was granted and both counts are 0
+(R21). Row 3: the operator handed the key over and said to write it when it is needed, so L6 is
+this session's step, in the sitting of the deploy; the value is in no tracked file. Row 5: M20
+stands, with every other row of table M except M2, which is overruled (K55). Row 6: there is no
+plan review. The gos still owed are the implementation with the deletions table, the capture of
+step 2.1b, the code review, the merge, and the deploy.
 
 ## Working notes
 
@@ -4828,7 +5070,9 @@ Same `psql` route as N8, every query with a time window.
 - **No session price change is in `ctx`** (grep of `context_engine.py` for a session or day open:
   no match). `feeds/bars/returns.py` `BarReturnsProvider.get_returns(window_seconds, *,
   now_epoch)` could give one, and it isn't reachable at the cycle site except through the delta
-  tracker's private attribute.
+  tracker's private attribute. (Amended 2026-10-06: the operator overruled M2, and K55 gives the
+  cycle a provider of its own for the value. `get_returns` isn't the route, for P178's reason.
+  N65 holds the reads.)
 - `ai/mech_dimensions.py:299-374` `classify_cumulative_delta`: a counted verdict is one where
   `axis_r_verdict(name, tf)` isn't None, isn't `below_floor`, and isn't FLAT. Sentences:
   "No timeframe's delta cleared its reward floor.", "Delta and price disagree on {list}.",
@@ -4938,7 +5182,8 @@ Same `psql` route as N8, every query with a time window.
   its attempts and its facts.
 - **Delta cells**: one entry per tracker timeframe in the tracker's order, plus the trading day's
   total from `full_session_cvd`. **A departure to list:** the mockup's `session` cell also shows a
-  "pts" value and no session price change exists at the cycle site (N16).
+  "pts" value and no session price change exists at the cycle site (N16). (Amended 2026-10-06:
+  not a departure any more. The operator overruled M2, and K55 stores the value.)
 - **Candle cells**: `15m, 30m, 1h, 4h, daily` (drawn as `1d`) with `state`, `flow`, `lean`.
 - **The cells write** sits in `_build_specialist_bias_cycle` just before
   `save_staging_specialist_findings`, inside a guard, because zero rows written aborts the cycle
@@ -5553,7 +5798,8 @@ dispatching session's.
   `tasks/outlook-capture-fixtures.py`; fixtures `tests/fixtures/outlook/{gc_30m,gc_4h,es_30m}.json.gz`.
 - **Cells.** Delta: seven timeframe entries in the tracker's order and the trading day's total.
   Candles: five entries with state, flow, and lean. Departures: no `from cache` chip (no column
-  stores a cache marker) and no "pts" value in the session cell.
+  stores a cache marker) and no "pts" value in the session cell. (Amended 2026-10-06: the second
+  was overruled by the operator; the session cell shows its points, K55.)
 - **One deploy after all six phases merge.** A backend-first deploy with no page would be a shadow
   stage. The operator adds `OPENCODE_API_KEY` to `.env.prod` before it. Five services declare
   `env_file: .env.prod`, so the write stages a recreate on each of them.
@@ -8742,3 +8988,89 @@ its number.
   exited 1 for `tests/fixtures/outlook/gc_30m.json.gz`, `tasks/outlook-capture-fixtures.py`,
   `tests/outlook/test_outlook_loader.py` and `src/booksmart/outlook/facts.py`, and the control
   `docs/zz-not-a-file.md` printed `.gitignore:93:docs/*` with exit 0. P115 holds.
+
+### N65. The amendment of 2026-10-06: M2 overruled, the session's points, and the day total after a start
+
+Written by the dispatching session (`booksmart-terminal-dd`, Opus 5.5 at xhigh), not by a planner
+run. The operator's ruling of 2026-10-06T04:28:11Z accepts table M except M2 and asks for the
+points in the cell and in the backend. The amendment is one decision with its tests and one bug
+fix, so it didn't go to a planner leg. HEAD was `bd870a27` at 04:33:28Z, 04:44:04Z and
+04:48:38Z; code lines in P174 to P183, K55, K56, and steps 1.11 to 1.14 are against it.
+
+**What the mockup draws.** `docs/intel-redesign-mockup.html:900-909`: `cell(cls, tf, dv, rt,
+vcls, word)` draws the name, the delta, `sgn(rt, 1) + ' pts'` and the word, and the last call is
+`cell('ses', 'session', d.ses[0], d.ses[1], '', 'not scored')`. `:571-574`: the samples are
+`ses: [4330, 17.6]` and `ses: [4970, 14.5]`. `:712`: "Session cumulative delta since the 18:00
+open: +4,970 of 95,200 contracts (5.2%). Price moved +14.5 points from the session open
+4,297.3." So "points" is the price change from the session's open.
+
+**Where a session price change could come from, and what each read showed.**
+
+- `feeds/bars/series.py`: bars are keyed by the opening edge of their minute; `BarSeries` has
+  `latest`, `bar_at_or_after(epoch)`, `bars_between`, `coverage`; `data_age_seconds(bar,
+  now_epoch)` is `now_epoch - (bar.epoch + 60)`. One event loop reads and writes it.
+- `feeds/bars/returns.py`: `get_returns(window_seconds, *, now_epoch=None)` takes an anchor
+  whose span is at least `returns_span_floor` (0.75) of the window. Asked for a session, it
+  would answer with a change over three quarters of one. Rejected in K55.
+- `feeds/bars/config.py`: `BarsSettings`, prefix `BARS_`, `lookback_hours: int = 16`,
+  `staleness_seconds=180.0`. `main.py:2682-2708` builds the series, `bar_returns_provider`,
+  `bar_range_provider` and `atr_provider` from it.
+- `indicators/candles/reader.py`: `build_payload(days, cutoff_epoch)` holds closed candles, so
+  its `daily` entry is the trading day before. Rejected in K55.
+- `ai/cross_context.py:110-122`, `indicators/liquidity/historical_levels.py:544-566`,
+  `main.py:465-486` and `backfill/seeder.py:68-85` each hold a private form of the session's
+  open. `MarketHoursSpec` has no method for it; `open_since` returns the latest reopen edge.
+  Four forms were there before this task. They are mentioned here and not merged: that would be
+  a refactor of code that isn't this task's.
+- The readers of `ctx["delta"]`: `signals/construction.py:438`, `signals/bias_tracker.py:418`
+  and `:538`, `ai/mech_dimensions.py:321`, `ai/context_engine.py:63`, `:135` and `:579`,
+  `ai/prompt_builder.py:1044`, `ai/specialists/adapters.py:224` and `:603`. That is why K55
+  adds no key to the tracker's state or to `ctx`.
+
+**The two measurements.**
+
+- 2026-10-06T04:35:03Z. For each of `booksmart`, `booksmart-es` and `booksmart-nq`: `docker
+  compose --env-file .env.prod -p booksmart exec -T <service> python -c "..."`, where the code
+  prints `load_bars_config()`'s `lookback_hours`, `staleness_seconds`, `min_coverage`,
+  `returns_span_floor` and `enabled`, and `Settings().seed_delta_hours`. Output on each:
+  `lookback_hours 25`, `staleness 180.0`, `min_cov 0.25`, `span_floor 0.75`, `enabled True`,
+  `seed_delta_hours 16`. Six parsed settings were printed; the environment wasn't.
+- 2026-10-06T04:38:01Z. A query of `public.minute_bars` (the catalog gave the schema): for each
+  root of `GC`, `ES` and `NQ` (`instrument like '<root>%'`) and each of the last 45 evenings,
+  the seconds from 18:00 `America/New_York` to the first bar at or after it and inside six
+  hours. Output, the same three numbers for each root: 45 evenings, 31 with a bar, 31 with a gap
+  of 0 s; the largest gap is 0. The healthy case is what it returned. A second statement of the
+  same file, which would have listed the nonzero gaps, failed with `relation "g" does not
+  exist` (its table expression was out of scope); it wasn't needed, because the first
+  statement's largest gap is 0.
+
+**The day total after a start (P181, K56), found while reading for K55.**
+
+- The symptom's own identifier is `full_session_cvd`. A `Grep` for it beside `restart`, `seed`
+  or `seeder` over `docs/*.md` and `tasks/*.md`, and over `src` and `tests`, found no record of
+  it (P183).
+- `backfill/seeder.py:264-331`: `delta_start = now - seed_delta_hours`; `replay_start` is the
+  earlier of that and the session's open; the tracker gets `on_trade` for every trade at or
+  after `delta_start`, and the volume profile for every trade at or after the session's open.
+  `indicators/delta/tracker.py:300-307`: each trade moves `_full_session_cvd`. It is zeroed by
+  `reset()` at a contract roll (`:283`) and by `reset_full_session_cvd()` (`:650-657`), which
+  `main.py:6106` calls when `session_monitor` sees the session change to `SYDNEY`; the
+  monitor's first pass has no old session and resets nothing (`:6077-6107`).
+- So after a start inside a session the total is the net of the last 16 hours of stored trades.
+  It holds the tail of the session before when the session is younger than 16 hours, and it
+  lacks the first hours when the session is older. A start in the daily break heals at the next
+  open; a start inside a session doesn't until then.
+- Ruled out as the cause, by the same reads: a reset that the seeder undoes (nothing resets the
+  total between the seed and the first live trade); the seed's emission (`tracker.py:509`
+  records that the total is the same with the emit and without it); the killzone total
+  `session_cvd`, which has its own reset at each killzone boundary and isn't what the cell
+  reads.
+- Not run: a reproduction. Step 1.13's first two tests are it, and a pass there is a hard stop.
+- The readers of the total outside the tracker are `ai/prompt_builder.py:1101` (`day_cvd`),
+  `websocket/serializers.py:174` and `core/types.py:325` (P182). No line under `signals/`
+  reads it, so the fix reaches no signal construction.
+
+**The census after the amendment** (04:48:38Z, `grep -c` on the row patterns): 183 premise rows
+(P1 to P183), 28 risk rows (R1 to R28), 97 step headings (the four new ones are 1.11 to 1.14,
+so phases 1 to 5 hold 87), decisions K1 to K56, notes N1 to N65. Tables A, M and W, and L1 to
+L10 and C1 to C9, keep their counts; M2 keeps its number as an overruled row.

@@ -11282,3 +11282,40 @@ My readings, not the operator's words.
 
 **Destination:** `tasks/lessons.md`, 2026-10-06, "a deploy I owned waited for a go while the
 operator was away"; DECIDED and NEXT of `tasks/intel-redesign-part2-2026-10-05.md`.
+
+## 2026-10-06, the plan's changes to the mockup are accepted, except M2: the session cell shows points
+
+<!-- vale off -->
+> I accept all the changes made in the plan except for m2, I want to see points there and add that data to the backend as well
+<!-- vale on -->
+
+Given at 2026-10-06T04:28:11Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It answers the page of the plan's 20 departures from the
+locked mockup, <https://claude.ai/artifact/6jDmU7mrKPizPB1YdsJiHf>, whose source is
+`docs/intel-mockup-departures.html`. The operator set the session's effort to xhigh in the command
+before it.
+
+What is ruled. Nineteen of the 20 rows of table M in
+`tasks/intel-redesign-part2-plan-2026-10-05.md` stand as the plan has them. M2 is overruled: the
+delta card's `session` cell shows a points value, as the mockup draws it, and the backend carries
+that value.
+
+My readings, not the operator's words.
+
+- "the changes made in the plan" are the 20 rows of table M, which the page showed. The page put
+  five of them to the operator. On four (M13, M17, M18, M19) I recommended keeping the plan's
+  version, so there the operator went with a decision I recommended, and it stays mine (D298). M20
+  was put as a matter of taste with no recommendation, and it stands as the plan has it. The other
+  15 were shown as following from the facts.
+- "points" is the price change in points over the span of the session delta beside it: the trading
+  day so far, from the 18:00 ET open. The mockup's own fact line reads "Price moved +14.5 points
+  from the session open".
+- "add that data to the backend" means the value is computed by the product process, stored with
+  the run that produced it and served to the page like the card's other cells. Where the backend
+  takes it from is a coding decision, and it is mine.
+- It is not a go for the implementation. The plan is amended and the work stops there.
+
+**Destination:** `tasks/intel-redesign-part2-plan-2026-10-05.md`: table M (all 20 rows marked with
+the ruling, M2 rewritten), the premises, the decision on the source of the session price change,
+the `cells` shape, phase 1, and step 5.27; DECIDED, NEXT and OPEN of
+`tasks/intel-redesign-part2-2026-10-05.md`.

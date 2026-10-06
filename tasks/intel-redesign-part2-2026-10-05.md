@@ -6,7 +6,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the plan is written and nothing has started. At 2026-10-05T19:44:29Z the operator
+- **STATUS:** the plan is written and amended, and nothing has started. At 2026-10-06T04:28:11Z
+  the operator accepted the plan's 20 departures from the mockup except M2: the delta card's
+  `session` cell shows the session's points, and the backend carries them. The plan is amended
+  for it (9,076 lines; 183 premises, 56 decisions, 97 steps, 28 risks, 65 notes) and stops
+  there: the ruling is not a go. Before that: at 2026-10-05T19:44:29Z the operator
   ruled that there is no plan review and that the implementation is the next stage, and asked to
   talk six points through first. At 19:56:20Z the operator accepted the half-hour run's effect,
   left the key for the deploy, and asked to see the mockup's changes in an artifact. The start
@@ -23,9 +27,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T04:12:05Z (pasted), session `booksmart-terminal-dd`, with the
-  operator's correction about the missed deploy. The update before it was at
-  2026-10-05T22:16:33Z, with no deploy run in the break.
+- **LAST UPDATED:** 2026-10-06T04:49:53Z (pasted), session `booksmart-terminal-dd`, with the
+  operator's ruling on table M and the plan's amendment for M2. The update before it was at
+  2026-10-06T04:12:05Z, with the operator's correction about the missed deploy.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -78,17 +82,26 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     source is `docs/intel-mockup-departures.html`, tracked by a line in `.gitignore`. It draws
     the five visible rows of table M as the mockup has each beside what the plan builds, with my
     recommendation on each (keep M13, M17, M18, and M19; M20 either way), and lists the other 15
-    in four groups. The locked mockup and its artifact aren't touched.
-- **NEXT:** the operator's word on the five visible departures from the mockup (M13, M17, M18,
-  M19, M20), then the go for the implementation. Also with the operator: when the deploy of
-  what is on `main` runs, now that the break of 2026-10-05 passed without a go (see DECIDED,
-  the last item): in a later daily break, or with this task's own deploy. Nothing runs, so there is nothing to wait for and nothing to collect.
+    in four groups. The locked mockup and its artifact aren't touched. Its M2 item is out of
+    date since the ruling of 2026-10-06T04:28:11Z; the page wasn't asked to be updated.
+  - `bd870a27`: the operator's correction about the missed deploy, in the register, the
+    lessons file and this log.
+  - The commit that carries this line (`git log --oneline -1 --
+    tasks/intel-redesign-part2-plan-2026-10-05.md` prints it): the operator's ruling of
+    2026-10-06T04:28:11Z in the register; the plan amended for it (K55, K56, P174 to P183,
+    steps 1.11 to 1.14, R26 to R28, N65, and the dated amendments that its status block lists);
+    and this log.
+- **NEXT:** the operator's go for the implementation, in words. Also with the operator: whether
+  a job runs the deploy of what is on `main` in the daily break of 2026-10-06, 21:00Z to 22:00Z,
+  and whether a deploy instruction given in another session and recorded in the register counts
+  as a go here. The default, stated to the operator: no job is set and nothing deploys without
+  the operator's word in this session. Nothing runs, so there is nothing to wait for and nothing
+  to collect.
 
   On the go, in this order:
-  1. One pass over the plan: K38 loses its plan review, the row of gos in "For the operator"
-     follows, R1 gets the operator's acceptance, R21 gets its two counts, and each row of table M
-     that the operator overruled is changed with the steps that cite it. Then the CONTRACT's
-     `**FROZEN:**` line gets its date, and the plan is committed.
+  1. The CONTRACT's `**FROZEN:**` line gets its date, and the plan is committed. The pass over
+     the plan that this item used to hold is done (K38, "For the operator", R1, R21, and table
+     M with M2).
   2. The test baselines (R14), which are the dispatching session's. They are heavy, so they run
      outside the deploy hold under DECIDED: between 20:00Z and 20:55Z on 2026-10-05, or after the
      other session's deploy has ended.
@@ -260,23 +273,36 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     now, and the missed deploy was meant to run from a scheduled job"). It is a correction, and
     the lesson is in `tasks/lessons.md` under 2026-10-06. No job is set. I asked the operator at
     04:12Z whether a job runs the deploy in the break of 2026-10-06, 21:00Z to 22:00Z.
-- **OPEN:** with the operator, from the plan's "For the operator" table:
-  - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
-    state that the signal slot reads afterwards, so it can change a signal's geometry. That makes
-    the system more active on the signal path. The size isn't measured and can't be before the
-    switch is turned. The setting is one per product and not per user. The deploy alone changes
-    nothing, because the switch opens on `hour`. The plan's recommendation, which is the
-    planner's and mine and not the operator's, is to accept it as designed (R1, K35).
-  - Table M's five visible departures from the mockup: GENERATE NOW is off while the market is
-    closed (M13); the two folds return to their defaults when the run drawn changes (M17);
-    numbers go through the terminal's formatter (M18); the terminal's pill takes the place of
-    the mockup's LIVE button (M19); and the terminal's own chip and switch take the place of the
-    mockup's (M20).
+  - The operator at 2026-10-06T04:28:11Z: table M is accepted except M2 (register, 2026-10-06,
+    "the plan's changes to the mockup are accepted, except M2: the session cell shows points").
+    M13, M17, M18 and M19 were my recommendations, which the operator went with (D298); M20
+    stands. M2 is overruled: the `session` cell shows the session's price change in points, and
+    the backend stores it.
+  - The amendment for M2 was written in this session, on Opus 5.5 at xhigh, and not by a planner
+    leg: it is one decision with its tests, and the reads were already in this context.
+  - Where the points come from is my coding decision (the plan's K55): the in-memory minute
+    bars, through a provider of its own, anchored on the bar at the session's open minute or on
+    nothing, stored as `session_points` in the delta cells. Nothing is added to the tracker's
+    state, to the context, or to a prompt. Measured for it at 2026-10-06T04:35:03Z and 04:38:01Z:
+    all three products hold 25 hours of bars, and 31 of 31 sessions per product have a bar at
+    the open minute (P176, P177).
+  - A bug found while reading for it is fixed inside the task (the plan's K56, steps 1.13 and
+    1.14): after a process start inside a session, the delta tracker's day total is the net of
+    the last 16 hours of stored trades and not the session's total (P181, a mechanism read; the
+    red test is the reproduction). The fix also corrects the `day_cvd` line of the brief's
+    prompt and the DELTA event after a restart, and reaches no signal construction (P182). The
+    `Dnnn` is allocated at the commit of step 1.14.
+  - No review of the amendment (rule of 2026-09-23, need check): it is plan text, the operator
+    ruled out a plan review, and the code review of L1 covers what it adds.
+- **OPEN:** with the operator:
   - The go for the implementation, and each later go, in words.
+  - The two deploy questions under NEXT.
 
   Closed by the operator at 19:44:29Z: the plan review (none), and the spend figure (not needed;
   R6 stays as written). Closed at 19:56:20Z: the half-hour run's effect (accepted), the two null
-  counts of R21 (measured, both 0), and when the key is written (L6).
+  counts of R21 (measured, both 0), and when the key is written (L6). Closed at
+  2026-10-06T04:28:11Z: table M (accepted, except M2, which the plan now builds as the mockup
+  draws it).
 
   Not measured by any planner run, and stated as such in the plan: the test baselines (R14); a
   page test with `Date` alone faked (K50, R25); whether `npm ci` exits nonzero on a lock mismatch
