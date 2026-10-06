@@ -11,11 +11,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
   with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
   and "Gates after phase 4" below; every other gate of both phases passes). The frontend has
-  steps 5.1 to 5.11 of phase 5 committed, by two Space Bunny legs. This session stopped the
+  steps 5.1 to 5.14 of phase 5 committed, by three Space Bunny legs. This session stopped the
   second at 2026-10-06T07:36Z, on the operator's correction that the implementer runs at its
-  top effort and not at xhigh. A third leg, at `max`, continues from step 5.12 (NEXT). The work
+  top effort and not at xhigh. The third, at `max`, ended on its own at 07:50:53Z inside step
+  5.15 with nothing written for it: one response reached opencode's cap of 32,000 output
+  tokens while it was still thinking. A fourth leg, at `max` with that cap raised, continues
+  from step 5.15 (NEXT). The work
   is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 67 commits over `53e19be1`, HEAD `14d65fc7`, not pushed and
+  `D:\bs-worktrees\bs-intel-part2`, 70 commits over `53e19be1`, HEAD `1a321ee1`, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -43,9 +46,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T07:42:41Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of the third frontend leg. The update before it was at 2026-10-06T07:25:07Z, at the
-  dispatch of the second.
+- **LAST UPDATED:** 2026-10-06T07:57:16Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of the fourth frontend leg. The update before it was at 2026-10-06T07:42:41Z, at the
+  dispatch of the third.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -132,9 +135,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     "the implementer leg runs at its top effort; xhigh named this session"). That session
     committed the shared register whole at 07:40:35Z, a few minutes after this session wrote
     the entry, so the entry went in with its own. The entry is whole in that commit.
-  - The commit that carries this line: the third frontend brief,
+  - `0f0ecf99`: the third frontend brief,
     `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md`; the rule drawn from the correction,
     in `tasks/lessons.md`; and this log.
+  - On `intel-part2`, by the third frontend leg: steps 5.12 to 5.14, `8fdd8a17` to `1a321ee1`,
+    three commits in the plan's order. The table, how the leg ended, and this session's gates
+    on them are in "Implementation record", under "Phase 5, the third leg".
+  - The commit that carries this line: the fourth frontend brief,
+    `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md`, and this log.
 - **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
@@ -146,37 +154,44 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (dispatched at 07:25Z with `--variant xhigh`, brief
   `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`) committed steps 5.8 to 5.11 and was
   stopped by this session at 07:36Z, on the operator's correction of 07:35:47Z. Its console
-  output is `leg1b-out.txt`. **A third leg is running outside the tree**, dispatched right
-  after the commit that carries this line:
+  output is `leg1b-out.txt`. The third leg (dispatched at 07:45Z with `--variant max`, briefs
+  `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md` and the second leg's) committed steps
+  5.12 to 5.14 and ended on its own at 07:50:53Z with exit code 0, inside step 5.15, with a
+  clean tree. Its console output is `leg1c-out.txt`. **A fourth leg is running outside the
+  tree**, dispatched right after the commit that carries this line:
   - **What:** `opencode run -m opencode/space-bunny-free --variant max --agent build --auto`
-    (opencode 1.18.34), a background task of this session with the worktree as its directory.
+    (opencode 1.18.34), a background task of this session with the worktree as its directory
+    and `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX=100000` in its environment (DECIDED).
     Its brief is two files, loaded in this order through the worktree's ignored
-    `opencode.json`: `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md`, which gives the
-    state and the scope, and the second leg's brief, which it continues. It is a new opencode
-    session, not a resume.
-  - **Scope:** plan steps 5.12 to 5.18, one commit a step, files under `frontend/src` only. It
-    redoes nothing of steps 5.1 to 5.11. No type check, no whole suite, no build.
-  - **The commit it reads:** `14d65fc7`.
+    `opencode.json`: `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md`, which gives the
+    state, the scope, and a rule to write in small pieces, and the second leg's brief, which
+    it continues. The third leg's brief isn't loaded. It is a new opencode session, not a
+    resume.
+  - **Scope:** plan steps 5.15 to 5.18, one commit a step, files under `frontend/src` only. It
+    redoes nothing of steps 5.1 to 5.14. No type check, no whole suite, no build.
+  - **The commit it reads:** `1a321ee1`.
   - **Report path:** `D:\bs-worktrees\intel-part2-leg1b-report.md`, the second leg's file, which
-    the third continues: its rows for steps 5.8 to 5.11 are filled, and its rows for steps 5.12
-    to 5.18 say `pending`. The console output is `leg1c-out.txt` in this session's scratchpad.
+    the fourth continues: its rows for steps 5.8 to 5.14 are filled, and its rows for steps
+    5.15 to 5.18 say `pending`. The console output is `leg1d-out.txt` in this session's
+    scratchpad.
   - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
-    14d65fc7..HEAD` (one commit a step, in the plan's order, seven when it is whole) with
+    1a321ee1..HEAD` (one commit a step, in the plan's order, four when it is whole) with
     `git status --porcelain` beside it, and `Get-Process opencode` for whether it still runs.
-    The host is short of memory (392 MB available before launch), so the harness may stop the
-    leg; what it committed stays. A refusal on the free tier hangs silently; the signal is a
-    count of lines that match `limit|Insufficient|quota` in
-    `~/.local/share/opencode/log/opencode.log` above 730, the count before launch, on a line
-    that names the leg's model and not the title agent's.
-  - **After it:** this session reads the commits of the second and the third leg
-    (`7a8aefc8..HEAD`; it hasn't read the second leg's four yet), and runs `npx tsc -b` and
-    `npx vitest run src/features/intel src/services` (the plan's gates between the two
-    dispatches). Then the plan's second dispatch goes out as two legs, steps 5.19 to 5.24 and
-    steps 5.25 to 5.32, with `npx tsc -b` between them (DECIDED), each at `max`. The draft of
-    the first of those briefs is `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`. It
-    stays untracked until its `TO-FILL` placeholders (the stamp, the HEAD, the fixtures, and
-    the baselines) are filled from the tree as the third leg leaves it. Baselines at
-    `14d65fc7` are in "Implementation record", under "Phase 5, the second leg".
+    A leg that ends early prints exit code 0 all the same. Why it ended is in the last message
+    of its session: `opencode export <session id>` from the worktree, then that message's
+    `finish` and `tokens` (the session id is in `~/.local/share/opencode/log/opencode.log`).
+    A refusal on the free tier hangs silently; the signal is a
+    count of lines that match `limit|Insufficient|quota` in that log above 731, the count
+    before launch, on a line that names the leg's model and not the title agent's.
+  - **After it:** this session reads the leg's commits (`1a321ee1..HEAD`), and runs `npx tsc
+    -b --force` and `npx vitest run src/features/intel src/services` (the plan's gates between
+    the two dispatches). Then the plan's second dispatch goes out as two legs, steps 5.19 to
+    5.24 and steps 5.25 to 5.32, with the type check between them (DECIDED), each at `max`.
+    The drafts of those two briefs are `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`
+    and `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`. Both stay untracked until their
+    `TO-FILL` placeholders (the stamp, the HEAD, what the earlier steps left, and the
+    baselines) are filled from the tree as the leg before each leaves it. Baselines at
+    `1a321ee1` are in "Implementation record", under "Phase 5, the third leg".
   - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
     to the operator before the first leg: "Its provider follows a zero-retention policy and
     does not use your data for model training." No brief holds a key or `.env` content.
@@ -427,6 +442,20 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - No leg is launched detached from this session. A leg is an ordinary background task that
     the harness tracks. If the harness stops one, its commits stay. The next leg starts from
     them.
+  - A leg at `max` runs with opencode's output cap raised to 100,000 tokens, through
+    `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX` in the leg's environment. Measured on the third
+    leg's session (`opencode export`, 2026-10-06T07:53Z): its last response ended with
+    `finish=length`, 32,000 reasoning tokens and 0 output tokens after 196 seconds, and no
+    earlier response of the 25 had thought for more than 915. Measured the same hour: the
+    variable's name is in the opencode 1.18.34 binary, and `opencode models opencode --verbose`
+    lists the model's own output limit as 524,288. That 32,000 is opencode's default cap is
+    observed, from the figure the response stopped at; no document was read for it. The effort
+    stays `max`, as the operator ruled. A dispatch setting, and mine.
+  - The fourth brief tells the leg to write a file in pieces and to copy the plan's expected
+    values and not work them out again. It is a second guard against the same ending: a higher
+    cap alone lets one long thought run for about ten minutes before anything shows.
+  - The third brief isn't loaded by the fourth leg. The fourth brief takes its place as the
+    delta before the second brief.
 - **OPEN:** with the operator:
   - Each later go, in words: the code review, the merge, and the deploy.
   - The two deploy questions under NEXT.
@@ -690,8 +719,50 @@ session at `14d65fc7`, after the deploy guard printed `0`:
 | `npx vitest run src/features/intel src/app` | 14 files, 13 passed and 1 failed; 143 tests passed. The failed file is `outlookRun.test.ts`, on its unresolved import, as step 5.11 leaves it |
 | `npx eslint` over the five `.ts` files of the four commits | no output, exit 0 |
 
-Not done on these commits yet: this session's read of their diff, and `npx tsc -b`. Both come
-after step 5.18, before the next dispatch.
+This session read the four commits whole afterwards (635 lines of diff) and found no defect in
+behaviour. Kept for the review of L1, and not fixed: `intelTime.ts`, `outlookRun.test.ts`, and
+`testFixtures.ts` end without a newline; `axisRVerdict` checks a set and then looks the value
+up a second time; and `cellsPayload` works the session totals out for a candles row too. The
+type check on them is in the next section.
+
+### Phase 5, the third leg
+
+Written by `opencode/space-bunny-free` with `--variant max`, on
+`tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md` and the second leg's brief. Its session
+started at 2026-10-06T07:45:09Z and ended at 07:50:53Z.
+
+| sha | Step | What it holds |
+|---|---|---|
+| `8fdd8a17` | 5.12 G | `outlook/outlookRun.ts`: the two normalizers of a stored bias run |
+| `3aeec37a` | 5.13 R | `wording.test.ts`, 16 tests on the words of table W |
+| `1a321ee1` | 5.14 G | `wording.ts` |
+
+The report gives for each step the line that the plan predicts: 17 passed; an unresolved
+import of `./wording`; and 16 passed. The leg then read files for step 5.15 and ended with
+exit code 0 and a clean tree, with nothing written for that step. Its session's last message
+says why: `finish=length`, with 32,000 reasoning tokens and 0 output tokens, after 196
+seconds. No line of opencode's log names a limit for the leg's model.
+
+Measured by this session at `1a321ee1`, at 2026-10-06T07:56Z, after the deploy guard printed
+`0`:
+
+| Command, from `frontend/` | Result |
+|---|---|
+| `npx tsc -b --force` | exit 0 in 16 seconds, no output. The first type check of any frontend commit of this task, so it covers steps 5.1 to 5.14 |
+| `npx vitest run src/features/intel src/app` | 15 files passed; 176 tests passed |
+| `npx vitest run src/features/intel src/services` | 27 files passed; 398 tests passed |
+| `npx eslint` over the three files of the three commits | no output, exit 0 |
+
+This session read the three commits whole (370 lines of diff) against steps 5.12 to 5.14 and
+found no defect in behaviour. Kept for the review of L1, and not fixed:
+
+- One frame type has three names: `Frame` in `intelTime.ts`, `OutlookFrame` in
+  `outlookRun.ts`, and `BiasFrame` in `wording.ts`. The fourth brief tells the leg to use
+  `Frame` and to add no fourth.
+- `wording.ts` exports two types that step 5.14 doesn't name (`BiasFrame` and `MarketPhase`),
+  and `outlookRun.ts` exports ten types beside the two that step 5.12 names. `npm run knip`, a gate
+  after phase 6, reports an exported type that nothing imports.
+- `normalizeLeanRun` only calls `leanOf`.
 
 ## The requests
 
