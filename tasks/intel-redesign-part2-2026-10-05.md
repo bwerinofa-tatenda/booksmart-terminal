@@ -221,7 +221,7 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   ("Phase 6, leg 5"). **It left eight modified files in the worktree that exist nowhere
   else.** Nothing may clean the worktree before they are committed.
   Leg 5b ended whole at 11:25:47Z with step 6.8 as `2fded1a0` and a clean tree. This session
-  then ran step 6.9 and committed the lock as `4705c47a` ("Phase 6, leg 5b and step 6.9").
+  then ran step 6.9 and committed the lock as `4705c47a` ("Phase 6: leg 5b, then step 6.9").
   **Phase 6 is committed.** Two things run outside the tree since about 11:27Z, both reading
   the worktree at `4705c47a`:
   - **The gates after phase 6**, a background task of this session started at 11:27:03Z:
@@ -1315,7 +1315,7 @@ stays, a header comment named the removed hook and was reworded; in `regimeTrans
 the leg first wrote a pointer to a file that doesn't exist, caught it with a search, and
 removed the pointer instead.
 
-### Phase 6, leg 5b and step 6.9
+### Phase 6: leg 5b, then step 6.9
 
 Leg 5b, the same model and variant on a delta brief, ran from 11:17:43Z to 11:25:47Z and
 committed step 6.8 as `2fded1a0`, nine files. Its report gives `contract.test.ts` 71 passed,
