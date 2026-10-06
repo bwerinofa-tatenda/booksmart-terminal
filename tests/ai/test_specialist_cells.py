@@ -1,6 +1,6 @@
 """``build_cells`` turns a cycle's context into the numbers the cards draw."""
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
 from booksmart.ai.specialist_cells import build_cells
 from booksmart.indicators.delta.reward import REWARD_DELTA_FLOOR
