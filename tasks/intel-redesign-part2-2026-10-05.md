@@ -77,8 +77,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T21:32:02Z (pasted), session `booksmart-terminal-dd`, after
-  the second run of the deploy shipped and the checks that need no open market passed.
+- **LAST UPDATED:** 2026-10-06T22:37:26Z (pasted), session `booksmart-terminal-dd`, after
+  the checks that follow the reopen.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -191,7 +191,18 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **the deploy (L8) SHIPPED at 2026-10-06T21:29:13Z**, on the operator's word, as
+- **NEXT:** **one check of L9 is still unread: the points in the delta cells.** Every other
+  check after the reopen passed ("L9, after the reopen" below). The 22:00Z cycles stored
+  `session_points` and every timeframe's `points` as null, beside real deltas, in the
+  session's first second and on processes started inside the break. Re-run after the 23:00Z
+  cycle:
+  `select instrument, cells->'session_points', cells->'timeframes'->0->'points', generated_at from booksmart_data.staging_specialist_findings where specialist_key = 'cumulative_delta' and generated_at > '2026-10-06T22:30:00Z' order by generated_at desc limit 6;`
+  A number per product closes L9 and opens L10. Nulls again, an hour into the session, are
+  a defect and `diagnose` binds. A one-shot job of this session is set for 23:04Z to run it;
+  it lives only while the session stays open. The roster plan's step 6 has its two cycles
+  per product and passes, so the hold on other deploys is over. The page look (L9's check
+  6) stays the operator's. The text from here on is older.
+  Earlier: the deploy (L8) SHIPPED at 2026-10-06T21:29:13Z, on the operator's word, as
   `dce807ce-dirty` ("L8, the second run" below). **The next step is the checks that need an
   open market**, after the 22:00Z reopen, each with `generated_at > '2026-10-06T21:29:13Z'`:
   the roster plan's step 6 (`tasks/vp-roster-removal-2026-10-05.md`, Phase 2: 6 findings a
@@ -1740,6 +1751,30 @@ product containers. The script started `timescaledb` and `nats` without recreati
 
 The market was in its daily break, so the roster plan's step 6 and L9's checks 3 to 5 have
 no rows to read yet; a zero now is not a pass.
+
+### L9, after the reopen
+
+Read at 2026-10-06T22:37:26Z (pasted), by the one-shot job this session set, every query
+with `generated_at > '2026-10-06T21:29:13Z'`. Read-only.
+
+| Check | Expected | Result |
+|---|---|---|
+| Roster step 6, findings a cycle | 6, `has_vp = f`, two cycles a product | two cycles a product at 22:00Z, each `6` and `f`; 0 profile rows since the deploy |
+| Roster step 6, fusion | rows arrive, max weight 1 | 2 a product, max 1 |
+| Roster step 6, directives | in line with the baseline | 2 a product, R8 0, R6 0, WAIT 2 (baseline: 1 a product, all WAIT) |
+| L9 check 3, cells stored | more than 0 | 12 |
+| L9 check 3, `session_points` | a number a product in an open session | **null on all six rows**, with every timeframe's `points` null too; the deltas are numbers (GC `session_delta` -2406) |
+| L9 check 4, fusion rows with `cycle_mode = 'half_hour'` | 0 | 0 |
+| L9 check 5, first scheduled `30m` run | one `answered` row a product for the 22:30Z close | ES, GC, NQ each `scheduled`, `30m`, `answered`, model `deepseek-v4.1-flash`, stored 22:32:48Z to 22:32:54Z, `key_missing` false |
+| L9 check 7, newest 200 log lines a product | no `outlook.run_failed`, no traceback | 0 and 0 on all three, newest stamps 22:36Z to 22:37Z |
+
+Two cycles a product inside one second at 22:00Z is not from this deploy: the same count
+shows at 22:00Z on 2026-09-29, 09-30, 10-01, 10-04 and 10-05.
+
+The null points are not read as a pass or as a fault yet. Those cycles ran in the first
+second of the session, on processes that started at 21:29Z inside the break, so no bar of
+the new session existed to measure a move from. The 23:00Z cycle is the first that can
+hold a number (NEXT has the query).
 
 ## The requests
 
