@@ -35,6 +35,12 @@ logger = logging.getLogger(__name__)
 _MAX_BATCH_EVENTS = 256
 _MAX_BATCH_SECONDS = 0.010
 
+# Quotes stop at 50,000 queued events. The reserve above that is about twice the
+# 77,122 trades and book updates that reached a full queue at one cash close
+# (tasks/queue-surge-reserve-2026-10-06.md).
+_EVENT_QUEUE_MAXSIZE = 200_000
+_EVENT_QUEUE_RESERVE = 150_000
+
 
 # ── Front-month query exceptions ───────────────────────────────────────────────
 
@@ -333,7 +339,8 @@ class NatsFeed(BaseFeed):
         self._status_sub = None
 
         # Event queue for stream()
-        self._event_queue: asyncio.Queue = asyncio.Queue(maxsize=50_000)
+        self._event_queue: asyncio.Queue = asyncio.Queue(maxsize=_EVENT_QUEUE_MAXSIZE)
+        self._event_queue_reserve = _EVENT_QUEUE_RESERVE
         self._queue_overflow_drops = 0
         self._queue_overflow_drops_by_type: dict[str, int] = {}
         self._dropped_from_queue_by_type: dict[str, int] = {}
@@ -1193,19 +1200,18 @@ class NatsFeed(BaseFeed):
         self,
         event: TradeEvent | BBOEvent | OrderBookEvent | OrderBookSnapshot,
     ) -> None:
-        try:
+        is_quote = isinstance(event, BBOEvent)
+        limit = self._event_queue.maxsize - (self._event_queue_reserve if is_quote else 0)
+        if self._event_queue.qsize() < limit:
             self._event_queue.put_nowait(event)
             return
-        except asyncio.QueueFull:
-            self._queue_overflow_drops += 1
-            self._increment_counter(
-                self._queue_overflow_drops_by_type, self._event_type_name(event)
-            )
+        self._queue_overflow_drops += 1
+        self._increment_counter(self._queue_overflow_drops_by_type, self._event_type_name(event))
 
         # A full queue costs exactly one event; this chooses which one (#68). Only a
         # quote is replaceable, and its side-inference context is already recorded in
         # `_on_tick_message` before this call. Trades and book increments are not.
-        if isinstance(event, BBOEvent):
+        if is_quote:
             self._log_overflow_if_due()
             return
 
@@ -1239,8 +1245,9 @@ class NatsFeed(BaseFeed):
     def _log_overflow_if_due(self) -> None:
         if self._queue_overflow_drops in (1, 10, 100) or self._queue_overflow_drops % 1000 == 0:
             logger.warning(
-                "NATS event queue overflow: dropped=%d maxsize=%d",
+                "NATS event queue overflow: dropped=%d depth=%d maxsize=%d",
                 self._queue_overflow_drops,
+                self._event_queue.qsize(),
                 self._event_queue.maxsize,
             )
 
