@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calendarDayParts,
+  gridColumns,
+  isScheduledClose,
+  latestFrameClose,
+  nextRunAt,
+  nyHm,
+  tradingDayParts,
+  utcHm,
+  windowStart,
+} from './intelTime';
+import { NOW_S, NY_CAL } from './testFixtures';
+
+describe('the page clock rules', () => {
+  it('clock text is HH:MM on each clock', () => {
+    expect(nyHm(1_790_949_750)).toBe('10:02');
+    expect(nyHm(1_790_953_649)).toBe('11:07');
+    expect(utcHm(1_790_949_750)).toBe('14:02');
+  });
+
+  it.each([
+    [1_790_888_400, true],
+    [1_790_893_800, true],
+    [1_790_974_800, true],
+    [1_791_153_000, true],
+    [1_790_890_200, false],
+    [1_790_892_000, false],
+    [1_790_976_600, false],
+    [1_791_151_200, false],
+  ] as const)('a close is scheduled when the market was open one second before it (%i)', (closeS, expected) => {
+    expect(isScheduledClose(NY_CAL, closeS)).toBe(expected);
+  });
+
+  it.each([{ grain: '30m' }, { grain: '1h' }, { grain: '4h' }] as const)(
+    'every grain gives 24 columns that end at the newest 30m close ($grain)',
+    ({ grain }) => {
+      const cols = gridColumns(NY_CAL, NOW_S, grain);
+      expect(cols).toHaveLength(24);
+      expect(cols[cols.length - 1]).toBe(1_790_953_200);
+    },
+  );
+
+  it('the 30m columns are consecutive half hours', () => {
+    const cols = gridColumns(NY_CAL, NOW_S, '30m');
+    expect(cols[0]).toBe(1_790_911_800);
+    expect(cols[22]).toBe(1_790_951_400);
+  });
+
+  it('the 1h columns skip the closed hour', () => {
+    const cols = gridColumns(NY_CAL, NOW_S, '1h');
+    expect(cols[0]).toBe(1_790_866_800);
+    expect(cols).toContain(1_790_888_400);
+    expect(cols).toContain(1_790_895_600);
+    expect(cols).not.toContain(1_790_892_000);
+  });
+
+  it('the 4h columns sit on the six four-hour closes', () => {
+    const cols = gridColumns(NY_CAL, NOW_S, '4h');
+    expect(cols[0]).toBe(1_790_629_200);
+    expect(cols[1]).toBe(1_790_647_200);
+    expect(cols[22]).toBe(1_790_949_600);
+  });
+
+  it('the latest close of a frame includes a close at that very second', () => {
+    expect(latestFrameClose(NY_CAL, '30m', NOW_S)).toBe(1_790_953_200);
+    expect(latestFrameClose(NY_CAL, '4h', NOW_S)).toBe(1_790_949_600);
+    expect(latestFrameClose(NY_CAL, '4h', 1_790_949_600)).toBe(1_790_949_600);
+    expect(latestFrameClose(NY_CAL, '30m', 1_791_039_600)).toBe(1_790_974_800);
+  });
+
+  it.each([
+    { frame: '30m', nowS: NOW_S, at: 1_790_955_150 },
+    { frame: '4h', nowS: NOW_S, at: 1_790_964_150 },
+    { frame: '30m', nowS: 1_790_953_300, at: 1_790_953_350 },
+    { frame: '30m', nowS: 1_790_953_350, at: 1_790_955_150 },
+    { frame: '30m', nowS: 1_790_975_820, at: 1_791_153_150 },
+  ] as const)('the next run is the close plus the settle delay ($frame at $nowS)', ({ frame, nowS, at }) => {
+    expect(nextRunAt(NY_CAL, frame, nowS)).toBe(at);
+  });
+
+  it('the window starts 4,500 seconds before the 24th four-hour close', () => {
+    expect(windowStart(NY_CAL, NOW_S)).toBe(1_790_613_900);
+  });
+
+  it('a day label follows the trading day or the calendar day', () => {
+    expect(tradingDayParts(1_790_911_800)).toEqual({ dow: 'FRI', day: 2, mon: 'OCT' });
+    expect(calendarDayParts(1_790_911_800)).toEqual({ dow: 'THU', day: 1, mon: 'OCT' });
+    expect(tradingDayParts(1_790_629_200)).toEqual({ dow: 'MON', day: 28, mon: 'SEP' });
+  });
+
+  it('a calendar closed for a month gives no column and no next run', () => {
+    const holidays: string[] = [];
+    const d = new Date(Date.UTC(2026, 8, 1));
+    while (d.getUTCMonth() === 8 || d.getUTCMonth() === 9) {
+      holidays.push(d.toISOString().slice(0, 10));
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    const cal = { ...NY_CAL, holidays };
+    expect(gridColumns(cal, NOW_S, '1h')).toEqual([]);
+    expect(latestFrameClose(cal, '30m', NOW_S)).toBeNull();
+    expect(nextRunAt(cal, '30m', NOW_S)).toBeNull();
+    expect(windowStart(cal, NOW_S)).toBe(NOW_S - 4_500);
+  });
+});
