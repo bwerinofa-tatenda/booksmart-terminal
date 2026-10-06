@@ -29,6 +29,11 @@ describe('router (D3)', () => {
     expect(document.querySelector('#chartbar')).not.toBeNull();
   });
 
+  it('redirects the removed intel specialists detail to /gc/chart', () => {
+    renderAt('/gc/intel/specialists');
+    expect(document.querySelector('#chartbar')).not.toBeNull();
+  });
+
   it('routes ES (registry-enabled 2026-07-20 — no D4 redirect)', () => {
     renderAt('/es/flow');
     expect(document.querySelector('#chartbar')).toBeNull(); // stays on the ES flow page
