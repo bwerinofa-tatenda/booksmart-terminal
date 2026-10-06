@@ -72,9 +72,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:40Z, session `booksmart-terminal-dd`, at the start of the
-  full backend pytest run. The update before it was at 2026-10-06T11:27:44Z (pasted), at the
-  dispatch of the code review.
+- **LAST UPDATED:** 2026-10-06T11:39:21Z (pasted), session `booksmart-terminal-dd`, at the
+  review's return. The update before it was at the start of the full backend pytest run,
+  2026-10-06T11:35:59Z.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -187,9 +187,17 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **running now (2026-10-06T11:40Z):** the full backend pytest run, as a
-  background task of this session from the worktree at `4705c47a`. It waits for a graph
-  rebuild to end and then runs `PYTHONPATH=src python -m pytest tests -q`. Its output is
+- **NEXT:** **running since 2026-10-06T11:35:59Z (pasted from the run's own output; the
+  11:40Z that stood here was typed and was wrong):** the full backend pytest run, as a
+  background task of this session from the worktree at `4705c47a`. It waited for a graph
+  rebuild to end and then ran `PYTHONPATH=src python -m pytest tests -q`. **When it ends,
+  the fix brief is dispatched**: `sonnet-implementer-high` on
+  `tasks/intel-part2-review-fix-brief-2026-10-06.md`, five fixes on the branch from
+  `4705c47a`, report at `D:\bs-worktrees\intel-part2-fix1-report.md`; whether it left
+  anything is read with `git -C D:\bs-worktrees\bs-intel-part2 log --oneline 4705c47a..HEAD`.
+  The review is back ("L1, the code review"). After the fixes: the gates again, a second
+  review round over the fix commits alone, the browser look, this session's
+  `trace-to-request` pass, then L2 to L10. Its output is
   `p6-pytest.txt` in this session's scratchpad, and whether it left anything is read with
   `Get-Content <scratchpad>\p6-pytest.txt -Tail 6` (a timeout kill prints no summary line,
   so the exit code decides). Expected: exit 0 and 9345 plus 50 plus 36. The code review of
@@ -1379,6 +1387,30 @@ and ten exported types: `GridDayGroup` and `GridRow` in `intelView.ts`, and
 findings. The 34 that were there before are outside this task. So the check is read as
 "the branch adds no knip entry", and the base's failure is a row for the work inventory
 at L10.
+
+### L1, the code review
+
+One `opus-code-reviewer` run read `main..intel-part2` at `4705c47a` and ended at
+2026-10-06T11:35:44Z (its own pasted stamp). Its report is
+`docs/intel-redesign-part2-code-review.md`, tracked by `46f94e9a`. It ran no test, because
+the backend's test run had the worktree, so its mutants are reasoned and not applied. It
+found one blocker and seven minor findings, and it refuted eight suspicions. This session's
+ruling on each:
+
+| Finding | Ruling | Where it goes |
+|---|---|---|
+| B1: the Cycles grid's day row has no label cell, so the close header and the six specialist rows are one column to the left | fix, red first. Confirmed by this session's read of `CycleGrid.tsx:128-134` and `intel.css:69-83` | fix brief, fix 1 |
+| m1: the bias run builds its rows and its fact sheet on the event loop, 140 ms to 280 ms measured on the idle host | fix, red first. The loop carries the feed | fix brief, fix 5 |
+| m2: three wiring lines of `main.py` have no test, and check 9 can't see the half-hour job at cadence `hour` | no code. `main()` has no test harness, which is the file's state before this task. The half-hour job is proven the first time a cadence is set to `half` on the live page; this session doesn't set it, because that makes the system more active | a line in the L9 report to the operator, and a work-inventory row at L10 |
+| m3: one page assertion passes on either of two texts | fix | fix brief, fix 2 |
+| m4: the grid and its bias rows are hidden when the specialist read fails or is empty | no change. It is as the plan wrote it and a test pins it; what the page shows then is a design question | work-inventory row at L10 |
+| m5: a comment names a file that doesn't exist | fix | fix brief, fix 3 |
+| m6: a run the store refuses ends a GENERATE NOW wait with no message | no change here. The message is text a trader reads, and the case needs the store to fail | work-inventory row at L10 |
+| m7: the two migration tests assert on mocked `op` calls | no change. `tests/test_migration_0022.py` has the same shape, so it is the house form | none |
+
+The fix brief is `tasks/intel-part2-review-fix-brief-2026-10-06.md`. Its fix 4 is the 12
+knip entries of "Gates after phase 6". The review's three open questions go to the operator
+with the L9 report; none blocks the merge.
 
 ## The requests
 
