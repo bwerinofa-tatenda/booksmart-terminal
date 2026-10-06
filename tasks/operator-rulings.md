@@ -11591,3 +11591,9 @@ take the deploy."
   to the operator.
 
 **Destination:** `tasks/nq-headroom-2026-10-06.md` (the spec and its STATUS).
+
+**A second message, the same sitting:** "ill go with your recommendation". I had offered four
+routes and recommended the first: profile the live NQ process before any change. So the operator
+went with a decision I recommended; it stays mine. The classifier refused the read again after
+that reply, so the commands go to the operator to run. Destination: the same spec, DECIDED and
+NEXT.

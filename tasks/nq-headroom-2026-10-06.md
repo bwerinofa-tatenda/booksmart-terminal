@@ -6,9 +6,12 @@
 - **LAST UPDATED:** 2026-10-06T09:59:24Z
 - **DONE:** the operator's go is recorded in `tasks/operator-rulings.md` (2026-10-06, the NQ
   headroom fix).
-- **NEXT:** the operator runs the profile in the section "The measurement that is blocked", or
-  allows this session to. The design starts from its output and from nothing else.
+- **NEXT:** the operator runs the first check of "The measurement that is blocked" from the
+  prompt with `!`, because the classifier refused it a second time after the operator's reply:
+  `docker compose --env-file .env.prod -p booksmart exec -T booksmart-nq sh -c "which py-spy; cat /proc/sys/kernel/yama/ptrace_scope; grep CapEff /proc/1/status; ls /proc/1/task | wc -l"`.
+  Its output decides the profile command. The design starts from the profile and nothing else.
 - **DECIDED:**
+  - The route is the live profile. The operator went with a decision I recommended (2026-10-06).
   - No change is designed before the profile. The offline harness accounts for under a third of
     the thread's load (P3), so a change chosen from it would be a guess at the other two thirds.
   - The contract isn't written yet, because its deliverable depends on what the profile shows. It
