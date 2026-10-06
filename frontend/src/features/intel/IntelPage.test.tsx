@@ -118,7 +118,7 @@ async function open(over: OpenOver = {}): Promise<{ ds: FakeDataSource; setFacts
     'outlook_runs',
     over.outlookReply ?? serve(runs.map((entry) => leanRun(entry.id, '30m', entry.closeS, entry.over))),
   );
-  ds.setReply('get_outlook_run', (params) => {
+  ds.setReply('get_outlook_run', (params: Record<string, unknown> | undefined) => {
     const entry = runs.find((r) => r.id === Number(params?.id));
     return entry === undefined
       ? { run: null }
