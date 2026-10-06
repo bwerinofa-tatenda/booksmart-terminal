@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** red and green are committed on the branch and the six mutants are killed. The full
-  suite and the review are running. Not merged, not deployed.
-- **LAST UPDATED:** 2026-10-06T09:26:31Z
+- **STATUS:** the review is back and its findings are fixed on the branch; the full suite is
+  running on the fixed tip. Not merged, not deployed.
+- **LAST UPDATED:** 2026-10-06T09:38:43Z
 - **DONE:**
   - `838b9c93` on `main`: this spec, the ruling, and the pointer in the track C plan.
   - `261793e9` on `queue-reserve`: the red tests. 3 failed, each for its stated reason (test 1
@@ -15,19 +15,20 @@
   - Mutants M1 to M6, each applied to `3d6837c4` and reverted: all killed. M1 by all three new
     tests, M2, M4 and M5 by test 2, M3 by tests 2 and 3, M6 by three tests of
     `test_book_eviction_unseed.py`. The script is scratchpad `mutants_2a305b44.py`.
-- **NEXT:** two things are running, started 2026-10-06T09:26Z.
-  1. The full suite and ruff in the worktree `D:\bs-worktrees\bs-queue-reserve` at `3d6837c4`,
-     as a background job of this session. Its output is scratchpad `suite-queue-reserve.txt`;
-     the last lines hold `pytest exit=` and `ruff exit=`. If the file has no `pytest exit=` line
-     and no python process runs, the job died: run it again, outside 13:25Z to 20:00Z.
-  2. A review by `opus-code-reviewer` of `ac0b2bc1..3d6837c4` on `queue-reserve`, against this
-     spec. Scope: `_enqueue_event` in `src/booksmart/feeds/nats_feed.py`, its callers, the
-     readers of the two counters, and `tests/feeds/test_queue_reserve.py`. Its report goes to
-     `docs/queue-surge-reserve-code-review-2026-10-06.md`; `ls` of that path shows whether it
-     left anything. Its line citations resolve with `git show 3d6837c4:<path>`.
-
-  Then: fix what the review finds in one batch, allocate the `Dnnn` row, and merge
-  `queue-reserve` into `main` if both are clean.
+  - The full suite at `3d6837c4`: `9299 passed, 1 skipped, 26 deselected`, exit 0; ruff passes.
+  - The review of `ac0b2bc1..3d6837c4`, `docs/queue-surge-reserve-code-review-2026-10-06.md`: no
+    blocker, two majors, five minors. Its lines resolve with `git show 3d6837c4:<path>`.
+  - `99c40c78` on `queue-reserve`: the review's two tests. 1 failed (one quote in 16), 4 passed.
+  - `89724216` on `queue-reserve`: the review fix. 530 passed over the feed and heatmap files.
+    Twelve mutants on it, all killed (the Mutants section).
+  - `506502c9` on `main`: the D637 row.
+- **NEXT:** one job is running, started 2026-10-06T09:36Z: the full suite and ruff in the worktree
+  `D:\bs-worktrees\bs-queue-reserve` at `89724216`, as a background job of this session. Its
+  output is scratchpad `suite-queue-reserve-2.txt`; the last lines hold `pytest exit=` and
+  `ruff exit=`. If the file has no `pytest exit=` line and no python process runs, the job died:
+  run it again, outside 13:25Z to 20:00Z. When both exits are 0, merge `queue-reserve` into
+  `main` with `git merge --no-ff queue-reserve`, run the feed test files on the merge, push, and
+  put the merge sha in D637's status cell and here.
 - **DECIDED:** see the section below.
 - **OPEN:** nothing blocks the work. The deploy is not this session's.
 
@@ -35,10 +36,16 @@
 
 **FROZEN:** 2026-10-06
 
+**AMENDED:** D637 the code review found that stopping quotes outright at 50,000 leaves the
+consumer a whole backlog against one frozen quote, so deliverable 1 lets one quote in 16 enter
+past that limit; check 3 names the test files, because the book-unseed mutant is killed by the
+existing file.
+
 Deliverables:
 
-1. `NatsFeed`'s event queue has a bound of 200,000 events, and a quote is admitted only while
-   fewer than 50,000 are queued. A trade or a book update is admitted up to the bound.
+1. `NatsFeed`'s event queue has a bound of 200,000 events. A quote is admitted while fewer than
+   50,000 are queued, and past that one quote in 16 is admitted, up to the bound. A trade or a
+   book update is admitted up to the bound.
 2. At the bound, the behaviour is today's: an arriving trade or book update evicts the head.
 3. The counters keep their meaning: a shed quote counts in `queue_overflow_drops` and in
    `queue_overflow_drops_by_type["bbo"]`; `dropped_from_queue_by_type` counts evictions only.
@@ -50,7 +57,8 @@ Checks that decide done:
    states, and passes after it.
 2. The existing queue tests pass with no edit: `tests/feeds`, `tests/integration/test_nats_feed.py`,
    `tests/integration/test_nats_feed_status.py`, `tests/heatmap/test_divergence.py`.
-3. Each mutant in the Mutants section is killed by a test in the new file.
+3. Each mutant in the Mutants section is killed by a test in the new file or in
+   `tests/feeds/test_book_eviction_unseed.py`.
 4. `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`
    pass in the worktree.
 5. A review by `opus-code-reviewer` of the branch range, with no open blocker, before the merge.
@@ -76,7 +84,7 @@ Anti-goals:
 | P4 | The queue's bound is 50,000 and it is set in one place. | measured | `Grep` for `_event_queue` under `src/booksmart`: one construction, `nats_feed.py:336` | 2026-10-06 |
 | P5 | Nothing outside the feed compares the queue depth with 50,000. The book repair reads the depth against its own `_REPAIR_MAX_DEPTH`. | measured | `Grep` for `event_queue_depth` and `50_000` under `src`, `config`, `scripts`, `frontend/src` | 2026-10-06 |
 | P6 | A queued trade holds about 206 bytes, a one-level book update 313, and a ten-level-a-side image 2,079. | measured | `tracemalloc` over 50,000 of each, scratchpad `evsize_2a305b44.py` | 2026-10-06 |
-| P7 | The existing queue tests arrange a queue of size 1 and send it quotes, trades and book updates. | measured | `Grep` for `asyncio.Queue(` under `tests`: three files, `maxsize=1` each | 2026-10-06 |
+| P7 | The existing queue tests arrange a queue of size 1 and send it quotes, trades, and book updates. | measured | `Grep` for `_event_queue =` under `tests`: three files, `maxsize=1` each | 2026-10-06 |
 | P8 | With 150,000 events of room above the quote limit, Monday's ES close loses no trade and no book update. | mechanism | P2: 77,122 arrivals fit even if the consumer took nothing in those 17 s | 2026-10-06 |
 | P9 | The same room covers NQ's in-session burst of 46,829 arrivals at a full queue. | mechanism | `docs/queue-bursts-diagnosis-2026-10-06.md`, the 14:34:52Z row; the count includes quotes, so the events that aren't quotes are fewer | 2026-10-06 |
 
@@ -127,6 +135,24 @@ Applied to the green code one at a time, each reverted, the whole new file re-ru
 | M5 | a shed quote isn't counted | test 2 |
 | M6 | the eviction no longer unseeds the book (the old guard, re-run) | `test_book_eviction_unseed.py` |
 
+After the review the set grew to twelve, applied to `89724216` (scratchpad `mutants2_2a305b44.py`),
+all killed. Test 4 is "one quote in 16 still enters" and test 5 is "at the bound".
+
+| # | Mutant | Killed by |
+|---|---|---|
+| N1 | trades and book updates stop at the quote limit | tests 1, 2, 3, 5 |
+| N2 | quotes have the whole bound | tests 2, 4 |
+| N3 | bound 128,000 with the same quote limit | test 5 |
+| N4 | bound 200,001 with the same quote limit | test 5 |
+| N5 | quote limit 50,001 | test 2 |
+| N6 | quote limit 49,999 | tests 2, 3, 4, 5 |
+| N7 | a quote with no room isn't counted | tests 2, 4, 5 |
+| N8 | the eviction no longer unseeds the book | three tests of `test_book_eviction_unseed.py` |
+| N9 | one quote in 8 | test 4 |
+| N10 | no quote enters past the limit | test 4 |
+| N11 | a sampled quote ignores the bound | test 5 |
+| N12 | at the bound everything is shed and nothing evicts | test 5 and the unseed tests |
+
 ## DECIDED
 
 - **Room, not a smarter eviction.** Evicting the oldest quote in place of the head needs a scan of
@@ -136,8 +162,19 @@ Applied to the green code one at a time, each reverted, the whole new file re-ru
   updates out would mean shedding the arriving update between the two limits, which changes what
   the heatmap's divergence monitor counts and when the book loses its seed. Sharing the room keeps
   every counter's meaning and also keeps the book seeded through the close (P1: 45,812 evictions).
-- **150,000 of room.** About twice P2's 77,122. Worst case in memory, by P6: 47 MB if every
-  reserved slot holds a one-level update. The cost is lag: a consumer that is behind by more
+- **One quote in 16 past the quote limit** (after the review's F1). Stopping quotes outright
+  left the consumer 100,000 or more events against one frozen quote, and the divergence monitor's
+  suppression ended with 50,000 of them still queued. At the close's mix, where quotes were 32%
+  of arrivals, one in 16 is a quote about every 50 events, which is what the old code's longest
+  run without a quote was in the reviewer's simulation (39 to 65).
+- **The review's minors.** F5 (three comments) and F6 (the unused attribute) are fixed in
+  `89724216`. F3 (the lag is unpriced) and F4 (the replay script's exclusion spans) are gates on
+  D637. F7 is corrected in this file.
+- **No second review round.** The fix is 13 lines in the function the review read, each new
+  behaviour has a test that failed first or a mutant that it kills, and twelve mutants were
+  applied to the fixed code.
+- **150,000 of room.** About twice P2's 77,122. In memory, by P6: 47 MB if every reserved slot
+  holds a one-level update, and up to 312 MB if every one held a ten-level image. The cost is lag: a consumer that is behind by more
   events delivers them later, complete. Today it delivers them holed.
 - **The quote limit stays 50,000**, so quote behaviour doesn't change.
 - **No prefactor commit.** No code moves between functions or files; the change is inside one
