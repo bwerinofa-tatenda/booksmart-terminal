@@ -10739,3 +10739,24 @@ Related: [[check-the-model-line-before-claiming-it]].
   further until the ruling is given.
 - **The tell.** A planner's return that reports commits or mutants, followed by a NEXT that names
   an implementer.
+
+---
+
+## 2026-10-06: a deploy I owned waited for a go while the operator was away
+
+- **What happened.** The operator gave this session the deploy of 2026-10-05 through session 0d,
+  and at 20:34:38Z told 0d: *"remind it to run the deploy at the right time, create a job if u
+  must"*. The time, the daily break, was already confirmed in the register. I ran every check,
+  then asked for a go in this session three times between 20:37Z and 20:45Z and let the break
+  close. The operator: *"that deployment was supposed to be done by a scheduled job like I asked -
+  i was off my desk at that time"*.
+- **Why it matters.** The checks were paid for and the deploy didn't run. Seven changes that the
+  operator had ruled on stayed unserved, and two other sessions held their work for an hour for
+  nothing.
+- **The rule.** A relay from a peer still isn't a go. So when an action I own has a clock on it,
+  my first message about it asks the one thing that decides it and says what happens if no answer
+  comes: "if I hear nothing by HH:MM, I do X". And when the operator's own recorded words name a
+  job, read that as the operator planning to be away, and ask at once whether the job is to run
+  the action itself.
+- **The tell.** A second message that asks the same question as the first, with a deadline
+  inside the hour.

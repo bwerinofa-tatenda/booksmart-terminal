@@ -11254,3 +11254,31 @@ My readings, not the operator's words.
 
 **Destination:** NEXT item 4 of `tasks/heatmap-and-large-trades-2026-10-04.md`, which names the
 owner; the reminders themselves are messages and leave no other file.
+
+## 2026-10-06, no deploy now, and the missed deploy was meant to run from a scheduled job
+
+<!-- vale off -->
+> no deploy now, that deployment was supposed to be done by a scheduled job like I asked - i was off my desk at that time
+<!-- vale on -->
+
+Given at 2026-10-06T04:11:46Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It answers my report that no deploy ran in the daily break of
+2026-10-05, and my question when to deploy what is on `main`.
+
+What is ruled. No deploy runs now. The deploy of 2026-10-05 was meant to run from a scheduled job
+with the operator away from the desk, and it is a correction: this session set no job and waited
+for a go that nobody was there to give.
+
+My readings, not the operator's words.
+
+- "like I asked" is the message to session 0d of 2026-10-05T20:34:38Z, in the entry above: "remind
+  it to run the deploy at the right time, create a job if u must". Session 0d read the job as one
+  that sends a reminder, and I read both of its relays as needing a go in this session. The
+  operator's reading is that the job runs the deploy.
+- "no deploy now" is about this hour. It names no next time, so the next deploy and whether a job
+  runs it are still the operator's to say, and I asked in the reply to this message.
+- I don't read it as a standing rule that a ruling given in another session is a go here. I asked
+  the operator that question too.
+
+**Destination:** `tasks/lessons.md`, 2026-10-06, "a deploy I owned waited for a go while the
+operator was away"; DECIDED and NEXT of `tasks/intel-redesign-part2-2026-10-05.md`.

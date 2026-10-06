@@ -23,9 +23,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T22:16:33Z (pasted), session `booksmart-terminal-dd`, with no
-  deploy run in the break. The update before it was at 20:40:00Z, with the checks before a
-  deploy that waited for the operator's go.
+- **LAST UPDATED:** 2026-10-06T04:12:05Z (pasted), session `booksmart-terminal-dd`, with the
+  operator's correction about the missed deploy. The update before it was at
+  2026-10-05T22:16:33Z, with no deploy run in the break.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -255,6 +255,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     the operator's go here, and its checks are run again then: the suite's result above is for
     `6068ab6b` only. Session da reports a test leg in `D:\bs-worktrees\bs-vp-roster` that reads
     the deploy guard and stops by 13:25Z on 2026-10-06; that is its message, not my measurement.
+  - The operator at 2026-10-06T04:11:46Z: no deploy now, and the deploy of 2026-10-05 was meant
+    to run from a scheduled job while the operator was away (register, 2026-10-06, "no deploy
+    now, and the missed deploy was meant to run from a scheduled job"). It is a correction, and
+    the lesson is in `tasks/lessons.md` under 2026-10-06. No job is set. I asked the operator at
+    04:12Z whether a job runs the deploy in the break of 2026-10-06, 21:00Z to 22:00Z.
 - **OPEN:** with the operator, from the plan's "For the operator" table:
   - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
     state that the signal slot reads afterwards, so it can change a signal's geometry. That makes
