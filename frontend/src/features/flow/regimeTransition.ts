@@ -143,7 +143,7 @@ export function parseRegimeTransition(row: Record<string, unknown>): RegimeTrans
 
 /**
  * Compact hold duration from MINUTES, on the same unit ladder the rest of the app uses for
- * age (`lib/units.ts:ageLabel`): `47m` / `2h` / `3d`. Coarse on purpose — the decision the
+ * age: `47m` / `2h` / `3d`. Coarse on purpose — the decision the
  * number serves is fresh-vs-established, and `1h` vs `1h50m` does not change it. null → "—".
  */
 export function fmtHold(minutes: number | null): string {
