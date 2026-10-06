@@ -25,7 +25,7 @@ export function FusionLine({
 }) {
   const line = fusion === null ? null : fusionLine(fusion);
   return (
-    <section className="itl-panel" aria-label="Fusion">
+    <section className="itl-panel itl-solo" aria-label="Fusion">
       <div className="itl-hd">
         <h2>Fusion</h2>
         {line === null ? (

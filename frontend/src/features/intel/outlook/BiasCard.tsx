@@ -77,7 +77,7 @@ function leanClass(lean: string | null): string {
 }
 
 function factDomId(id: string): string {
-  return `itl-fact-${id}`;
+  return `intel-fact-${id}`;
 }
 
 /** W3 for a scheduled run, W4 for a run on demand. */
@@ -149,18 +149,20 @@ function FoldButton({
 function ReasonList({
   word,
   entries,
+  list,
   onFamily,
   onOpen,
 }: {
   word: string;
   entries: readonly Entry[];
+  list?: string;
   onFamily: (family: string | null) => void;
   onOpen: (id: string) => void;
 }) {
   return (
     <Fragment>
       <span className="itl-k">{word}</span>
-      <ul className="itl-rs">
+      <ul className={list === undefined ? 'itl-rs' : `itl-rs ${list}`}>
         {entries.map((entry) => (
           <li key={entry.text}>
             <span>
@@ -246,10 +248,11 @@ function Answer({
       {reasoning && (
         <div className="itl-foldin">
           <ReasonList word="Reasons for" entries={forReason} onFamily={onFamily} onOpen={openFact} />
-          <ReasonList word="Reasons against" entries={against} onFamily={onFamily} onOpen={openFact} />
+          <ReasonList word="Reasons against" entries={against} list="itl-against" onFamily={onFamily} onOpen={openFact} />
           <ReasonList
             word="What would change it"
             entries={wouldChange}
+            list="itl-chg"
             onFamily={onFamily}
             onOpen={openFact}
           />
