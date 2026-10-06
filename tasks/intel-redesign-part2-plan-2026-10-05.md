@@ -17,7 +17,7 @@ key, and the deploy), which aren't a phase.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-06
 
 ### Deliverables
 

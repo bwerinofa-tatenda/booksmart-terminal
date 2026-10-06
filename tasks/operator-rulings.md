@@ -11319,3 +11319,46 @@ My readings, not the operator's words.
 the ruling, M2 rewritten), the premises, the decision on the source of the session price change,
 the `cells` shape, phase 1, and step 5.27; DECIDED, NEXT and OPEN of
 `tasks/intel-redesign-part2-2026-10-05.md`.
+
+## 2026-10-06, the go for the intel implementation: backend in the main thread, frontend to Space Bunny
+
+<!-- vale off -->
+> I want you to do the backend work here in the main thread using the model here, and then the frontend work you will send to spacebunny via opencode zen(free) pause before the review. This is a go on implementation
+<!-- vale on -->
+
+Given at 2026-10-06T05:34:10Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It follows the table of the plan's phases that the operator
+asked for at 05:17:43Z, which marks phases 1 to 4 as backend and phases 5 and 6 as frontend.
+
+What is ruled. The implementation of `tasks/intel-redesign-part2-plan-2026-10-05.md` starts. The
+backend work is done by this session itself, on its own model. The frontend work goes to Space
+Bunny through opencode's Zen free tier. The work pauses before the review.
+
+My readings, not the operator's words.
+
+- "the model here" is this session's model as it runs: Opus 5.5 (`claude-opus-5-5`) at the effort
+  the operator set at 04:28Z, xhigh. No implementer agent is dispatched for the backend.
+- "the backend work" is phases 1 to 4 whole, with the two frontend files that phase 1 edits (the
+  WebSocket contract file and the mock history sample, steps 1.9 and 1.10), because they pin the
+  backend's contract and the phase isn't green without them. "the frontend work" is phases 5 and 6.
+- "spacebunny via opencode zen(free)" is the model `opencode/space-bunny-free`, which `opencode
+  models` lists on this host (opencode 1.18.34, read at 05:36Z). It runs through `opencode run` in
+  the task's worktree on brief files, as earlier opencode legs did.
+- The routing is for this task. `AGENTS.md` and `~/.claude/CLAUDE.md` keep `sonnet-implementer-high`
+  as the default route, and I change neither.
+- "pause before the review" is a stop before step L1, the code review. When phase 6's gates are
+  done I report and stop. The review is offered and not started, and so is everything after it: the
+  merge (L4), the key (L6), and the deploy (L8) each still need their own word.
+- The go covers the deletions table (R7), which the plan puts inside the implementation's go.
+- The go covers the capture of step 2.1b. The plan gave it a go of its own (R12), but it is one
+  read-only read of the production database that phase 2 can't pass without, and the operator
+  told me to do the backend work. If the permission system refuses it, R12 stands: it goes to the
+  operator and isn't routed around.
+- The gates stay with this session for the frontend legs, as the plan has them: `npx tsc -b`, a
+  whole `npx vitest run`, lint, knip, and every commit's review before the next brief.
+- The message doesn't answer the two deploy questions (a job for the daily break of 2026-10-06,
+  and whether another session's recorded instruction counts here). The stated default holds: no
+  job is set and nothing deploys without the operator's word in this session.
+
+**Destination:** STATUS, NEXT, DECIDED, and OPEN of `tasks/intel-redesign-part2-2026-10-05.md`;
+the `**FROZEN:**` line of the plan's CONTRACT.

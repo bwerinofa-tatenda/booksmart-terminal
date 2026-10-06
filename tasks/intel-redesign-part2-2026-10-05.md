@@ -6,7 +6,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the plan is written and amended, and nothing has started. At 2026-10-06T04:28:11Z
+- **STATUS:** the implementation has its go (operator, 2026-10-06T05:34:10Z) and is starting.
+  This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
+  `opencode/space-bunny-free`; the work stops before the code review (L1). The CONTRACT is
+  frozen with the date 2026-10-06. No product code exists yet. Before the go: at
+  2026-10-06T04:28:11Z
   the operator accepted the plan's 20 departures from the mockup except M2: the delta card's
   `session` cell shows the session's points, and the backend carries them. The plan is amended
   for it (9,076 lines; 183 premises, 56 decisions, 97 steps, 28 risks, 65 notes) and stops
@@ -27,9 +31,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T04:49:53Z (pasted), session `booksmart-terminal-dd`, with the
-  operator's ruling on table M and the plan's amendment for M2. The update before it was at
-  2026-10-06T04:12:05Z, with the operator's correction about the missed deploy.
+- **LAST UPDATED:** 2026-10-06T05:34:23Z (pasted), session `booksmart-terminal-dd`, with the
+  operator's go and its routing. The update before it was at 2026-10-06T04:49:53Z, with the
+  ruling on table M and the plan's amendment for M2.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -91,29 +95,35 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     2026-10-06T04:28:11Z in the register; the plan amended for it (K55, K56, P174 to P183,
     steps 1.11 to 1.14, R26 to R28, N65, and the dated amendments that its status block lists);
     and this log.
-- **NEXT:** the operator's go for the implementation, in words. Also with the operator: whether
-  a job runs the deploy of what is on `main` in the daily break of 2026-10-06, 21:00Z to 22:00Z,
-  and whether a deploy instruction given in another session and recorded in the register counts
-  as a go here. The default, stated to the operator: no job is set and nothing deploys without
-  the operator's word in this session. Nothing runs, so there is nothing to wait for and nothing
-  to collect.
+  - The commit that carries this line: the operator's go of 2026-10-06T05:34:10Z in the
+    register (`tasks/operator-rulings.md`, 2026-10-06, "the go for the intel implementation:
+    backend in the main thread, frontend to Space Bunny"); the CONTRACT's `**FROZEN:**
+    2026-10-06` line; and this log.
+- **NEXT:** create the worktree (`git worktree add D:/bs-worktrees/bs-intel-part2 -b intel-part2
+  main`, then the junction of the plan's "The worktree and its base"), measure the baselines of
+  the plan's table in it, write them under "Baselines" below, and start phase 1 at step 1.1 R.
+  Nothing runs outside the tree. A cold reader finds how far the backend got with `git -C
+  D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
+  the plan, in the plan's order, so the next step is the one after the last commit.
 
-  On the go, in this order:
-  1. The CONTRACT's `**FROZEN:**` line gets its date, and the plan is committed. The pass over
-     the plan that this item used to hold is done (K38, "For the operator", R1, R21, and table
-     M with M2).
-  2. The test baselines (R14), which are the dispatching session's. They are heavy, so they run
-     outside the deploy hold under DECIDED: between 20:00Z and 20:55Z on 2026-10-05, or after the
-     other session's deploy has ended.
-  3. The worktree `D:/bs-worktrees/bs-intel-part2` on branch `intel-part2` (K37), and a brief
-     file under `tasks/` for phase 1.
-  4. `sonnet-implementer-high` on that brief, with a one-line prompt, logged here with its four
-     facts in the turn of the dispatch.
+  The order from here:
+  1. Phases 1 to 4 in this session, step by step as the plan writes them, with the caller's
+     gates after each phase and this log updated at each phase's end. Step 2.1b's capture runs
+     inside phase 2.
+  2. Before the first frontend leg: the Zen page's data terms for `opencode/space-bunny-free`
+     are read and stated to the operator in the reply, a one-leg probe shows that the route
+     answers, and the brief file for steps 5.1 to 5.18 is written under `tasks/`.
+  3. Three frontend legs, as the plan's dispatches have them (5.1 to 5.18; 5.19 to 5.32; phase
+     6), each logged here with its four facts in the turn it starts, each followed by this
+     session's gates.
+  4. Stop before L1 and report.
 
-  The later gos still come one at a time, each in words (ruling 2026-09-22): the capture of
-  step 2.1b (R12), the merge (L4), and the deploy (L8). The code review of L1 stays, because the
-  ruling of 19:44:29Z names the plan review only. The key is written at L6, in the sitting of
-  the deploy.
+  The later gos still come one at a time, each in words (ruling 2026-09-22): the code review
+  (L1), the merge (L4), and the deploy (L8). The key is written at L6, in the sitting of the
+  deploy. Still with the operator: whether a job runs the deploy of what is on `main` in the
+  daily break of 2026-10-06, 21:00Z to 22:00Z, and whether a deploy instruction given in another
+  session counts as a go here. The default holds: no job is set and nothing deploys without the
+  operator's word in this session.
 
   A cold reader first checks that the commit that carries this line is on `origin/main`
   (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`), and that the
@@ -294,8 +304,19 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     `Dnnn` is allocated at the commit of step 1.14.
   - No review of the amendment (rule of 2026-09-23, need check): it is plan text, the operator
     ruled out a plan review, and the code review of L1 covers what it adds.
+  - The go and its routing (operator, 2026-10-06T05:34:10Z): the backend is written in this
+    session on its own model (Opus 5.5 at xhigh), the frontend goes to Space Bunny through
+    opencode's Zen free tier, and the work pauses before the review. The routing is for this
+    task; the rule files keep `sonnet-implementer-high` as the default.
+  - My readings of the go, which are in the register entry (D298). The backend is phases 1 to 4
+    whole, with phase 1's two frontend files. The frontend is phases 5 and 6. The model is
+    `opencode/space-bunny-free`. The go covers the deletions table and the capture of step
+    2.1b, and it covers no review, merge, key, or deploy.
+  - The plan's "implementer's rules" bind this session for the backend as they would a leg,
+    apart from the ones that only separate a leg from its caller (the first-command check and
+    the limit to file-scoped commands).
 - **OPEN:** with the operator:
-  - The go for the implementation, and each later go, in words.
+  - Each later go, in words: the code review, the merge, and the deploy.
   - The two deploy questions under NEXT.
 
   Closed by the operator at 19:44:29Z: the plan review (none), and the spend figure (not needed;
