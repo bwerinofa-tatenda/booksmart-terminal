@@ -323,6 +323,22 @@ async def test_specialist_findings_degraded_and_null_cycle_id(store) -> None:
     assert row["confidence"] is None
 
 
+async def test_specialist_findings_carry_cells(store) -> None:
+    bd, api = store
+    delta_cells = {"timeframes": [], "session_delta": 5.0}
+    await _add(
+        bd,
+        _finding(BASE, "cyc-0", "cumulative_delta", cells=delta_cells),
+        _finding(BASE, "cyc-0", "svi"),
+    )
+    out = await api.get_history(
+        {"domain": "specialist_findings", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    by_key = {row["specialist_key"]: row for row in out["rows"]}
+    assert by_key["cumulative_delta"]["cells"] == delta_cells
+    assert by_key["svi"]["cells"] is None
+
+
 # ── fusion_panels: flow_vote passthrough (no server-side parse) ────────────────
 
 

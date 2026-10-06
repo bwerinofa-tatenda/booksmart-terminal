@@ -62,7 +62,7 @@
     "signal_events": ["timestamp", "signal_id", "update_type", "target_index", "instrument", "signal_type", "confidence"],
     "market_briefs": ["id", "created_at", "brief_type", "killzone"],
     "coverage": ["data_type", "instrument", "start_ts", "end_ts", "source"],
-    "specialist_findings": ["generated_at", "cycle_id", "panel_id", "specialist_key", "bias", "state", "trajectory", "confidence", "one_line", "primary_level", "primary_level_role", "degraded", "failure_class", "retry_count", "latency_ms", "provider", "model"],
+    "specialist_findings": ["generated_at", "cycle_id", "panel_id", "specialist_key", "bias", "state", "trajectory", "confidence", "one_line", "primary_level", "primary_level_role", "degraded", "failure_class", "retry_count", "latency_ms", "provider", "model", "cells"],
     "fusion_panels": ["generated_at", "cycle_id", "panel_id", "alignment_score", "dimensions_aligned", "long_alignment_score", "short_alignment_score", "dominant_side", "shared_level_weight", "flow_vote", "cycle_mode", "cycle_complete"],
     "staging_market_briefs": ["generated_at", "cycle_id", "panel_id", "session", "dimensions_aligned", "code_dimensions_aligned", "directive_ok", "directive_repaired", "content"],
     "mech_directives": ["generated_at", "cycle_id", "panel_id", "brief_mode", "bias", "brain_bias", "match_bias"],
