@@ -40,6 +40,7 @@ from booksmart.core.booksmart_data_models import (
     StagingFusionPanelModel,
     StagingMarketBriefModel,
     StagingMechDirectiveModel,
+    StagingSpecialistFindingModel,
 )
 from booksmart.core.event_bus import EventBus
 from booksmart.core.market_hours import ET_TZ
@@ -177,11 +178,17 @@ def _staging_binding() -> SignalRepoBinding:
 
 
 def _specialist(
-    brief_mode: str, dims: int, *, mech_dimensions_enabled: bool = False
+    brief_mode: str,
+    dims: int,
+    *,
+    mech_dimensions_enabled: bool = False,
+    session_change=None,
 ) -> AIOrchestrator:
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", _ScriptedProvider(dims))
+    extra = {} if session_change is None else {"session_change": session_change}
     return AIOrchestrator(
+        **extra,
         mech_dimensions_enabled=mech_dimensions_enabled,
         provider_manager=providers,
         context_engine=_StubContext(),
@@ -248,6 +255,14 @@ async def _fusion_rows(bd):
         return (
             await db.execute(select(StagingFusionPanelModel))
         ).scalars().all()
+
+
+async def _finding_rows(bd) -> dict:
+    async with bd.get_bd_session() as db:
+        rows = (
+            await db.execute(select(StagingSpecialistFindingModel))
+        ).scalars().all()
+    return {row.specialist_key: row for row in rows}
 
 
 async def _brief_rows(bd):
@@ -885,6 +900,75 @@ async def test_the_mechanical_cycle_makes_no_paid_panel_call(_init_bd, monkeypat
     monkeypatch.setattr(orch._specialist_runtime, "generate_panel", _boom)
 
     assert await _run_bias_cycle(orch) is not None
+
+
+class _SessionPoints:
+    def __init__(self, result) -> None:
+        self._result = result
+
+    def get_session_points(self, *, now_epoch=None):
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+async def test_the_bias_cycle_stores_the_cells_of_its_own_context(_init_bd, monkeypatch):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist("mech", _code_dims(), mech_dimensions_enabled=True)
+
+    await _run_bias_cycle(orch)
+
+    rows = await _finding_rows(_init_bd)
+    cells = rows["cumulative_delta"].cells
+    assert cells is not None, "the cycle stored no cells on the cumulative_delta row"
+    assert cells["timeframes"][0]["tf"] == "5m"
+    assert cells["timeframes"][0]["delta"] == 200
+    assert cells["timeframes"][0]["points"] == 6.0
+    assert cells["session_delta"] is None
+    assert cells["session_points"] is None
+    assert rows["svi"].cells is None
+
+
+async def test_the_bias_cycle_stores_the_session_points_of_its_provider(
+    _init_bd, monkeypatch
+):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist(
+        "mech",
+        _code_dims(),
+        mech_dimensions_enabled=True,
+        session_change=_SessionPoints(14.5),
+    )
+
+    await _run_bias_cycle(orch)
+
+    cells = (await _finding_rows(_init_bd))["cumulative_delta"].cells
+    assert cells is not None, "the cycle stored no cells on the cumulative_delta row"
+    assert cells["session_points"] == 14.5, (
+        "the cycle didn't store the provider's session points: "
+        f"{cells['session_points']!r}"
+    )
+
+
+async def test_a_failing_session_points_provider_does_not_stop_the_cycle(
+    _init_bd, monkeypatch
+):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist(
+        "mech",
+        _code_dims(),
+        mech_dimensions_enabled=True,
+        session_change=_SessionPoints(RuntimeError("no bars")),
+    )
+
+    await _run_bias_cycle(orch)
+
+    rows = await _finding_rows(_init_bd)
+    assert "cumulative_delta" in rows, "the cycle stored no cumulative_delta row"
+    cells = rows["cumulative_delta"].cells
+    assert cells["session_points"] is None
+    assert cells["timeframes"][0]["tf"] == "5m"
+    assert len(await _fusion_rows(_init_bd)) == 1
 
 
 # ── measuring vs putting in force — the two questions the flag conflates ─────
