@@ -8,21 +8,21 @@ const HEADER_SIZE = 40;
 const ENTRY_SIZE = 4;
 
 /** Grid quantum in ms, so a slot's absolute index is its epoch over this. */
-export const COLUMN_MS = 50;
+const COLUMN_MS = 50;
 
 /** BKH2 `row_count`, which is a quarter of the texture height. */
-export const ROW_COUNT = 1024;
+const ROW_COUNT = 1024;
 
 /** A multiple of COLUMN_MS, so slot N lands on grid index EPOCH0 / 50 + N. */
-export const EPOCH0 = 1_700_000_000_000;
+const EPOCH0 = 1_700_000_000_000;
 
 export const BASE_TICK = 20_000;
-export const SCALE_REF = 1000;
+const SCALE_REF = 1000;
 
 /** Rows either side of the mid. The viewport puts these around texture row
  *  2048, and so around the middle of the canvas, where a gate samples. */
-export const LEVEL_FIRST = 448;
-export const LEVEL_LAST = 575;
+const LEVEL_FIRST = 448;
+const LEVEL_LAST = 575;
 
 /** Ticks between a column's own base and the texture base the engine adopts
  *  for it, one column being its own union so `viewportBaseFor` splits the spare

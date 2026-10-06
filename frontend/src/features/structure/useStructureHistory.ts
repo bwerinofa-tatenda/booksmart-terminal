@@ -48,7 +48,7 @@ export interface KeyLevelHistory {
 
 const KEY_LEVELS_COLD: KeyLevelHistory = { rows: [], status: 'loading' };
 
-export const useKeyLevelCache = createViewCache<KeyLevelHistory>();
+const useKeyLevelCache =createViewCache<KeyLevelHistory>();
 
 /** Hydrate + refresh the KeyLevels rows (ISO `timestamp` coerced to epoch). */
 export function useKeyLevelHistory(product: ProductId, enabled = true): KeyLevelHistory {
@@ -124,7 +124,7 @@ const EMPTY_VP_SNAPSHOT: Omit<VolumeProfileSnapshot, 'status'> = {
 
 const VP_COLD: VolumeProfileSnapshot = { ...EMPTY_VP_SNAPSHOT, status: 'loading' };
 
-export const useVolumeProfileCache = createViewCache<VolumeProfileSnapshot>();
+const useVolumeProfileCache =createViewCache<VolumeProfileSnapshot>();
 
 /** Hydrate + refresh the newest persisted volume-profile snapshot's bins, date + levels. */
 export function useVolumeProfileSnapshot(product: ProductId, enabled = true): VolumeProfileSnapshot {

@@ -81,7 +81,7 @@ interface CobBlockView {
   side: string;
 }
 
-export interface ReactionView {
+interface ReactionView {
   levelPrice: number;
   kind: string;
   tier: string;
@@ -176,7 +176,7 @@ const COLD: LiveSnapshot = {
   fallbackDate: null,
 };
 
-export const useStructureLiveCache = createViewCache<LiveSnapshot>();
+const useStructureLiveCache =createViewCache<LiveSnapshot>();
 
 function patchSnapshot(product: ProductId, p: Partial<LiveSnapshot>): void {
   const c = useStructureLiveCache.getState();

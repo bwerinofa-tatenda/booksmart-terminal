@@ -268,7 +268,7 @@ export type MarkHit = MarkGeom &
 /** The contract roll as the marker overlay knows it (MH7). A moment and nothing else:
  *  `HELLO.product.roll_epoch` is a number, and which contract it rolled FROM is not on
  *  the wire, so the card cannot name the two months without new server data. */
-export interface RollMark {
+interface RollMark {
   /** roll epoch seconds, the SERVER's. */
   t: number;
 }
@@ -289,7 +289,7 @@ export type BandEntry = BandGeom &
 
 /** A picked band, carrying the point the card is anchored against. Computed at pick
  *  time from the pointer, because a level spans the plot and has no single point. */
-export type BandHit = BandEntry & { x: number; y: number };
+type BandHit =BandEntry & { x: number; y: number };
 
 /** Anything the marker hover can publish. */
 export type HoverHit = MarkHit | BandHit;

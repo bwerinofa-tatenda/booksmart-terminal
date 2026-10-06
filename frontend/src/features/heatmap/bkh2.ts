@@ -17,17 +17,16 @@
  * this one.
  */
 
-export const MAGIC = 'BKH2';
-export const HEADER_SIZE = 40;
-export const ENTRY_SIZE = 4;
+const MAGIC = 'BKH2';
+const HEADER_SIZE = 40;
+const ENTRY_SIZE = 4;
 
-export const FLAG_RESYNC = 0x01;
+// 0x01 (resync) and 0x40 (partial) are in the frame table; nothing here reads them.
 export const FLAG_UNSEEDED = 0x02;
 export const FLAG_SATURATED = 0x04;
 export const FLAG_SUSPECT = 0x08;
 export const FLAG_DIVERGED = 0x10;
 export const FLAG_UNCONFIRMED = 0x20;
-export const FLAG_PARTIAL = 0x40;
 export const FLAG_NO_MID = 0x80;
 
 const SIDE_BIT = 0x8000;

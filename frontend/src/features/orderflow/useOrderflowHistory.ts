@@ -78,7 +78,7 @@ const IDLE: RawResult = { rows: [], status: 'idle', truncated: false };
 
 /** Keyed `{product}|{since}-{before}`: cached LIVE rows must never satisfy a RANGE
  *  mount, or the picker would look as though it had been ignored. */
-export const useOrderflowHistoryCache = createViewCache<RawResult>();
+const useOrderflowHistoryCache =createViewCache<RawResult>();
 
 /**
  * Page one domain older until an empty page, a page with no NEW rows, the five-page

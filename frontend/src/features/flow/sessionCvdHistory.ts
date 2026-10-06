@@ -34,7 +34,7 @@ import type { SessionSpec } from '../../types/hello';
 const DAY_S = 86_400;
 
 /** Instances of the live session to SHOW. */
-export const PRIOR_COUNT = 4;
+const PRIOR_COUNT = 4;
 
 /** Trading days walked back to find `PRIOR_COUNT` instances. Weekends and holidays hold no
  *  rows and cannot be predicted from the specs, so the walk is longer than the count and the
@@ -82,7 +82,7 @@ export interface SessionCvdRow extends SessionWindow {
 /** `idle` until the first load lands — the module renders no list at all rather than an empty
  *  one. A RELOAD keeps the previous rows up: they are the same product's and only a session
  *  old, and unmounting the block on every killzone rollover would flicker the card. */
-export type SessionCvdStatus = 'idle' | 'ready';
+type SessionCvdStatus ='idle' | 'ready';
 
 export interface SessionCvdHistory {
   today: readonly SessionCvdRow[];

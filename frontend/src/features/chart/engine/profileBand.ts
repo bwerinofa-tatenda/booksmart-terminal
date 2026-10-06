@@ -135,7 +135,7 @@ const TAG_PAD_Y = 1;
  *  that `strong` implies (VD13: 1.0 inside the value area, 0.34 outside). `acc` left the
  *  set with ruling 2: the volume remainder is grey on every row, so the accent is the
  *  POC LINE's colour and no bar's. */
-export type ProfileTone = 'mid' | 'ink' | 'bull' | 'bear';
+type ProfileTone ='mid' | 'ink' | 'bull' | 'bear';
 
 export interface ProfileBandRect {
   x: number;

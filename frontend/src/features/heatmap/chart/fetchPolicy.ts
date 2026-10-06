@@ -19,7 +19,7 @@ export interface Coverage {
   maxColumns: number;
 }
 
-export const REFETCH_SPAN_RATIO = 0.25;
+const REFETCH_SPAN_RATIO = 0.25;
 
 /**
  * How much wider a plot has to get before the coarser grid is worth a request.
@@ -27,7 +27,7 @@ export const REFETCH_SPAN_RATIO = 0.25;
  * One-sided by design: a narrower plot is already being served a grid finer
  * than it can draw, so only growth is a reason to ask again.
  */
-export const REFETCH_BUDGET_RATIO = 1.5;
+const REFETCH_BUDGET_RATIO = 1.5;
 
 export function needsRefetch(
   cov: Coverage | null,

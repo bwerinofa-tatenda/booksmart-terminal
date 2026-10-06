@@ -15,7 +15,7 @@
 import { biasSplit, type UoaRow } from './optionsLogic';
 
 /** "the last 100 events" — the operator's window, verbatim. */
-export const BIAS_WINDOW = 100;
+const BIAS_WINDOW = 100;
 
 export function UoaBiasSplit({ rows }: { rows: readonly UoaRow[] }) {
   const s = biasSplit(rows, BIAS_WINDOW);

@@ -90,7 +90,7 @@ function freshByProduct(): Record<ProductId, ProductChartSettings> {
  *  `ProductChartSettings`, because zustand's default merge is shallow: a stored
  *  `byProduct` replaces the default one whole, so a field absent from the blob
  *  rehydrates `undefined` and not its default (D453 F1). */
-export const CHART_SETTINGS_VERSION = 3;
+const CHART_SETTINGS_VERSION = 3;
 
 /**
  * Map every persisted product through the coercion; a shapeless blob to defaults.

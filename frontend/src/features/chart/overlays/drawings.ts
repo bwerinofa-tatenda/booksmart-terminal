@@ -26,10 +26,10 @@ import type { DrawContext, Overlay } from '../engine/types';
 import { tsToFracIndex } from './format';
 
 /** §1 body tolerance (px). */
-export const BODY_HIT_PX = 6;
+const BODY_HIT_PX = 6;
 /** §2 endpoint tolerance (px) — larger than the body's, and tested first, so a grab
  *  near an end always resizes instead of translating the whole line. */
-export const HANDLE_HIT_PX = 8;
+const HANDLE_HIT_PX = 8;
 /** Drawn handle radius. Smaller than its 8 px grab radius on purpose: the target is
  *  meant to be forgiving, the glyph is not meant to be loud. */
 const HANDLE_DRAW_PX = 4;
@@ -44,7 +44,7 @@ export interface DrawingsPaintState {
 }
 
 /** Which part of a drawing a press landed on. */
-export type HitPart = 'a' | 'b' | 'body';
+type HitPart ='a' | 'b' | 'body';
 
 export interface DrawingHit {
   id: string;

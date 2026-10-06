@@ -49,7 +49,7 @@ export function isOpenIgnoringBreaks(cal: MarketCalendar, ms: number): boolean {
 }
 
 /** The newest session close at or before `ms`; `ms` itself if the walk runs out. */
-export function lastCloseMs(cal: MarketCalendar, ms: number): number {
+function lastCloseMs(cal: MarketCalendar, ms: number): number {
   const f = etFields(ms);
   const close = minutes(cal.close);
   let date = Date.UTC(f.year, f.month - 1, f.day) / 1000;
@@ -74,7 +74,7 @@ export function lastCloseMs(cal: MarketCalendar, ms: number): number {
 }
 
 /** The trade date `n` trading days before `tradeDateEpoch` (epoch SECONDS). */
-export function stepBackTradingDates(
+function stepBackTradingDates(
   cal: MarketCalendar,
   tradeDateEpoch: number,
   n: number,

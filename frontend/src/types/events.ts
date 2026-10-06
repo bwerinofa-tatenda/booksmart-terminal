@@ -323,7 +323,7 @@ export interface LargeTradeEvent {
   trade_id: string | number;
 }
 
-export interface LargeTradeFtEvent {
+interface LargeTradeFtEvent {
   eventType: 'LARGE_TRADE_FT';
   ts: number;
   instrument: string;

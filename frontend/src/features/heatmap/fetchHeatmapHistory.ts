@@ -22,7 +22,7 @@ import type { HeatmapHistoryColumn } from './column';
 // unaffected by the move. Its home is `column.ts`; see the note there.
 export type { HeatmapHistoryColumn } from './column';
 
-export const ACTION = 'get_heatmap_columns';
+const ACTION = 'get_heatmap_columns';
 
 /**
  * How many pages one call will walk before it stops and says so.
