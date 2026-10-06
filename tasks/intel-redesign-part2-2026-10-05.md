@@ -26,8 +26,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   stalled inside step 5.28 at 08:53:09Z, when the provider refused its model with
   `Rate limit exceeded`. It wrote nothing for 22 minutes, and this session stopped it at
   09:15:04Z, the time it had given the operator ("Phase 5, leg 3"). A one-request probe at
-  09:12:36Z was refused the same way, so no leg is running: leg 3b, which finishes step 5.28
-  and writes steps 5.29 to 5.32, goes out when a probe is answered (NEXT). The work
+  09:12:36Z was refused the same way, and one at 09:20Z. At about 09:22Z the operator ruled a
+  switch of the implementer to Space Bunny on the Go subscription, if Go carries it. It does
+  (`opencode-go/space-bunny` answered a probe at 09:23:23Z), and **leg 3b runs on it since
+  09:23:40Z**: it finishes step 5.28 and writes steps 5.29 to 5.32 (NEXT). The work
   is on branch `intel-part2` in the worktree
   `D:\bs-worktrees\bs-intel-part2`, 89 commits over `53e19be1`, HEAD `124823eb`, with the two
   components of step 5.28 written and untracked beside it, not pushed and
@@ -35,7 +37,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
   This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
-  `opencode/space-bunny-free`; the work stops before the code review (L1). The CONTRACT is
+  `opencode/space-bunny-free` up to leg 3 and to `opencode-go/space-bunny` from leg 3b; the
+  work stops before the code review (L1). The CONTRACT is
   frozen with the date 2026-10-06. Before the go: at
   2026-10-06T04:28:11Z
   the operator accepted the plan's 20 departures from the mockup except M2: the delta card's
@@ -58,9 +61,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T09:16:23Z (pasted), session `booksmart-terminal-dd`, after the
-  stop of leg 3, with no leg running. The update before it was at 2026-10-06T08:40:41Z, at
-  the dispatch of leg 3.
+- **LAST UPDATED:** 2026-10-06T09:23:40Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 3b on the Go route. The update before it was at 2026-10-06T09:16:23Z,
+  after the stop of leg 3.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -200,26 +203,24 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   mend, stalled on the provider's rate limit at 08:53:09Z inside step 5.28, and was stopped
   by this session at 09:15:04Z. No `opencode` process was left at 09:15:16Z. Its report is
   `D:\bs-worktrees\intel-part2-leg3-report.md`, with rows up to step 5.27, and its console
-  output is `leg3-out.txt`. **Nothing is running outside the tree.** The frontend's next
-  action is one thing, in two parts:
-  - **Probe the route, and dispatch leg 3b when the probe is answered.** The probe is one
-    request, run as a background task of this session from an empty directory of its
-    scratchpad: `opencode run -m opencode/space-bunny-free --agent build "Reply with the one
-    word ok and nothing else"`, with the console sent to a file. An answer puts `ok` in that
-    file and the task ends. A refusal puts nothing after the header line, hangs, and adds one
-    line to `~/.local/share/opencode/log/opencode.log` that matches
-    `modelID=space-bunny-free.*Rate limit`; the probe's task is then stopped. Two such lines
-    exist at 09:13Z: the leg's, at 08:53:09Z, and the first probe's, at 09:12:36Z. This
-    session probes about every ten minutes. **No other route is ruled**, so while the probe
-    is refused the frontend waits, and the operator has been asked whether to switch the
-    implementer (OPEN).
-  - **Leg 3b, what it is:** `opencode run -m opencode/space-bunny-free --variant max --agent
+  output is `leg3-out.txt`. **Leg 3b is running outside the tree**, dispatched at
+  2026-10-06T09:23:40Z. When it ends, read its commits and its report:
+  - **The route changed by operator ruling** (about 09:22Z, in the register): the free Zen
+    model refused a third request at 09:20Z, and the frontend legs moved to
+    `opencode-go/space-bunny`, the same model on the Go subscription. `opencode models`
+    lists it, and a one-word request at `--variant max` was answered `ok` at 09:23:23Z. A
+    probe is one request from an empty scratchpad directory: `opencode run -m <model>
+    --agent build "Reply with the one word ok and nothing else"`. A refusal on the free tier
+    hangs with nothing after the header line and adds one line to
+    `~/.local/share/opencode/log/opencode.log` that matches
+    `modelID=space-bunny-free.*Rate limit`. How a refusal looks on the Go route isn't
+    measured yet.
+  - **Leg 3b, what it is:** `opencode run -m opencode-go/space-bunny --variant max --agent
     build --auto` (opencode 1.18.34), a background task of this session with the worktree as
     its directory and `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX=100000` in its environment
     (DECIDED). Its brief is two files, loaded in this order through the worktree's ignored
     `opencode.json`: `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, and then the
-    brief of leg 3. That file still names the brief of leg 3 alone, and is edited at the
-    dispatch. It is a new opencode session, not a resume.
+    brief of leg 3. It is a new opencode session, not a resume.
   - **Scope:** what is left of step 5.28 (a mend of `CandlesCard.test.tsx`, one unused
     import in `CandlesCard.tsx`, and the commit of the two components); steps 5.29 to 5.32,
     which are `CycleGrid` and `BiasCard`, each with its tests; and two mends at the end, the
@@ -552,9 +553,6 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 - **OPEN:** with the operator:
   - Each later go, in words: the code review, the merge, and the deploy.
   - The two deploy questions under NEXT.
-  - Whether the frontend keeps waiting on Space Bunny's rate limit or moves to another
-    implementer. Asked at about 08:56Z and again at the stop of leg 3. The default holds: it
-    waits, because no other route is ruled.
   - The full pytest run for phases 3 and 4, which the harness asks not to restart without
     the operator's word.
 

@@ -11515,3 +11515,30 @@ meets our criteria for direct implementation"
 **Destination:** `tasks/queue-surge-reserve-2026-10-06.md` (the spec and its STATUS);
 `tasks/queue-overflow-fix-2026-10-04.md` (NEXT points at the spec); a `Dnnn` row in
 `docs/work-inventory.md` when the change is green.
+
+## 2026-10-06, the frontend legs of the redesign change their provider
+
+Recorded 2026-10-06T09:23:40Z by session `booksmart-terminal-dd` (Intel redesign, part 2).
+
+**The operator's words:** "swtich the implementer, check if we can get spacebunny from our
+opencode go subscription"
+
+**What came before it:** the free Zen route, `opencode/space-bunny-free`, refused three requests
+on a rate limit (08:53:09Z, 09:12:36Z, 09:20Z), and this session asked whether to keep waiting or
+switch.
+
+**My reading, which is mine:**
+
+- The frontend legs of this task leave the free Zen route. If the Go subscription carries Space
+  Bunny, that is the new implementer; the model stays and only the provider changes.
+- It does. `opencode models` lists `opencode-go/space-bunny`, and a one-word request to it at
+  `--variant max` was answered `ok` at 09:23:23Z.
+- The rest of the earlier rulings stands: legs run at the top variant (`max`), each continues
+  from the branch's position and redoes nothing, the gates stay with this session, and the work
+  stops before the review.
+- It covers this task only. It doesn't change the standing routing in `AGENTS.md`.
+- Had Go not carried the model, the choice of another implementer would have gone back to the
+  operator.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED). Leg 3b was
+dispatched on the new route at 09:23:40Z.
