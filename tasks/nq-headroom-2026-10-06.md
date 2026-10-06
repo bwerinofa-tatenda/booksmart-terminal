@@ -2,17 +2,31 @@
 
 ## STATUS
 
-- **STATUS:** the profile is read and the design is chosen. The contract below is frozen. No
-  product code is written yet.
-- **LAST UPDATED:** 2026-10-06T10:40:00Z
+- **STATUS:** the change is on branch `nq-sampler-fold`, with its tests, mutants, and benchmark
+  done. The full suite and the code review are running. Not merged.
+- **LAST UPDATED:** 2026-10-06T10:45:00Z
 - **DONE:**
+  - Branch `nq-sampler-fold` in `D:\bs-worktrees\bs-nq-sampler`: tests that pass on the old
+    sampler `309a5145` and `30b58efb`, the change `66ff59d6`, one more test `ad37de55`.
+  - D638 in `docs/work-inventory.md`.
+  - Checks 1, 2, 3, and 5 (see Results).
   - The operator's go is recorded in `tasks/operator-rulings.md` (2026-10-06, the NQ headroom
     fix).
   - The spec, its route, and the quiet-hour thread loads: `bd12d415`, `1a5e7f5b`, `d3d2814c`.
   - The live profile (P9 to P12), recorded by the operator and read at about 10:17Z.
-- **NEXT:** create the worktree `D:\bs-worktrees\bs-nq-sampler` on a new branch `nq-sampler-fold`
-  from `main`, and commit the characterization tests of step 1 in a new file
-  `tests/heatmap/test_sampler_tier_fold.py`. They must pass on the unchanged sampler.
+- **NEXT:** two things are running outside the tree, both started at about 10:40Z.
+  1. The full suite and ruff on `ad37de55`, a background job of this session in the worktree.
+     If its result is lost, run it again there:
+     `PYTHONPATH=src python -m pytest tests -q` and
+     `python -m ruff check --no-cache src scripts tests`.
+  2. The code review: `opus-code-reviewer` on the brief
+     `tasks/nq-sampler-fold-review-brief-2026-10-06.md`. It reads the range
+     `d53ac95c..ad37de55`, scoped to `heatmap/sampler.py`, its tests, and its direct callers.
+     Its report lands at `D:\bs-worktrees\bs-nq-sampler\review-report.md`;
+     `ls D:\bs-worktrees\bs-nq-sampler\review-report.md` shows whether it left one. File the
+     report as `docs/nq-sampler-fold-code-review-2026-10-06.md` with its `.gitignore` line
+     before anything else, fix what it finds in one batch, then merge with
+     `git merge --no-ff nq-sampler-fold` and push.
 - **DECIDED:**
   - The route is the live profile. The operator went with a decision I recommended (2026-10-06).
   - The change is the tier fold plus the lazy mid (see Design). Both leave every stored column
@@ -135,6 +149,43 @@ the retry succeeded. The tier never loses more than it does today.
 | One pass over the book in place of `get_resting_levels` and `_to_ticks` | about 18 points | Needs a new `OrderBook` method; a second layer once this one is measured |
 | The delta tracker's `_compute_state` each second | about 12 points | A different module and a different question |
 | Slow the sampler's cadence | most of the 71 points | Changes what the trader sees (OPEN 1) |
+
+## Results
+
+Measured 2026-10-06 on branch `nq-sampler-fold`.
+
+| Check | Result |
+|---|---|
+| 1 | The 12 new tests pass with `PYTHONPATH` set to the `src` of `main` (the old sampler) |
+| 2 | `git diff --stat d53ac95c..ad37de55` names `sampler.py` and the new test file only; `tests/heatmap` is 193 passed |
+| 3 | 25 mutants, 24 killed. One more test (`ad37de55`) was written for a survivor that let a second with no mid erase the bucket's mid |
+| 5 | See the benchmark table |
+
+The mutant that isn't killed leaves the handed-up mark set after a reset. Every sample then goes
+to every tier directly, as in the old code, so the rows are the same and only the cost returns.
+No test of the rows can see it; the benchmark does.
+
+Benchmark: `sample()` with the store arm bound, at 50 ms, on a stub book, best of three runs of
+1,280 samples (scratchpad `bench_sampler_2a305b44.py`).
+
+| Levels in the book | Before, microseconds a sample | After | Change |
+|---|---|---|---|
+| 500 | 1,018 | 697 | -32% |
+| 2,000 | 4,722 | 2,762 | -42% |
+| 8,000 | 19,145 | 9,307 | -51% |
+
+The stub's `get_resting_levels` is cheaper than the real book's, so these overstate the share
+saved on the live process. The profile's own figure is the bound to expect: `_accumulate` was
+25.9% of the thread and `_resolve_mid` 6.7%.
+
+Identity: a differential run (scratchpad `diff_sampler_2a305b44.py`) drove the old and the new
+sampler through 72 random scenarios: cadences of 50, 250, and 1,000 ms, gaps of 1 to 400 slots,
+random flags, seed states, and missing mids, each with and without store failures on tier 0. The
+digest of every emitted row and every live frame was the same in all 72.
+
+Changes to the test plan as it ran: tests 4 and 5 grew two more tier 0 failure cases (a short
+second whose tier 0 row fails to store, and a sample repeated after a failed close), and the
+mutant list grew from 9 to 25.
 
 ## Steps
 
