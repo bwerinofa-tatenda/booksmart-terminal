@@ -30,6 +30,7 @@ from booksmart.core.types import (
     RegimeTransition,
     SignalGenerated,
     SignalUpdated,
+    SpecialistCycleStored,
     SVIAlert,
     SVIUpdate,
     SweepEvent,
@@ -1052,6 +1053,17 @@ def serialize_outlook_run_completed(event: OutlookRunCompleted) -> dict:
         "frame": event.frame,
         "trigger": event.trigger,
         "status": event.status,
+    }
+
+
+@register(SpecialistCycleStored)
+def serialize_specialist_cycle_stored(event: SpecialistCycleStored) -> dict:
+    """Serialize SpecialistCycleStored to the SPECIALIST_CYCLE wire shape: a trigger."""
+    return {
+        "eventType": "SPECIALIST_CYCLE",
+        "ts": _serialize_datetime(event.timestamp),
+        "cycleId": event.cycle_id,
+        "cycleMode": event.cycle_mode,
     }
 
 
