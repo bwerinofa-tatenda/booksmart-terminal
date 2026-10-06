@@ -28,11 +28,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   09:15:04Z, the time it had given the operator ("Phase 5, leg 3"). A one-request probe at
   09:12:36Z was refused the same way, and one at 09:20Z. At about 09:22Z the operator ruled a
   switch of the implementer to Space Bunny on the Go subscription, if Go carries it. It does
-  (`opencode-go/space-bunny` answered a probe at 09:23:23Z), and **leg 3b runs on it since
-  09:23:40Z**: it finishes step 5.28 and writes steps 5.29 to 5.32 (NEXT). The work
+  (`opencode-go/space-bunny` answered a probe at 09:23:23Z), and leg 3b ran on it from
+  09:23:40Z: it finished step 5.28, wrote steps 5.29 to 5.32 and the two mends, and ended
+  whole. **Phase 5 is done**, and this session's gates on it pass ("Phase 5, leg 3b"). The
+  operator then ruled the model for the later legs: `opencode-go/glm-5.3-flash`. **Leg 4,
+  steps 6.1 to 6.5 of phase 6, runs on it since 09:52:09Z** (NEXT). The work
   is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 89 commits over `53e19be1`, HEAD `124823eb`, with the two
-  components of step 5.28 written and untracked beside it, not pushed and
+  `D:\bs-worktrees\bs-intel-part2`, 98 commits over `53e19be1`, HEAD `da0425f6` at the
+  dispatch, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -61,9 +64,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T09:23:40Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of leg 3b on the Go route. The update before it was at 2026-10-06T09:16:23Z,
-  after the stop of leg 3.
+- **LAST UPDATED:** 2026-10-06T09:52:09Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 4. The update before it was at 2026-10-06T09:23:40Z, at the dispatch of
+  leg 3b on the Go route.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -203,8 +206,30 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   mend, stalled on the provider's rate limit at 08:53:09Z inside step 5.28, and was stopped
   by this session at 09:15:04Z. No `opencode` process was left at 09:15:16Z. Its report is
   `D:\bs-worktrees\intel-part2-leg3-report.md`, with rows up to step 5.27, and its console
-  output is `leg3-out.txt`. **Leg 3b is running outside the tree**, dispatched at
-  2026-10-06T09:23:40Z. When it ends, read its commits and its report:
+  output is `leg3-out.txt`. Leg 3b ended whole (nine commits, `124823eb..da0425f6`, a clean
+  tree; report `D:\bs-worktrees\intel-part2-leg3b-report.md`, console `leg3b-out.txt`).
+  **Leg 4 is running outside the tree**, dispatched at 2026-10-06T09:52:09Z:
+  - **Leg 4, what it is:** `opencode run -m opencode-go/glm-5.3-flash --variant max --agent
+    build --auto`, a background task of this session with the worktree as its directory and
+    the output cap at 100,000. The model is the operator's ruling of about 09:45Z (in the
+    register); a one-word request to it at `max` was answered at 09:47Z. Its brief is
+    `tasks/intel-part2-frontend-leg4-brief-2026-10-06.md`, alone in the worktree's ignored
+    `opencode.json`.
+  - **Scope:** plan steps 6.1 to 6.5 (`engineName`, the page's tests, the page, its
+    stylesheet), one commit each, files under `frontend/src` only, no deletion. In step 6.5
+    it also changes the DOM-id prefix in `BiasCard.tsx` from `itl-fact-` to `intel-fact-`, so
+    that the plan's class-name check doesn't count an id as a class.
+  - **The commit it reads:** `da0425f6`, with a clean tree.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg4-report.md`; console `leg4-out.txt` in
+    this session's scratchpad.
+  - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
+    da0425f6..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode`.
+  - **After it:** read its commits and report, run the type check and `npx vitest run
+    src/features/intel src/app` (379 passed at `da0425f6`), then fill and dispatch leg 5
+    (steps 6.6a to 6.8) on the same model. Step 6.9 and the gates after phase 6 are this
+    session's. Then the stop before L1.
+
+  The bullets below are the record of leg 3b's dispatch:
   - **The route changed by operator ruling** (about 09:22Z, in the register): the free Zen
     model refused a third request at 09:20Z, and the frontend legs moved to
     `opencode-go/space-bunny`, the same model on the Go subscription. `opencode models`
@@ -254,7 +279,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     leaves it. Step 6.9, the lock file, is this session's. Baselines at `5a01a3bf` are in
     "Implementation record", under "Phase 5, leg 2", and the ones at `124823eb` under
     "Phase 5, leg 3".
-  - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
+  - **Data terms on the Go route**, from <https://opencode.ai/docs/go/> on 2026-10-06: its
+    privacy table gives 0 days of retention and no use for training. That holds for both
+    Space Bunny and GLM 5.3 Flash.
+  - **Data terms** of the free model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
     to the operator before the first leg: "Its provider follows a zero-retention policy and
     does not use your data for model training." No brief holds a key or `.env` content.
 
@@ -1080,6 +1108,51 @@ Measured by this session at `124823eb` with the two untracked components in plac
 | `npx eslint src/features/intel` | exit 1, the same one error |
 
 All of it goes to the next leg in its brief, `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`.
+
+### Phase 5, leg 3b
+
+Written by `opencode-go/space-bunny` with `--variant max` and the output cap at 100,000,
+dispatched at 2026-10-06T09:23:40Z and done by about 09:47Z. It ended whole, with a clean
+tree.
+
+| step | commit |
+|---|---|
+| mend of 5.27, the candle tests | `eb65b477` |
+| 5.28 G | `126a9195` |
+| 5.29 R | `d7764c95` |
+| mend of 5.29, the helper's parameter type | `ee941a4f` |
+| 5.30 G | `ccac7449` |
+| 5.31 R | `f61093f6` |
+| 5.32 G | `a62b150c` |
+| mend, the names of two tests | `f6d7efcb` |
+| mend, the final newlines (12 files) | `da0425f6` |
+
+Its report gives two slips of its own that its own runs found and it corrected before the
+green commit: the helper's type in the grid's test, and the order of the loading case in
+`BiasCard`. It also names `itl-fact-`, a DOM-id prefix that the plan's class-name check
+would read as a class; leg 4's brief has the change for it. This session did not read the
+nine diffs line by line; that reading belongs to the review at L1.
+
+**The gates after phase 5**, run by this session at `da0425f6` from the worktree's
+`frontend/`, with the deploy guard at 0:
+
+| gate | result |
+|---|---|
+| `npx tsc -b --force` | exit 0 |
+| `npx vitest run` | `Test Files  199 passed (199)`, `Tests  2846 passed (2846)` |
+| `npx vitest run src/features/intel/specialists src/features/intel/outlook` | 16 files, 240 passed |
+| `npx eslint src/features/intel` | exit 0 |
+| `npm run lint` | exit 1, with 4 errors |
+
+The four lint errors are in `components/micro/LadderBars.tsx`,
+`features/chart/MarkerInfoCard.tsx`, `features/chart/MarkerInfoCard.test.tsx` and
+`features/heatmap/chart/useChartHeatmap.ts`. None of the 100 files that the branch changes
+over `53e19be1` is among them, so they come from the base and not from this task. Whether
+`main` has them now is checked at L3, after the merge of `main` into the branch.
+
+Baselines for leg 4 at `da0425f6`: `intelView.test.ts` 68 passed, `IntelPage.test.tsx` 2,
+`app/router.test.tsx` 6, `theme/uiScale.cssContract.test.ts` 6, and `src/features/intel
+src/app` 25 files with 379 passed.
 
 ## The requests
 

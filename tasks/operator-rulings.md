@@ -11542,3 +11542,30 @@ switch.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED). Leg 3b was
 dispatched on the new route at 09:23:40Z.
+
+## 2026-10-06, the frontend legs after leg 3b go to another model
+
+Recorded 2026-10-06T09:40:25Z by session `booksmart-terminal-dd` (Intel redesign, part 2).
+
+**The operator's words:** "when it comes back switch to deepseek v4.1 flash, spacebunny is
+actually more expensive, can you also check when the opencode go rate limits will refresh? i
+want to know a time for this"
+
+**My reading, which is mine:**
+
+- "It" is leg 3b, which runs on `opencode-go/space-bunny`. It isn't stopped: it finishes, and
+  every leg after it (phase 6, and any mend) goes to `opencode-go/deepseek-v4.1-flash`.
+- The route is still opencode on the Go subscription, on brief files, in the task's worktree. The
+  earlier ruling on effort stands, so a leg runs at the top variant that the model offers.
+- The second half is a question, not a ruling: the time at which the Go usage windows reset.
+- It covers this task only. It doesn't change the standing routing in `AGENTS.md`.
+
+**Two messages after it, the same sitting.** First: "sorry i meant switch to deepseek v4.1 flash
+on opencode go anf check the opencode zen limit resets". That confirms the Go route and moves the
+question to the free Zen model's limit, which has no published reset. Then: "noted, can you
+actually switch from space bunny to glm 5.3 flash instead of deepseek v4.1 flash(its better at
+coding and costs the same )". **So the model for the legs after leg 3b is
+`opencode-go/glm-5.3-flash`**, and DeepSeek V4.1 Flash is not used. The rest of the reading
+above stands.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).
