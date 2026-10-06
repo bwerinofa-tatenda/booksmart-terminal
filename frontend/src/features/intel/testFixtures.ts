@@ -132,6 +132,12 @@ export function findingRow(
   };
 }
 
+/** The stored finding `findingRow` for `key` normalizes to, cells and all. */
+export function finding(key: string, over: Record<string, unknown> = {}): SpecialistFinding {
+  const rows = normalizeHistoryRows([findingRow('c-1100', 1_790_953_205, key, over)], 'generated_at');
+  return normalizeFinding(rows[0]);
+}
+
 /** Every field of `history.fusion_panels`. */
 export function fusionRow(
   cycleId: string,
