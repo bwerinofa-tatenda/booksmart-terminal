@@ -80,6 +80,20 @@ export function cycleInForce(
 }
 
 /**
+ * The engine the run named: the one distinct non-null `model` of the cycle's
+ * findings (K49). None, or more than one, is no name.
+ */
+export function engineName(cycle: SpecialistCycle | null): string | null {
+  if (cycle === null) return null;
+  const models = new Set<string>();
+  for (const finding of cycle.findings.values()) {
+    if (finding.model !== null) models.add(finding.model);
+  }
+  if (models.size !== 1) return null;
+  return [...models][0];
+}
+
+/**
  * The scheduled run of `frame` that reads the close in force at `atS`. A run on
  * demand is never one, so it fills no cell of a grid row.
  */
