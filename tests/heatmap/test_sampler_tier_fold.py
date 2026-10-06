@@ -313,6 +313,26 @@ def test_a_late_tier_one_row_holds_its_own_bucket_and_nothing_after_it() -> None
     )
 
 
+def test_a_second_with_no_mid_does_not_erase_the_buckets_mid() -> None:
+    book = _Book()
+    # No carry, so a second with no BBO and an empty book has no mid at all.
+    sampler = _sampler(book, mid_carry_seconds=0)
+    rows = _Rows()
+    for second in range(3):
+        _drive(sampler, rows, _second(second))
+    book.bbo = None
+    book.get_resting_levels = list
+    _drive(sampler, rows, _second(3))
+
+    (frame,) = rows.frames(1)
+    column = decode_column(frame)
+    assert column.source_count == 80
+    assert column.mid_tick == 100, (
+        "the bucket keeps the last mid any source had, through a closing "
+        f"second that had none; got {column.mid_tick}"
+    )
+
+
 def test_a_seconds_flags_seed_state_and_mid_reach_the_tier_one_row() -> None:
     book = _Book()
     flags = 0
