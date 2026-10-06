@@ -1,7 +1,5 @@
 """One run of the outlook: what it asks, what it stores, and what it announces."""
 
-from booksmart.outlook.service import OutlookService  # noqa: I001
-
 import gzip
 import json
 from datetime import datetime, timezone
@@ -15,6 +13,7 @@ from booksmart.core.event_bus import EventBus
 from booksmart.core.types import OutlookRunCompleted
 from booksmart.outlook.facts import OutlookUnavailable, build
 from booksmart.outlook.loader import SheetInputs
+from booksmart.outlook.service import OutlookService
 from booksmart.products.registry import get_product_by_root
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "outlook"

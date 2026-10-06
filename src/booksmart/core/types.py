@@ -841,6 +841,15 @@ class SignalUpdated:
 
 
 @dataclass
+class OutlookRunCompleted:
+    id: int | None
+    frame: str
+    trigger: str
+    status: str
+    timestamp: datetime
+
+
+@dataclass
 class SignalModel:
     """Full signal with entry, targets, stop, and reasoning."""
 
