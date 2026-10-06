@@ -267,3 +267,101 @@ describe('biasVariant — non-directional dominant sides degrade to neutral', ()
     expect(biasVariant('SHORT')).toBe('bear');
   });
 });
+
+describe('cells', () => {
+  const DELTA_CELLS = {
+    timeframes: [
+      { tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', below_floor: false },
+      { tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', below_floor: true },
+    ],
+    session_delta: 1250,
+    session_points: 14.5,
+  };
+
+  it('a cumulative_delta row carries its delta cells', () => {
+    const f = normalizeFinding(finding({ specialist_key: 'cumulative_delta', cells: DELTA_CELLS }));
+    expect(f.deltaCells).toEqual({
+      timeframes: [
+        { tf: '5m', delta: 200, points: 6, verdict: 'REWARDED', belowFloor: false },
+        { tf: '10m', delta: -40, points: -0.3, verdict: 'FLAT', belowFloor: true },
+      ],
+      sessionDelta: 1250,
+      sessionPoints: 14.5,
+    });
+    expect(f.candleCells).toBeNull();
+  });
+
+  it('session points that are missing or not a number read as null', () => {
+    const missing = normalizeFinding(
+      finding({ specialist_key: 'cumulative_delta', cells: { timeframes: [], session_delta: 5 } }),
+    );
+    const notANumber = normalizeFinding(
+      finding({
+        specialist_key: 'cumulative_delta',
+        cells: { timeframes: [], session_delta: 5, session_points: 'x' },
+      }),
+    );
+    expect(missing.deltaCells?.sessionPoints).toBeNull();
+    expect(missing.deltaCells?.sessionDelta).toBe(5);
+    expect(notANumber.deltaCells?.sessionPoints).toBeNull();
+    expect(notANumber.deltaCells?.sessionDelta).toBe(5);
+  });
+
+  it('a candles row carries its candle cells', () => {
+    const f = normalizeFinding(
+      finding({
+        specialist_key: 'candles',
+        cells: {
+          timeframes: [
+            { tf: '15m', state: 'BUYERS_IN_CONTROL', flow: 'FLOW_WITH', lean: 'UP' },
+            { tf: '30m', state: 'SELLERS_IN_CONTROL', flow: 'FLOW_AGAINST', lean: 'DOWN' },
+          ],
+        },
+      }),
+    );
+    expect(f.candleCells).toEqual({
+      timeframes: [
+        { tf: '15m', state: 'BUYERS_IN_CONTROL', flow: 'FLOW_WITH', lean: 'UP' },
+        { tf: '30m', state: 'SELLERS_IN_CONTROL', flow: 'FLOW_AGAINST', lean: 'DOWN' },
+      ],
+    });
+    expect(f.deltaCells).toBeNull();
+  });
+
+  it('a row with no cells has neither', () => {
+    expect(normalizeFinding(finding({ specialist_key: 'cumulative_delta', cells: null })).deltaCells).toBeNull();
+    expect(normalizeFinding(finding({ specialist_key: 'cumulative_delta' })).deltaCells).toBeNull();
+  });
+
+  it('cells on another specialist are ignored', () => {
+    const f = normalizeFinding(finding({ cells: DELTA_CELLS }));
+    expect(f.deltaCells).toBeNull();
+    expect(f.candleCells).toBeNull();
+  });
+
+  it.each([
+    { label: 'a string', cells: 'x' },
+    { label: 'a list', cells: [] },
+    { label: 'a timeframes that is not a list', cells: { timeframes: 'x' } },
+    { label: 'an object with no timeframes', cells: {} },
+  ])('a malformed cells value never throws ($label)', ({ cells }) => {
+    expect(normalizeFinding(finding({ specialist_key: 'cumulative_delta', cells })).deltaCells).toBeNull();
+  });
+
+  it('a verdict outside the four words reads as null, and an entry without a name is dropped', () => {
+    const f = normalizeFinding(
+      finding({
+        specialist_key: 'cumulative_delta',
+        cells: {
+          timeframes: [
+            { tf: '5m', delta: 1, points: 1, verdict: 'ODD', below_floor: false },
+            { delta: 2 },
+          ],
+        },
+      }),
+    );
+    expect(f.deltaCells?.timeframes).toEqual([
+      { tf: '5m', delta: 1, points: 1, verdict: null, belowFloor: false },
+    ]);
+  });
+});
