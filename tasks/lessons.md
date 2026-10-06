@@ -10760,3 +10760,26 @@ Related: [[check-the-model-line-before-claiming-it]].
   the action itself.
 - **The tell.** A second message that asks the same question as the first, with a deadline
   inside the hour.
+
+---
+
+## 2026-10-06: an effort the operator named was this session's, and I set an external leg with it
+
+- **What happened.** The operator raised this session's effort to xhigh with `/effort` and then
+  wrote: *"relaunch the spacebunny agents with the new xhigh effort i just changed to I think it
+  can give better instructions"*. I couldn't tell whether xhigh was this session's effort or the
+  leg's, so I carried out both readings: I wrote the new brief at xhigh, and I launched the Space
+  Bunny leg with `--variant xhigh`. The second was wrong. The operator, 21 minutes later: *"i
+  meant that i changed the effort level in the main thread from high to xhigh, not that the
+  implementer(spacebunny) should be at xhigh effort, i want it at the max available effort"*.
+- **Why it matters.** The model lists `max` above `xhigh`, so the reading I added put the leg
+  below the effort the operator wants. It ran that way for eleven minutes and wrote four
+  commits before it was stopped and launched again.
+- **The rule.** An effort the operator names just after changing this session's effort is this
+  session's. A setting of a dispatched leg comes from the operator's words about that leg. Where
+  there are none, an external implementer leg runs at the top variant its model lists. Carrying
+  out both readings of one sentence settles nothing: the reading I add is a decision of mine, and
+  it can be the wrong one. When a dispatch setting is unclear, I launch on the default, say in
+  the same reply which reading I took and what the other would change, and ask the one question.
+- **The tell.** A register entry of mine with two readings of one phrase, both marked as carried
+  out.
