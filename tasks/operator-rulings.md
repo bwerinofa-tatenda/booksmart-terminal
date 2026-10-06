@@ -11362,3 +11362,37 @@ My readings, not the operator's words.
 
 **Destination:** STATUS, NEXT, DECIDED, and OPEN of `tasks/intel-redesign-part2-2026-10-05.md`;
 the `**FROZEN:**` line of the plan's CONTRACT.
+
+## 2026-10-06, the frontend leg is relaunched at xhigh and continues where it stopped
+
+<!-- vale off -->
+> relaunch the spacebunny agents with the new xhigh effort i just changed to I think it can give better instructions. make it continue from the current position, not to redo anything
+<!-- vale on -->
+
+Given at 2026-10-06T07:14:09Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). The operator set the session's effort to xhigh in the command
+before it. The first frontend leg was running at that moment, about ten minutes after its dispatch.
+
+What is ruled. The Space Bunny legs are launched again. The relaunch continues from where the work
+stands and repeats nothing.
+
+My readings, not the operator's words.
+
+- "the new xhigh effort i just changed to" is this session's effort, and "it can give better
+  instructions" says that this session, at xhigh, writes a better brief for the legs. So the
+  relaunched leg gets a new brief file. It is written again from the plan and from the code.
+- The other reading is that the legs themselves run at xhigh. `opencode models opencode --verbose`
+  lists an `xhigh` variant for `opencode/space-bunny-free`, and `opencode run` takes `--variant`, so
+  the leg is also launched with `--variant xhigh`. The first leg had no variant. Neither reading
+  excludes the other, so both are carried out.
+- "continue from the current position, not to redo anything": the running leg is stopped. Its seven
+  commits (steps 5.1 to 5.7, `1b7eb8d8` to `7a8aefc8`) stay as they are. The new leg starts at step
+  5.8 and finishes the stopped leg's draft of `intelTime.ts` instead of writing it again. It is a
+  new opencode session on a new brief and not a resume of the stopped one's context: the position
+  is in git, and a resume would carry the old brief.
+- "agents", in the plural: one leg was running. Every leg still to come (steps 5.19 to 5.32, and
+  phase 6) gets a brief written the same way, and the same variant.
+- Nothing else changes: the route, the stop before L1, and the gates that stay with this session.
+
+**Destination:** STATUS, NEXT, DONE, and DECIDED of `tasks/intel-redesign-part2-2026-10-05.md`; the
+brief `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`.

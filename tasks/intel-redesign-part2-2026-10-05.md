@@ -10,9 +10,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   1 and 2 passed their full gates. The full pytest gate of phases 3 and 4 has NOT passed yet:
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
   with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
-  and "Gates after phase 4" below; every other gate of both phases passes). The frontend,
-  phases 5 and 6, is not started. The work is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 56 commits over `53e19be1`, HEAD `9a83a4ff`, not pushed and
+  and "Gates after phase 4" below; every other gate of both phases passes). The frontend has
+  steps 5.1 to 5.7 of phase 5 committed, by the first Space Bunny leg, which this session
+  stopped at 2026-10-06T07:14Z on the operator's word; a second leg continues from step 5.8
+  (NEXT). The work is on branch `intel-part2` in the worktree
+  `D:\bs-worktrees\bs-intel-part2`, 63 commits over `53e19be1`, HEAD `7a8aefc8`, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -40,9 +42,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T07:04:39Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of the first frontend leg. The update before it was at 2026-10-06T06:58:33Z, at the
-  end of phase 4.
+- **LAST UPDATED:** 2026-10-06T07:25:07Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of the second frontend leg. The update before it was at 2026-10-06T07:04:39Z, at the
+  dispatch of the first.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -112,35 +114,52 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - On `intel-part2`, phase 1 whole (steps 1.1 to 1.14, `13226953` to `4950fb46`) and phase 2
     as far as step 2.3 (`3898de1c`, `ee78df29`, `f0d145f3`). The table is in "Implementation
     record".
+  - `78594534`: the first frontend brief,
+    `tasks/intel-part2-frontend-leg1-brief-2026-10-06.md`, and the record of its dispatch.
+  - On `intel-part2`, by the first frontend leg: steps 5.1 to 5.7, `1b7eb8d8` to `7a8aefc8`,
+    seven commits in the plan's order. The table and this session's checks of them are in
+    "Implementation record", under "Phase 5, the first leg".
+  - The commit that carries this line: the operator's instruction of 2026-10-06T07:14:09Z in
+    the register (`tasks/operator-rulings.md`, 2026-10-06, "the frontend leg is relaunched at
+    xhigh and continues where it stopped"); the second frontend brief,
+    `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`; and this log.
 - **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
   exit 0 and 9345 plus the new tests of phases 3 and 4 (50 and 36). (2) The frontend, phases 5
-  and 6, by the operator's route. **A leg is running outside the tree**, dispatched at
-  2026-10-06T07:04Z after a one-leg probe that answered from the worktree:
-  - **What:** `opencode run -m opencode/space-bunny-free --agent build --auto` (opencode
-    1.18.34), a background task of this session with the worktree as its directory. Its brief
-    is `tasks/intel-part2-frontend-leg1-brief-2026-10-06.md`, loaded through the worktree's
-    ignored `opencode.json`.
-  - **Scope:** plan steps 5.1 to 5.18, one commit a step, files under `frontend/src` and
-    `frontend/contract/ws_contract.json` only. No type check, no whole suite, no build.
-  - **The commit it reads:** `9a83a4ff`.
-  - **Report path:** `D:\bs-worktrees\intel-part2-leg1-report.md`; its console output is
-    `leg1-out.txt` in this session's scratchpad.
+  and 6, by the operator's route. The first leg (dispatched at 2026-10-06T07:04Z, brief
+  `tasks/intel-part2-frontend-leg1-brief-2026-10-06.md`) committed steps 5.1 to 5.7 and was
+  stopped by this session at 07:14Z, on the operator's instruction to relaunch. It wrote no
+  report; its console output is `leg1-out.txt` in this session's scratchpad. **A second leg is
+  running outside the tree**, dispatched right after the commit that carries this line:
+  - **What:** `opencode run -m opencode/space-bunny-free --variant xhigh --agent build --auto`
+    (opencode 1.18.34), a background task of this session with the worktree as its directory.
+    Its brief is `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`, loaded through the
+    worktree's ignored `opencode.json`. It is a new opencode session, not a resume of the
+    first one.
+  - **Scope:** plan steps 5.8 to 5.18, one commit a step, files under `frontend/src` only. It
+    redoes nothing of steps 5.1 to 5.7. Step 5.8 finishes the first leg's draft,
+    `frontend/src/features/intel/intelTime.ts`, which is on disk and untracked. No type check,
+    no whole suite, no build.
+  - **The commit it reads:** `7a8aefc8`.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg1b-report.md`, which the leg adds to after
+    every commit; its console output is `leg1b-out.txt` in this session's scratchpad.
   - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
-    9a83a4ff..HEAD` (one commit a step, in the plan's order) with `git status --porcelain`
-    beside it, and `Get-Process opencode` for whether it still runs. The host is short of
-    memory (534 MB available at launch), so the harness may stop the leg; what it committed
-    stays. A refusal on the free tier hangs silently; the signal is a count of limit lines in
-    `~/.local/share/opencode/log/opencode.log` above 726, the count at launch.
+    7a8aefc8..HEAD` (one commit a step, in the plan's order, eleven when it is whole) with
+    `git status --porcelain` beside it, and `Get-Process opencode` for whether it still runs.
+    The host is short of memory (522 MB available before launch), so the harness may stop the
+    leg; what it committed stays. A refusal on the free tier hangs silently; the signal is a
+    count of lines that match `limit|Insufficient|quota` in
+    `~/.local/share/opencode/log/opencode.log` above 729, the count before launch, on a line
+    that names the leg's model and not the title agent's.
   - **After it:** this session reads its commits, runs `npx tsc -b` and `npx vitest run
     src/features/intel src/services` (the plan's gates between the two dispatches), then
-    writes the second brief, for steps 5.19 to 5.32. Baselines at `9a83a4ff`:
-    `src/features/intel src/app` 109 in 12 files, `contract.test.ts` 70,
-    `MockDataSource.test.ts` 14, `specialistCycle.test.ts` 28.
+    writes the next brief the same way, for steps 5.19 to 5.32. That leg is launched with the
+    same variant. Baselines at `7a8aefc8` are in "Implementation record", under "Phase 5, the
+    first leg".
   - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
-    to the operator before the leg: "Its provider follows a zero-retention policy and does
-    not use your data for model training." The brief holds no key and no `.env` content.
+    to the operator before the first leg: "Its provider follows a zero-retention policy and
+    does not use your data for model training." Neither brief holds a key or `.env` content.
 
   A cold reader finds how far the backend got with `git -C
   D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
@@ -355,6 +374,20 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The plan's "implementer's rules" bind this session for the backend as they would a leg,
     apart from the ones that only separate a leg from its caller (the first-command check and
     the limit to file-scoped commands).
+  - The relaunch (operator, 2026-10-06T07:14:09Z; the words are in the register entry). My
+    readings, which are in that entry too (D298): this session, at xhigh, writes a new
+    brief for each leg; each leg also runs with `--variant xhigh`, which the model has; the
+    seven commits stay and the new leg starts at step 5.8; the relaunch is a new opencode
+    session, because the position is in git and a resume would carry the old brief.
+  - The first brief isn't edited: it is the committed brief of a stopped leg. It gave the
+    plan's size as 4,600 lines, which is wrong (9,076), and it gave no line numbers for the
+    decisions and notes. The second brief corrects both.
+  - A time in a bias run is stored as whole seconds by `Math.floor` (step 5.12). The plan says
+    "whole epoch seconds" and not which way; the page truncates every time it shows, so the
+    brief says floor. A coding decision, and mine.
+  - No leg is launched detached from this session. A leg is an ordinary background task that
+    the harness tracks. If the harness stops one, its commits stay. The next leg starts from
+    them.
 - **OPEN:** with the operator:
   - Each later go, in words: the code review, the merge, and the deploy.
   - The two deploy questions under NEXT.
@@ -393,9 +426,11 @@ Measured in the worktree before the step that first touches each file, except th
 | `tests/test_delta_tracker.py`, `tests/indicators/test_session_cvd_seat_and_firmness.py`, `tests/test_delta_feed_gap.py` | 60 |
 | `frontend/src/services/mock/fixtures/contract.test.ts` (measured after step 1.10, not before) | 70 |
 
-Not measured yet: the frontend baselines that phases 5 and 6 need (`MockDataSource.test.ts`,
-`specialistCycle.test.ts`, `topics.test.ts`, `router.test.tsx`, `src/features/intel` with
-`src/app`). They are measured before the first frontend leg.
+The frontend baselines at `9a83a4ff`, measured before the first frontend leg:
+`src/features/intel` with `src/app` 109 passed in 12 files, `contract.test.ts` 70,
+`MockDataSource.test.ts` 14, `specialistCycle.test.ts` 28. The same commands at `7a8aefc8` are
+under "Phase 5, the first leg". Not measured yet: `topics.test.ts` and `router.test.tsx`,
+which phase 6 needs; they are measured before its leg.
 
 ### Commits
 
@@ -548,6 +583,47 @@ Run by this session in the worktree.
 | `python -c "import booksmart.main"` | exit 0, prints nothing | `9a83a4ff` |
 | File-scoped: `tests/ai/test_mech_directive_wiring.py`, the four-file command of step 4.1, `tests/websocket/test_trigger_events.py`, `tests/websocket/test_frontend_contract.py`, `tests/core/test_specialist_cadence.py`, `tests/scripts/test_signal_review_dossiers.py`, `tests/websocket/test_cadence_actions.py`, `tests/test_main_cycle_event_forward.py` | 58, 63, 5, 69, 13, 2, 10, and 2 passed | `9a83a4ff` |
 | `Grep` for `half_hour` under `src/booksmart` | lines only in `core/specialist_cadence.py`, `ai/orchestrator.py`, and `main.py`; none under `telegram` or `signals` | `9a83a4ff` |
+
+### Phase 5, the first leg
+
+Written by `opencode/space-bunny-free` with no variant, on
+`tasks/intel-part2-frontend-leg1-brief-2026-10-06.md`. It was dispatched at 2026-10-06T07:04Z,
+and this session stopped it at 07:14Z.
+
+| sha | Step | What it holds |
+|---|---|---|
+| `1b7eb8d8` | 5.1 P | `specialists/pageRange.ts`; the old hook imports `pageRange` and `DomainRows` from it |
+| `05a733de` | 5.2 P | `SpecialistCyclesResult` and `Status` in `specialistCache.ts` |
+| `24064b6f` | 5.3 R | `OUTLOOK`, `SPECIALIST_CYCLE`, and `outlook_runs` out of the contract's unused lists |
+| `df1ab465` | 5.4 G | the two events and the domain declared in `types/`, with the mock's builders |
+| `4e9fb843` | 5.5 R | `describe('intel actions')`, four tests |
+| `7bc447bd` | 5.6 G | the mock's four actions |
+| `7a8aefc8` | 5.7 R | `intelTime.test.ts` (24 tests) and `testFixtures.ts` with `NY_CAL` and `NOW_S` |
+
+This session read the whole diff of `9a83a4ff..7a8aefc8` (12 files, 324 lines added, 65 removed)
+and found each commit as its step asks. Measured at `7a8aefc8`, after the deploy guard printed
+`0`:
+
+| Command, from `frontend/` | Result |
+|---|---|
+| `npx vitest run` on `contract.test.ts`, `MockDataSource.test.ts`, and `specialistCycle.test.ts` | 73, 18, and 28 passed, as the plan predicts (70 plus 3, 14 plus 4, and the baseline) |
+| `npx vitest run src/features/intel src/app`, with the draft `intelTime.ts` on disk | 13 files; 1 failed, 132 passed |
+| `npx vitest run src/features/intel/intelTime.test.ts`, with the draft on disk | 1 failed, 23 passed: `windowStart` returns `nowS - 4500` |
+| `npx eslint` over the eleven `.ts` files of the seven commits and the draft | no output, exit 0 |
+
+Not run on these commits yet: `npx tsc -b`, which is the gate between the two dispatches.
+
+For the review at L1, and not acted on now: three new files end without a newline
+(`pageRange.ts`, `testFixtures.ts`, `intelTime.test.ts`), and `pageRange.ts` opens with a
+five-line header comment.
+
+The draft `intelTime.ts` (155 lines, untracked) is the first leg's unfinished step 5.8. Besides
+the failing `windowStart`, which is a stub with dead code, this session's read found:
+`nextRunAt` gives the right value but walks back over all 1,008 steps when the newest close
+doesn't qualify (19 to 29 ms a call in the test output, against under 1 ms when it returns
+early); `utcHm` compares a value with itself; `dayParts` builds the weekday through the
+local-time `Date` constructor; and the header comment names the plan step. The second brief
+lists all five.
 
 ## The requests
 
