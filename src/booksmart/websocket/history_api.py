@@ -779,6 +779,17 @@ def normalize_outlook_run_history(row: OutlookRunModel) -> dict:
     }
 
 
+def normalize_outlook_run_full(row: OutlookRunModel) -> dict:
+    """One outlook_runs row with its answer and its facts. The attempts stay in the store."""
+    return {
+        **normalize_outlook_run_history(row),
+        "contract": row.contract,
+        "answer": row.answer,
+        "facts": row.facts,
+        "error": row.error,
+    }
+
+
 def normalize_staging_market_brief_history(row: StagingMarketBriefModel) -> dict:
     """staging_market_briefs row → the per-cycle canonical-brief wire shape.
 
@@ -1628,6 +1639,22 @@ class HistoryApi:
             logger.warning("settings.load_failed", exc_info=True)
             return {"entries": {}}
         return {"entries": {row.key: row.value for row in rows}}
+
+    async def get_outlook_run(self, msg: dict[str, Any]) -> dict:
+        """One stored outlook run by id, whatever its instrument, or a null run."""
+        run_id = msg.get("id")
+        if not isinstance(run_id, int) or isinstance(run_id, bool):
+            raise BadRequestError("bad_id")
+        if self._bd is None:
+            return {"run": None}
+        try:
+            async with self._bd() as session:
+                row = await session.get(OutlookRunModel, run_id)
+                run = normalize_outlook_run_full(row) if row is not None else None
+        except Exception:
+            logger.warning("outlook.load_failed", exc_info=True)
+            return {"run": None}
+        return {"run": run}
 
     async def set_settings(self, msg: dict[str, Any]) -> dict:
         entries = msg.get("entries")

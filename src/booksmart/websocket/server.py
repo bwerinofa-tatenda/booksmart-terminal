@@ -50,6 +50,7 @@ from booksmart.indicators.large_trades import (
     LargeTradeFollowThroughAlert,
 )
 from booksmart.options.uoa.types import UOAEvent
+from booksmart.outlook import schedule as outlook_schedule
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.depth_streamer import DepthStreamer
 from booksmart.websocket.hello import build_hello
@@ -69,6 +70,7 @@ if TYPE_CHECKING:
     from booksmart.feeds.rithmic.order_book import OrderBook
     from booksmart.killzones.scheduler import KillzoneScheduler
     from booksmart.news.calendar import EconomicCalendar
+    from booksmart.outlook.service import OutlookService
     from booksmart.telegram.bot import BookSmartBot
     from booksmart.websocket.history_api import HistoryApi
 
@@ -432,6 +434,11 @@ class WebSocketServer:
         self._large_trade_repo = large_trade_repo
         self._history_api = history_api
         self._heatmap_repo = heatmap_repo
+        self._outlook_service: "OutlookService | None" = None
+
+    def set_outlook_service(self, service: "OutlookService") -> None:
+        """Inject the service that runs the outlook on demand."""
+        self._outlook_service = service
 
     def set_brief_deps(
         self,
@@ -1586,6 +1593,18 @@ class WebSocketServer:
             if self._history_api is None:
                 raise BadRequestError("settings_unavailable")
             return await self._history_api.set_settings(msg)
+        if action == "get_outlook_run":
+            if self._history_api is None:
+                return {"run": None}
+            return await self._history_api.get_outlook_run(msg)
+        if action == "generate_outlook":
+            frame = msg.get("frame")
+            if not isinstance(frame, str) or frame not in outlook_schedule.CLOSES:
+                raise BadRequestError("bad_frame")
+            if self._outlook_service is None:
+                raise BadRequestError("outlook_unavailable")
+            accepted, running = self._outlook_service.request_run(frame)
+            return {"accepted": accepted, "running_frame": running}
         raise _UnknownAction(action)
 
     async def _handle_generate_brief(self) -> None:
