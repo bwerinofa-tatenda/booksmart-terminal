@@ -39,6 +39,7 @@ from .context_engine import ContextEngine
 from .output_quality import brief_output_quality_issue, daily_brief_schema_issue
 from .prompt_builder import PromptBuilder
 from .providers import ProviderManager
+from .specialist_cells import build_cells
 
 if TYPE_CHECKING:
     from ..signals.construction import ConstructionParams
@@ -467,6 +468,7 @@ class AIOrchestrator:
         specialist_runtime=None,
         cross_context: "CrossContextBinding | None" = None,
         atr_provider=None,
+        session_change=None,
     ) -> None:
         self.providers = provider_manager
         self.context = context_engine
@@ -520,6 +522,8 @@ class AIOrchestrator:
         # Anything exposing ``atr_points() -> float | None``. None removes the ATR
         # FALLBACK stop only; structural stops are unaffected.
         self._atr_provider = atr_provider
+        # Anything exposing ``get_session_points() -> float | None``; None stores null.
+        self._session_change = session_change
         # Plan 4 §1.11 measurement-only price-path observer, active only in
         # shadow/enforce. PURE: it mutates placement_path telemetry and never touches
         # production status, hits or events.
@@ -2574,6 +2578,17 @@ class AIOrchestrator:
                 exc_info=True,
             )
 
+    def _read_session_points(self, instrument: str) -> float | None:
+        """The session's price change in points. None with no provider or on a fault."""
+        provider = getattr(self, "_session_change", None)
+        if provider is None:
+            return None
+        try:
+            return provider.get_session_points()
+        except Exception:
+            logger.exception("specialist.session_points_failed instrument=%s", instrument)
+            return None
+
     def _read_regime_ladder(self, instrument: str) -> dict:
         """The cycle's ONE regime-ladder read. ``{}`` on any failure."""
         try:
@@ -2707,12 +2722,14 @@ class AIOrchestrator:
         call_count = len(invoked_keys)
         cache_hit_count = len(cache_hit_keys)
         retry_total = sum(f.retry_count or 0 for f in panel.findings.values())
+        cells = build_cells(ctx, session_points=self._read_session_points(instrument))
         findings_written = await _repo.save_staging_specialist_findings(
             panel,
             latency_ms=int(panel_latency_ms),
             provider=panel_provider,
             model=panel_model,
             instrument=instrument,
+            cells=cells,
         )
         if not findings_written:
             logger.warning(
