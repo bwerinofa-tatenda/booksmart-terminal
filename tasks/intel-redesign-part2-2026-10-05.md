@@ -192,8 +192,16 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **running since 2026-10-06T12:02:58Z (pasted): every gate on the merged
-  branch**, as one background task of this session, at the worktree's HEAD `ada00bc1`. L2 is
+- **NEXT:** **nothing is running, and the gates on the merged branch wait for the
+  operator's word.** The harness stopped the run before 2026-10-06T12:05:48Z (pasted)
+  because the host was critically short of memory, and asks that it isn't started again
+  without that word. It got as far as: ruff exit 0, and the backend suite at 50% with no
+  failure printed (`m1-pytest.txt`); the five frontend gates didn't start. No process was
+  left and the worktree is clean. On the word, the one command is the gate block of "Gates
+  after phase 6", run in the worktree at `ada00bc1`. The text from here on describes the run
+  as it was started.
+  Started at 2026-10-06T12:02:58Z (pasted): every gate on the merged
+  branch, as one background task of this session, at the worktree's HEAD `ada00bc1`. L2 is
   committed there (`60812152`, the two deploy-note items) and L3's merge of `main`
   (`27985e2a`) made `ada00bc1` with no conflict ("L2, the deploy notes, and L3" below). The gates' output files
   are `m1-ruff.txt`, `m1-pytest.txt`, `m1-tsc.txt`, `m1-vitest.txt`, `m1-lint.txt`,
@@ -1524,7 +1532,7 @@ L3: `git merge main` in the worktree, from `60812152` with `main` at `27985e2a`,
 | `down_revision` lines naming `0049`, `0050`, or `0051` | two, so `main` gained no migration |
 | `frontend/package.json` and the lock file changed by the merge | no |
 | Files both sides changed | three: `src/booksmart/ai/orchestrator.py`, `tests/ai/test_mech_directive_wiring.py`, `tests/websocket/test_history_specialists.py` |
-| Every gate on the merged tree | running, see NEXT |
+| Every gate on the merged tree | NOT passed yet: the harness stopped the run for host memory at 50% of the backend suite, see NEXT |
 
 `main` brought D635, the roster of six specialists. The plan's CONTRACT check 8 says a
 half-hour run stores seven finding rows; on the merged tree the roster decides the number,
