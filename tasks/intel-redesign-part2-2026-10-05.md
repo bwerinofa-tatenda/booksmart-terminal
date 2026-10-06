@@ -72,9 +72,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:27:44Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of the code review. The update before it was at 2026-10-06T11:17:43Z, at the
-  dispatch of leg 5b.
+- **LAST UPDATED:** 2026-10-06T11:40Z, session `booksmart-terminal-dd`, at the start of the
+  full backend pytest run. The update before it was at 2026-10-06T11:27:44Z (pasted), at the
+  dispatch of the code review.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -187,7 +187,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
+- **NEXT:** **running now (2026-10-06T11:40Z):** the full backend pytest run, as a
+  background task of this session from the worktree at `4705c47a`. It waits for a graph
+  rebuild to end and then runs `PYTHONPATH=src python -m pytest tests -q`. Its output is
+  `p6-pytest.txt` in this session's scratchpad, and whether it left anything is read with
+  `Get-Content <scratchpad>\p6-pytest.txt -Tail 6` (a timeout kill prints no summary line,
+  so the exit code decides). Expected: exit 0 and 9345 plus 50 plus 36. The code review of
+  L1 runs beside it (its four facts are further down). The older text follows.
+  Two things, neither waiting on the other. (1) The backend's full gate, from the
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
   exit 0 and 9345 plus the new tests of phases 3 and 4 (50 and 36). (2) The frontend, phases 5
@@ -659,10 +666,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     this session's. A dispatch decision, and mine. The plan's steps and their order don't
     change.
 - **OPEN:** with the operator:
-  - Each later go, in words: the code review, the merge, and the deploy.
-  - The two deploy questions under NEXT.
-  - The full pytest run for phases 3 and 4, which the harness asks not to restart without
-    the operator's word.
+  - The deploy's window, if it is to be another than the default of the go's entry in the
+    register (the daily break of 2026-10-06, 21:00Z to 22:00Z).
+
+  Closed by the go of about 11:21Z on 2026-10-06 to finish the sprint: each later go (the
+  code review, the merge, the deploy), and the full pytest run.
 
   Closed by the operator at 19:44:29Z: the plan review (none), and the spend figure (not needed;
   R6 stays as written). Closed at 19:56:20Z: the half-hour run's effect (accepted), the two null
