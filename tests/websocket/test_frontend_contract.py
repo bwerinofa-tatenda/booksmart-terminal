@@ -119,6 +119,7 @@ def _serializer_event_payloads() -> dict[str, dict]:
             hedging=_ladder_hedging(), snapshot=_ladder_snapshot(), symbol="GC", timestamp=TS
         ),
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
+        "OUTLOOK": S.serialize(E.make_outlook_run_completed()),
         "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
         "EPISODE": S.serialize(E.make_episode()),
         # Built by the poll rather than by a serializer, so the builder is what this

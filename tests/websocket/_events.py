@@ -21,6 +21,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    OutlookRunCompleted,
     RegimeTransition,
     Side,
     SignalGenerated,
@@ -312,6 +313,12 @@ def make_killzone_update(
     resumes_at: datetime | None = None,
 ) -> KillzoneUpdate:
     return KillzoneUpdate(name=name, timestamp=TS, phase=phase, resumes_at=resumes_at)
+
+
+def make_outlook_run_completed(*, run_id: int | None = 7) -> OutlookRunCompleted:
+    return OutlookRunCompleted(
+        id=run_id, frame="30m", trigger="scheduled", status="answered", timestamp=TS
+    )
 
 
 def make_regime_transition(
