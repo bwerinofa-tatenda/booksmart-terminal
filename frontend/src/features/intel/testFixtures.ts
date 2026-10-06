@@ -204,6 +204,30 @@ export function cyclesOf(
   return buildCycles(findings, fusions, []);
 }
 
+/** The `generated_at` of a fixture row, as the epoch second a pager's cursor carries. */
+function generatedAtS(row: Record<string, unknown>): number {
+  return Date.parse(String(row.generated_at)) / 1000;
+}
+
+/**
+ * A `setHistoryReply` function over a fixed set of rows: the ones the window holds,
+ * oldest first, and only the newest `pageSize` of them when a size is given. The
+ * pager never stops on a short page, so a short page is how a test drives it.
+ */
+export function serve(
+  rows: Record<string, unknown>[],
+  pageSize?: number,
+): (params: Record<string, unknown> | undefined) => unknown {
+  return (params) => {
+    const before = Number(params?.before);
+    const since = Number(params?.since);
+    const held = rows
+      .filter((row) => generatedAtS(row) < before && generatedAtS(row) >= since)
+      .sort((a, b) => generatedAtS(a) - generatedAtS(b));
+    return { instrument: '', rows: pageSize === undefined ? held : held.slice(-pageSize) };
+  };
+}
+
 /** The 09:00 cycle, its fusion neutral. */
 export const C0900 = cycleRows('c-0900', 1_790_946_005, { dominant: 'NONE' });
 
