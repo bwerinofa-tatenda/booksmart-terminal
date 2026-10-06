@@ -2330,6 +2330,15 @@ def _start_book_repair(
     return task
 
 
+def _forward_specialist_cycle_events(specialist_bus, main_bus) -> None:
+    """Carry a stored specialist cycle, and nothing else, to the bus the clients hear."""
+    from .core.types import SpecialistCycleStored
+
+    # The bound coroutine method itself: a plain wrapper would run as a sync
+    # handler, and the publish it returns would never be awaited.
+    specialist_bus.subscribe(SpecialistCycleStored, main_bus.publish)
+
+
 async def main() -> None:
     """Main entry point — initialises all components and runs the event loop."""
 
