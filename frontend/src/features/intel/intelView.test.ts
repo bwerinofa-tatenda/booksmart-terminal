@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { cycleInForce, gridModel, resolveSelection } from './intelView';
+import {
+  biasView,
+  candleVote,
+  cycleInForce,
+  deltaCount,
+  fusionLine,
+  gridModel,
+  h12Sentence,
+  resolveSelection,
+  stripModel,
+} from './intelView';
 import type { OutlookRunLean } from './outlook/outlookRun';
 import { normalizeLeanRun } from './outlook/outlookRun';
+import type {
+  CandleCell,
+  CandleCells,
+  DeltaCell,
+  DeltaCells,
+  FusionPanel,
+  SpecialistCycle,
+} from './specialists/specialistCycle';
 import {
   C0900,
   C1000,
@@ -51,6 +69,70 @@ function stored(row: Record<string, unknown>): OutlookRunLean {
   const lean = normalizeLeanRun(row);
   if (lean === null) throw new Error('the fixture run does not normalize');
   return lean;
+}
+
+/** A scheduled 30m run for `closeS`, its id the close's own value so two never collide. */
+function r(closeS: number, over: Record<string, unknown> = {}): OutlookRunLean {
+  return stored(leanRun(closeS, '30m', closeS, over));
+}
+
+/** A scheduled run of the 4h frame for `closeS`. */
+function r4h(closeS: number, over: Record<string, unknown> = {}): OutlookRunLean {
+  return stored(leanRun(closeS, '4h', closeS, over));
+}
+
+function panel(cycle: SpecialistCycle): FusionPanel {
+  if (cycle.fusion === null) throw new Error('the fixture cycle carries no fusion panel');
+  return cycle.fusion;
+}
+
+function deltaCellsOf(entries: Partial<DeltaCell>[]): DeltaCells {
+  return {
+    timeframes: entries.map((entry, i) => ({
+      tf: `${i + 1}m`,
+      delta: null,
+      points: null,
+      verdict: null,
+      belowFloor: false,
+      ...entry,
+    })),
+    sessionDelta: null,
+    sessionPoints: null,
+  };
+}
+
+function candleCellsOf(entries: Partial<CandleCell>[]): CandleCells {
+  return {
+    timeframes: entries.map((entry, i) => ({
+      tf: `${i + 1}m`,
+      state: null,
+      flow: null,
+      lean: null,
+      ...entry,
+    })),
+  };
+}
+
+const c1000 = cyclesOf(C1000)[0];
+const c1030 = cyclesOf(C1030)[0];
+
+type BiasInput = Parameters<typeof biasView>[0];
+
+/** The BIAS card at `NOW_S`, live on the 30m frame, with nothing stored. */
+function bias(over: Partial<BiasInput> = {}) {
+  return biasView({
+    cal: NY_CAL,
+    nowS: NOW_S,
+    frame: '30m',
+    runs: [],
+    selectedCloseS: null,
+    generating: null,
+    generatingSinceMs: null,
+    busyFrame: null,
+    requestFailed: false,
+    phase: 'open',
+    ...over,
+  });
 }
 
 describe('the grid model', () => {
@@ -226,16 +308,12 @@ describe('the grid model', () => {
     },
   );
 
-  it.each([
-    { grain: '1h', truncated: false, line: '24 columns · from THU 1 OCT 11:00 NY' },
-    { grain: '30m', truncated: false, line: '24 columns · from THU 1 OCT 23:30 NY' },
-    {
-      grain: '1h',
-      truncated: true,
-      line: '24 columns · from THU 1 OCT 11:00 NY · older columns not loaded',
-    },
-  ] as const)('the span line starts at the first column ($grain)', ({ grain, truncated, line }) => {
-    expect(model({ grain, truncated }).spanLine).toBe(line);
+  it('the span line starts at the first column', () => {
+    expect(model({ grain: '1h' }).spanLine).toBe('24 columns · from THU 1 OCT 11:00 NY');
+    expect(model({ grain: '30m' }).spanLine).toBe('24 columns · from THU 1 OCT 23:30 NY');
+    expect(model({ grain: '1h', truncated: true }).spanLine).toBe(
+      '24 columns · from THU 1 OCT 11:00 NY · older columns not loaded',
+    );
   });
 
   it('the rule line names the grain', () => {
@@ -258,5 +336,332 @@ describe('the grid model', () => {
     expect(resolveSelection(columns, 1_790_953_200)).toBeNull();
     expect(resolveSelection(columns, 1_790_800_000)).toBe(1_790_866_800);
     expect(resolveSelection(columns, null)).toBeNull();
+  });
+});
+
+describe('the strip and the specialists cards', () => {
+  it('the strip shows the run in force on both clocks', () => {
+    expect(stripModel({ cycle: c1000, closeS: 1_790_949_600, live: false })).toEqual({
+      cycT: '10:00 NY',
+      cycS: '14:00Z · hourly run',
+      viewing: 'VIEWING FRI 2 · 10:00 NY CLOSE',
+    });
+  });
+
+  it('a run still in force at a later close says so', () => {
+    expect(stripModel({ cycle: c1000, closeS: 1_790_951_400, live: false }).cycS).toBe(
+      '14:00Z · hourly run · in force at 10:30',
+    );
+  });
+
+  it('a half-hour run is named as one', () => {
+    const strip = stripModel({ cycle: c1030, closeS: 1_790_951_400, live: false });
+    expect(strip.cycT).toBe('10:30 NY');
+    expect(strip.cycS).toBe('14:30Z · half-hour run');
+  });
+
+  it('the word follows the stored mode, not the minute', () => {
+    const hourly = cyclesOf(cycleRows('c-x', 1_790_951_405))[0];
+    expect(stripModel({ cycle: hourly, closeS: 1_790_951_400, live: false }).cycS).toBe(
+      '14:30Z · hourly run',
+    );
+  });
+
+  it('an unknown mode shows the time alone', () => {
+    const shadow = cyclesOf(cycleRows('c-y', 1_790_949_605, { mode: 'shadow_compare' }))[0];
+    expect(stripModel({ cycle: shadow, closeS: 1_790_949_600, live: false }).cycS).toBe('14:00Z');
+  });
+
+  it('no run in force', () => {
+    expect(stripModel({ cycle: null, closeS: 1_790_953_200, live: true })).toEqual({
+      cycT: '—',
+      cycS: 'no specialist run in force',
+      viewing: null,
+    });
+  });
+
+  it('the viewing chip names the calendar day of the close', () => {
+    expect(stripModel({ cycle: null, closeS: 1_790_911_800, live: false }).viewing).toBe(
+      'VIEWING THU 1 · 23:30 NY CLOSE',
+    );
+  });
+
+  it('the fusion line reads the stored fields', () => {
+    expect(fusionLine(panel(c1000))).toEqual({
+      long: '3',
+      short: '1',
+      dominant: 'L',
+      dimensions: '3 / 5',
+      flow: 'COHERENT',
+    });
+  });
+
+  it('a score keeps one decimal only when it is not whole', () => {
+    expect(fusionLine({ ...panel(c1000), longAlignmentScore: 2.5 }).long).toBe('2.5');
+    expect(fusionLine({ ...panel(c1000), longAlignmentScore: 3 }).long).toBe('3');
+  });
+
+  it('a tie, none and a missing side read as no side, and a missing field draws a dash', () => {
+    expect(fusionLine({ ...panel(c1000), dominantSide: 'TIE' }).dominant).toBe('·');
+    expect(fusionLine({ ...panel(c1000), dominantSide: 'NONE' }).dominant).toBe('·');
+    expect(fusionLine({ ...panel(c1000), dominantSide: null }).dominant).toBe('·');
+    expect(fusionLine({ ...panel(c1000), longAlignmentScore: null }).long).toBe('—');
+    expect(fusionLine({ ...panel(c1000), flowVote: null }).flow).toBe('—');
+    expect(fusionLine({ ...panel(c1000), dimensionsAligned: null }).dimensions).toBe('— / 5');
+  });
+
+  it('the counted line leaves out flat cells, cells under the floor and cells with no verdict', () => {
+    expect(
+      deltaCount(
+        deltaCellsOf([
+          { verdict: 'REWARDED' },
+          { verdict: 'FLAT' },
+          { verdict: 'UNREWARDED', belowFloor: true },
+          {},
+          { verdict: 'DIVERGENT' },
+        ]),
+      ),
+    ).toBe('counted 2 of 5 timeframes');
+  });
+
+  it.each([
+    { state: 'BUYERS_IN_CONTROL', sentence: 'H12 reads the 15m candle: BUYERS_IN_CONTROL refuses a SHORT. A LONG passes.' },
+    { state: 'SELLERS_IN_CONTROL', sentence: 'H12 reads the 15m candle: SELLERS_IN_CONTROL refuses a LONG. A SHORT passes.' },
+    { state: 'SELLERS_LEAN', sentence: 'H12 reads the 15m candle: SELLERS_LEAN refuses nothing. Both sides pass.' },
+  ])('the H12 sentence follows the 15m state ($state)', ({ state, sentence }) => {
+    expect(h12Sentence(candleCellsOf([{ tf: '15m', state }]))).toBe(sentence);
+  });
+
+  it('no 15m cell, no H12 sentence', () => {
+    expect(h12Sentence(candleCellsOf([{ tf: '30m', state: 'SELLERS_LEAN' }]))).toBeNull();
+    expect(h12Sentence(candleCellsOf([{ tf: '15m', state: null }]))).toBeNull();
+  });
+
+  it.each([
+    { lean: 'UP', line: 'votes the 30m lean: ▲ up' },
+    { lean: 'DOWN', line: 'votes the 30m lean: ▼ down' },
+    { lean: 'NONE', line: 'votes the 30m lean: ○ none' },
+  ])('the vote line reads the 30m lean ($lean)', ({ lean, line }) => {
+    expect(candleVote(candleCellsOf([{ tf: '30m', lean }]))).toBe(line);
+  });
+
+  it('no 30m cell, no vote line', () => {
+    expect(candleVote(candleCellsOf([{ tf: '15m', lean: 'UP' }]))).toBeNull();
+    expect(candleVote(candleCellsOf([{ tf: '30m', lean: null }]))).toBeNull();
+  });
+});
+
+describe('the BIAS card', () => {
+  it('live shows the newest run of the frame, whatever started it', () => {
+    const v = bias({
+      runs: [
+        r(1_790_951_400),
+        r(1_790_953_200),
+        stored(onDemandRun(2, '30m', 1_790_953_500, { permission: 'SHORT' })),
+      ],
+    });
+    expect(v.shown?.id).toBe(2);
+    expect(v.status).toBe('as of 11:05 NY · on demand');
+  });
+
+  it('a scheduled run names its close', () => {
+    expect(bias({ runs: [r(1_790_953_200)] }).status).toBe(
+      'as of 11:02 NY · after the 11:00 close',
+    );
+  });
+
+  it('a past close shows the scheduled run of that close, never a run on demand', () => {
+    const v = bias({
+      runs: [
+        r(1_790_951_400),
+        r(1_790_953_200),
+        stored(onDemandRun(2, '30m', 1_790_953_500, { permission: 'SHORT' })),
+      ],
+      selectedCloseS: 1_790_951_400,
+    });
+    expect(v.shown?.closeAt).toBe(1_790_951_400);
+    expect(v.status).toBe('as of 10:32 NY · return to live to generate');
+    expect(v.next).toBeNull();
+    expect(v.canGenerate).toBe(false);
+    expect(v.live).toBe(false);
+  });
+
+  it('a past close with no run', () => {
+    const v = bias({ runs: [], selectedCloseS: 1_790_951_400 });
+    expect(v.shown).toBeNull();
+    expect(v.status).toBe('return to live to generate');
+  });
+
+  it('with no run to show, the card is told which words to draw', () => {
+    expect(bias({ runs: [] }).empty).toBe('No 30m answer yet.');
+    expect(bias({ runs: [], frame: '4h' }).empty).toBe('No 4H answer yet.');
+    expect(bias({ runs: [], selectedCloseS: 1_790_951_400 }).empty).toBe(
+      'No stored answer for the 10:30 NY close.',
+    );
+    expect(bias({ runs: [], frame: '4h', selectedCloseS: 1_790_947_800 }).empty).toBe(
+      'No stored answer for the 06:00 NY close.',
+    );
+    expect(bias({ runs: [r(1_790_953_200)] }).empty).toBeNull();
+  });
+
+  it('the 4H frame at a past close reads its own latest close', () => {
+    const v = bias({ frame: '4h', runs: [r4h(1_790_935_200)], selectedCloseS: 1_790_947_800 });
+    expect(v.shown?.closeAt).toBe(1_790_935_200);
+  });
+
+  it('each frame button carries its own answer', () => {
+    const v = bias({
+      runs: [r(1_790_953_200, { permission: 'SHORT' }), r4h(1_790_949_600, { status: 'no_answer' })],
+    });
+    expect(v.glyphs).toEqual({ '30m': '▼', '4h': null });
+  });
+
+  it.each([
+    { over: {}, line: 'next run 11:32 NY, in 15 min' },
+    { over: { frame: '4h' as const }, line: 'next run 14:02 NY, in 2 h 45 min' },
+    { over: { nowS: 1_790_975_820 }, line: 'next run 18:32 NY, in 49 h 15 min' },
+  ])('the next run is told in minutes, then in hours ($line)', ({ over, line }) => {
+    expect(bias(over).next).toBe(line);
+  });
+
+  it('a close with no run after 450 seconds says so', () => {
+    const runs = [r(1_790_951_400)];
+    expect(bias({ runs, nowS: 1_790_953_650 }).status).toBe(
+      'as of 10:32 NY · after the 10:30 close · no answer yet for the 11:00 close',
+    );
+    expect(bias({ runs, nowS: 1_790_953_649 }).status).toBe(
+      'as of 10:32 NY · after the 10:30 close',
+    );
+  });
+
+  it('a run that did not finish still answers for its close', () => {
+    expect(bias({ runs: [r(1_790_953_200, { status: 'failed' })], nowS: 1_790_953_650 }).status).toBe(
+      'as of 11:02 NY · after the 11:00 close',
+    );
+  });
+
+  it('with no run the line starts at its first part', () => {
+    expect(bias({ runs: [], nowS: 1_790_953_650 }).status).toBe(
+      'no answer yet for the 11:00 close',
+    );
+    expect(bias({ runs: [], nowS: 1_790_953_650, phase: 'closed' }).status).toBe(
+      'no answer yet for the 11:00 close · market closed',
+    );
+  });
+
+  it('a run on this frame counts its seconds', () => {
+    const v = bias({ generating: '30m', generatingSinceMs: (NOW_S - 7) * 1000 });
+    expect(v.status).toBe('Reading the tape and asking the model… 7s');
+    expect(v.buttonText).toBe('GENERATING…');
+    expect(v.canGenerate).toBe(false);
+  });
+
+  it('a run on the other frame is named', () => {
+    const runs = [r(1_790_953_200)];
+    const other = bias({ runs, generating: '4h' });
+    expect(other.status).toBe('as of 11:02 NY · after the 11:00 close · a 4H run is in progress');
+    expect(other.buttonText).toBe('GENERATE NOW');
+    expect(other.canGenerate).toBe(false);
+    const busy = bias({ runs, busyFrame: '30m' });
+    expect(busy.status?.endsWith(' · a 30m run is in progress')).toBe(true);
+    expect(busy.canGenerate).toBe(false);
+  });
+
+  it('a request that did not go through says so', () => {
+    const v = bias({ runs: [r(1_790_953_200)], requestFailed: true });
+    expect(v.status).toBe('as of 11:02 NY · after the 11:00 close · the request did not go through');
+    expect(v.canGenerate).toBe(true);
+  });
+
+  it.each([
+    { phase: 'closed' as const, suffix: ' · market closed', can: false },
+    { phase: 'break' as const, suffix: ' · scheduled break', can: false },
+    { phase: null, suffix: '', can: false },
+    { phase: 'open' as const, suffix: '', can: true },
+  ])('GENERATE NOW is off while the market is not open ($phase)', ({ phase, suffix, can }) => {
+    const v = bias({ runs: [r(1_790_953_200)], phase });
+    expect(v.status).toBe(`as of 11:02 NY · after the 11:00 close${suffix}`);
+    expect(v.canGenerate).toBe(can);
+  });
+});
+
+describe('the since line', () => {
+  /** 10:05 New York, so the 10:00 close is the latest one and its run is the one shown. */
+  const at = (over: Partial<BiasInput> = {}) => bias({ nowS: 1_790_949_900, ...over });
+
+  it('a streak of two names its first run', () => {
+    expect(at({ runs: [r(1_790_947_800), r(1_790_949_600)] }).since).toBe(
+      'Longs only for 2 closes, since 09:32 NY',
+    );
+  });
+
+  it('a turn names the answer before it', () => {
+    expect(
+      at({
+        runs: [
+          r(1_790_944_200),
+          r(1_790_946_000),
+          r(1_790_947_800),
+          r(1_790_949_600, { permission: 'SHORT' }),
+        ],
+      }).since,
+    ).toBe('Turned from Longs only at 10:02 NY, after 3 closes long');
+  });
+
+  it('a run with no answer neither extends nor breaks a streak', () => {
+    expect(
+      at({
+        runs: [r(1_790_946_000), r(1_790_947_800, { status: 'no_answer' }), r(1_790_949_600)],
+      }).since,
+    ).toBe('Longs only for 2 closes, since 09:02 NY');
+  });
+
+  it('a run on demand and the other frame do not count', () => {
+    expect(
+      at({
+        runs: [
+          r(1_790_947_800),
+          r(1_790_949_600),
+          stored(onDemandRun(8, '30m', 1_790_948_700, { permission: 'SHORT' })),
+          r4h(1_790_949_600, { permission: 'SHORT' }),
+        ],
+      }).since,
+    ).toBe('Longs only for 2 closes, since 09:32 NY');
+  });
+
+  it('stand aside reads as aside', () => {
+    expect(
+      at({ runs: [r(1_790_947_800, { permission: 'NONE' }), r(1_790_949_600, { permission: 'NONE' })] })
+        .since,
+    ).toBe('Stand aside for 2 closes, since 09:32 NY');
+    expect(
+      at({
+        runs: [
+          r(1_790_946_000, { permission: 'NONE' }),
+          r(1_790_947_800, { permission: 'NONE' }),
+          r(1_790_949_600),
+        ],
+      }).since,
+    ).toBe('Turned from Stand aside at 10:02 NY, after 2 closes aside');
+  });
+
+  it('a first run, and every past close, names the close', () => {
+    expect(at({ runs: [r(1_790_949_600)] }).since).toBe('Run on the 10:00 NY close');
+    expect(
+      at({
+        runs: [
+          r(1_790_944_200),
+          r(1_790_946_000),
+          r(1_790_947_800),
+          r(1_790_949_600, { permission: 'SHORT' }),
+        ],
+        selectedCloseS: 1_790_947_800,
+      }).since,
+    ).toBe('Run on the 09:30 NY close');
+  });
+
+  it('no since line under a run on demand or a run with no answer', () => {
+    expect(at({ runs: [stored(onDemandRun(2, '30m', 1_790_949_800))] }).since).toBeNull();
+    expect(at({ runs: [r(1_790_949_600, { status: 'no_answer' })] }).since).toBeNull();
   });
 });
