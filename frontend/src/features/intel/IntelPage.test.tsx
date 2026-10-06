@@ -178,13 +178,18 @@ describe('IntelPage', () => {
   });
 
   it('the right column draws the run in force', async () => {
-    await open();
+    // The state text is not DEFER, so the one DEFER in the card is the vote chip.
+    await open({
+      findings: DEFAULT_FINDINGS.map((row) =>
+        row.state === 'DEFER' ? { ...row, state: 'CHAIN_STALE' } : row,
+      ),
+    });
     const svi = await screen.findByRole('region', { name: 'svi' });
     for (const name of ['liquidity', 'large_trades', 'options', 'cumulative_delta', 'candles', 'Fusion', 'Cycles']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }
     expect(within(svi).getByText('▼ SHORT')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'options' })).toHaveTextContent('DEFER');
+    expect(within(screen.getByRole('region', { name: 'options' })).getByText('DEFER')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Fusion' })).toHaveTextContent('dominant ▼ SHORT');
     expect(screen.getByText('24 columns · from THU 1 OCT 11:00 NY')).toBeInTheDocument();
   });
