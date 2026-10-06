@@ -62,6 +62,7 @@ from booksmart.core.models import (
     UOAEventModel,
     VolumeProfileSnapshotModel,
 )
+from booksmart.core.specialist_cadence import CADENCES, read_cadence, write_cadence
 from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from booksmart.options.trading_dte import trading_dte
@@ -1655,6 +1656,17 @@ class HistoryApi:
             logger.warning("outlook.load_failed", exc_info=True)
             return {"run": None}
         return {"run": run}
+
+    async def get_specialist_cadence(self, msg: dict[str, Any]) -> dict:
+        return {"cadence": await read_cadence(self._active_root())}
+
+    async def set_specialist_cadence(self, msg: dict[str, Any]) -> dict:
+        cadence = msg.get("cadence")
+        if not isinstance(cadence, str) or cadence not in CADENCES:
+            raise BadRequestError("bad_cadence")
+        if not await write_cadence(self._active_root(), cadence):
+            raise BadRequestError("cadence_not_saved")
+        return {"cadence": cadence}
 
     async def set_settings(self, msg: dict[str, Any]) -> dict:
         entries = msg.get("entries")

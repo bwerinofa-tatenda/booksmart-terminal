@@ -1608,6 +1608,14 @@ class WebSocketServer:
                 raise BadRequestError("outlook_unavailable")
             accepted, running = self._outlook_service.request_run(frame)
             return {"accepted": accepted, "running_frame": running}
+        if action == "get_specialist_cadence":
+            if self._history_api is None:
+                return {"cadence": "hour"}
+            return await self._history_api.get_specialist_cadence(msg)
+        if action == "set_specialist_cadence":
+            if self._history_api is None:
+                raise BadRequestError("cadence_not_saved")
+            return await self._history_api.set_specialist_cadence(msg)
         raise _UnknownAction(action)
 
     async def _handle_generate_brief(self) -> None:
