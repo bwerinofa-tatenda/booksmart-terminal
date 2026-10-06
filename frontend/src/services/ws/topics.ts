@@ -45,7 +45,7 @@ const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {
   ],
   structure: ['LIQUIDITY_KEY_LEVEL', 'VOLUME_PROFILE', 'LEVEL_REACTION', 'COB_SNAPSHOT'],
   options: ['UOA'],
-  intel: ['MARKET_BRIEF'],
+  intel: ['OUTLOOK', 'SPECIALIST_CYCLE'],
 };
 
 /** Active-product topics for a section = base ∪ section topics (deduped). */

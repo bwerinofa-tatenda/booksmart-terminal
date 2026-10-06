@@ -35,9 +35,6 @@ const MOCK_ACTIONS = new Set([
   'get_large_trades',
   'get_settings',
   'set_settings',
-  'list_briefs',
-  'get_brief',
-  'generate_brief',
   'get_specialist_cadence',
   'set_specialist_cadence',
   'generate_outlook',
@@ -192,13 +189,6 @@ export class MockDataSource implements DataSource {
         return this.getSettings(params);
       case 'set_settings':
         return this.setSettings(params);
-      case 'list_briefs':
-        return this.listBriefs(numOrDefault(params.limit, 30));
-      case 'get_brief':
-        // Real backend reads `{id}` (int); reply mirrors normalize_brief_history.
-        return this.getBrief(String(params.id ?? '0'));
-      case 'generate_brief':
-        return { briefId: `B-${randInt(seededStream(product, 'genbrief'), 1000, 9999)}`, status: 'queued' };
       case 'get_specialist_cadence':
         return { cadence: this.cadences.get(product) ?? 'hour' };
       case 'set_specialist_cadence': {
@@ -268,70 +258,7 @@ export class MockDataSource implements DataSource {
     writeMockSettings({ ...stored, ...entries });
     return { ok: true };
   }
-
-  private listBriefs(limit: number): unknown {
-    const rng = seededStream('mock', 'briefs');
-    const now = Math.floor(Date.now() / 1000);
-    return Array.from({ length: limit }, (_, i) => ({
-      id: randInt(rng, 1, 999999),
-      created_at: now - i * 3600,
-      // Real backend vocabulary (briefs/repository.py): market / daily / weekly.
-      brief_type: pick(rng, ['market', 'daily', 'weekly'] as const),
-      killzone: pick(rng, ['NY1', 'LONDON', 'ASIA'] as const),
-    }));
-  }
-
-  /**
-   * `get_brief` (reply mirrors `normalize_brief_history`: `{briefId, content,
-   * session, timestamp, isWeekly}`). Content is realistic brief markdown: the five
-   * canonical ALL-CAPS sections (parseBrief happy path) for most ids, and a
-   * header-less weekly recap (parseBrief raw-markdown fallback) when `id % 3 === 0`.
-   */
-  private getBrief(briefId: string): unknown {
-    const n = Number(briefId);
-    const isWeekly = Number.isFinite(n) && n % 3 === 0;
-    return {
-      briefId,
-      content: isWeekly ? WEEKLY_BRIEF_MD : FIVE_SECTION_BRIEF_MD,
-      session: 'NEW_YORK',
-      timestamp: new Date().toISOString().slice(0, 19), // ISO (no tz suffix), like the real serializer
-      isWeekly,
-    };
-  }
 }
-
-/** Realistic brief markdown — five canonical ALL-CAPS sections (parseBrief happy path). */
-const FIVE_SECTION_BRIEF_MD = `# Market Brief — Gold (GC)
-
-## PRIMARY HYPOTHESIS
-Confidence: HIGH · Probability: 0.62
-
-Gold is grinding higher inside the London range, holding above the developing
-value-area high. Dealers are short gamma into 2665, which keeps intraday moves extended.
-
-## ALTERNATIVE HYPOTHESES
-A failed auction back below 2648 (yesterday's POC) flips the bias short toward the 2632 shelf.
-
-## KEY EVIDENCE
-- Cumulative delta positive and rising through the last three 15m bars.
-- Absorption stack at 2661 held twice; a sweep through 2664 printed 380 lots.
-- Call wall at 2670, put wall at 2645.
-
-## KEY LEVELS & TRIGGERS
-- Resistance: 2665 / 2670 (call wall)
-- Support: 2648 (POC) / 2632
-- Trigger long on a reclaim of 2665 with delta confirmation.
-
-## ACTION WINDOW
-Valid through the NY AM session; re-evaluate at the 13:30 data release.`;
-
-/** Header-less weekly recap — no canonical headers (parseBrief raw-markdown fallback). */
-const WEEKLY_BRIEF_MD = `# Weekly Recap — Gold (GC)
-
-Gold closed the week up 1.4%, printing a fresh swing high before fading into
-Friday's close. Positioning remains net long but crowded. Next week's focus is the
-CPI print and the dealer gamma roll-off — treat early-week strength as mean-reverting
-until the value area re-forms.`;
 
 /* -- helpers --------------------------------------------------------------- */
 

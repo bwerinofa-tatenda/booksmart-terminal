@@ -34,7 +34,6 @@ export const CONTRACT_EVENT_TYPES = [
   'LIQUIDITY_KEY_LEVEL',
   'ECONOMIC_CALENDAR',
   'HEDGING_PRESSURE',
-  'MARKET_BRIEF',
   'MARKET_HOLIDAY',
   'UOA',
   'DEPTH_SNAPSHOT',
@@ -248,15 +247,6 @@ export interface HedgingPressureEvent {
   put_wall_strike: number;
   narrative: string;
   timestamp: number;
-}
-
-/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
-export interface MarketBriefEvent {
-  eventType: 'MARKET_BRIEF';
-  content: string;
-  timestamp: number;
-  briefId: string;
-  isWeekly: boolean;
 }
 
 /** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
@@ -567,7 +557,6 @@ export interface WireEventMap {
   LIQUIDITY_KEY_LEVEL: LiquidityKeyLevelEvent;
   ECONOMIC_CALENDAR: EconomicCalendarEvent;
   HEDGING_PRESSURE: HedgingPressureEvent;
-  MARKET_BRIEF: MarketBriefEvent;
   MARKET_HOLIDAY: MarketHolidayEvent;
   UOA: UoaEvent;
   DEPTH_SNAPSHOT: DepthSnapshotEvent;

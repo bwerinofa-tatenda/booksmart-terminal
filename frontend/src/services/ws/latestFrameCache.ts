@@ -17,7 +17,7 @@
  * double-count (the one accumulating client structure, the CVD sparkline, seeds from the
  * snapshot's `full_session_cvd`, itself already cumulative). It EXCLUDES genuinely
  * per-event / ACCUMULATING streams (TRADE / PRICE_TICK / UOA / LARGE_TRADE* /
- * MARKET_BRIEF / LIQUIDITY_MARKER …), where a fresh subscriber must build up from the
+ * LIQUIDITY_MARKER …), where a fresh subscriber must build up from the
  * ring / history, not from one stale frame. Membership is a JUDGEMENT call (consumer
  * semantics) — see the operator FLAG.
  */

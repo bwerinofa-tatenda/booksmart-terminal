@@ -39,14 +39,10 @@ export const CONTRACT_HISTORY_DOMAINS = [
   'options_snapshots',
   'options_strikes',
   'uoa',
-  'market_briefs',
   'coverage',
   // P12-0 specialist-runtime domains (booksmart_data staging_* tables).
   'specialist_findings',
   'fusion_panels',
-  'staging_market_briefs',
-  // P12-1 Plan-3 mech-directive domain (staging_mech_directives; product-stamped).
-  'mech_directives',
   // P14-0 Plan-2 regime-transitions domain (regime_transitions; product-stamped).
   'regime_transitions',
   // P6 pattern-episode tape domain (public.pattern_episodes; product-stamped).

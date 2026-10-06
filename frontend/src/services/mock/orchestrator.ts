@@ -41,7 +41,6 @@ const SLOW_EVENTS: ContractEventType[] = [
   'LARGE_TRADE_FT',
   'VOLUME_PROFILE',
   'LEVEL_REACTION',
-  'MARKET_BRIEF',
   'MARKET_HOLIDAY',
   'UOA',
   'DEPTH_SNAPSHOT',

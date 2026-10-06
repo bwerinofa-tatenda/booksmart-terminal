@@ -405,33 +405,6 @@ function buildHedgingPressure(product: ProductId, rng: Rng): Record<string, unkn
   };
 }
 
-function buildMarketBrief(_product: ProductId, rng: Rng): Record<string, unknown> {
-  // briefId is an INTEGER (serialize_market_brief → briefId=event.brief_id=model.id),
-  // so the dedup `id == briefId` against the market_briefs summary ids can fire.
-  return {
-    eventType: 'MARKET_BRIEF',
-    content: LIVE_BRIEF_MD,
-    timestamp: Math.floor(Date.now() / 1000),
-    briefId: randInt(rng, 100000, 999999),
-    isWeekly: rng() < 0.15,
-  };
-}
-
-/** Live brief markdown with the canonical ALL-CAPS sections (parseBrief happy path). */
-const LIVE_BRIEF_MD = `# Market Brief
-
-## PRIMARY HYPOTHESIS
-Confidence: MEDIUM · Probability: 0.55
-
-Price is holding the range into the NY session; flow leans constructive.
-
-## KEY LEVELS & TRIGGERS
-- Resistance at the session high; support at the developing VAL.
-- Trigger on a confirmed break with delta.
-
-## ACTION WINDOW
-Valid through the NY session.`;
-
 function buildMarketHoliday(_product: ProductId, rng: Rng): Record<string, unknown> {
   return {
     eventType: 'MARKET_HOLIDAY',
@@ -1157,7 +1130,6 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   LIQUIDITY_KEY_LEVEL: buildLiquidityKeyLevel,
   ECONOMIC_CALENDAR: buildEconomicCalendar,
   HEDGING_PRESSURE: buildHedgingPressure,
-  MARKET_BRIEF: buildMarketBrief,
   MARKET_HOLIDAY: buildMarketHoliday,
   UOA: buildUoa,
   DEPTH_SNAPSHOT: buildDepthSnapshot,
