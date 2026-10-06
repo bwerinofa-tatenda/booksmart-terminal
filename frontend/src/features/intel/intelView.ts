@@ -97,7 +97,7 @@ export function engineName(cycle: SpecialistCycle | null): string | null {
  * The scheduled run of `frame` that reads the close in force at `atS`. A run on
  * demand is never one, so it fills no cell of a grid row.
  */
-export function biasRunAt(
+function biasRunAt(
   runs: readonly OutlookRunLean[],
   cal: MarketCalendar,
   frame: Frame,
@@ -139,7 +139,7 @@ export interface GridColumn {
   aria: string;
 }
 
-export interface GridDayGroup {
+interface GridDayGroup {
   label: string;
   span: number;
 }
@@ -151,7 +151,7 @@ export interface GridCell {
   aria: string | null;
 }
 
-export interface GridRow {
+interface GridRow {
   label: string;
   cells: GridCell[];
 }

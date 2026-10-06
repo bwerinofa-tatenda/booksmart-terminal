@@ -17,23 +17,23 @@ const CONFIDENCES = new Set(['LOW', 'MEDIUM', 'HIGH']);
 const STANCES = new Set(['FOR', 'AGAINST']);
 
 export type OutlookFrame = '30m' | '4h';
-export type OutlookTrigger = 'scheduled' | 'on_demand';
-export type OutlookStatus = 'answered' | 'no_answer' | 'unavailable' | 'failed';
-export type OutlookPermission = 'LONG' | 'SHORT' | 'NONE';
-export type OutlookConfidence = 'LOW' | 'MEDIUM' | 'HIGH';
+type OutlookTrigger = 'scheduled' | 'on_demand';
+type OutlookStatus = 'answered' | 'no_answer' | 'unavailable' | 'failed';
+type OutlookPermission = 'LONG' | 'SHORT' | 'NONE';
+type OutlookConfidence = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export interface OutlookReason {
+interface OutlookReason {
   stance: 'FOR' | 'AGAINST';
   text: string;
   facts: string[];
 }
 
-export interface OutlookWouldChange {
+interface OutlookWouldChange {
   text: string;
   facts: string[];
 }
 
-export interface OutlookAnswer {
+interface OutlookAnswer {
   summary: string;
   reasons: OutlookReason[];
   wouldChange: OutlookWouldChange[];
@@ -45,7 +45,7 @@ export interface OutlookFact {
   text: string | null;
 }
 
-export interface OutlookFacts {
+interface OutlookFacts {
   head: string;
   facts: OutlookFact[];
 }

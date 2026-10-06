@@ -27,7 +27,7 @@ export const NY_CAL: MarketCalendar = {
 export const NOW_S = 1_790_954_220;
 
 /** The ISO-8601 UTC text of an epoch second, as `toISOString` writes it. */
-export function iso(epochS: number): string {
+function iso(epochS: number): string {
   return new Date(epochS * 1000).toISOString();
 }
 
