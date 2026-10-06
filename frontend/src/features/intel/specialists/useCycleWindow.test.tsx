@@ -137,7 +137,7 @@ describe('useCycleWindow', () => {
 
   it('the read stops at five pages and says so', async () => {
     const ds = createFakeDataSource();
-    ds.setHistoryReply('specialist_findings', (params) => ({
+    ds.setHistoryReply('specialist_findings', (params: Record<string, unknown> | undefined) => ({
       instrument: '',
       rows: [findingRow('c-p', Number(params?.before) - 3600, 'svi')],
     }));
