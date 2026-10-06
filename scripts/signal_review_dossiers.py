@@ -173,6 +173,8 @@ def load_panels(since: str) -> tuple[dict[str, dict], object]:
         f"select {COLS['panels']} from booksmart_data.staging_fusion_panels "
         f"where generated_at > '{since}' order by generated_at"
     )
+    # A half-hour panel is never the one a signal was built on.
+    rows = [r for r in rows if r["cycle_mode"] != "half_hour"]
     for r in rows:
         r["id"] = int(r["id"])
         convert(
