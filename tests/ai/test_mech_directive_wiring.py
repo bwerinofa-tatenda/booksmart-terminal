@@ -232,6 +232,23 @@ async def _run_bias_cycle(orch: AIOrchestrator):
     )
 
 
+async def _run_half_hour(orch: AIOrchestrator):
+    return await orch.generate_specialist_half_hour("GCM6")
+
+
+def _cycle_events(orch: AIOrchestrator) -> list:
+    from booksmart.core.types import SpecialistCycleStored
+
+    events: list = []
+    orch.event_bus.subscribe(SpecialistCycleStored, events.append)
+    return events
+
+
+def _half_hour_orch(monkeypatch, *, mech_dimensions_enabled: bool = True) -> AIOrchestrator:
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    return _specialist("mech", _code_dims(), mech_dimensions_enabled=mech_dimensions_enabled)
+
+
 async def _mech_rows(bd):
     async with bd.get_bd_session() as db:
         return (
@@ -1351,3 +1368,119 @@ async def test_the_shadow_cycle_row_carries_the_envelope(_init_bd):
     assert _pick(rows[0].narrative_envelope, "status", "reference_price") == ("accepted", 2350.0)
     reference, cycle = _reference_and_cycle_clock(rows[0])
     assert reference == cycle, f"shadow envelope reference_at {reference} ET, cycle {cycle} ET"
+
+
+async def _fusion_rows_by_id(bd) -> list:
+    return sorted(await _fusion_rows(bd), key=lambda row: row.id)
+
+
+async def test_a_half_hour_run_stores_the_panel_and_its_fusion_and_nothing_else(
+    _init_bd, monkeypatch
+):
+    orch = _half_hour_orch(monkeypatch)
+
+    stored = await _run_half_hour(orch)
+
+    assert stored is True, f"the half-hour run returned {stored!r}"
+    findings = await _finding_rows(_init_bd)
+    assert sorted(findings) == sorted(SPECIALISTS), f"finding rows: {sorted(findings)}"
+    fusion = await _fusion_rows_by_id(_init_bd)
+    assert len(fusion) == 1, f"expected one fusion row, got {len(fusion)}"
+    assert fusion[0].cycle_mode == "half_hour", f"fusion row cycle_mode: {fusion[0].cycle_mode}"
+    assert fusion[0].cycle_complete is False, (
+        f"fusion row cycle_complete: {fusion[0].cycle_complete}"
+    )
+    finding_cycles = {row.cycle_id for row in findings.values()}
+    assert finding_cycles == {fusion[0].cycle_id}, (
+        f"finding rows carry cycles {finding_cycles}, the fusion row {fusion[0].cycle_id}"
+    )
+    mech = await _mech_rows(_init_bd)
+    assert mech == [], f"a half-hour run stored {len(mech)} mech directive row(s)"
+    briefs = await _brief_rows(_init_bd)
+    assert briefs == [], f"a half-hour run stored {len(briefs)} brief row(s)"
+
+
+async def test_a_half_hour_run_leaves_the_installed_snapshot_as_it_was(_init_bd, monkeypatch):
+    orch = _half_hour_orch(monkeypatch)
+    build = await _run_bias_cycle(orch)
+    orch.install_live_specialist_bias(build.snapshot)
+
+    await _run_half_hour(orch)
+
+    assert orch.get_live_specialist_bias() is build.snapshot, (
+        "the half-hour run replaced the installed snapshot"
+    )
+    modes = [row.cycle_mode for row in await _fusion_rows_by_id(_init_bd)]
+    assert modes == ["live_bias", "half_hour"], f"fusion row modes: {modes}"
+    counts = (len(await _mech_rows(_init_bd)), len(await _brief_rows(_init_bd)))
+    assert counts == (1, 1), f"mech rows, brief rows after both runs: {counts}"
+
+
+async def test_a_half_hour_run_with_no_panel_source_stores_nothing(_init_bd, monkeypatch):
+    orch = _half_hour_orch(monkeypatch, mech_dimensions_enabled=False)
+
+    stored = await _run_half_hour(orch)
+
+    assert stored is False, f"a run with no panel source returned {stored!r}"
+    counts = (len(await _finding_rows(_init_bd)), len(await _fusion_rows(_init_bd)))
+    assert counts == (0, 0), f"finding rows, fusion rows with no panel source: {counts}"
+
+
+async def test_a_half_hour_run_announces_its_stored_cycle(_init_bd, monkeypatch):
+    orch = _half_hour_orch(monkeypatch)
+    events = _cycle_events(orch)
+
+    await _run_half_hour(orch)
+
+    assert len(events) == 1, f"expected one cycle event, got {len(events)}"
+    assert events[0].cycle_mode == "half_hour", f"event cycle_mode: {events[0].cycle_mode}"
+    fusion = await _fusion_rows_by_id(_init_bd)
+    assert events[0].cycle_id == fusion[0].cycle_id, (
+        f"event cycle {events[0].cycle_id}, fusion row cycle {fusion[0].cycle_id}"
+    )
+    assert events[0].timestamp.tzinfo is not None, "the cycle event's timestamp is naive"
+
+
+async def test_the_hourly_cycle_announces_its_stored_cycle(_init_bd, monkeypatch):
+    orch = _half_hour_orch(monkeypatch)
+    events = _cycle_events(orch)
+
+    build = await _run_bias_cycle(orch)
+
+    assert len(events) == 1, f"expected one cycle event, got {len(events)}"
+    assert events[0].cycle_mode == "live_bias", f"event cycle_mode: {events[0].cycle_mode}"
+    assert events[0].cycle_id == build.snapshot.cycle_id, (
+        f"event cycle {events[0].cycle_id}, snapshot cycle {build.snapshot.cycle_id}"
+    )
+
+
+async def test_a_cycle_whose_fusion_row_is_not_stored_announces_nothing(_init_bd, monkeypatch):
+    async def _not_stored(*args, **kwargs) -> int:
+        return -1
+
+    monkeypatch.setattr(
+        "booksmart.signals.repository.save_staging_fusion_panel", _not_stored
+    )
+    orch = _half_hour_orch(monkeypatch)
+    events = _cycle_events(orch)
+
+    stored = await _run_half_hour(orch)
+
+    assert stored is False, f"a run whose fusion row was not stored returned {stored!r}"
+    assert events == [], f"a cycle with no fusion row announced {len(events)} event(s)"
+
+
+async def test_the_cycle_event_arrives_after_its_fusion_row_is_readable(_init_bd, monkeypatch):
+    from booksmart.core.types import SpecialistCycleStored
+
+    orch = _half_hour_orch(monkeypatch)
+    rows_seen: list[int] = []
+
+    async def _count_rows(event) -> None:
+        rows_seen.append(len(await _fusion_rows(_init_bd)))
+
+    orch.event_bus.subscribe(SpecialistCycleStored, _count_rows)
+
+    await _run_half_hour(orch)
+
+    assert rows_seen == [1], f"fusion rows readable when the event arrived: {rows_seen}"
