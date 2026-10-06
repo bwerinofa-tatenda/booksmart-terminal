@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MarkerInfoCard, writeMarkerCard, type MarkerCardContent } from './MarkerInfoCard';
+import { MarkerInfoCard, type MarkerCardContent } from './MarkerInfoCard';
+import { writeMarkerCard } from './writeMarkerCard';
 
 function mount() {
   const ref = createRef<HTMLDivElement>();
@@ -100,8 +101,12 @@ describe('MarkerInfoCard', () => {
     // append survived a mutation pass. A level is a price that persists rather than a
     // thing that happened, and the failure is an empty line under every band card.
     const host = mount();
-    const { time: _t, ...LEVEL } = LARGE_BUY;
-    writeMarkerCard(host, { ...LEVEL, label: 'SUPPORT' }, { x: 0, y: 0 });
+    const LEVEL: MarkerCardContent = {
+      accent: LARGE_BUY.accent,
+      label: 'SUPPORT',
+      rows: LARGE_BUY.rows,
+    };
+    writeMarkerCard(host, LEVEL, { x: 0, y: 0 });
     expect(host.querySelector('.t')).toBeNull();
 
     writeMarkerCard(host, LARGE_BUY, { x: 0, y: 0 });

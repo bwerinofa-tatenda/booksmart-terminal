@@ -113,11 +113,15 @@ export function useChartHeatmap(options: ChartHeatmapOptions): boolean {
     // Set down on both early returns and up after the engine answers, rather than
     // in the cleanup: the cleanup runs BEFORE the next effect body, so a reset
     // there is either redundant or a second render nobody reads.
-    if (!enabled || controller === null || wrap === null || chartCanvas === null) {
-      setLive(false);
-      return;
-    }
-    if (tickSize === null || instrument === null || client === null) {
+    if (
+      !enabled ||
+      controller === null ||
+      wrap === null ||
+      chartCanvas === null ||
+      tickSize === null ||
+      instrument === null ||
+      client === null
+    ) {
       setLive(false);
       return;
     }

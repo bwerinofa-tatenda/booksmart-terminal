@@ -16,7 +16,7 @@ import { placeCard } from './cardPlacement';
 import type { HoverHit } from './engine/types';
 import { getHoveredMark, setHoveredMark } from './hoveredMark';
 import { markerCardContent } from './markerCardContent';
-import { writeMarkerCard } from './MarkerInfoCard';
+import { writeMarkerCard } from './writeMarkerCard';
 
 export function useMarkerInfo(
   controller: ChartController | null,

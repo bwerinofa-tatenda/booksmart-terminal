@@ -4,7 +4,8 @@ import { Sparkline } from './Sparkline';
 import { Gauge } from './Gauge';
 import { DepthBar } from './DepthBar';
 import { Histogram } from './Histogram';
-import { LadderBars, zeroGammaY } from './LadderBars';
+import { LadderBars } from './LadderBars';
+import { zeroGammaY } from './zeroGammaY';
 
 // Give canvases a real layout size so the draw path executes with the ctx stub.
 beforeAll(() => {
