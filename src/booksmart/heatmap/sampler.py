@@ -152,6 +152,11 @@ class ColumnSampler:
                 f"HEATMAP_SAMPLE_INTERVAL_MS must divide 1000 exactly, got {interval_ms}. "
                 "Valid: 1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100, 125, 200, 250, 500, 1000."
             )
+        # A tier-0 bucket is handed whole to ONE bucket of each tier above it.
+        if any(period % tiers[0] for period in tiers):
+            raise ValueError(
+                f"every tier period must be a multiple of the first, got {tiers}"
+            )
         self._book = order_book
         self._tick_size = tick_size
         self._row_count = row_count
@@ -208,7 +213,7 @@ class ColumnSampler:
     # -- introspection the tests and A4 use -------------------------------
 
     def accumulator(self, tier: int) -> dict[tuple[int, int], int]:
-        """The open bucket's accumulated sizes for one tier above 0."""
+        """One upper tier's open bucket, without what tier 0 still holds for it."""
         return self._states[tier].levels
 
     def sample(self, now_ms: int, *, emit: Callable[[bytes, int, int], None] | None = None) -> bytes:
