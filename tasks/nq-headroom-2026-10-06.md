@@ -2,10 +2,15 @@
 
 ## STATUS
 
-- **STATUS:** the change is on branch `nq-sampler-fold`, with its tests, mutants, and benchmark
-  done. The full suite and the code review are running. Not merged.
-- **LAST UPDATED:** 2026-10-06T10:45:00Z
+- **STATUS:** merged into `main` as `7f096cf8`, reviewed, in no image. Checks 1 to 5 are done;
+  check 6 waits for a deploy, which isn't this session's.
+- **LAST UPDATED:** 2026-10-06T11:35:00Z
 - **DONE:**
+  - The merge `7f096cf8` of branch `nq-sampler-fold` at `3452577e`.
+  - Check 4, on `3452577e`: 9,316 passed, 1 skipped, 26 deselected; ruff clean.
+  - The code review, filed as `docs/nq-sampler-fold-code-review-2026-10-06.md` (`d2a76267`):
+    no blocker, no major, four minors, all four acted on (`10234081`, `7a215da0`, `3452577e`,
+    and the Design section here). See "After the review".
   - Branch `nq-sampler-fold` in `D:\bs-worktrees\bs-nq-sampler`: tests that pass on the old
     sampler `309a5145` and `30b58efb`, the change `66ff59d6`, one more test `ad37de55`.
   - D638 in `docs/work-inventory.md`.
@@ -14,19 +19,11 @@
     fix).
   - The spec, its route, and the quiet-hour thread loads: `bd12d415`, `1a5e7f5b`, `d3d2814c`.
   - The live profile (P9 to P12), recorded by the operator and read at about 10:17Z.
-- **NEXT:** two things are running outside the tree, both started at about 10:40Z.
-  1. The full suite and ruff on `ad37de55`, a background job of this session in the worktree.
-     If its result is lost, run it again there:
-     `PYTHONPATH=src python -m pytest tests -q` and
-     `python -m ruff check --no-cache src scripts tests`.
-  2. The code review: `opus-code-reviewer` on the brief
-     `tasks/nq-sampler-fold-review-brief-2026-10-06.md`. It reads the range
-     `d53ac95c..ad37de55`, scoped to `heatmap/sampler.py`, its tests, and its direct callers.
-     Its report lands at `D:\bs-worktrees\bs-nq-sampler\review-report.md`;
-     `ls D:\bs-worktrees\bs-nq-sampler\review-report.md` shows whether it left one. File the
-     report as `docs/nq-sampler-fold-code-review-2026-10-06.md` with its `.gitignore` line
-     before anything else, fix what it finds in one batch, then merge with
-     `git merge --no-ff nq-sampler-fold` and push.
+- **NEXT:** nothing runs outside the tree. After the first deploy of an image that holds
+  `7f096cf8`, in a quiet hour, read NQ's main thread with the 20 s read of
+  `/proc/1/task/*/stat` (check 6) and set it against 71.1%. The worktree
+  `D:\bs-worktrees\bs-nq-sampler` and branch `nq-sampler-fold` are merged and can go on the
+  operator's word.
 - **DECIDED:**
   - The route is the live profile. The operator went with a decision I recommended (2026-10-06).
   - The change is the tier fold plus the lazy mid (see Design). Both leave every stored column
@@ -135,7 +132,18 @@ order as today.
 One difference, accepted: when an upper tier's own rollover emit fails, that tier today drops
 each sample it couldn't place. After the change it drops a second's totals only if the retry
 still fails on the sample that folds them, and keeps the samples it would have dropped before
-the retry succeeded. The tier never loses more than it does today.
+the retry succeeded. On a clock that doesn't step back, the tier never loses more than it does
+today.
+
+The review found the case outside that (F2 in
+`docs/nq-sampler-fold-code-review-2026-10-06.md`). It needs two rare things at once: an upper
+tier whose store call keeps failing, and `run()` re-anchoring backward across that tier's bucket
+boundary, which takes a wall clock stepped back by 2 s or more. At 500 ms with tier 1 failing,
+the samples 3000, 4000, and then 2500 show it: the old code added the third sample to tier 1's
+open bucket without a store call, and the new code retries the pending row on it, fails, and
+raises. That slot's live frame isn't sent, `failed_slots` counts one more, and the tier's row is
+short by one second's sources. Tier 0's rows are the same. Accepted as it stands: removing it
+would take out the rollover check that keeps a late row from holding a later bucket's samples.
 
 ### The lazy mid
 
@@ -182,6 +190,23 @@ Identity: a differential run (scratchpad `diff_sampler_2a305b44.py`) drove the o
 sampler through 72 random scenarios: cadences of 50, 250, and 1,000 ms, gaps of 1 to 400 slots,
 random flags, seed states, and missing mids, each with and without store failures on tier 0. The
 digest of every emitted row and every live frame was the same in all 72.
+
+### After the review
+
+The code review (`docs/nq-sampler-fold-code-review-2026-10-06.md`, range `d53ac95c..ad37de55`)
+found no blocker and no major, and four minors. Its own differential run of 1,500 scenarios with
+tier 0 failures, gaps, repeated slots, and backward clock steps found no difference between the
+old sampler and the new.
+
+| Finding | What was done | Commit |
+|---|---|---|
+| F1: no test pinned an upper tier closing on a sample tier 0 gave it directly | A test that holds tier 0's store down from 2950 to 3950; it passes on the old sampler | `10234081` |
+| F2: "never loses more" is false on a clock that steps back | The sentence in Design is qualified and the case is described there; no code change | this file |
+| F3: the fold needs every period to be a multiple of the first | The constructor refuses any other ladder (red `7a215da0`, green `3452577e`); a test on a `(2, 8)` ladder pins the base period in the fold | `10234081`, `3452577e` |
+| F4: `accumulator()`'s docstring was wrong below one second | Reworded | `3452577e` |
+
+Re-run on `3452577e`: `tests/heatmap` 196 passed; 28 mutants, 27 killed, the survivor being the
+same cost-only one; the 72-scenario differential again gave the same digests.
 
 Changes to the test plan as it ran: tests 4 and 5 grew two more tier 0 failure cases (a short
 second whose tier 0 row fails to store, and a sample repeated after a failed close), and the
