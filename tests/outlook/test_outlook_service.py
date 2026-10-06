@@ -1,7 +1,9 @@
 """One run of the outlook: what it asks, what it stores, and what it announces."""
 
+import asyncio
 import gzip
 import json
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,16 +77,51 @@ class _Ask:
         return self.result
 
 
+class _ByFrame:
+    """Returns the captured inputs of the frame it is asked for."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+
+    async def __call__(self, **kwargs):
+        self.calls.append(kwargs)
+        return _load({"30m": "gc_30m", "4h": "gc_4h"}[kwargs["frame"]])[1]
+
+
+class _BlockingAsk:
+    """Says when it was entered, then holds its answer until it is released."""
+
+    def __init__(self) -> None:
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, *args):
+        self.entered.set()
+        self.release.wait(5)
+        return ANSWERED
+
+
 class _Rig:
     def __init__(self) -> None:
         self.bus = EventBus()
         self.events: list[OutlookRunCompleted] = []
-        self.bus.subscribe(OutlookRunCompleted, self.events.append)
+        self.completed = asyncio.Event()
+        self.bus.subscribe(OutlookRunCompleted, self._on_completed)
 
-    def service(self, *, load, ask=None) -> OutlookService:
-        seams = {"load": load, "clock": lambda: NOW}
+    def _on_completed(self, event: OutlookRunCompleted) -> None:
+        self.events.append(event)
+        self.completed.set()
+
+    async def completion(self) -> None:
+        await asyncio.wait_for(self.completed.wait(), 5)
+        self.completed.clear()
+
+    def service(self, *, load, ask=None, clock=None, sleep=None) -> OutlookService:
+        seams = {"load": load, "clock": clock or (lambda: NOW)}
         if ask is not None:
             seams["ask"] = ask
+        if sleep is not None:
+            seams["sleep"] = sleep
         return OutlookService(
             root="GC",
             bar_repo=None,
@@ -244,3 +281,142 @@ async def test_a_run_the_store_refuses_is_still_announced(bd_session, rig, gc_30
     (event,) = rig.events
     assert event.id is None
     assert event.status == "answered"
+
+
+def T(text: str) -> datetime:
+    """A UTC time of 2026-10-02, or the whole stamp when ``text`` carries a date."""
+    stamp = text if "T" in text else f"2026-10-02T{text}"
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+async def test_a_request_is_accepted_and_stored_as_on_demand(bd_session, rig):
+    service = rig.service(load=_ByFrame(), ask=_Ask())
+    accepted = service.request_run("30m")
+    await rig.completion()
+    assert accepted == (True, None)
+    (row,) = await _rows(bd_session)
+    assert row.trigger == "on_demand"
+    assert row.close_at is None
+    assert row.frame == "30m"
+    (event,) = rig.events
+    assert event.trigger == "on_demand"
+
+
+async def test_a_request_is_refused_while_a_run_is_in_flight(bd_session, rig):
+    ask = _BlockingAsk()
+    service = rig.service(load=_ByFrame(), ask=ask)
+    first = service.request_run("30m")
+    second = service.request_run("4h")
+    assert await asyncio.to_thread(ask.entered.wait, 5)
+    third = service.request_run("4h")
+    ask.release.set()
+    await rig.completion()
+    fourth = service.request_run("4h")
+    await rig.completion()
+    assert [first, second, third, fourth] == [
+        (True, None),
+        (False, "30m"),
+        (False, "30m"),
+        (True, None),
+    ]
+    assert [row.frame for row in await _rows(bd_session)] == ["30m", "4h"]
+
+
+async def test_a_request_is_refused_while_a_scheduled_run_is_in_flight(bd_session, rig):
+    ask = _BlockingAsk()
+    service = rig.service(load=_ByFrame(), ask=ask)
+    scheduled = asyncio.create_task(service.run_scheduled("4h", CLOSE))
+    assert await asyncio.to_thread(ask.entered.wait, 5)
+    refused = service.request_run("30m")
+    ask.release.set()
+    await scheduled
+    assert refused == (False, "4h")
+    assert len(await _rows(bd_session)) == 1
+
+
+async def test_a_scheduled_run_waits_for_a_run_in_flight(bd_session, rig):
+    ask = _BlockingAsk()
+    service = rig.service(load=_ByFrame(), ask=ask)
+    service.request_run("30m")
+    assert await asyncio.to_thread(ask.entered.wait, 5)
+    scheduled = asyncio.create_task(service.run_scheduled("30m", CLOSE))
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert not scheduled.done()
+    assert rig.events == []
+    ask.release.set()
+    await rig.completion()
+    await scheduled
+    assert [event.trigger for event in rig.events] == ["on_demand", "scheduled"]
+    assert len(await _rows(bd_session)) == 2
+
+
+async def test_the_first_tick_arms_and_runs_nothing(bd_session, rig):
+    load = _ByFrame()
+    wake = await rig.service(load=load, ask=_Ask()).tick(T("14:10:00Z"))
+    assert wake == T("14:32:30Z")
+    assert rig.events == []
+    assert await _rows(bd_session) == []
+    assert load.calls == []
+
+
+async def test_a_tick_at_the_armed_time_runs_the_due_frame_once(bd_session, rig):
+    service = rig.service(load=_ByFrame(), ask=_Ask())
+    await service.tick(T("14:10:00Z"))
+    wake = await service.tick(T("14:32:30Z"))
+    await service.tick(T("14:32:30Z"))
+    assert wake == T("15:02:30Z")
+    (event,) = rig.events
+    assert event.frame == "30m"
+    assert event.trigger == "scheduled"
+    (row,) = await _rows(bd_session)
+    assert row.close_at.replace(tzinfo=None) == datetime(2026, 10, 2, 14, 30, 0)
+
+
+async def test_a_tick_runs_both_frames_in_order_when_both_are_due(bd_session, rig):
+    service = rig.service(load=_ByFrame(), ask=_Ask())
+    await service.tick(T("13:50:00Z"))
+    wake = await service.tick(T("14:02:30Z"))
+    assert [event.frame for event in rig.events] == ["30m", "4h"]
+    assert wake == T("14:32:30Z")
+
+
+async def test_a_tick_inside_the_daily_break_runs_nothing(bd_session, rig):
+    service = rig.service(load=_ByFrame(), ask=_Ask())
+    await service.tick(T("2026-10-01T21:20:00Z"))
+    wake = await service.tick(T("2026-10-01T21:32:30Z"))
+    assert rig.events == []
+    assert wake == T("2026-10-01T22:02:30Z")
+
+
+async def test_the_loop_sleeps_to_the_earliest_armed_time(rig):
+    slept: list[float] = []
+
+    async def sleep(seconds):
+        slept.append(seconds)
+        raise asyncio.CancelledError
+
+    service = rig.service(load=_ByFrame(), clock=lambda: T("14:10:00Z"), sleep=sleep)
+    with pytest.raises(asyncio.CancelledError):
+        await service.schedule_loop()
+    assert slept == [1350.0]
+
+
+async def test_an_error_in_one_pass_of_the_loop_does_not_stop_it(rig):
+    slept: list[float] = []
+    readings = iter([RuntimeError("boom")])
+
+    def clock():
+        for reading in readings:
+            raise reading
+        return T("14:10:00Z")
+
+    async def sleep(seconds):
+        slept.append(seconds)
+        if len(slept) == 2:
+            raise asyncio.CancelledError
+
+    service = rig.service(load=_ByFrame(), clock=clock, sleep=sleep)
+    with pytest.raises(asyncio.CancelledError):
+        await service.schedule_loop()
+    assert slept == [30, 1350.0]
