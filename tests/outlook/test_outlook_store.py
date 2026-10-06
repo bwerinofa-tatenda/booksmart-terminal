@@ -1,6 +1,6 @@
 """The outlook's run history: what ``save_run`` writes and when it writes nothing."""
 
-from datetime import datetime, timezone  # noqa: I001
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 
