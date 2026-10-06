@@ -18,8 +18,6 @@
     "headless:p6": "node scripts/headless-p6.mjs",
     "headless:p7": "node scripts/headless-p7.mjs",
     "headless:p8": "node scripts/headless-p8.mjs",
-    "headless:p9": "node scripts/headless-p9.mjs",
-    "headless:p12": "node scripts/headless-p12.mjs",
     "headless:p14": "node scripts/headless-p14.mjs",
     "headless:p-overlay": "node scripts/headless-p-overlay.mjs",
     "headless:p-flow": "node scripts/headless-p-flow.mjs",
@@ -41,7 +39,6 @@
     "lucide-react": "^1.24.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-markdown": "^10.1.0",
     "react-router": "^7.18.1",
     "zustand": "^5.0.14"
   },

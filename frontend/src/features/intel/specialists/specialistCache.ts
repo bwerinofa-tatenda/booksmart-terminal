@@ -1,19 +1,13 @@
 /**
- * App-session cache for `useSpecialistCycles`, keyed `{product}|{window}`.
+ * App-session cache for `useCycleWindow`, keyed `{product}|WINDOW`.
  *
- * The hook held its result in a local `useState`, and `IntelTabs` navigates with
- * `<Link>` — so every tab switch unmounted the page, threw the cycles away and
- * re-ran four serial history queries behind a "loading specialist cycles…" empty
- * state (operator 2026-07-26, item 10). Hoisting the result out of the component
- * makes a remount stale-while-revalidate: the last good cycles render on the first
- * frame and the refresh happens behind them.
+ * Hoisting the hook's result out of the component makes a return to the intel
+ * page stale-while-revalidate: the last good cycles render on the first frame
+ * while a fresh read runs behind them, instead of an empty state over serial
+ * history queries.
  *
- * NOT persisted. It is a cache of a live query, so it should not outlive the tab —
- * a reload must go to the server rather than paint yesterday's panels.
- *
- * Keyed on the window as well as the product because RANGE mode is a different
- * question: cached LIVE cycles must never satisfy a RANGE mount, or the picker
- * would appear to have been ignored.
+ * NOT persisted. It is a cache of a live query, so it should not outlive the
+ * session — a reload goes to the server rather than paint yesterday's panels.
  */
 
 import { create } from 'zustand';

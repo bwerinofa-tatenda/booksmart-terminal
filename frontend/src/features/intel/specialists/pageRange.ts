@@ -1,7 +1,7 @@
 /**
- * The RANGE-mode history pager, split out of `useSpecialistCycles` so phase 6 can
- * delete the hook without taking the walk with it. The three constants below stay
- * private: nothing outside this file reads them.
+ * The history pager for the specialists window, split out of the old cycles hook
+ * so the new page can share the walk. The three constants below stay private:
+ * nothing outside this file reads them.
  */
 
 import { isObject } from '../../../lib/guard';

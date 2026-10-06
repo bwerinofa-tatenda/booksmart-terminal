@@ -207,7 +207,7 @@ export function cyclesOf(
     if ('specialist_key' in row) findings.push(normalizeFinding(row));
     else fusions.push(normalizeFusion(row));
   }
-  return buildCycles(findings, fusions, []);
+  return buildCycles(findings, fusions);
 }
 
 /** The `generated_at` of a fixture row, as the epoch second a pager's cursor carries. */

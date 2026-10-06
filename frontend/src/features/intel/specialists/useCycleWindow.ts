@@ -67,7 +67,6 @@ export function useCycleWindow(
           cycles: buildCycles(
             findings.rows.map(normalizeFinding),
             fusion.rows.map(normalizeFusion),
-            [],
           ),
           status: 'done',
           truncated: findings.truncated || fusion.truncated,
