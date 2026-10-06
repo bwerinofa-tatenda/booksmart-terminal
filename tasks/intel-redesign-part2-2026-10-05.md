@@ -193,7 +193,12 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     this log.
 - **NEXT:** **nothing is running. L1 to L3 are done; the next step is the sitting, L4 to
   L9, in the daily break of 2026-10-06, 21:00Z to 22:00Z** (this session's default; the
-  operator named no other window). The branch's head is now `ea949252`: on the operator's
+  operator named no other window). **The sitting runs as a scheduled job of this session**,
+  on the operator's word of 2026-10-06T18:00Z: a one-shot set for 21:02Z, which lives only
+  while this session stays open. The operator is away, so a plan stop or a failing gate ends
+  it with no deploy and a report. If the session closed before 21:02Z, nothing ran: the
+  branch `intel-part2` is unmerged and `git log -1 --format=%cI main -- src` shows no new
+  commit. The branch's head is now `ea949252`: on the operator's
   word, this session fixed the base's lint and knip failures there, and every frontend gate
   passes at that head, lint and knip included ("The base's lint and knip failures" below).
   The two commits touch `frontend/` alone, so the backend gates of `ada00bc1` stand. The

@@ -11664,3 +11664,26 @@ lint with the four errors `main` already has, and knip with 33 entries.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (DECIDED, and "The base's lint and
 knip failures").
+
+## 2026-10-06, the deploy sitting runs as a scheduled job
+
+Recorded 2026-10-06T18:00:13Z by session `booksmart-terminal-dd`.
+
+<!-- vale off -->
+**The operator's words:** "ok make it a scheduled job"
+<!-- vale on -->
+
+It answers my report that the deploy sitting, L4 to L9, is next in the 21:00Z to 22:00Z break
+and that a wake-up was set for 21:02Z.
+
+**My reading, which is mine:**
+
+- "It" is the sitting, L4 to L9, the deploy included. The window stays the one I defaulted
+  to, the daily break of 2026-10-06.
+- The operator is away from the desk when it fires, so the job doesn't ask and wait. Any stop
+  the plan defines, a STOP condition, or a failing gate ends the sitting with no deploy and a
+  report for the operator's return.
+- The scheduler here keeps a job only inside this session, so the session has to stay open
+  until 21:02Z. If it closes, nothing runs.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT).
