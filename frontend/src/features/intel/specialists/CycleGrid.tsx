@@ -126,6 +126,7 @@ export function CycleGrid({
       <div className="itl-bd">
         <div className="itl-tlwrap" ref={scroller}>
           <div className="itl-tl">
+            <div className="itl-lab" />
             {model.dayGroups.map((day) => (
               <div key={day.label} className="itl-day" style={{ gridColumn: `span ${day.span}` }}>
                 {day.label}
