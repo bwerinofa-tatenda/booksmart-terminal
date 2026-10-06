@@ -11637,3 +11637,30 @@ worktree's `ada00bc1`. It changes nothing else about the sitting or its window.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT, and "L2, the deploy notes,
 and L3, the merge of `main`").
+
+## 2026-10-06, the base's lint and knip failures are fixed in the main thread
+
+Recorded 2026-10-06T15:23:17Z by session `booksmart-terminal-dd`.
+
+<!-- vale off -->
+**The operator's words:** "can you look into the errors you founf and fix them here in the main thread"
+<!-- vale on -->
+
+It answers my report of the gates on the merged branch, whose table had two failing rows: the
+lint with the four errors `main` already has, and knip with 33 entries.
+
+**My reading, which is mine:**
+
+- "The errors" are those two rows: the four lint errors and the 33 knip entries. Nothing else
+  in the report failed.
+- "Here in the main thread" means this session writes the code itself, frontend code
+  included, and no implementer leg. It is the go for that code and for nothing wider.
+- The fixes go on the branch `intel-part2` in the worktree, so they ship with this task's
+  merge and deploy. They change no behaviour: an export that only its own file uses loses the
+  word `export`, a helper that a component file exports moves to its own file, and the one
+  script knip can't see is named in knip's configuration.
+- A knip entry that nothing uses at all is dead code that isn't this task's. It is listed for
+  the operator and not deleted, unless removing it is a line or two.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (DECIDED, and "The base's lint and
+knip failures").

@@ -77,9 +77,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:59:57Z (pasted), session `booksmart-terminal-dd`, after
-  the gates at `30c133ef`, the browser look, and this session's check against the requests.
-  The update before it was at the review's return, 2026-10-06T11:39:21Z.
+- **LAST UPDATED:** 2026-10-06T15:31:33Z (pasted), session `booksmart-terminal-dd`, after
+  the lint and knip fixes at `ea949252` and their gates.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -194,7 +193,11 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     this log.
 - **NEXT:** **nothing is running. L1 to L3 are done; the next step is the sitting, L4 to
   L9, in the daily break of 2026-10-06, 21:00Z to 22:00Z** (this session's default; the
-  operator named no other window). The gates passed on the merged branch at `ada00bc1`, on
+  operator named no other window). The branch's head is now `ea949252`: on the operator's
+  word, this session fixed the base's lint and knip failures there, and every frontend gate
+  passes at that head, lint and knip included ("The base's lint and knip failures" below).
+  The two commits touch `frontend/` alone, so the backend gates of `ada00bc1` stand. The
+  gates passed on the merged branch at `ada00bc1`, on
   the operator's "try again" ("L2, the deploy notes, and L3" below). Order of the sitting:
   merge `main` into the branch once more if `main` moved (it has, by this log's own
   commits), the gates again only if a product path came in, then
@@ -716,6 +719,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     This session runs the type check and the page's tests between the two. Step 6.9 stays
     this session's. A dispatch decision, and mine. The plan's steps and their order don't
     change.
+  - The base's lint and knip failures are fixed by this session, on the branch, on the
+    operator's word of 2026-10-06 (`tasks/operator-rulings.md`). Choices inside it, all
+    mine: a helper that a component file exported moves to its own file and isn't changed;
+    a name read only in its own file loses `export`; the two BKH2 flag constants with no
+    reader at all are removed, two lines, with a one-line note of their bits; the
+    `headless-uiscale.mjs` gate gets a package script like every other headless gate; the
+    two early returns of `useChartHeatmap` become one guard with the same conditions. No
+    review: the change reaches no behaviour, and the existing tests pass with no assert
+    edited.
 - **OPEN:** with the operator:
   - The deploy's window, if it is to be another than the default of the go's entry in the
     register (the daily break of 2026-10-06, 21:00Z to 22:00Z).
@@ -1593,6 +1605,35 @@ is imported by `main.py` and `websocket/server.py` alone, so the bias feeds no s
 or Telegram message. The branch changes no file under `src/booksmart/telegram`, `config/`, or
 `skills/`. The readings that are mine stay as recorded: C1 to C12 above, and the three open
 questions of the review, which go to the operator with the L9 report.
+
+### The base's lint and knip failures
+
+On the operator's word of 2026-10-06, about 15:23Z, this session fixed them itself, in the
+worktree, as two commits on `intel-part2` over `ada00bc1`. `main` has the same failures
+until L4.
+
+| Commit | What | How |
+|---|---|---|
+| `a1e2f651` | `LadderBars.tsx` and `MarkerInfoCard.tsx`, a function exported beside a component | `zeroGammaY` and `writeMarkerCard` each moved to a file of their own, unchanged; three imports follow |
+| `a1e2f651` | `MarkerInfoCard.test.tsx`, an unused binding | the test builds its content directly; the same content reaches the writer, and no assert changed |
+| `a1e2f651` | `useChartHeatmap.ts`, a state set inside an effect | the two early returns, each setting `live` to false, are one guard with the same seven conditions; the six liveness tests pass untouched |
+| `ea949252` | 23 exports and 7 types read only in their own file | `export` removed |
+| `ea949252` | `FLAG_RESYNC` and `FLAG_PARTIAL` in `bkh2.ts`, read by nothing | removed, with one line that records their bits |
+| `ea949252` | `scripts/headless-uiscale.mjs`, an unused file to knip | a `headless:uiscale` script in `package.json`, as every other headless gate has; the lock file doesn't change |
+
+The gates at `ea949252`, run in the worktree, ending 2026-10-06T15:31:33Z (pasted), with the
+deploy guard at 0 and a clean tree afterwards:
+
+| Gate | Result | Against `ada00bc1` |
+|---|---|---|
+| `npx tsc -b --force` | exit 0 | same |
+| `npm run lint` | exit 0 | was exit 1, four errors |
+| `npm run knip` | exit 0 | was exit 1, 33 entries |
+| `npx vitest run` | 192 files, 2,799 tests passed | same |
+| `npm run check:no-legacy-client` | exit 0 | same |
+
+The backend gates weren't run again: the two commits change no file outside `frontend/`.
+Nothing is left of the base failure for a work-inventory row at L10.
 
 ## The requests
 
