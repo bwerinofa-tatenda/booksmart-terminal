@@ -3583,6 +3583,7 @@ async def main() -> None:
         load_active_signals=_spec_repository.load_active_staging_signals,
     )
     specialist_event_bus = EventBus()
+    _forward_specialist_cycle_events(specialist_event_bus, event_bus)
     specialist_shadow_orchestrator = AIOrchestrator(
         providers,
         context_engine,
@@ -4890,6 +4891,23 @@ async def main() -> None:
             _last_brief_generated_at = now
         return brief_id
 
+    async def half_hour_specialist_run() -> None:
+        """The :30 panel run between hourly cycles; a missed one is not caught up."""
+        from .core.specialist_cadence import half_hour_tick
+
+        if specialist_shadow_orchestrator is None:
+            return
+        await half_hour_tick(
+            root=product_spec.root_symbol,
+            market_hours=active_market_hours,
+            now=datetime.now(timezone.utc),
+            lock=brief_generation_lock,
+            # Read at call time: a roll rebinds active_instrument.
+            run=lambda: specialist_shadow_orchestrator.generate_specialist_half_hour(
+                active_instrument
+            ),
+        )
+
     async def generate_session_open_brief() -> None:
         """Fire the brief at GC session open (covers the winter 23:00-UTC gap).
 
@@ -5229,6 +5247,12 @@ async def main() -> None:
         hour=_HOURLY_MARKET_BRIEF_CRON_HOURS,
         minute=0,
         job_id="hourly_market_brief",
+    )
+    scheduler.add_cron_job(
+        half_hour_specialist_run,
+        hour=_HOURLY_MARKET_BRIEF_CRON_HOURS,
+        minute=30,
+        job_id="half_hour_specialist_run",
     )
     scheduler.add_cron_job(
         generate_session_open_brief, hour=22, minute=0, job_id="session_open_brief_dst"
