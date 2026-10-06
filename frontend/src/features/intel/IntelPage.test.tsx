@@ -184,7 +184,7 @@ describe('IntelPage', () => {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }
     expect(within(svi).getByText('▼ SHORT')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'options' })).getByText('DEFER')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'options' })).toHaveTextContent('DEFER');
     expect(screen.getByRole('region', { name: 'Fusion' })).toHaveTextContent('dominant ▼ SHORT');
     expect(screen.getByText('24 columns · from THU 1 OCT 11:00 NY')).toBeInTheDocument();
   });
@@ -315,7 +315,9 @@ describe('IntelPage', () => {
     expect(await screen.findByRole('heading', { name: 'BIAS' })).toBeInTheDocument();
     expect(screen.getByText('▲ Longs only')).toBeInTheDocument();
     expect(screen.getByText('Buyers hold the 30m.')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('as of 11:02 NY · after the 11:00 close');
+    expect(within(screen.getByRole('region', { name: 'Bias' })).getByRole('status')).toHaveTextContent(
+      'as of 11:02 NY · after the 11:00 close',
+    );
     expect(ds.requests).toContainEqual({
       product: 'gc',
       action: 'get_outlook_run',
@@ -327,7 +329,9 @@ describe('IntelPage', () => {
     const { ds } = await open();
     fireEvent.click(await screen.findByRole('button', { name: 'Earlier close' }));
     await screen.findByText('▼ Shorts only');
-    expect(screen.getByRole('status')).toHaveTextContent('as of 10:02 NY · return to live to generate');
+    expect(within(screen.getByRole('region', { name: 'Bias' })).getByRole('status')).toHaveTextContent(
+      'as of 10:02 NY · return to live to generate',
+    );
     expect(screen.getByRole('button', { name: 'GENERATE NOW' })).toBeDisabled();
     expect(ds.requests).toContainEqual(
       expect.objectContaining({ action: 'get_outlook_run', params: { id: 1 } }),
