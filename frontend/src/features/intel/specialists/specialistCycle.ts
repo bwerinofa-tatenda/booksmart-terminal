@@ -14,7 +14,8 @@
  * one cycle carries its findings + fusion panel + brief.
  */
 
-import { bool, finiteNumber, isObject, str } from '../../../lib/guard';
+import { bool, finiteNumber, isArray, isObject, str } from '../../../lib/guard';
+import { AXIS_R_VERDICTS, type AxisRVerdict } from '../../../types/events';
 
 export type Bias = 'LONG' | 'SHORT' | 'NEUTRAL';
 
@@ -52,6 +53,35 @@ export function isNotBuilt(finding: SpecialistFinding | undefined): boolean {
   return finding?.failureClass === NOT_BUILT_CLASS;
 }
 
+/** One timeframe's delta cell, as stored with the run that produced it. */
+export interface DeltaCell {
+  tf: string;
+  delta: number | null;
+  points: number | null;
+  verdict: AxisRVerdict | null;
+  belowFloor: boolean;
+}
+
+/** The `cumulative_delta` row's `cells`: its timeframes and the session totals. */
+export interface DeltaCells {
+  timeframes: DeltaCell[];
+  sessionDelta: number | null;
+  sessionPoints: number | null;
+}
+
+/** One timeframe's candle cell, as stored with the run that produced it. */
+export interface CandleCell {
+  tf: string;
+  state: string | null;
+  flow: 'FLOW_WITH' | 'FLOW_AGAINST' | 'FLOW_FLAT' | null;
+  lean: 'UP' | 'DOWN' | 'NONE' | null;
+}
+
+/** The `candles` row's `cells`. */
+export interface CandleCells {
+  timeframes: CandleCell[];
+}
+
 export interface SpecialistFinding {
   key: string; // group key (cycle_id ?? panel_id ?? '')
   cycleId: string | null;
@@ -71,6 +101,10 @@ export interface SpecialistFinding {
   latencyMs: number | null;
   provider: string | null;
   model: string | null;
+  /** On a `cumulative_delta` row only; null everywhere else. */
+  deltaCells: DeltaCells | null;
+  /** On a `candles` row only; null everywhere else. */
+  candleCells: CandleCells | null;
 }
 
 export interface FlowVote {
@@ -144,15 +178,69 @@ function groupKey(cycleId: string | null, panelId: string | null): string {
   return cycleId ?? panelId ?? '';
 }
 
+const AXIS_R_SET: ReadonlySet<string> = new Set(AXIS_R_VERDICTS);
+
+function axisRVerdict(v: unknown): AxisRVerdict | null {
+  const word = str(v);
+  if (word === null || !AXIS_R_SET.has(word)) return null;
+  return AXIS_R_VERDICTS.find((w) => w === word) ?? null;
+}
+
+function flowWord(v: unknown): CandleCell['flow'] {
+  const word = str(v);
+  return word === 'FLOW_WITH' || word === 'FLOW_AGAINST' || word === 'FLOW_FLAT' ? word : null;
+}
+
+function leanWord(v: unknown): CandleCell['lean'] {
+  const word = str(v);
+  return word === 'UP' || word === 'DOWN' || word === 'NONE' ? word : null;
+}
+
+/** A stored `timeframes` entry: an object with a text `tf`, or dropped. */
+function isTimeframeEntry(v: unknown): v is Record<string, unknown> {
+  return isObject(v) && str(v.tf) !== null;
+}
+
+/** The stored `cells` of a row that carries timeframes, with the malformed entries dropped. */
+function cellsPayload(raw: unknown): { timeframes: Record<string, unknown>[]; sessionDelta: number | null; sessionPoints: number | null } | null {
+  if (!isObject(raw) || !isArray(raw.timeframes)) return null;
+  return {
+    timeframes: raw.timeframes.filter(isTimeframeEntry),
+    sessionDelta: finiteNumber(raw.session_delta),
+    sessionPoints: finiteNumber(raw.session_points),
+  };
+}
+
+function deltaCellOf(entry: Record<string, unknown>): DeltaCell {
+  return {
+    tf: str(entry.tf) ?? '',
+    delta: finiteNumber(entry.delta),
+    points: finiteNumber(entry.points),
+    verdict: axisRVerdict(entry.verdict),
+    belowFloor: bool(entry.below_floor) ?? false,
+  };
+}
+
+function candleCellOf(entry: Record<string, unknown>): CandleCell {
+  return {
+    tf: str(entry.tf) ?? '',
+    state: str(entry.state),
+    flow: flowWord(entry.flow),
+    lean: leanWord(entry.lean),
+  };
+}
+
 export function normalizeFinding(row: Record<string, unknown>): SpecialistFinding {
   const cycleId = str(row.cycle_id);
   const panelId = str(row.panel_id);
+  const specialistKey = str(row.specialist_key) ?? '';
+  const cells = cellsPayload(row.cells);
   return {
     key: groupKey(cycleId, panelId),
     cycleId,
     panelId,
     generatedAt: finiteNumber(row.generated_at),
-    specialistKey: str(row.specialist_key) ?? '',
+    specialistKey,
     bias: str(row.bias),
     state: str(row.state),
     trajectory: str(row.trajectory),
@@ -166,6 +254,18 @@ export function normalizeFinding(row: Record<string, unknown>): SpecialistFindin
     latencyMs: finiteNumber(row.latency_ms),
     provider: str(row.provider),
     model: str(row.model),
+    deltaCells:
+      cells !== null && specialistKey === 'cumulative_delta'
+        ? {
+            timeframes: cells.timeframes.map(deltaCellOf),
+            sessionDelta: cells.sessionDelta,
+            sessionPoints: cells.sessionPoints,
+          }
+        : null,
+    candleCells:
+      cells !== null && specialistKey === 'candles'
+        ? { timeframes: cells.timeframes.map(candleCellOf) }
+        : null,
   };
 }
 
