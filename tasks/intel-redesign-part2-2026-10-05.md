@@ -11,14 +11,18 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
   with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
   and "Gates after phase 4" below; every other gate of both phases passes). The frontend has
-  steps 5.1 to 5.14 of phase 5 committed, by three Space Bunny legs. This session stopped the
-  second at 2026-10-06T07:36Z, on the operator's correction that the implementer runs at its
-  top effort and not at xhigh. The third, at `max`, ended on its own at 07:50:53Z inside step
-  5.15 with nothing written for it: one response reached opencode's cap of 32,000 output
-  tokens while it was still thinking. A fourth leg, at `max` with that cap raised, continues
-  from step 5.15 (NEXT). The work
+  steps 5.1 to 5.18 of phase 5 committed, the plan's first dispatch, by four Space Bunny legs.
+  This session stopped the second at 2026-10-06T07:36Z, on the operator's correction that the
+  implementer runs at its top effort and not at xhigh. The third, at `max`, ended on its own
+  at 07:50:53Z inside step 5.15 with nothing written for it: one response reached opencode's
+  cap of 32,000 output tokens while it was still thinking. The fourth, at `max` with that cap
+  raised, wrote steps 5.15 to 5.18 and ended whole. At its head the tests pass and the lint
+  is clean, and **the type check fails with three errors**; this session's read also found
+  one behaviour of step 5.18 that differs from the plan's row ("Phase 5, the fourth leg"). A
+  fifth leg, the one this log calls leg 2, corrects those four things first. Then it writes
+  steps 5.19 to 5.24 (NEXT). The work
   is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 70 commits over `53e19be1`, HEAD `1a321ee1`, not pushed and
+  `D:\bs-worktrees\bs-intel-part2`, 74 commits over `53e19be1`, HEAD `249dde69`, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -46,9 +50,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T07:57:16Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of the fourth frontend leg. The update before it was at 2026-10-06T07:42:41Z, at the
-  dispatch of the third.
+- **LAST UPDATED:** 2026-10-06T08:16:27Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 2. The update before it was at 2026-10-06T07:57:16Z, at the dispatch of the
+  fourth leg.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -141,8 +145,13 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - On `intel-part2`, by the third frontend leg: steps 5.12 to 5.14, `8fdd8a17` to `1a321ee1`,
     three commits in the plan's order. The table, how the leg ended, and this session's gates
     on them are in "Implementation record", under "Phase 5, the third leg".
-  - The commit that carries this line: the fourth frontend brief,
+  - `7ddc584c`: the fourth frontend brief,
     `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md`, and this log.
+  - On `intel-part2`, by the fourth frontend leg: steps 5.15 to 5.18, `11452135` to `249dde69`,
+    four commits in the plan's order. The table, this session's gates on them, and what the
+    gates and the read found are in "Implementation record", under "Phase 5, the fourth leg".
+  - The commit that carries this line: the brief of leg 2,
+    `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`, and this log.
 - **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
@@ -157,41 +166,45 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   output is `leg1b-out.txt`. The third leg (dispatched at 07:45Z with `--variant max`, briefs
   `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md` and the second leg's) committed steps
   5.12 to 5.14 and ended on its own at 07:50:53Z with exit code 0, inside step 5.15, with a
-  clean tree. Its console output is `leg1c-out.txt`. **A fourth leg is running outside the
-  tree**, dispatched right after the commit that carries this line:
+  clean tree. Its console output is `leg1c-out.txt`. The fourth leg (dispatched at about
+  07:59Z with `--variant max` and the output cap raised, briefs
+  `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md` and the second leg's) committed steps
+  5.15 to 5.18 and ended whole; no `opencode` process was left at 08:13:14Z. Its console output
+  is `leg1d-out.txt`. **Leg 2 is running outside the tree**, dispatched right after the commit
+  that carries this line:
   - **What:** `opencode run -m opencode/space-bunny-free --variant max --agent build --auto`
     (opencode 1.18.34), a background task of this session with the worktree as its directory
     and `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX=100000` in its environment (DECIDED).
-    Its brief is two files, loaded in this order through the worktree's ignored
-    `opencode.json`: `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md`, which gives the
-    state, the scope, and a rule to write in small pieces, and the second leg's brief, which
-    it continues. The third leg's brief isn't loaded. It is a new opencode session, not a
+    Its brief is one file, `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`, loaded
+    through the worktree's ignored `opencode.json`. It is a new opencode session, not a
     resume.
-  - **Scope:** plan steps 5.15 to 5.18, one commit a step, files under `frontend/src` only. It
-    redoes nothing of steps 5.1 to 5.14. No type check, no whole suite, no build.
-  - **The commit it reads:** `1a321ee1`.
-  - **Report path:** `D:\bs-worktrees\intel-part2-leg1b-report.md`, the second leg's file, which
-    the fourth continues: its rows for steps 5.8 to 5.14 are filled, and its rows for steps
-    5.15 to 5.18 say `pending`. The console output is `leg1d-out.txt` in this session's
-    scratchpad.
+  - **Scope:** three corrections to step 5.18 (C1, the three type errors; C2 and C3, a red
+    test and the fix for the frame buttons at a past close), then plan steps 5.19 to 5.24,
+    one commit each, nine when it is whole, files under `frontend/src` only. It runs the
+    type check itself after each green step, with a command that writes no build info
+    (DECIDED). No whole suite, no build.
+  - **The commit it reads:** `249dde69`.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg2-report.md`. The console output is
+    `leg2-out.txt` in this session's scratchpad.
   - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
-    1a321ee1..HEAD` (one commit a step, in the plan's order, four when it is whole) with
-    `git status --porcelain` beside it, and `Get-Process opencode` for whether it still runs.
+    249dde69..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode` for
+    whether it still runs.
     A leg that ends early prints exit code 0 all the same. Why it ended is in the last message
     of its session: `opencode export <session id>` from the worktree, then that message's
     `finish` and `tokens` (the session id is in `~/.local/share/opencode/log/opencode.log`).
     A refusal on the free tier hangs silently; the signal is a
-    count of lines that match `limit|Insufficient|quota` in that log above 731, the count
+    count of lines that match `limit|Insufficient|quota` in that log above 732, the count
     before launch, on a line that names the leg's model and not the title agent's.
-  - **After it:** this session reads the leg's commits (`1a321ee1..HEAD`), and runs `npx tsc
-    -b --force` and `npx vitest run src/features/intel src/services` (the plan's gates between
-    the two dispatches). Then the plan's second dispatch goes out as two legs, steps 5.19 to
-    5.24 and steps 5.25 to 5.32, with the type check between them (DECIDED), each at `max`.
-    The drafts of those two briefs are `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`
-    and `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`. Both stay untracked until their
-    `TO-FILL` placeholders (the stamp, the HEAD, what the earlier steps left, and the
-    baselines) are filled from the tree as the leg before each leaves it. Baselines at
-    `1a321ee1` are in "Implementation record", under "Phase 5, the third leg".
+  - **After it:** this session reads the leg's commits (`249dde69..HEAD`), and runs `npx tsc
+    -b --force` and `npx vitest run src/features/intel src/services`. Then leg 3 (steps 5.25
+    to 5.32) goes out at `max`, on `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`, and
+    after it this session's gates after phase 5. Phase 6 goes out as two legs (DECIDED):
+    leg 4, steps 6.1 to 6.5, on `tasks/intel-part2-frontend-leg4-brief-2026-10-06.md`, and
+    leg 5, steps 6.6a to 6.8, whose brief isn't written yet. The briefs of legs 3 and 4 are
+    drafts and stay untracked until their `TO-FILL` placeholders (the stamp, the HEAD, what
+    the earlier steps left, and the baselines) are filled from the tree as the leg before
+    each leaves it. Baselines at `249dde69` are in "Implementation record", under "Phase 5,
+    the fourth leg".
   - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
     to the operator before the first leg: "Its provider follows a zero-retention policy and
     does not use your data for model training." No brief holds a key or `.env` content.
@@ -456,6 +469,27 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     cap alone lets one long thought run for about ten minutes before anything shows.
   - The third brief isn't loaded by the fourth leg. The fourth brief takes its place as the
     delta before the second brief.
+  - From leg 2 on, a leg runs the type check itself after each green step, with `npx tsc -p
+    tsconfig.app.json --noEmit --incremental false`. Measured at `249dde69` on 2026-10-06: it
+    prints the same three errors as `npx tsc -b --force`, in 10 seconds, and it leaves
+    `node_modules/.tmp/tsconfig.app.tsbuildinfo` unwritten (the same write time before and
+    after). That file is shared with the main tree through the `node_modules` junction, which
+    is why a leg never runs `npx tsc -b`. Four legs wrote 18 steps with no type check, and
+    three errors reached the head. A dispatch setting, and mine. This session's own gate
+    stays `npx tsc -b --force`.
+  - The four things found at `249dde69` go back to the implementer, as the first three
+    commits of leg 2 (C1 to C3), and this session writes none of them: the operator's route
+    sends the frontend work to Space Bunny. C2 is a red test and C3 its fix. The test's
+    values are this session's, worked out from the committed tests of step 5.17.
+    `intelView.test.ts` then holds 68 tests where the plan counts 67, so step 6.1's verify
+    reads `5 failed` and `68 passed`, and step 6.2's reads 73 passed. The CONTRACT doesn't
+    change: the plan's row for `glyphs` already states the behaviour.
+  - Phase 6 goes out as two legs and not the plan's one: the engine name, the page, and the
+    stylesheet (steps 6.1 to 6.5), then the deletions (steps 6.6a to 6.8). The third leg
+    showed what one long step costs a `max` leg, and the page's test file alone is 28 tests.
+    This session runs the type check and the page's tests between the two. Step 6.9 stays
+    this session's. A dispatch decision, and mine. The plan's steps and their order don't
+    change.
 - **OPEN:** with the operator:
   - Each later go, in words: the code review, the merge, and the deploy.
   - The two deploy questions under NEXT.
@@ -763,6 +797,75 @@ found no defect in behaviour. Kept for the review of L1, and not fixed:
   and `outlookRun.ts` exports ten types beside the two that step 5.12 names. `npm run knip`, a gate
   after phase 6, reports an exported type that nothing imports.
 - `normalizeLeanRun` only calls `leanOf`.
+
+### Phase 5, the fourth leg
+
+Written by `opencode/space-bunny-free` with `--variant max` and opencode's output cap raised
+to 100,000 tokens, on `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md` and the second
+leg's brief. It was dispatched at about 2026-10-06T07:59Z and ended whole, with exit code 0
+and a clean tree; no `opencode` process was left at 08:13:14Z. Its first commit came about
+four minutes after the launch, so the raised cap and the rule to write in small pieces did
+what they were for.
+
+| sha | Step | What it holds |
+|---|---|---|
+| `11452135` | 5.15 R | `intelView.test.ts`, the grid's model, with the cycle fixtures in `testFixtures.ts` |
+| `901ed1b3` | 5.16 G | `intelView.ts`: `voteOf`, `cycleInForce`, `biasRunAt`, `resolveSelection`, `gridModel` |
+| `8108ee18` | 5.17 R | 46 red tests on the strip, the cards' texts, the BIAS view, and the since line |
+| `249dde69` | 5.18 G | `stripModel`, `fusionLine`, `deltaCount`, `h12Sentence`, `candleVote`, `FAMILY`, `biasView` |
+
+The report gives for each step the line that the plan predicts: an unresolved import of
+`./intelView`; 21 passed; 46 failed with 21 passed; and 67 passed. One thing in it isn't as
+the commits have it. The report says that the span line's test was folded from an `it.each`
+of three rows into one test before the commit of step 5.15. The commit of step 5.15 holds
+the `it.each`, so that file counts 23 tests at `11452135` and at `901ed1b3`, and the fold is
+in the commit of step 5.17. The count at the head is the plan's 67.
+
+Measured by this session at `249dde69`, at 2026-10-06T08:14Z, after the deploy guard printed
+`0`:
+
+| Command, from `frontend/` | Result |
+|---|---|
+| `npx tsc -b --force` | **exit 2 in 14 seconds, three errors**, listed below |
+| `npx vitest run src/features/intel src/services` | 28 files passed; 465 tests passed |
+| `npx vitest run src/features/intel src/app` | 16 files passed; 243 tests passed |
+| `npx eslint` over `intelView.ts`, `intelView.test.ts`, `testFixtures.ts` | no output, exit 0 |
+
+The three type errors, as printed:
+
+```
+src/features/intel/intelView.test.ts(445,51): error TS2322: Type 'string' is not assignable to type '"NONE" | "UP" | "DOWN" | null | undefined'.
+src/features/intel/intelView.ts(523,150): error TS18047: 'shown.closeAt' is possibly 'null'.
+src/features/intel/intelView.ts(543,53): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'number'.
+```
+
+None changes what the code does when it runs: a table row's literal read as `string`, a
+guard that a callback doesn't inherit, and a flag that doesn't narrow a property.
+
+This session read the four commits whole (1,502 lines of diff) against steps 5.15 to 5.18.
+The fixtures match the plan's table and the contract's field lists, and every asserted value
+is the plan's. One behaviour differs from the plan's row, and no test pins it:
+
+- **The frame buttons at a past close.** The row for `glyphs` (plan line 3068) says "for
+  each of the two frames, by the same rule as `shown`", and the mockup reads each frame's
+  run at the viewed close (`docs/intel-redesign-mockup.html:997-1001`). `glyphOf` reads the
+  frame's newest run always. At a past close the buttons would show today's answers beside
+  a card that shows the past one. The only test of `glyphs` is live.
+
+The three errors and this behaviour are the first three commits of leg 2 (DECIDED).
+
+Kept for the review of L1, and not fixed:
+
+- `intelView.ts` and `intelView.test.ts` end without a newline.
+- `wording.ts` declares `MarketPhase`, and `shell/useMarketState.ts` already exports a type
+  of that name with the same three values.
+- `FAMILY` is typed `Readonly<Record<string, string>>`, so a lookup of `options` reads as a
+  `string` to the type check and is undefined when it runs.
+- `rowOf` merges two columns on an equal run key or on two blank votes. A blank column is
+  the only one with a null key, so the second test never decides anything.
+- `sinceLine` counts two scheduled runs stored for one close as two closes. `biasRunAt`
+  takes the newer of such a pair. Whether the store can hold such a pair isn't measured.
+- Two doc comments in `intelView.test.ts` describe a helper where the name would do.
 
 ## The requests
 
