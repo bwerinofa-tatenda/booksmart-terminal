@@ -90,6 +90,19 @@ describe('CycleGrid', () => {
     expect(screen.getByText('close · NY')).toBeInTheDocument();
   });
 
+  it('the day row starts in the label column', () => {
+    const { card } = draw();
+    const grid = card.querySelector('.itl-tl');
+    expect(grid, 'the grid element .itl-tl is missing').not.toBeNull();
+    const first = grid?.firstElementChild;
+    expect(first?.className, 'the first child of the grid is not a label cell').toBe('itl-lab');
+    expect(first?.textContent, 'the day row label cell must be empty').toBe('');
+    expect(
+      first?.nextElementSibling?.classList.contains('itl-day'),
+      'the day groups must come right after the label cell',
+    ).toBe(true);
+  });
+
   it('the nine row labels are drawn', () => {
     draw();
     for (const label of [
