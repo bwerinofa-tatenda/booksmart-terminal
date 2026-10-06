@@ -1,6 +1,6 @@
 """The specialist cadence: one stored choice per product, and the half-hour tick it gates."""
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
