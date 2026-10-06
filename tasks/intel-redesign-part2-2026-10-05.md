@@ -6,10 +6,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the implementation has its go (operator, 2026-10-06T05:34:10Z) and is starting.
+- **STATUS:** phase 1 is done and its gates pass; phase 2 is at step 2.3 of 15. The work is on
+  branch `intel-part2` in the worktree `D:\bs-worktrees\bs-intel-part2`, 17 commits over
+  `53e19be1`, not pushed and not merged. "Implementation record" below has the commits, the
+  baselines, and the mutation results. The implementation has its go (operator,
+  2026-10-06T05:34:10Z).
   This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
   `opencode/space-bunny-free`; the work stops before the code review (L1). The CONTRACT is
-  frozen with the date 2026-10-06. No product code exists yet. Before the go: at
+  frozen with the date 2026-10-06. Before the go: at
   2026-10-06T04:28:11Z
   the operator accepted the plan's 20 departures from the mockup except M2: the delta card's
   `session` cell shows the session's points, and the backend carries them. The plan is amended
@@ -31,9 +35,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T05:34:23Z (pasted), session `booksmart-terminal-dd`, with the
-  operator's go and its routing. The update before it was at 2026-10-06T04:49:53Z, with the
-  ruling on table M and the plan's amendment for M2.
+- **LAST UPDATED:** 2026-10-06T06:06:32Z (pasted), session `booksmart-terminal-dd`, at the end
+  of phase 1. The update before it was at 2026-10-06T05:34:23Z, with the operator's go and its
+  routing.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -99,9 +103,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     register (`tasks/operator-rulings.md`, 2026-10-06, "the go for the intel implementation:
     backend in the main thread, frontend to Space Bunny"); the CONTRACT's `**FROZEN:**
     2026-10-06` line; and this log.
-- **NEXT:** create the worktree (`git worktree add D:/bs-worktrees/bs-intel-part2 -b intel-part2
-  main`, then the junction of the plan's "The worktree and its base"), measure the baselines of
-  the plan's table in it, write them under "Baselines" below, and start phase 1 at step 1.1 R.
+  - `8f90d64d`: D636 in `docs/work-inventory.md`, the fix of the seeded day total (K56).
+  - On `intel-part2`, phase 1 whole (steps 1.1 to 1.14, `13226953` to `4950fb46`) and phase 2
+    as far as step 2.3 (`3898de1c`, `ee78df29`, `f0d145f3`). The table is in "Implementation
+    record".
+- **NEXT:** step 2.1b, the capture, from the worktree's root in PowerShell: `python
+  tasks/outlook-capture-fixtures.py --app "C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime"
+  --as-of "2026-10-02 14:02:30+00"`. It reads the production database in a read-only
+  transaction through the application's own readers; it expects exit 0 and three files under
+  `tests/fixtures/outlook`, committed alone. Then step 2.4 R.
   Nothing runs outside the tree. A cold reader finds how far the backend got with `git -C
   D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
   the plan, in the plan's order, so the next step is the one after the last commit.
@@ -333,6 +343,76 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   the drawn height of the strip behind K52's offset.
 
   Outside the plan: Q7 (Tower).
+
+## Implementation record
+
+The worktree is `D:\bs-worktrees\bs-intel-part2`, branch `intel-part2`, base `53e19be1`. Each
+commit is one step of the plan.
+
+### Baselines
+
+Measured in the worktree before the step that first touches each file, except the last row.
+
+| Command's subject | Passed |
+|---|---|
+| `tests/ai/test_mech_directive_wiring.py` | 48 |
+| `tests/websocket/test_history_specialists.py` | 21 |
+| `tests/websocket/test_frontend_contract.py` | 66 |
+| `tests/test_replay_seeder.py` | 21 |
+| The four mech and specialist files of step 1.7 | 63 |
+| `tests/test_delta_tracker.py`, `tests/indicators/test_session_cvd_seat_and_firmness.py`, `tests/test_delta_feed_gap.py` | 60 |
+| `frontend/src/services/mock/fixtures/contract.test.ts` (measured after step 1.10, not before) | 70 |
+
+Not measured yet: the frontend baselines that phases 5 and 6 need (`MockDataSource.test.ts`,
+`specialistCycle.test.ts`, `topics.test.ts`, `router.test.tsx`, `src/features/intel` with
+`src/app`). They are measured before the first frontend leg.
+
+### Commits
+
+| sha | Step | What it holds | Mutants killed |
+|---|---|---|---|
+| `13226953` | 1.1 R | the test of migration 0050 | |
+| `0b2ba33f` | 1.2 G | migration 0050 and the model's `cells` column | 2 of 2 |
+| `f8524897` | 1.3 R | the tests of the cell builder | |
+| `2a213651` | 1.4 G | `src/booksmart/ai/specialist_cells.py` | 2 of 2 |
+| `3b9378cb` | 1.5 R | the store tests | |
+| `685d6e10` | 1.6 G | the store writes `cells` | 2 of 2 |
+| `5a5361bd` | 1.7 R | the wiring tests | |
+| `bed6077c` | 1.8 G | the orchestrator reads the session points and builds the cells | 3 of 3 |
+| `c32ad83c` | 1.9 R | the contract's `cells` field and the history test | |
+| `30f9c456` | 1.10 G | the history normalizer and the mock rows | |
+| `6f4e661c` | 1.11 R | the tests of the session change | |
+| `95995739` | 1.12 G | `SessionChangeProvider` and its wiring in `main.py` | 4 of 4 |
+| `ab2228ae` | 1.13 R | the three seeder tests (K56) | |
+| `4950fb46` | 1.14 G | the seeder sets the day total from the session's open (D636) | 5 of 5 |
+| `3898de1c` | 2.1a | `tasks/outlook-capture-fixtures.py` | |
+| `ee78df29` | 2.2 R | the prompt, validator, and model tests | |
+| `f0d145f3` | 2.3 G | `booksmart.outlook` with the three copied files | |
+
+Every mutant was killed by the test the plan predicts; in step 1.12, mutant a was killed by two
+tests, the predicted one among them.
+
+Three things differ from the plan's text, none in behaviour:
+
+- Step 1.9's red run shows 3 failures and not 2, because an existing test reads the same
+  contract file. The cause is the one the plan states.
+- Step 2.2 leaves out the `_Sheet` stand-in of the application's prompt tests, because only the
+  three `test_service_` tests used it and the plan leaves those out.
+- Step 2.3 adds one line to a copied file, as K31 allows: `# budget: copied from the half-hour
+  chime application as it is`, above the model list in `models.py`. `git diff --no-index
+  --ignore-cr-at-eol` against the application shows that line in `models.py` and no line in
+  `prompt.py` or `validate.py`.
+
+### Gates after phase 1
+
+Run by this session in the worktree.
+
+| Gate | Result | At commit |
+|---|---|---|
+| `PYTHONPATH=src python -m pytest tests -q` | 9252 passed, 1 skipped, 26 deselected, exit 0 | `4950fb46` |
+| `python -m ruff check --no-cache src scripts tests` | clean, exit 0 | `f0d145f3` |
+| `npx tsc -b` in `frontend/` | exit 0 | `f0d145f3` |
+| `npx vitest run` in `frontend/` | 186 files, 2569 tests passed, exit 0 | `f0d145f3` |
 
 ## The requests
 
