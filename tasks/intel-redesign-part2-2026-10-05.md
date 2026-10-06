@@ -6,12 +6,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** phases 1 and 2 are done and their gates pass. Phase 3's eleven steps are
-  committed, with every listed mutant killed, but its full pytest gate has NOT passed yet: the
-  harness stopped the run at 16% because the host was critically short of memory, with no
-  failure printed up to there ("Gates after phase 3" below). Phase 4 is not started. The
-  work is on branch `intel-part2` in the worktree `D:\bs-worktrees\bs-intel-part2`, 41 commits
-  over `53e19be1`, HEAD `f2eabe9b`, not pushed and not merged. "Implementation record" below has the commits, the
+- **STATUS:** the backend, phases 1 to 4, is committed, with every listed mutant killed. Phases
+  1 and 2 passed their full gates. The full pytest gate of phases 3 and 4 has NOT passed yet:
+  the harness stopped the phase 3 run at 16% because the host was critically short of memory,
+  with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
+  and "Gates after phase 4" below; every other gate of both phases passes). The frontend,
+  phases 5 and 6, is not started. The work is on branch `intel-part2` in the worktree
+  `D:\bs-worktrees\bs-intel-part2`, 56 commits over `53e19be1`, HEAD `9a83a4ff`, not pushed and
+  not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
   This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
@@ -38,9 +40,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T06:41:07Z (pasted), session `booksmart-terminal-dd`, after
-  phase 3's last commit and the stopped gate run. The update before it was at
-  2026-10-06T06:25:21Z, at the end of phase 2.
+- **LAST UPDATED:** 2026-10-06T06:58:33Z (pasted), session `booksmart-terminal-dd`, at the end
+  of phase 4. The update before it was at 2026-10-06T06:41:07Z, after phase 3's last commit
+  and the stopped gate run.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -110,13 +112,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - On `intel-part2`, phase 1 whole (steps 1.1 to 1.14, `13226953` to `4950fb46`) and phase 2
     as far as step 2.3 (`3898de1c`, `ee78df29`, `f0d145f3`). The table is in "Implementation
     record".
-- **NEXT:** phase 3's full gate, from the worktree at `f2eabe9b`, once the host has memory
-  for it (the harness asks that the run isn't restarted without the operator's word):
-  `PYTHONPATH=src python -m pytest tests -q`, expected 9345 plus phase 3's 50 new tests with
-  exit 0; then, in `frontend/` after the deploy guard prints `0`, `npx vitest run
-  src/services/mock/fixtures/contract.test.ts`, expected its baseline of 70. Ruff and the
-  comment budget already pass at `f2eabe9b`. After the gate: phase 4 from step 4.1 P, the
-  prefactor of `_build_specialist_bias_cycle` in `src/booksmart/ai/orchestrator.py`.
+- **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
+  worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
+  restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
+  exit 0 and 9345 plus the new tests of phases 3 and 4 (50 and 36). (2) The frontend, phases 5
+  and 6, by the operator's route: read the Zen page's data terms for
+  `opencode/space-bunny-free` and state them to the operator, measure the frontend baselines
+  that are still missing (`MockDataSource.test.ts`, `specialistCycle.test.ts`,
+  `topics.test.ts`, `router.test.tsx`, `src/features/intel src/app`), write the first brief
+  file under `tasks/` for steps 5.1 to 5.18, and run a one-leg probe before the first leg.
   Nothing runs outside the tree. A cold reader finds how far the backend got with `git -C
   D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
   the plan, in the plan's order, so the next step is the one after the last commit.
@@ -417,6 +421,21 @@ Not measured yet: the frontend baselines that phases 5 and 6 need (`MockDataSour
 | `9641f979` | 3.9 R | thirteen tests of the two bias actions | |
 | `2d05ef00` | 3.10 G | `get_outlook_run` and `generate_outlook` | 4 of 4 |
 | `f2eabe9b` | 3.11 G | the wiring in `main.py`, and `OPENCODE_API_KEY=` in `.env.example` | |
+| `83835917` | 4.1 P | `PanelStage` and `_run_panel_stage`, no test file touched | |
+| `f67de627` | 4.2 R | seven tests of the half-hour run and the cycle event | |
+| `251da729` | 4.3 G | `SpecialistCycleStored`, the publish, `generate_specialist_half_hour` | 5 of 5 |
+| `b8986243` | 4.4 R | the `SPECIALIST_CYCLE` event tests and the contract entry | |
+| `02c1637b` | 4.5 G | the `SPECIALIST_CYCLE` serializer and topic | 2 of 2 |
+| `0df3945e` | 4.6 R | thirteen cases of the cadence store and the tick | |
+| `f0a5668f` | 4.7 G | `core/specialist_cadence.py` | 6 of 6 |
+| `edd61e21` | 4.8 R | two tests of the dossier script's panel lookup | |
+| `dbf31bd5` | 4.9 G | `load_panels` drops `half_hour` rows | |
+| `dfded8c5` | 4.10 R | ten cases of the two cadence actions | |
+| `4dfc28dc` | 4.11 G | `get_specialist_cadence` and `set_specialist_cadence` | 2 of 4, see below |
+| `21ed8ff9` | 4.11 | two cadence tests tightened after the survivors | 4 of 4 |
+| `b6e8eef6` | 4.12 R | two tests of the event forward | |
+| `7b4deaf3` | 4.13 G | `_forward_specialist_cycle_events` | 2 of 2 |
+| `9a83a4ff` | 4.14 G | the forward call, the closure, and the :30 cron job in `main.py` | |
 
 Every mutant was killed by the test the plan predicts; in step 1.12, mutant a was killed by two
 tests, the predicted one among them. The plan lists no mutant for steps 2.5, 2.7, and 2.9.
@@ -454,6 +473,19 @@ These things differ from the plan's text, none in behaviour:
   fails with the others. The cause is the one the plan states.
 - Step 3.10 refuses a `frame` that isn't a string before it looks the frame up, so a list in
   that field is `bad_frame` and not a `TypeError`.
+- Step 4.1: no test file needed an edit. The wiring file printed 51 passed and the four-file
+  command 63 passed, before and after the move.
+- Step 4.11: two mutants survived the plan's tests, so the plan's prediction for them was
+  wrong. "Save before the check" survived because `read_cadence` reads every bad value as
+  `hour`, the same answer as an empty store. "A fixed root in the save" survived because the
+  test saved as GC, which is the fixed root. Commit `21ed8ff9` closes both: a refused save is
+  also made over a saved `half`, which must survive it, and the product test saves as ES and
+  reads as both products. All four mutants (the fixed root is run in the save and in the read)
+  are killed after it. No product code changed.
+- Step 4.13: `main.py` has no module-level import from `.core.types`, so the helper imports
+  `SpecialistCycleStored` in its own body, as the rest of that module does.
+- Steps 4.6 and 4.12 import the missing module at module level, so the cadence test file
+  carried `# noqa: I001` in its red commit, removed in the green one.
 
 ### Gates after phase 1
 
@@ -481,8 +513,20 @@ Run by this session in the worktree.
 | `PYTHONPATH=src python -m pytest tests -q` | NOT COMPLETE. The harness stopped the run at 16% because the host was critically short of memory (874 MB available afterwards). No failure was printed up to there. Output: `full-p3.txt` in the session's scratchpad | `f2eabe9b` |
 | `python -m ruff check --no-cache src scripts tests` | clean, exit 0 | `f2eabe9b` |
 | `python scripts/comment_budget.py --range 543ea09f..HEAD` | exit 0 | `f2eabe9b` |
-| `npx vitest run src/services/mock/fixtures/contract.test.ts` | not run yet | |
+| `npx vitest run src/services/mock/fixtures/contract.test.ts` | run at the end of phase 4, below | |
 | File-scoped: `tests/outlook/test_outlook_service.py`, `tests/websocket/test_history_outlook.py`, `tests/websocket/test_trigger_events.py`, `tests/websocket/test_frontend_contract.py`, `tests/websocket/test_outlook_actions.py` | 20, 4, 3, 68, and 13 passed; the whole of `tests/websocket` printed 350 passed at `f5ea8708` | `f2eabe9b` |
+
+### Gates after phase 4
+
+| Gate | Result | At commit |
+|---|---|---|
+| `PYTHONPATH=src python -m pytest tests -q` | NOT RUN. It waits with phase 3's, for the same reason | |
+| `python -m ruff check --no-cache src scripts tests` | clean, exit 0 | `9a83a4ff` |
+| `python scripts/comment_budget.py --range f2eabe9b..HEAD` | exit 0 | `9a83a4ff` |
+| `npx vitest run src/services/mock/fixtures/contract.test.ts`, after the deploy guard printed `0` | 70 passed, the baseline | `9a83a4ff` |
+| `python -c "import booksmart.main"` | exit 0, prints nothing | `9a83a4ff` |
+| File-scoped: `tests/ai/test_mech_directive_wiring.py`, the four-file command of step 4.1, `tests/websocket/test_trigger_events.py`, `tests/websocket/test_frontend_contract.py`, `tests/core/test_specialist_cadence.py`, `tests/scripts/test_signal_review_dossiers.py`, `tests/websocket/test_cadence_actions.py`, `tests/test_main_cycle_event_forward.py` | 58, 63, 5, 69, 13, 2, 10, and 2 passed | `9a83a4ff` |
+| `Grep` for `half_hour` under `src/booksmart` | lines only in `core/specialist_cadence.py`, `ai/orchestrator.py`, and `main.py`; none under `telegram` or `signals` | `9a83a4ff` |
 
 ## The requests
 
