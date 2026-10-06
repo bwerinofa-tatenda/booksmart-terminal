@@ -43,8 +43,12 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   four errors alone; knip fails on the base too, and the branch adds 12 entries of its own
   that go into the fix brief ("Gates after phase 6"). The full backend pytest run passed
   (9424), the first full run over phases 3 and 4. The review returned one blocker and seven
-  minor findings, and the fix leg is running ("L1, the code review"). The work is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 110 commits over `53e19be1`, HEAD `4705c47a`, not
+  minor findings ("L1, the code review"). The fix leg fixed the blocker and four more in
+  seven commits, round two of the review found no blocker, every gate ran again at the
+  fixed head, and the browser look answers the plan's four questions with yes ("L1, the
+  gates and the browser look after the fixes"). **L1 is done.** The work is on branch
+  `intel-part2` in the worktree
+  `D:\bs-worktrees\bs-intel-part2`, 117 commits over `53e19be1`, HEAD `30c133ef`, not
   pushed and not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -73,9 +77,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:39:21Z (pasted), session `booksmart-terminal-dd`, at the
-  review's return. The update before it was at the start of the full backend pytest run,
-  2026-10-06T11:35:59Z.
+- **LAST UPDATED:** 2026-10-06T11:59:57Z (pasted), session `booksmart-terminal-dd`, after
+  the gates at `30c133ef`, the browser look, and this session's check against the requests.
+  The update before it was at the review's return, 2026-10-06T11:39:21Z.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -188,8 +192,17 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **running since 2026-10-06T11:46:46Z (pasted), two things at the branch's HEAD
-  `30c133ef`.** (a) All the gates, as one background task of this session: its output files
+- **NEXT:** **nothing is running. L1 is done; the next step is L2**, in the worktree at
+  `30c133ef` (clean): the two open items in `docs/deploy-notes.md`, then L3, `git merge main`
+  with its checks and every gate. `main` has gained D635, the roster of six specialists
+  (`5e5bdefb`), since the base, so L3 is where a conflict or a failing roster test shows; a
+  conflict is a stop of the plan. L4 to L9 are one sitting, in this session's default window,
+  the daily break of 2026-10-06, 21:00Z to 22:00Z. Before L8: hold
+  `graphify-out/.update.lock`, check the host's memory, and read "Phase 2" of
+  `tasks/vp-roster-removal-2026-10-05.md`, which the first deploy carrying D635 owes. The
+  text from here on is older.
+  Running since 2026-10-06T11:46:46Z (pasted), two things at the branch's HEAD
+  `30c133ef`. (a) All the gates, as one background task of this session: its output files
   are `f1-tsc.txt`, `f1-vitest.txt`, `f1-lint.txt`, `f1-knip.txt`, `f1-legacy.txt`,
   `f1-ruff.txt` and `f1-pytest.txt` in this session's scratchpad, and
   `Get-Content <scratchpad>\f1-pytest.txt -Tail 1` shows whether it ended. (b) Round two of
@@ -1452,6 +1465,68 @@ stops here, at two rounds. This session's ruling on the three:
 | n1: nobody measured the loop after fix 5. The work is pure Python, so the worker holds the interpreter lock and the loop gets it back at each 5 ms switch: a long stall becomes short waits, not none. The row load in `bar_repo.load_range` stays on the loop, unmeasured | no code. A work-inventory row at L10, with the trigger "tape lateness at a candle close" |
 | n2: the grid test pins the first cell and not the rule that every row fills 25 tracks; `toBe` on the whole class name fails if the cell gains a class | no change before the merge. The test is the one the brief asked for and it kills the defect found; same row at L10 |
 | n3: the loader test would pass if only the `session_fields` calls moved to the worker | no change; taste, and the code moves the whole loop |
+
+### L1, the gates and the browser look after the fixes
+
+The gates ran at `30c133ef`, starting at 2026-10-06T11:46:42Z and ending at 11:53:49Z (both pasted), with no
+deploy running and a clean tree afterwards.
+
+| Gate | Result | Against `4705c47a` |
+|---|---|---|
+| `npx tsc -b --force` | exit 0 | same |
+| `npx vitest run` | 192 files, 2,799 tests passed | one test more |
+| `npm run lint` | exit 1, the base's four errors in the base's four files | same |
+| `npm run knip` | exit 1 with 33 entries, none under `src/features/intel`; `main` fails with 34 | 12 fewer |
+| `npm run check:no-legacy-client` | exit 0 | same |
+| ruff | exit 0 | same |
+| full backend pytest | exit 0: 9426 passed, 1 skipped, 26 deselected | two tests more |
+
+The browser look was at `/gc/intel` on the mock data source, at the same head. The Chrome
+extension wasn't connected, so the look ran in headless Chromium through the project's
+Playwright. The mock's history is anchored at a fixed second
+(`frontend/src/services/mock/history.ts`, `HISTORY_ANCHOR_S`), so at today's clock the page's
+window is empty; the look set the browser's clock 20 minutes after the anchor.
+
+| Question | Answer | Measured |
+|---|---|---|
+| The grid's rows are in step (B1) | yes | every label cell at offset 0, the first close column at 106 px |
+| 1. The bias column stays under the strip while the right column scrolls, also at UI scale 110 | yes | bias top 102 before and after while the right column moved to -247; at a 17.6 px root, 104 then 102 with the strip's bottom at 90. The scroller is `div.dash`, not the window |
+| 2. At 1,000 px the grid opens with the newest column in view, and after each grain change | yes | no sideways overflow at that width, at 4H, 1H, and 30m |
+| 3. At 1,100 px the strip at a past close is one row, with `RETURN TO LIVE` and the `KZ` chip whole | yes | strip 42 px high, every child's top between 54 and 67, nothing clipped |
+| 4. Both themes are styled | yes | light by default; with the dark theme the body, panel, labels, segment, and GENERATE button take dark tokens |
+| Page errors | none | |
+
+Two limits of the mock, neither a defect of the product. Its `get_outlook_run` answers with
+no run, so the BIAS card reads "bias query failed" there. Its `outlook_runs` rows sit on
+cursors that aren't candle closes, so the grid's two bias rows are empty there. The look
+therefore couldn't show an answered BIAS card or a bias cell; L9 is the first place they are
+seen. A work-inventory row at L10 carries the two, with the trigger "the next change to the
+BIAS card or the grid's bias rows".
+
+### This session's check against the requests
+
+Separate from the defect review: what is missing, what nobody asked for, what follows a
+different reading. Read against the four messages under "The requests", the ruling on M2,
+and the plan's CONTRACT, at `30c133ef`.
+
+| Request | On the branch |
+|---|---|
+| The split with the bias on the left; one card; a selector for the 30m or the 4H | seen in the look |
+| Reasons for, reasons against, what would change it; the reasoning folds; the facts hide; GENERATE NOW | in `BiasCard.tsx` and its tests; not seen answered in the look (the mock) |
+| Four cards on top, the long delta card, the candles card | seen in the look |
+| FUSION as one line; no tabs; no dimension cards | seen in the look; CONTRACT check 7 finds none of the removed names |
+| "Cycles", switchable between 4H, 1H, and 30m | seen in the look |
+| The specialists' hourly or half-hour run, kept switchable | the cadence action and switch; it opens on `hour` |
+| The application's bias logic copied as it is | CONTRACT checks 4 to 6; no `halfhour_chime` import |
+| Briefs removed from the page | no briefs reader; `react-markdown` is out of `package.json` |
+| No volume profile card | no `volume_profile` in `frontend/src/features/intel` outside tests |
+| M2: the session's points on the delta card, and in the backend | `session_points` in the stored cells |
+
+Nothing asked for is missing. Nothing on the page goes beyond the mockup. `booksmart.outlook`
+is imported by `main.py` and `websocket/server.py` alone, so the bias feeds no signal, brief,
+or Telegram message. The branch changes no file under `src/booksmart/telegram`, `config/`, or
+`skills/`. The readings that are mine stay as recorded: C1 to C12 above, and the three open
+questions of the review, which go to the operator with the L9 report.
 
 ## The requests
 
