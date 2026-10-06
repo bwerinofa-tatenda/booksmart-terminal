@@ -2660,6 +2660,7 @@ async def main() -> None:
     from .feeds.bars.feed import RithmicBarFeed
     from .feeds.bars.large_trade_repository import LargeTradeRepository
     from .feeds.bars.repository import BarRepository
+    from .feeds.bars.session_change import SessionChangeProvider
     from .indicators.absorption.detector import AbsorptionDetector
     from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
     from .indicators.candles.reader import CandleReader
@@ -2686,6 +2687,9 @@ async def main() -> None:
         staleness_s=bars_cfg.staleness_seconds,
         min_coverage=bars_cfg.min_coverage,
         span_floor=bars_cfg.returns_span_floor,
+    )
+    session_change_provider = SessionChangeProvider(
+        bar_series, active_market_hours, staleness_s=bars_cfg.staleness_seconds
     )
     bar_range_provider = BarRangeProvider(
         bar_series,
@@ -3583,6 +3587,7 @@ async def main() -> None:
         archetype_construction_mode=instance.features.archetype_construction,
         construction_params=construction_params,
         atr_provider=atr_provider,
+        session_change=session_change_provider if bars_cfg.enabled else None,
         # fuse_panel runs only in this orchestrator, which IS the sole production
         # bias path, so these are live production flags (config.py). The prod/raw
         # and shadow-compare orchestrators never fuse a panel.

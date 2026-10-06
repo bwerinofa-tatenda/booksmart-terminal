@@ -1,6 +1,6 @@
 """Tests for the session's price change, read from the minute bars."""
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
