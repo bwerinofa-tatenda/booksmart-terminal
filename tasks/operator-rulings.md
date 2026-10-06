@@ -11623,3 +11623,67 @@ merge of `main` into the branch (L3), the merge into `main` (L4), the key (L6) a
   the plan (a conflict at L3, a staged write at L5, a database recreate at L7) still comes back.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).
+
+## 2026-10-06, the stopped gate run goes again
+
+Recorded 2026-10-06T15:19:17Z by session `booksmart-terminal-dd`.
+
+**The operator's words:** "try again". It answers my report that the harness had stopped the
+gate run on the merged branch for host memory, and that the harness asks for the operator's
+word before the run starts again.
+
+**My reading, which is mine:** it is the word for that one run, the gates of L3 at the
+worktree's `ada00bc1`. It changes nothing else about the sitting or its window.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT, and "L2, the deploy notes,
+and L3, the merge of `main`").
+
+## 2026-10-06, the base's lint and knip failures are fixed in the main thread
+
+Recorded 2026-10-06T15:23:17Z by session `booksmart-terminal-dd`.
+
+<!-- vale off -->
+**The operator's words:** "can you look into the errors you founf and fix them here in the main thread"
+<!-- vale on -->
+
+It answers my report of the gates on the merged branch, whose table had two failing rows: the
+lint with the four errors `main` already has, and knip with 33 entries.
+
+**My reading, which is mine:**
+
+- "The errors" are those two rows: the four lint errors and the 33 knip entries. Nothing else
+  in the report failed.
+- "Here in the main thread" means this session writes the code itself, frontend code
+  included, and no implementer leg. It is the go for that code and for nothing wider.
+- The fixes go on the branch `intel-part2` in the worktree, so they ship with this task's
+  merge and deploy. They change no behaviour: an export that only its own file uses loses the
+  word `export`, a helper that a component file exports moves to its own file, and the one
+  script knip can't see is named in knip's configuration.
+- A knip entry that nothing uses at all is dead code that isn't this task's. It is listed for
+  the operator and not deleted, unless removing it is a line or two.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (DECIDED, and "The base's lint and
+knip failures").
+
+## 2026-10-06, the deploy sitting runs as a scheduled job
+
+Recorded 2026-10-06T18:00:13Z by session `booksmart-terminal-dd`.
+
+<!-- vale off -->
+**The operator's words:** "ok make it a scheduled job"
+<!-- vale on -->
+
+It answers my report that the deploy sitting, L4 to L9, is next in the 21:00Z to 22:00Z break
+and that a wake-up was set for 21:02Z.
+
+**My reading, which is mine:**
+
+- "It" is the sitting, L4 to L9, the deploy included. The window stays the one I defaulted
+  to, the daily break of 2026-10-06.
+- The operator is away from the desk when it fires, so the job doesn't ask and wait. Any stop
+  the plan defines, a STOP condition, or a failing gate ends the sitting with no deploy and a
+  report for the operator's return.
+- The scheduler here keeps a job only inside this session, so the session has to stay open
+  until 21:02Z. If it closes, nothing runs.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT).

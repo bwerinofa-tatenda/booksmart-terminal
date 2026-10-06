@@ -22,8 +22,9 @@
 - **NEXT:** nothing runs outside the tree. After the first deploy of an image that holds
   `7f096cf8`, in a quiet hour, read NQ's main thread with the 20 s read of
   `/proc/1/task/*/stat` (check 6) and set it against 71.1%. The worktree
-  `D:\bs-worktrees\bs-nq-sampler` and branch `nq-sampler-fold` are merged and can go on the
-  operator's word.
+  `D:\bs-worktrees\bs-nq-sampler` and branch `nq-sampler-fold` were removed on 2026-10-06 on
+  the operator's word ("cleanup the worktree"), with this session's other three merged
+  worktrees.
 - **DECIDED:**
   - The route is the live profile. The operator went with a decision I recommended (2026-10-06).
   - The change is the tier fold plus the lazy mid (see Design). Both leave every stored column

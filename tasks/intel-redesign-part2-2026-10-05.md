@@ -77,9 +77,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:59:57Z (pasted), session `booksmart-terminal-dd`, after
-  the gates at `30c133ef`, the browser look, and this session's check against the requests.
-  The update before it was at the review's return, 2026-10-06T11:39:21Z.
+- **LAST UPDATED:** 2026-10-06T15:31:33Z (pasted), session `booksmart-terminal-dd`, after
+  the lint and knip fixes at `ea949252` and their gates.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -192,11 +191,47 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **nothing is running. L1 is done; the next step is L2**, in the worktree at
-  `30c133ef` (clean): the two open items in `docs/deploy-notes.md`, then L3, `git merge main`
-  with its checks and every gate. `main` has gained D635, the roster of six specialists
-  (`5e5bdefb`), since the base, so L3 is where a conflict or a failing roster test shows; a
-  conflict is a stop of the plan. L4 to L9 are one sitting, in this session's default window,
+- **NEXT:** **nothing is running. L1 to L3 are done; the next step is the sitting, L4 to
+  L9, in the daily break of 2026-10-06, 21:00Z to 22:00Z** (this session's default; the
+  operator named no other window). **The sitting runs as a scheduled job of this session**,
+  on the operator's word of 2026-10-06T18:00Z: a one-shot set for 21:02Z, which lives only
+  while this session stays open. The operator is away, so a plan stop or a failing gate ends
+  it with no deploy and a report. If the session closed before 21:02Z, nothing ran: the
+  branch `intel-part2` is unmerged and `git log -1 --format=%cI main -- src` shows no new
+  commit. The branch's head is now `ea949252`: on the operator's
+  word, this session fixed the base's lint and knip failures there, and every frontend gate
+  passes at that head, lint and knip included ("The base's lint and knip failures" below).
+  The two commits touch `frontend/` alone, so the backend gates of `ada00bc1` stand. The
+  gates passed on the merged branch at `ada00bc1`, on
+  the operator's "try again" ("L2, the deploy notes, and L3" below). Order of the sitting:
+  merge `main` into the branch once more if `main` moved (it has, by this log's own
+  commits), the gates again only if a product path came in, then
+  `git merge --ff-only intel-part2` in the main tree (L4), L5, the key (L6), the dry run
+  (L7), the deploy (L8), the checks (L9). Before L8: hold `graphify-out/.update.lock`, check
+  the host's memory, and run steps 1 to 3 of "Phase 2" of
+  `tasks/vp-roster-removal-2026-10-05.md`, which the first deploy carrying D635 owes; its
+  steps 5 and 6 follow the deploy, and its step 7 isn't this session's. If the gates or a
+  stop of the plan aren't cleared by 22:00Z, no deploy runs today. L5's reading, taken early
+  at 2026-10-06T12:04:13Z (pasted): the env file's write time is 2026-09-23, earlier than
+  all five containers' creation on 2026-10-05, with 83 names and none starting `OPENCODE`.
+  The text from here on is older.
+  Earlier: nothing was running, and the gates on the merged branch waited for the
+  operator's word. The harness stopped the run before 2026-10-06T12:05:48Z (pasted)
+  because the host was critically short of memory, and asks that it isn't started again
+  without that word. It got as far as: ruff exit 0, and the backend suite at 50% with no
+  failure printed (`m1-pytest.txt`); the five frontend gates didn't start. No process was
+  left and the worktree is clean. On the word, the one command is the gate block of "Gates
+  after phase 6", run in the worktree at `ada00bc1`. The text from here on describes the run
+  as it was started.
+  Started at 2026-10-06T12:02:58Z (pasted): every gate on the merged
+  branch, as one background task of this session, at the worktree's HEAD `ada00bc1`. L2 is
+  committed there (`60812152`, the two deploy-note items) and L3's merge of `main`
+  (`27985e2a`) made `ada00bc1` with no conflict ("L2, the deploy notes, and L3" below). The gates' output files
+  are `m1-ruff.txt`, `m1-pytest.txt`, `m1-tsc.txt`, `m1-vitest.txt`, `m1-lint.txt`,
+  `m1-knip.txt` and `m1-legacy.txt` in this session's scratchpad;
+  `Get-Content <scratchpad>\m1-pytest.txt -Tail 1` shows whether the backend run ended. If
+  they pass, L3 is done and nothing is left before the sitting. If one fails on the merge, the
+  fix goes to `sonnet-implementer-high` on a brief. L4 to L9 are one sitting, in this session's default window,
   the daily break of 2026-10-06, 21:00Z to 22:00Z. Before L8: hold
   `graphify-out/.update.lock`, check the host's memory, and read "Phase 2" of
   `tasks/vp-roster-removal-2026-10-05.md`, which the first deploy carrying D635 owes. The
@@ -689,6 +724,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     This session runs the type check and the page's tests between the two. Step 6.9 stays
     this session's. A dispatch decision, and mine. The plan's steps and their order don't
     change.
+  - The base's lint and knip failures are fixed by this session, on the branch, on the
+    operator's word of 2026-10-06 (`tasks/operator-rulings.md`). Choices inside it, all
+    mine: a helper that a component file exported moves to its own file and isn't changed;
+    a name read only in its own file loses `export`; the two BKH2 flag constants with no
+    reader at all are removed, two lines, with a one-line note of their bits; the
+    `headless-uiscale.mjs` gate gets a package script like every other headless gate; the
+    two early returns of `useChartHeatmap` become one guard with the same conditions. No
+    review: the change reaches no behaviour, and the existing tests pass with no assert
+    edited.
 - **OPEN:** with the operator:
   - The deploy's window, if it is to be another than the default of the go's entry in the
     register (the daily break of 2026-10-06, 21:00Z to 22:00Z).
@@ -1503,6 +1547,45 @@ therefore couldn't show an answered BIAS card or a bias cell; L9 is the first pl
 seen. A work-inventory row at L10 carries the two, with the trigger "the next change to the
 BIAS card or the grid's bias rows".
 
+### L2, the deploy notes, and L3, the merge of `main`
+
+L2: `60812152` on the branch adds two open items to `docs/deploy-notes.md` and touches no
+other file. `OPENCODE_API_KEY` is named under each heading, with no value. Vale has no
+styles in the worktree, so the file was linted from the main tree with its `.vale.ini`: no
+alert on the 18 added lines.
+
+L3: `git merge main` in the worktree, from `60812152` with `main` at `27985e2a`, made
+`ada00bc1` by the `ort` strategy with no conflict; 78 commits came in.
+
+| Check | Result |
+|---|---|
+| `git status --short` after the merge | empty |
+| `alembic/versions` ends with `0049`, `0050`, `0051` | yes |
+| `down_revision` lines naming `0049`, `0050`, or `0051` | two, so `main` gained no migration |
+| `frontend/package.json` and the lock file changed by the merge | no |
+| Files both sides changed | three: `src/booksmart/ai/orchestrator.py`, `tests/ai/test_mech_directive_wiring.py`, `tests/websocket/test_history_specialists.py` |
+| Every gate on the merged tree | passed on the second run, table below. The harness stopped the first for host memory at 50% of the backend suite |
+
+The second run, on the operator's "try again", at `ada00bc1`, started at
+2026-10-06T15:10:55Z and ended at 15:19:01Z (both pasted), with a clean tree afterwards.
+Ruff is the first run's, at the same head.
+
+| Gate | Result | Against `30c133ef` |
+|---|---|---|
+| ruff | exit 0 | same |
+| full backend pytest | exit 0: 9519 passed, 1 skipped, 26 deselected | 93 more, from `main` |
+| `npx tsc -b --force` | exit 0 | same |
+| `npx vitest run` | 192 files, 2,799 tests passed | same |
+| `npm run lint` | exit 1, the base's four errors | same |
+| `npm run knip` | exit 1 with 33 entries, none under `src/features/intel` | same |
+| `npm run check:no-legacy-client` | exit 0 | same |
+
+**L3 is done.**
+
+`main` brought D635, the roster of six specialists. The plan's CONTRACT check 8 says a
+half-hour run stores seven finding rows; on the merged tree the roster decides the number,
+and the gates show whether a test still pins seven.
+
 ### This session's check against the requests
 
 Separate from the defect review: what is missing, what nobody asked for, what follows a
@@ -1527,6 +1610,35 @@ is imported by `main.py` and `websocket/server.py` alone, so the bias feeds no s
 or Telegram message. The branch changes no file under `src/booksmart/telegram`, `config/`, or
 `skills/`. The readings that are mine stay as recorded: C1 to C12 above, and the three open
 questions of the review, which go to the operator with the L9 report.
+
+### The base's lint and knip failures
+
+On the operator's word of 2026-10-06, about 15:23Z, this session fixed them itself, in the
+worktree, as two commits on `intel-part2` over `ada00bc1`. `main` has the same failures
+until L4.
+
+| Commit | What | How |
+|---|---|---|
+| `a1e2f651` | `LadderBars.tsx` and `MarkerInfoCard.tsx`, a function exported beside a component | `zeroGammaY` and `writeMarkerCard` each moved to a file of their own, unchanged; three imports follow |
+| `a1e2f651` | `MarkerInfoCard.test.tsx`, an unused binding | the test builds its content directly; the same content reaches the writer, and no assert changed |
+| `a1e2f651` | `useChartHeatmap.ts`, a state set inside an effect | the two early returns, each setting `live` to false, are one guard with the same seven conditions; the six liveness tests pass untouched |
+| `ea949252` | 23 exports and 7 types read only in their own file | `export` removed |
+| `ea949252` | `FLAG_RESYNC` and `FLAG_PARTIAL` in `bkh2.ts`, read by nothing | removed, with one line that records their bits |
+| `ea949252` | `scripts/headless-uiscale.mjs`, an unused file to knip | a `headless:uiscale` script in `package.json`, as every other headless gate has; the lock file doesn't change |
+
+The gates at `ea949252`, run in the worktree, ending 2026-10-06T15:31:33Z (pasted), with the
+deploy guard at 0 and a clean tree afterwards:
+
+| Gate | Result | Against `ada00bc1` |
+|---|---|---|
+| `npx tsc -b --force` | exit 0 | same |
+| `npm run lint` | exit 0 | was exit 1, four errors |
+| `npm run knip` | exit 0 | was exit 1, 33 entries |
+| `npx vitest run` | 192 files, 2,799 tests passed | same |
+| `npm run check:no-legacy-client` | exit 0 | same |
+
+The backend gates weren't run again: the two commits change no file outside `frontend/`.
+Nothing is left of the base failure for a work-inventory row at L10.
 
 ## The requests
 
