@@ -36,7 +36,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   mounted and this session's checks at its head passing ("Phase 6, leg 4"). **Leg 5, steps
   6.6a to 6.8, the removals, ran on the same model from 10:54:30Z**, committed three of its
   four steps, and ended inside step 6.8 on a provider error with the step's edits
-  uncommitted. **Leg 5b finishes that step since 11:17:43Z** (NEXT). The work
+  uncommitted. Leg 5b finished that step, and this session committed the lock file (step
+  6.9). **Phase 6 is committed, the gates after it are running, and the code review (L1) is
+  dispatched** (NEXT), on the operator's go of about 11:21Z to finish the sprint. The work
   is on branch `intel-part2` in the worktree
   `D:\bs-worktrees\bs-intel-part2`, 105 commits over `53e19be1`, HEAD `ec01c1da` at the
   dispatch, not pushed and
@@ -68,9 +70,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T11:17:43Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of leg 5b. The update before it was at 2026-10-06T10:54:30Z, at the dispatch of
-  leg 5.
+- **LAST UPDATED:** 2026-10-06T11:27:44Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of the code review. The update before it was at 2026-10-06T11:17:43Z, at the
+  dispatch of leg 5b.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -218,7 +220,27 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   at 11:15:54Z with exit code 1, inside step 6.8, when the provider refused one request
   ("Phase 6, leg 5"). **It left eight modified files in the worktree that exist nowhere
   else.** Nothing may clean the worktree before they are committed.
-  **Leg 5b is running outside the tree**, dispatched at 2026-10-06T11:17:43Z:
+  Leg 5b ended whole at 11:25:47Z with step 6.8 as `2fded1a0` and a clean tree. This session
+  then ran step 6.9 and committed the lock as `4705c47a` ("Phase 6, leg 5b and step 6.9").
+  **Phase 6 is committed.** Two things run outside the tree since about 11:27Z, both reading
+  the worktree at `4705c47a`:
+  - **The gates after phase 6**, a background task of this session started at 11:27:03Z:
+    `npx tsc -b --force`, a whole `npx vitest run`, `npm run lint`, `npm run knip`,
+    `npm run check:no-legacy-client`, and the ruff check. Their output files are `p6-*.txt`
+    in this session's scratchpad. The full backend test run follows them, alone, because of
+    the host's memory; the look at the page in a browser follows that.
+  - **L1, the code review**, one `opus-code-reviewer` run dispatched at about 11:27Z. Scope:
+    the commits of `main..intel-part2` at `4705c47a`, the files they change with their
+    direct callers and callees, and the frontend first, because nobody has read those diffs
+    line by line. It was given the six places that the legs flagged. **Report path:**
+    `docs/intel-redesign-part2-code-review.md` in the main tree, which needs its
+    `!docs/...` line in `.gitignore` when it is committed. **Whether it left anything:**
+    `ls docs/intel-redesign-part2-code-review.md`. Its line citations resolve with
+    `git -C D:/bs-worktrees/bs-intel-part2 show 4705c47a:<path>`.
+  - **After them:** the findings and any failing gate go into one fix brief under `tasks/`
+    for `sonnet-implementer-high` (the plan's L1). Then L2 to L10 in the plan's order.
+
+  The bullets below are the record of leg 5b's dispatch (11:17:43Z):
   - **Leg 5b, what it is:** the same command and model as leg 5, as a new opencode session.
     Its brief is two files, loaded in this order through the worktree's ignored
     `opencode.json`: `tasks/intel-part2-frontend-leg5b-brief-2026-10-06.md`, and then the
@@ -1292,6 +1314,28 @@ brief's rule, after a search found it in no other file. In `pageRange.ts`, a fil
 stays, a header comment named the removed hook and was reworded; in `regimeTransition.ts`
 the leg first wrote a pointer to a file that doesn't exist, caught it with a search, and
 removed the pointer instead.
+
+### Phase 6, leg 5b and step 6.9
+
+Leg 5b, the same model and variant on a delta brief, ran from 11:17:43Z to 11:25:47Z and
+committed step 6.8 as `2fded1a0`, nine files. Its report gives `contract.test.ts` 71 passed,
+`topics.test.ts` 12, `MockDataSource.test.ts` 18, `specialistCycle.test.ts` 25, the count
+check 0, `src/services` 15 files with 234 passed, and `src/features/intel src/app` 18 files
+with 331 passed. It checked the eight files that leg 5 left against the plan's table and
+found every change on a row. It also realigned six comment lines in `history.ts`.
+
+This session's check of the removals: `git diff --name-status --diff-filter=D ec01c1da HEAD`
+lists 21 files, and none is outside the plan's two lists.
+
+**Step 6.9**, by this session, commit `4705c47a`. `npm install --package-lock-only
+--ignore-scripts` changed `frontend/package-lock.json` alone. The lock's count of
+`react-markdown` went from 3 to 0. The plan's third check, as written, can't be read off the
+diff: git's line diff shows 83 inserted lines, which are entries that stayed and that the
+diff realigned. So the two locks were compared as parsed JSON: 497 packages before and 419
+after, 78 removed, none added, and no `version`, `resolved` or `integrity` value changed.
+Six entries gained a `dev` or `devOptional` flag, because only development packages still
+need them. The worktree's `node_modules` is still a junction, and the main tree still holds
+the package.
 
 ## The requests
 
