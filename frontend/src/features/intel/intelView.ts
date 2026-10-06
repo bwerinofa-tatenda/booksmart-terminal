@@ -10,17 +10,38 @@ import type { MarketCalendar } from '../../types/hello';
 import {
   OUTLOOK_SETTLE_S,
   SPECIALIST_VALID_S,
+  STALE_AFTER_S,
   calendarDayParts,
   gridColumns,
   latestFrameClose,
+  nextRunAt,
   nyHm,
   tradingDayParts,
+  utcHm,
   type Frame,
   type Grain,
 } from './intelTime';
-import { OLDER_NOT_LOADED_SUFFIX, frameLabel } from './wording';
+import {
+  DASH,
+  NO_RUN_IN_FORCE,
+  OLDER_NOT_LOADED_SUFFIX,
+  REQUEST_FAILED_SUFFIX,
+  frameLabel,
+  marketSuffix,
+  noAnswerYet,
+  noStoredAnswer,
+  staleSuffix,
+  type MarketPhase,
+} from './wording';
 import type { OutlookRunLean } from './outlook/outlookRun';
-import type { SpecialistCycle, SpecialistFinding } from './specialists/specialistCycle';
+import type {
+  CandleCell,
+  CandleCells,
+  DeltaCells,
+  FusionPanel,
+  SpecialistCycle,
+  SpecialistFinding,
+} from './specialists/specialistCycle';
 
 /** What one cell of the grid shows: a side, a neutral, or a defer. */
 export type Vote = 'L' | 'S' | '·' | 'D';
@@ -310,5 +331,227 @@ export function gridModel(input: GridInput): GridModel {
     spanLine: spanLineOf(columns, truncated),
     deferred: deferredOf(input, columns),
     rule: RULE.replace('{grain}', grain),
+  };
+}
+
+/** The run in force's own two clocks, its cadence, and the chip for a viewed close. */
+export function stripModel(input: {
+  cycle: SpecialistCycle | null;
+  closeS: number;
+  live: boolean;
+}): { cycT: string; cycS: string; viewing: string | null } {
+  const { cycle, closeS, live } = input;
+  const viewing = live ? null : viewingChip(closeS);
+  if (cycle === null || cycle.generatedAt === null) {
+    return { cycT: DASH, cycS: NO_RUN_IN_FORCE, viewing };
+  }
+  const atHm = nyHm(cycle.generatedAt);
+  const mode = cycle.fusion?.cycleMode;
+  const cadence = mode === 'live_bias' ? ' · hourly run' : mode === 'half_hour' ? ' · half-hour run' : '';
+  const held = atHm === nyHm(closeS) ? '' : ` · in force at ${nyHm(closeS)}`;
+  return { cycT: `${atHm} NY`, cycS: `${utcHm(cycle.generatedAt)}Z${cadence}${held}`, viewing };
+}
+
+function viewingChip(closeS: number): string {
+  const p = calendarDayParts(closeS);
+  return `VIEWING ${p.dow} ${p.day} · ${nyHm(closeS)} NY CLOSE`;
+}
+
+/** An alignment score keeps one decimal only when it carries a fraction. */
+function score(n: number | null): string {
+  if (n === null) return DASH;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+export function fusionLine(fusion: FusionPanel): {
+  long: string;
+  short: string;
+  dominant: string;
+  dimensions: string;
+  flow: string;
+} {
+  const side = fusion.dominantSide;
+  return {
+    long: score(fusion.longAlignmentScore),
+    short: score(fusion.shortAlignmentScore),
+    dominant: side === 'LONG' ? 'L' : side === 'SHORT' ? 'S' : '·',
+    dimensions: `${fusion.dimensionsAligned === null ? DASH : fusion.dimensionsAligned} / 5`,
+    flow: fusion.flowVote?.agreement ?? DASH,
+  };
+}
+
+export function deltaCount(cells: DeltaCells): string {
+  const counted = cells.timeframes.filter(
+    (cell) => cell.verdict !== null && cell.verdict !== 'FLAT' && !cell.belowFloor,
+  ).length;
+  return `counted ${counted} of ${cells.timeframes.length} timeframes`;
+}
+
+function cellOf(cells: CandleCells, tf: string): CandleCell | null {
+  return cells.timeframes.find((cell) => cell.tf === tf) ?? null;
+}
+
+export function h12Sentence(cells: CandleCells): string | null {
+  const state = cellOf(cells, '15m')?.state;
+  if (state === null || state === undefined) return null;
+  const refused = state === 'BUYERS_IN_CONTROL' ? 'refuses a SHORT. A LONG passes.' : state === 'SELLERS_IN_CONTROL' ? 'refuses a LONG. A SHORT passes.' : 'refuses nothing. Both sides pass.';
+  return `H12 reads the 15m candle: ${state} ${refused}`;
+}
+
+export function candleVote(cells: CandleCells): string | null {
+  const lean = cellOf(cells, '30m')?.lean;
+  if (lean === null || lean === undefined) return null;
+  const word = lean === 'UP' ? '▲ up' : lean === 'DOWN' ? '▼ down' : '○ none';
+  return `votes the 30m lean: ${word}`;
+}
+
+/** The fact family each specialist key cites; `options` cites none, so it is absent. */
+export const FAMILY: Readonly<Record<string, string>> = {
+  svi: 'F',
+  cumulative_delta: 'F',
+  liquidity: 'B',
+  large_trades: 'P',
+  candles: 'C',
+};
+
+export interface BiasInput {
+  cal: MarketCalendar;
+  nowS: number;
+  frame: Frame;
+  runs: readonly OutlookRunLean[];
+  selectedCloseS: number | null;
+  generating: Frame | null;
+  generatingSinceMs: number | null;
+  busyFrame: Frame | null;
+  requestFailed: boolean;
+  phase: MarketPhase | null;
+}
+
+export interface BiasView {
+  live: boolean;
+  shown: OutlookRunLean | null;
+  glyphs: Record<Frame, string | null>;
+  status: string;
+  next: string | null;
+  since: string | null;
+  empty: string | null;
+  canGenerate: boolean;
+  buttonText: string;
+}
+
+const GENERATING_LINE = 'Reading the tape and asking the model…';
+
+const HEADS: Record<'LONG' | 'SHORT' | 'NONE', string> = {
+  LONG: 'Longs only',
+  SHORT: 'Shorts only',
+  NONE: 'Stand aside',
+};
+
+const GLYPHS: Record<'LONG' | 'SHORT' | 'NONE', string> = { LONG: '▲', SHORT: '▼', NONE: '○' };
+
+/** The newest run of `frame`, whatever started it and whatever it answered. */
+function newestRun(runs: readonly OutlookRunLean[], frame: Frame): OutlookRunLean | null {
+  let newest: OutlookRunLean | null = null;
+  for (const run of runs) {
+    if (run.frame !== frame) continue;
+    if (newest === null || newest.generatedAt < run.generatedAt) newest = run;
+  }
+  return newest;
+}
+
+/** What a frame's button carries: the newest run's own verdict, or nothing. */
+function glyphOf(runs: readonly OutlookRunLean[], frame: Frame): string | null {
+  const run = newestRun(runs, frame);
+  return run !== null && run.status === 'answered' && run.permission !== null
+    ? GLYPHS[run.permission]
+    : null;
+}
+
+function permissionOf(run: OutlookRunLean): 'LONG' | 'SHORT' | 'NONE' {
+  return run.permission ?? 'NONE';
+}
+
+/**
+ * How long the view has been waiting on the model, in whole seconds. The page's
+ * clock is seconds and the request's start is milliseconds.
+ */
+function secondsSince(nowS: number, sinceMs: number | null): number {
+  if (sinceMs === null) return 0;
+  return Math.max(0, Math.floor((nowS * 1000 - sinceMs) / 1000));
+}
+
+function statusLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string {
+  const { cal, nowS, frame, runs, generating, generatingSinceMs, busyFrame, requestFailed, phase } = input;
+  if (!live) {
+    return shown === null ? 'return to live to generate' : `as of ${nyHm(shown.asOf)} NY · return to live to generate`;
+  }
+  if (generating === frame) return `${GENERATING_LINE} ${secondsSince(nowS, generatingSinceMs)}s`;
+  const base =
+    shown === null
+      ? ''
+      : shown.trigger === 'on_demand'
+        ? `as of ${nyHm(shown.asOf)} NY · on demand`
+        : `as of ${nyHm(shown.asOf)} NY · after the ${shown.closeAt === null ? '' : nyHm(shown.closeAt)} close`;
+  const latest = latestFrameClose(cal, frame, nowS);
+  const storedForLatest = latest !== null && runs.some((run) => run.frame === frame && run.trigger === 'scheduled' && run.closeAt === latest);
+  const parts: string[] = [];
+  if (latest !== null && !storedForLatest && nowS >= latest + STALE_AFTER_S) parts.push(staleSuffix(nyHm(latest)));
+  const other = generating !== null && generating !== frame ? generating : busyFrame;
+  if (other !== null) parts.push(` · a ${frameLabel(other)} run is in progress`);
+  if (requestFailed) parts.push(REQUEST_FAILED_SUFFIX);
+  parts.push(marketSuffix(phase));
+  const tail = parts.filter((p) => p !== '').join('');
+  return base === '' ? (tail === '' ? '' : tail.replace(/^ · /, '')) : base + tail;
+}
+
+function nextLine(input: BiasInput, live: boolean): string | null {
+  if (!live) return null;
+  const at = nextRunAt(input.cal, input.frame, input.nowS);
+  if (at === null) return null;
+  const minutes = Math.floor((at - input.nowS) / 60);
+  const when = `${nyHm(at)} NY`;
+  if (minutes < 60) return `next run ${when}, in ${minutes} min`;
+  return `next run ${when}, in ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string | null {
+  if (shown === null || shown.status !== 'answered' || shown.trigger !== 'scheduled' || shown.closeAt === null) return null;
+  const onClose = `Run on the ${nyHm(shown.closeAt)} NY close`;
+  if (!live) return onClose;
+  const answer = permissionOf(shown);
+  const before = input.runs
+    .filter((run) => run.frame === input.frame && run.trigger === 'scheduled' && run.status === 'answered' && run.closeAt !== null && run.closeAt <= shown.closeAt)
+    .sort((a, b) => (a.closeAt ?? 0) - (b.closeAt ?? 0));
+  const previous = before[before.length - 2];
+  if (previous === undefined) return onClose;
+  const was = permissionOf(previous);
+  if (was === answer) {
+    let k = 0;
+    for (let i = before.length - 1; i >= 0 && permissionOf(before[i]) === answer; i -= 1) k += 1;
+    return `${HEADS[answer]} for ${k} closes, since ${nyHm(before[before.length - k].asOf)} NY`;
+  }
+  let j = 0;
+  for (let i = before.length - 2; i >= 0 && permissionOf(before[i]) === was; i -= 1) j += 1;
+  const tail = was === 'LONG' ? 'long' : was === 'SHORT' ? 'short' : 'aside';
+  return `Turned from ${HEADS[was]} at ${nyHm(shown.asOf)} NY, after ${j} closes ${tail}`;
+}
+
+export function biasView(input: BiasInput): BiasView {
+  const live = input.selectedCloseS === null;
+  const shown = live
+    ? newestRun(input.runs, input.frame)
+    : biasRunAt(input.runs, input.cal, input.frame, input.selectedCloseS);
+  const viewedClose =
+    input.selectedCloseS === null ? null : latestFrameClose(input.cal, input.frame, input.selectedCloseS);
+  return {
+    live,
+    shown,
+    glyphs: { '30m': glyphOf(input.runs, '30m'), '4h': glyphOf(input.runs, '4h') },
+    status: statusLine(input, shown, live),
+    next: nextLine(input, live),
+    since: sinceLine(input, shown, live),
+    empty: shown !== null ? null : viewedClose === null ? noAnswerYet(input.frame) : noStoredAnswer(nyHm(viewedClose)),
+    canGenerate: live && input.phase === 'open' && input.generating === null && input.busyFrame === null,
+    buttonText: input.generating === input.frame ? 'GENERATING…' : 'GENERATE NOW',
   };
 }
