@@ -2,13 +2,32 @@
 
 ## STATUS
 
-- **STATUS:** spec written, contract frozen, no code yet.
-- **LAST UPDATED:** 2026-10-06T09:22:33Z
-- **DONE:** nothing committed yet.
-- **NEXT:** in the worktree `D:\bs-worktrees\bs-queue-reserve` (branch `queue-reserve`, cut from
-  `main` at `ac0b2bc1`), write `tests/feeds/test_queue_reserve.py` as the Red section describes,
-  run it with `$env:PYTHONPATH="src"; python -m pytest tests/feeds/test_queue_reserve.py -q`,
-  confirm the three failures are the stated ones, and commit the file alone.
+- **STATUS:** red and green are committed on the branch and the six mutants are killed. The full
+  suite and the review are running. Not merged, not deployed.
+- **LAST UPDATED:** 2026-10-06T09:26:31Z
+- **DONE:**
+  - `838b9c93` on `main`: this spec, the ruling, and the pointer in the track C plan.
+  - `261793e9` on `queue-reserve`: the red tests. 3 failed, each for its stated reason (test 1
+    read `evicted {'trade': 1, 'bbo': 1000}`).
+  - `3d6837c4` on `queue-reserve`: the change. 408 passed over `tests/feeds`, the three
+    `tests/integration` feed files, two `tests/heatmap` files and `tests/test_core_logging.py`,
+    with no existing test edited.
+  - Mutants M1 to M6, each applied to `3d6837c4` and reverted: all killed. M1 by all three new
+    tests, M2, M4 and M5 by test 2, M3 by tests 2 and 3, M6 by three tests of
+    `test_book_eviction_unseed.py`. The script is scratchpad `mutants_2a305b44.py`.
+- **NEXT:** two things are running, started 2026-10-06T09:26Z.
+  1. The full suite and ruff in the worktree `D:\bs-worktrees\bs-queue-reserve` at `3d6837c4`,
+     as a background job of this session. Its output is scratchpad `suite-queue-reserve.txt`;
+     the last lines hold `pytest exit=` and `ruff exit=`. If the file has no `pytest exit=` line
+     and no python process runs, the job died: run it again, outside 13:25Z to 20:00Z.
+  2. A review by `opus-code-reviewer` of `ac0b2bc1..3d6837c4` on `queue-reserve`, against this
+     spec. Scope: `_enqueue_event` in `src/booksmart/feeds/nats_feed.py`, its callers, the
+     readers of the two counters, and `tests/feeds/test_queue_reserve.py`. Its report goes to
+     `docs/queue-surge-reserve-code-review-2026-10-06.md`; `ls` of that path shows whether it
+     left anything. Its line citations resolve with `git show 3d6837c4:<path>`.
+
+  Then: fix what the review finds in one batch, allocate the `Dnnn` row, and merge
+  `queue-reserve` into `main` if both are clean.
 - **DECIDED:** see the section below.
 - **OPEN:** nothing blocks the work. The deploy is not this session's.
 
