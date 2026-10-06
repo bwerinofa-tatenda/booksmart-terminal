@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Awaitable, Callable
 
 from ..core.event_bus import EventBus
-from ..core.types import SignalGenerated, SignalUpdated
+from ..core.types import SignalGenerated, SignalUpdated, SpecialistCycleStored
 from ..options.uoa import UOADetector, UOASignalProvider, UOASummaryGenerator
 from ..signals import attempts as signal_attempts
 from ..signals import bias_tracker
@@ -50,6 +50,8 @@ if TYPE_CHECKING:
     from .specialists.runtime import SpecialistPanel
 
 logger = logging.getLogger(__name__)
+
+_PANEL_LOG_SCOPES = {"live_bias": "specialist_live", "half_hour": "specialist_half_hour"}
 
 # Bulkhead budget for the cross-market sibling read (WP7d) — a hung DB read must
 # never block brief generation, so the render is wrapped in this wait_for.
@@ -2699,7 +2701,7 @@ class AIOrchestrator:
             return None
 
         cycle_id = str(_uuid.uuid4())
-        log_scope = "specialist_live" if cycle_mode == "live_bias" else "specialist_shadow"
+        log_scope = _PANEL_LOG_SCOPES.get(cycle_mode, "specialist_shadow")
         try:
             ctx = await self.context.build_context(instrument)
         except Exception:
@@ -2775,6 +2777,9 @@ class AIOrchestrator:
             )
             return None
 
+        await self.event_bus.publish(
+            SpecialistCycleStored(cycle_id=cycle_id, cycle_mode=cycle_mode, timestamp=cycle_now)
+        )
         return PanelStage(
             cycle_id=cycle_id,
             log_scope=log_scope,
@@ -3035,6 +3040,11 @@ class AIOrchestrator:
             await _repo.mark_specialist_cycle_complete(build.snapshot.cycle_id)
         )
         return build
+
+    async def generate_specialist_half_hour(self, instrument: str) -> bool:
+        """Store one panel and its fusion row between hourly cycles; no directive, no brief."""
+        stage = await self._run_panel_stage(instrument, cycle_mode="half_hour")
+        return stage is not None
 
     async def generate_specialist_shadow_cycle(
         self,

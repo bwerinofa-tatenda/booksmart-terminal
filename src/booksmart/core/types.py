@@ -850,6 +850,13 @@ class OutlookRunCompleted:
 
 
 @dataclass
+class SpecialistCycleStored:
+    cycle_id: str
+    cycle_mode: str
+    timestamp: datetime
+
+
+@dataclass
 class SignalModel:
     """Full signal with entry, targets, stop, and reasoning."""
 
