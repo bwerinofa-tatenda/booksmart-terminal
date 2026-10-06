@@ -173,3 +173,34 @@ describe('MockDataSource seam', () => {
     expect(cb).not.toHaveBeenCalled();
   });
 });
+
+describe('intel actions', () => {
+  it('the cadence reads hour before any save', async () => {
+    await expect(ds().request('gc', 'get_specialist_cadence')).resolves.toEqual({ cadence: 'hour' });
+  });
+
+  it('a saved cadence is read back for its product only', async () => {
+    const source = ds();
+    await expect(source.request('gc', 'set_specialist_cadence', { cadence: 'half' })).resolves.toEqual({
+      cadence: 'half',
+    });
+    await expect(source.request('gc', 'get_specialist_cadence')).resolves.toEqual({ cadence: 'half' });
+    await expect(source.request('es', 'get_specialist_cadence')).resolves.toEqual({ cadence: 'hour' });
+  });
+
+  it('generate_outlook is accepted and announces a run on demand', async () => {
+    const source = ds();
+    const frames: Record<string, unknown>[] = [];
+    source.subscribe<Record<string, unknown>>('gc', 'OUTLOOK', (payload) => frames.push(payload));
+    await expect(source.request('gc', 'generate_outlook', { frame: '4h' })).resolves.toEqual({
+      accepted: true,
+      running_frame: null,
+    });
+    expect(frames).toHaveLength(1);
+    expect(frames[0]).toMatchObject({ eventType: 'OUTLOOK', frame: '4h', trigger: 'on_demand' });
+  });
+
+  it('get_outlook_run finds no stored run', async () => {
+    await expect(ds().request('gc', 'get_outlook_run', { id: 1 })).resolves.toEqual({ run: null });
+  });
+});
