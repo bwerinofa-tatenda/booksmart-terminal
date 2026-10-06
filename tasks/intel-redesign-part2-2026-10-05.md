@@ -192,11 +192,15 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **nothing is running. L1 is done; the next step is L2**, in the worktree at
-  `30c133ef` (clean): the two open items in `docs/deploy-notes.md`, then L3, `git merge main`
-  with its checks and every gate. `main` has gained D635, the roster of six specialists
-  (`5e5bdefb`), since the base, so L3 is where a conflict or a failing roster test shows; a
-  conflict is a stop of the plan. L4 to L9 are one sitting, in this session's default window,
+- **NEXT:** **running since 2026-10-06T12:02:58Z (pasted): every gate on the merged
+  branch**, as one background task of this session, at the worktree's HEAD `ada00bc1`. L2 is
+  committed there (`60812152`, the two deploy-note items) and L3's merge of `main`
+  (`27985e2a`) made `ada00bc1` with no conflict ("L2, the deploy notes, and L3" below). The gates' output files
+  are `m1-ruff.txt`, `m1-pytest.txt`, `m1-tsc.txt`, `m1-vitest.txt`, `m1-lint.txt`,
+  `m1-knip.txt` and `m1-legacy.txt` in this session's scratchpad;
+  `Get-Content <scratchpad>\m1-pytest.txt -Tail 1` shows whether the backend run ended. If
+  they pass, L3 is done and nothing is left before the sitting. If one fails on the merge, the
+  fix goes to `sonnet-implementer-high` on a brief. L4 to L9 are one sitting, in this session's default window,
   the daily break of 2026-10-06, 21:00Z to 22:00Z. Before L8: hold
   `graphify-out/.update.lock`, check the host's memory, and read "Phase 2" of
   `tasks/vp-roster-removal-2026-10-05.md`, which the first deploy carrying D635 owes. The
@@ -1502,6 +1506,29 @@ cursors that aren't candle closes, so the grid's two bias rows are empty there. 
 therefore couldn't show an answered BIAS card or a bias cell; L9 is the first place they are
 seen. A work-inventory row at L10 carries the two, with the trigger "the next change to the
 BIAS card or the grid's bias rows".
+
+### L2, the deploy notes, and L3, the merge of `main`
+
+L2: `60812152` on the branch adds two open items to `docs/deploy-notes.md` and touches no
+other file. `OPENCODE_API_KEY` is named under each heading, with no value. Vale has no
+styles in the worktree, so the file was linted from the main tree with its `.vale.ini`: no
+alert on the 18 added lines.
+
+L3: `git merge main` in the worktree, from `60812152` with `main` at `27985e2a`, made
+`ada00bc1` by the `ort` strategy with no conflict; 78 commits came in.
+
+| Check | Result |
+|---|---|
+| `git status --short` after the merge | empty |
+| `alembic/versions` ends with `0049`, `0050`, `0051` | yes |
+| `down_revision` lines naming `0049`, `0050`, or `0051` | two, so `main` gained no migration |
+| `frontend/package.json` and the lock file changed by the merge | no |
+| Files both sides changed | three: `src/booksmart/ai/orchestrator.py`, `tests/ai/test_mech_directive_wiring.py`, `tests/websocket/test_history_specialists.py` |
+| Every gate on the merged tree | running, see NEXT |
+
+`main` brought D635, the roster of six specialists. The plan's CONTRACT check 8 says a
+half-hour run stores seven finding rows; on the merged tree the roster decides the number,
+and the gates show whether a test still pins seven.
 
 ### This session's check against the requests
 
