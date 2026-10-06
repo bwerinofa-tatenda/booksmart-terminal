@@ -17,7 +17,7 @@ interface Over {
 }
 
 /** The grid at the fixed clock, the 30m grain, the three hourly cycles in force. */
-function model(over: Parameters<typeof gridModel>[0] = {}): Model {
+function model(over: Partial<Parameters<typeof gridModel>[0]> = {}): Model {
   return gridModel({
     cal: NY_CAL,
     nowS: NOW_S,
