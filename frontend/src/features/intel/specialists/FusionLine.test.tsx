@@ -28,12 +28,14 @@ describe('FusionLine', () => {
     expect(region).toHaveTextContent('long 3 · short 1 · dominant ▲ LONG · dimensions 3 / 5 · flow COHERENT');
   });
 
-  it('a short side', () => {
-    expect(draw({ fusion: panel('SHORT') })).toHaveTextContent('dominant ▼ SHORT');
-  });
+  describe('a short side, and no side', () => {
+    it('a short side', () => {
+      expect(draw({ fusion: panel('SHORT') })).toHaveTextContent('dominant ▼ SHORT');
+    });
 
-  it('no side at all', () => {
-    expect(draw({ fusion: panel('NONE') })).toHaveTextContent('dominant NONE');
+    it('no side at all', () => {
+      expect(draw({ fusion: panel('NONE') })).toHaveTextContent('dominant NONE');
+    });
   });
 
   it('the chip names the engine that the run stored', () => {
