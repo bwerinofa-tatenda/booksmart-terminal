@@ -223,6 +223,7 @@ class StagingSpecialistFindingModel(Base):
     model = Column(Text, nullable=True)
     generated_at = Column(DateTime(timezone=True), nullable=False)
     raw = Column(JSONB, nullable=True)
+    cells = Column(JSONB(none_as_null=True), nullable=True)
 
     __table_args__ = (_SCHEMA,)
 
