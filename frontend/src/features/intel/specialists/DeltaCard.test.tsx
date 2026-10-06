@@ -53,6 +53,7 @@ describe('DeltaCard', () => {
   });
 
   it('a cell shows the delta, the price change and the reward check', () => {
+    draw();
     const five = cell('5m');
     expect(five).toHaveTextContent('+1,250');
     expect(five).toHaveTextContent('+6.0 pts');
@@ -61,6 +62,7 @@ describe('DeltaCard', () => {
 
   describe('a negative delta, a flat cell and a divergent one', () => {
     it('under its floor', () => {
+      draw();
       const ten = cell('10m');
       expect(ten).toHaveTextContent('−40');
       expect(ten).toHaveTextContent('−0.3 pts');
@@ -68,6 +70,7 @@ describe('DeltaCard', () => {
     });
 
     it('flat', () => {
+      draw();
       const fifteen = cell('15m');
       expect(fifteen).toHaveTextContent('+0');
       expect(fifteen).toHaveTextContent('+0.0 pts');
@@ -76,6 +79,7 @@ describe('DeltaCard', () => {
     });
 
     it('divergent', () => {
+      draw();
       const thirty = cell('30m');
       expect(thirty).toHaveTextContent('+300');
       expect(thirty).toHaveTextContent('−2.0 pts');
@@ -84,12 +88,14 @@ describe('DeltaCard', () => {
   });
 
   it('a cell with no stored values draws dashes and no unit', () => {
+    draw();
     const one = cell('1h');
     expect(marks(one.textContent, '—')).toBe(3);
     expect(one).not.toHaveTextContent('pts');
   });
 
   it('a cell that the card does not count is dim', () => {
+    draw();
     expect(cell('10m')).toHaveClass('itl-low');
     expect(cell('15m')).toHaveClass('itl-low');
     expect(cell('1h')).toHaveClass('itl-low');
@@ -98,6 +104,7 @@ describe('DeltaCard', () => {
   });
 
   it('the session cell shows the session delta, the session points, and is not scored', () => {
+    draw();
     const session = cell('session');
     expect(session).toHaveTextContent('+2,100');
     expect(session).toHaveTextContent('+14.5 pts');
