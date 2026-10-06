@@ -1,6 +1,6 @@
 """The ported fact sheet against sheets the half-hour chime application rendered."""
 
-import gzip  # noqa: I001
+import gzip
 import json
 from pathlib import Path
 

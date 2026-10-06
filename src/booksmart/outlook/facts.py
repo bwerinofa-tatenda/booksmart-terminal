@@ -1,0 +1,621 @@
+"""Builds the numbered fact sheet the bias model reads. Deterministic; no model involved.
+
+Two views share one pipeline: ``"30m"`` (the Bias page) weighs the last closed 30m candle
+with 15m/1h/4h context, and ``"4h"`` (the 4H page) weighs the last closed 4h candle with
+1h/day context and longer flow and print windows.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from . import candles as cm
+
+if TYPE_CHECKING:
+    from .loader import SheetInputs
+
+PRODUCTS = {
+    # tick, noise unit T3 (points), large-print threshold (contracts, informational),
+    # cash session on the New York clock as minutes after midnight.
+    "ES": {"tick": 0.25, "t3": 7.5, "cash": (9 * 60 + 30, 16 * 60), "decimals": 2},
+    "NQ": {"tick": 0.25, "t3": 56.25, "cash": (9 * 60 + 30, 16 * 60), "decimals": 2},
+    "GC": {"tick": 0.10, "t3": 9.0, "cash": (8 * 60 + 20, 13 * 60 + 30), "decimals": 1},
+}
+
+VIEWS = ("30m", "4h")
+# Minute-bar history fetched per view: the 4h view reads a longer day series.
+BARS_LOOKBACK = {"30m": 5 * 86400, "4h": 10 * 86400}
+# Cumulative-delta windows per view; the fact text names the minutes.
+FLOW_WINDOWS = {"30m": (60, 30, 15), "4h": (240, 120, 60)}
+# Large-print windows per view; the first value is how much history the query fetches.
+PRINTS_WINDOWS = {"30m": (60, 15), "4h": (240, 60)}
+
+STALE_BAR_S = 600  # newest minute bar older than this: market closed or feed down, no model call
+STALE_BOOK_S = 900  # book snapshot older than this: book facts are left out
+SETTLE_S = 150  # a candle counts as closed this long after its end, so its last minute is written
+FLAT_FLOW_SHARE = 0.02  # same flat line as the candle model's FLOW_FLAT
+BOOK_BALANCE_RATIO = 1.5
+PRINTS_MIN_COUNT = 3
+PRINTS_MIN_NET_SHARE = 0.20
+NEAREST_ZONES = 3
+
+
+class OutlookUnavailable(RuntimeError):
+    """The request can't be answered from live data; the message is shown to the trader."""
+
+
+@dataclass
+class Fact:
+    id: str
+    lean: str  # UP, DOWN or NONE (context)
+    text: str
+
+
+@dataclass
+class FactSheet:
+    product: str
+    contract: str
+    as_of_ny: str
+    timeframe: str = "30m"
+    facts: list[Fact] = field(default_factory=list)
+
+    def add(self, prefix: str, lean: str, text: str) -> None:
+        n = sum(1 for f in self.facts if f.id[0] == prefix) + 1
+        self.facts.append(Fact(f"{prefix}{n}", lean, text))
+
+    def render(self) -> str:
+        head = (
+            f"FACTS for {self.product} ({self.contract}) on the {self.timeframe} frame "
+            f"as of {self.as_of_ny} New York time"
+        )
+        return "\n".join([head] + [f"{f.id} [lean {f.lean}] {f.text}" for f in self.facts])
+
+    def ids(self) -> dict[str, str]:
+        return {f.id: f.lean for f in self.facts}
+
+
+# ---------- helpers ----------
+
+
+@dataclass(frozen=True)
+class Bar:
+    epoch: int
+    ny: str
+    ny_min: int
+    sess_start: int
+    sess_end: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: int
+    delta: int
+
+
+def _to_bars(rows: list[dict[str, str]]) -> list[Bar]:
+    return [
+        Bar(
+            int(r["epoch"]),
+            r["ny"],
+            int(r["ny_min"]),
+            int(r["sess_start"]),
+            int(r["sess_end"]),
+            float(r["open"]),
+            float(r["high"]),
+            float(r["low"]),
+            float(r["close"]),
+            int(r["volume"]),
+            int(r["bid_volume"]) - int(r["ask_volume"]),
+        )  # bid = BUY aggressor (D578)
+        for r in rows
+    ]
+
+
+def _px(x: float, d: int) -> str:
+    return f"{x:.{d}f}"
+
+
+def _signed(n: float, d: int = 0) -> str:
+    return f"{n:+.{d}f}"
+
+
+def _pct(part: float, whole: float) -> str:
+    return f"{100 * part / whole:.1f}%" if whole else "0.0%"
+
+
+def _flow_lean(delta: int, volume: int) -> str:
+    if volume <= 0 or abs(delta) / volume < FLAT_FLOW_SHARE:
+        return "NONE"
+    return "UP" if delta > 0 else "DOWN"
+
+
+def _hm(epoch: int, bars_by_epoch: dict[int, Bar]) -> str:
+    b = bars_by_epoch.get(epoch)
+    return b.ny[11:] if b else "?"
+
+
+def _add_minutes(hm: str, minutes: int) -> str:
+    """'HH:MM' shifted by minutes on the New York clock."""
+    t = (int(hm[:2]) * 60 + int(hm[3:5]) + minutes) % 1440
+    return f"{t // 60:02d}:{t % 60:02d}"
+
+
+def _aggregate(
+    sel: list[Bar], start_ny: str, end_ny: str, expected_bars: int
+) -> cm.Candle:
+    """One candle from the minute bars that fall inside its window."""
+    return cm.Candle(
+        start=start_ny,
+        end=end_ny,
+        open=sel[0].open,
+        high=max(b.high for b in sel),
+        low=min(b.low for b in sel),
+        close=sel[-1].close,
+        volume=sum(b.volume for b in sel),
+        delta=sum(b.delta for b in sel),
+        bar_count=len(sel),
+        expected_bars=expected_bars,
+    )
+
+
+def _candles(bars: list[Bar], timeframe: str, cutoff: int) -> list[tuple[cm.Candle, int, int]]:
+    """Closed candles across every session in the window, oldest first, with their epochs."""
+    step = {"15m": 900, "30m": 1800, "1h": 3600, "4h": 14400}[timeframe]
+    by_bucket: dict[tuple[int, int], list[Bar]] = {}
+    for b in bars:
+        by_bucket.setdefault((b.sess_start, (b.epoch - b.sess_start) // step), []).append(b)
+    out = []
+    for (sess_start, idx), sel in sorted(by_bucket.items()):
+        start = sess_start + idx * step
+        end = min(start + step, sel[0].sess_end)
+        if end > cutoff:
+            continue
+        expected = (end - start) // 60
+        if len(sel) < cm.MIN_COVERAGE * expected:
+            continue
+        sel.sort(key=lambda b: b.epoch)
+        start_ny = _add_minutes(sel[0].ny[11:], -((sel[0].epoch - start) // 60))
+        out.append(
+            (
+                _aggregate(sel, start_ny, _add_minutes(start_ny, (end - start) // 60), expected),
+                start,
+                end,
+            )
+        )
+    return out
+
+
+def _day_candles(bars: list[Bar], cutoff: int) -> list[tuple[cm.Candle, int, int]]:
+    """Whole trading-day candles (18:00 to 17:00 New York), oldest first, with their epochs."""
+    by_session: dict[int, list[Bar]] = {}
+    for b in bars:
+        by_session.setdefault(b.sess_start, []).append(b)
+    out = []
+    for sess_start, sel in sorted(by_session.items()):
+        end = sel[0].sess_end
+        if end > cutoff:
+            continue
+        expected = (end - sess_start) // 60
+        if len(sel) < cm.MIN_COVERAGE * expected:
+            continue
+        sel.sort(key=lambda b: b.epoch)
+        start_ny = _add_minutes(sel[0].ny[11:], -((sel[0].epoch - sess_start) // 60))
+        out.append(
+            (
+                _aggregate(sel, start_ny, _add_minutes(start_ny, (end - sess_start) // 60), expected),
+                sess_start,
+                end,
+            )
+        )
+    return out
+
+
+def _window(bars: list[Bar], lo: int, hi: int) -> list[Bar]:
+    return [b for b in bars if lo <= b.epoch < hi]
+
+
+# ---------- shared context ----------
+
+
+@dataclass
+class Context:
+    """Everything the per-view fact sections need, resolved once per request."""
+
+    product: str
+    contract: str
+    sheet: FactSheet
+    inputs: SheetInputs
+    d: int
+    t3: float
+    ref_epoch: int
+    bars: list[Bar]
+    price: float
+    last: Bar
+    sess_start: int
+    session: list[Bar]
+    prior: list[Bar]
+    by_epoch: dict[int, Bar]
+    cash_lo: int
+    cash_hi: int
+    phase: str
+    cutoff: int
+    bar_age: int
+
+    def dist(self, level: float) -> str:
+        """Signed distance from price in points and T3 units."""
+        return (
+            f"{_signed(level - self.price, self.d)} points, "
+            f"{_signed((level - self.price) / self.t3, 2)} T3"
+        )
+
+
+def _context(product: str, inputs: SheetInputs, timeframe: str) -> Context:
+    product = product.upper()
+    if product not in PRODUCTS:
+        raise OutlookUnavailable(f"Unknown product {product!r}. Use ES, NQ or GC.")
+    spec = PRODUCTS[product]
+
+    meta = inputs.resolved
+    contract, ref_epoch = meta["instrument"], int(meta["ref_epoch"])
+    bar_age = ref_epoch - (int(meta["last_bar_epoch"]) + 60)  # a bar is stamped at its open
+    if bar_age > STALE_BAR_S:
+        raise OutlookUnavailable(
+            f"The newest {contract} minute bar is {bar_age // 60} minutes old. "
+            "The market is closed or the feed is down, so there is no bias to give."
+        )
+
+    bars = _to_bars(inputs.bars)
+    last = bars[-1]
+    sess_start = last.sess_start
+    session = [b for b in bars if b.sess_start == sess_start]
+    prev_sessions = sorted({b.sess_start for b in bars if b.sess_start < sess_start})
+    prior = [b for b in bars if prev_sessions and b.sess_start == prev_sessions[-1]]
+    cash_lo, cash_hi = spec["cash"]
+    phase = (
+        "cash session"
+        if cash_lo <= last.ny_min < cash_hi
+        else "after the cash close"
+        if cash_hi <= last.ny_min < 18 * 60
+        else "overnight session"
+    )
+    return Context(
+        product=product,
+        contract=contract,
+        sheet=FactSheet(product, contract, meta["ref_ny"], timeframe),
+        inputs=inputs,
+        d=spec["decimals"],
+        t3=spec["t3"],
+        ref_epoch=ref_epoch,
+        bars=bars,
+        price=last.close,
+        last=last,
+        sess_start=sess_start,
+        session=session,
+        prior=prior,
+        by_epoch={b.epoch: b for b in bars},
+        cash_lo=cash_lo,
+        cash_hi=cash_hi,
+        phase=phase,
+        cutoff=ref_epoch - SETTLE_S,
+        bar_age=bar_age,
+    )
+
+
+# ---------- the fact sections ----------
+
+
+def _status_fact(ctx: Context) -> None:
+    ctx.sheet.add(
+        "S",
+        "NONE",
+        f"Price {_px(ctx.price, ctx.d)} (close of the minute bar that opened at "
+        f"{ctx.last.ny[11:]}, {ctx.bar_age} seconds before the request). Phase: {ctx.phase}. "
+        f"One noise unit T3 = {ctx.t3} points for {ctx.product}.",
+    )
+
+
+def _candle_fact(ctx: Context, label: str, tf: str, series: list, i: int) -> str | None:
+    """Add one candle fact; returns the candle's lean so callers can relate two frames."""
+    if len(series) < -i:
+        return None
+    c, start, _ = series[i]
+    prior_c = [x[0] for x in series[:i]]
+    day = " (prior trading day)" if start < ctx.sess_start else ""
+    shape = cm.shape_of(c)
+    state = cm.classify(shape)
+    flow = cm.flow_state(c, shape)
+    ratio = cm.size_ratio(c, prior_c)
+    size = f" Range {ratio:.1f}x the average of the 10 {tf} candles before it." if ratio else ""
+    ctx.sheet.add(
+        "C",
+        cm.lean_of(state),
+        f"{label} candle {c.start}-{c.end}{day}: {state}, {flow}. Open {_px(c.open, ctx.d)}, "
+        f"high {_px(c.high, ctx.d)}, low {_px(c.low, ctx.d)}, close {_px(c.close, ctx.d)}. "
+        f"Delta {_signed(c.delta)} of {c.volume} contracts ({_pct(c.delta, c.volume)}).{size}",
+    )
+    return cm.lean_of(state)
+
+
+def _forming_candle(ctx: Context, tf: str, series: list) -> None:
+    """The not-closed candle since the last closed one (or since the session open)."""
+    fstart = series[-1][2] if series and series[-1][2] > ctx.sess_start else ctx.sess_start
+    forming = _window(ctx.session, fstart, ctx.ref_epoch + 60)
+    if not forming:
+        return
+    fv, fd = sum(b.volume for b in forming), sum(b.delta for b in forming)
+    ctx.sheet.add(
+        "C",
+        "NONE",
+        f"Forming {tf} candle since {_hm(forming[0].epoch, ctx.by_epoch)} "
+        f"({len(forming)} minutes, not closed): open {_px(forming[0].open, ctx.d)}, "
+        f"high {_px(max(b.high for b in forming), ctx.d)}, "
+        f"low {_px(min(b.low for b in forming), ctx.d)}, "
+        f"now {_px(ctx.price, ctx.d)}. Delta so far {_signed(fd)} of {fv} contracts.",
+    )
+
+
+def _relation(ctx: Context, name: str, big: str, small: str, lean_big: str, lean_small: str) -> None:
+    """One 'X and Y relation' fact, with the ported wording retimed to this view's frames."""
+    if not lean_big or not lean_small:
+        return
+    state, words = cm.RELATION[(lean_big, lean_small)]
+    words = words.replace("the 4h", f"the {big}").replace("the 30m", f"the {small}")
+    ctx.sheet.add("C", "NONE", f"{name} relation: {state}, {words}.")
+
+
+def _candles_30m(ctx: Context) -> None:
+    """The 30m view: last 15m and 30m candles, 1h and 4h context, their relation, forming 30m."""
+    c15, c30, c1h, c4h = (_candles(ctx.bars, tf, ctx.cutoff) for tf in ("15m", "30m", "1h", "4h"))
+    _candle_fact(ctx, "Last closed 15m", "15m", c15, -1)
+    lean30 = _candle_fact(ctx, "Last closed 30m", "30m", c30, -1)
+    _candle_fact(ctx, "Previous closed 30m", "30m", c30, -2)
+    _candle_fact(ctx, "Last closed 1h", "1h", c1h, -1)
+    lean4h = _candle_fact(ctx, "Last closed 4h", "4h", c4h, -1)
+    _relation(ctx, "4h and 30m", "4h", "30m", lean4h, lean30)
+    _forming_candle(ctx, "30m", c30)
+
+
+def _candles_4h(ctx: Context) -> None:
+    """The 4h view: last three closed 4h candles, the 1h inside them, the day and relations."""
+    c4h = _candles(ctx.bars, "4h", ctx.cutoff)
+    c1h = _candles(ctx.bars, "1h", ctx.cutoff)
+    days = _day_candles(ctx.bars, ctx.cutoff)
+    lean4h = _candle_fact(ctx, "Last closed 4h", "4h", c4h, -1)
+    _candle_fact(ctx, "Previous closed 4h", "4h", c4h, -2)
+    _candle_fact(ctx, "Third closed 4h back", "4h", c4h, -3)
+    lean1h = _candle_fact(ctx, "Last closed 1h", "1h", c1h, -1)
+    lean_day = _candle_fact(ctx, "Last closed day", "day", days, -1)
+    _relation(ctx, "4h and 1h", "4h", "1h", lean4h, lean1h)
+    _relation(ctx, "Day and 4h", "day", "4h", lean_day, lean4h)
+    _forming_candle(ctx, "4h", c4h)
+
+
+def _flow_facts(ctx: Context, windows: tuple[int, ...]) -> None:
+    """Cumulative-delta facts: the session total plus one window per entry in ``windows``."""
+    sv, sd = sum(b.volume for b in ctx.session), sum(b.delta for b in ctx.session)
+    ctx.sheet.add(
+        "F",
+        _flow_lean(sd, sv),
+        f"Session cumulative delta since the 18:00 open: {_signed(sd)} of {sv} contracts "
+        f"({_pct(sd, sv)}). Price moved {_signed(ctx.price - ctx.session[0].open, ctx.d)} points "
+        f"from the session open {_px(ctx.session[0].open, ctx.d)}.",
+    )
+    for minutes in windows:
+        w = _window(ctx.bars, ctx.ref_epoch - minutes * 60 + 60, ctx.ref_epoch + 60)
+        if not w:
+            continue
+        wv, wd = sum(b.volume for b in w), sum(b.delta for b in w)
+        move = ctx.price - w[0].open
+        lean = _flow_lean(wd, wv)
+        if lean == "NONE":
+            agree = "delta is flat"
+        elif (move > 0) == (wd > 0) and move != 0:
+            agree = "price moved with the delta"
+        elif move == 0:
+            agree = "price did not move"
+        else:
+            agree = "price moved against the delta"
+        ctx.sheet.add(
+            "F",
+            lean,
+            f"Last {minutes} minutes: delta {_signed(wd)} of {wv} contracts ({_pct(wd, wv)}), "
+            f"price {_signed(move, ctx.d)} points; {agree}.",
+        )
+
+
+def _book_facts(ctx: Context) -> None:
+    """Resting-liquidity facts: zones around price plus the support/resistance balance."""
+    book = ctx.inputs.book
+    if not book:
+        ctx.sheet.add(
+            "B",
+            "NONE",
+            "No resting-liquidity snapshot is stored for this contract. Book facts are absent.",
+        )
+        return
+    age = ctx.ref_epoch - int(book[0]["epoch"])
+    if age > STALE_BOOK_S:
+        ctx.sheet.add(
+            "B",
+            "NONE",
+            f"The newest resting-liquidity snapshot is {age // 60} minutes old, "
+            "too old to use. Book facts are absent.",
+        )
+        return
+    ctx.sheet.add(
+        "B",
+        "NONE",
+        f"Resting-liquidity snapshot taken {age // 60} minutes before the request. "
+        "Sizes are average resting contracts in each zone over the tracker's window; "
+        "resting size can be pulled.",
+    )
+    zones = [
+        dict(
+            z,
+            mid=float(z["price_zone"]),
+            lo=float(z["bucket_start"]),
+            hi=float(z["bucket_end"]),
+            size=int(z["avg_volume"]),
+        )
+        for z in book
+    ]
+    above = sorted((z for z in zones if z["lo"] > ctx.price), key=lambda z: z["mid"])
+    below = sorted((z for z in zones if z["hi"] < ctx.price), key=lambda z: -z["mid"])
+    for z in (z for z in zones if z["lo"] <= ctx.price <= z["hi"]):
+        ctx.sheet.add(
+            "B",
+            "NONE",
+            f"Price is inside a resting zone {_px(z['lo'], ctx.d)}-{_px(z['hi'], ctx.d)}: "
+            f"{z['size']} contracts, persistence {_pct(float(z['persistence_pct']), 1)}, "
+            f"{z['trend']}.",
+        )
+    for label, group in (
+        ("above", above[:NEAREST_ZONES]),
+        ("below", below[:NEAREST_ZONES]),
+    ):
+        for z in group:
+            ctx.sheet.add(
+                "B",
+                "NONE",
+                f"Resting zone {label} price {_px(z['lo'], ctx.d)}-{_px(z['hi'], ctx.d)} "
+                f"(mid {_px(z['mid'], ctx.d)}; {ctx.dist(z['mid'])}): {z['size']} contracts, "
+                f"persistence {_pct(float(z['persistence_pct']), 1)}, {z['trend']}.",
+            )
+    up_sz = sum(z["size"] for z in zones if ctx.price < z["mid"] <= ctx.price + ctx.t3)
+    dn_sz = sum(z["size"] for z in zones if ctx.price - ctx.t3 <= z["mid"] < ctx.price)
+    if up_sz and dn_sz and dn_sz / up_sz >= BOOK_BALANCE_RATIO:
+        bal = "UP"
+    elif up_sz and dn_sz and up_sz / dn_sz >= BOOK_BALANCE_RATIO:
+        bal = "DOWN"
+    elif dn_sz and not up_sz:
+        bal = "UP"
+    elif up_sz and not dn_sz:
+        bal = "DOWN"
+    else:
+        bal = "NONE"
+    ctx.sheet.add(
+        "B",
+        bal,
+        f"Within one T3 of price: {dn_sz} resting contracts below (support) against {up_sz} "
+        f"above (resistance).",
+    )
+
+
+def _prints_facts(ctx: Context, windows: tuple[int, ...]) -> None:
+    """Large-print facts: one net-flow fact per window plus the biggest clusters."""
+    prints = ctx.inputs.prints
+    thr = prints[0]["threshold_contracts"] if prints else "the product's"
+    for minutes in windows:
+        sel = [p for p in prints if int(p["epoch"]) > ctx.ref_epoch - minutes * 60]
+        bn = [p for p in sel if p["side"] == "BUY"]
+        sn = [p for p in sel if p["side"] == "SELL"]
+        bv, sv_ = sum(int(p["trade_volume"]) for p in bn), sum(int(p["trade_volume"]) for p in sn)
+        net, tot = bv - sv_, bv + sv_
+        lean = (
+            "NONE"
+            if len(sel) < PRINTS_MIN_COUNT or not tot or abs(net) / tot < PRINTS_MIN_NET_SHARE
+            else "UP"
+            if net > 0
+            else "DOWN"
+        )
+        ctx.sheet.add(
+            "P",
+            lean,
+            f"Large prints (single trades of {thr} contracts or more) in the last {minutes} "
+            f"minutes: {len(bn)} buyer-initiated for {bv} contracts, {len(sn)} seller-initiated "
+            f"for {sv_} contracts, net {_signed(net)}.",
+        )
+    # One order split across fills shows as several prints in the same minute at the same price.
+    clusters: dict[tuple[str, str, str], list[dict[str, str]]] = {}
+    for p in prints:
+        clusters.setdefault((p["ny_hm"], p["side"], p["price"]), []).append(p)
+    ranked = sorted(clusters.values(), key=lambda g: -sum(int(p["trade_volume"]) for p in g))
+    for g in ranked[:5]:
+        p, n = g[0], len(g)
+        pp, vol = float(p["price"]), sum(int(x["trade_volume"]) for x in g)
+        ago = (ctx.ref_epoch - int(p["epoch"])) // 60
+        who = "buyer" if p["side"] == "BUY" else "seller"
+        what = (
+            f"{vol}-contract {who}-initiated print"
+            if n == 1
+            else f"{n} {who}-initiated prints totalling {vol} contracts"
+        )
+        ctx.sheet.add(
+            "P",
+            "UP" if p["side"] == "BUY" else "DOWN",
+            f"{what} at {_px(pp, ctx.d)} at {p['ny_hm']} ({ago} minute{'' if ago == 1 else 's'} "
+            f"ago), {ctx.dist(pp)} from price.",
+        )
+
+
+def _level_facts(ctx: Context) -> None:
+    """Location facts: session, prior day, prior cash session, overnight and the cash open."""
+    sh, sl = max(b.high for b in ctx.session), min(b.low for b in ctx.session)
+    ctx.sheet.add(
+        "L",
+        "NONE",
+        f"Current session so far: high {_px(sh, ctx.d)} ({ctx.dist(sh)}), "
+        f"low {_px(sl, ctx.d)} ({ctx.dist(sl)}).",
+    )
+    if ctx.prior:
+        ph, pl = max(b.high for b in ctx.prior), min(b.low for b in ctx.prior)
+        where = (
+            "above the prior day's high"
+            if ctx.price > ph
+            else "below the prior day's low"
+            if ctx.price < pl
+            else "inside the prior day's range"
+        )
+        ctx.sheet.add(
+            "L",
+            "NONE",
+            f"Prior trading day: high {_px(ph, ctx.d)} ({ctx.dist(ph)}), "
+            f"low {_px(pl, ctx.d)} ({ctx.dist(pl)}), close {_px(ctx.prior[-1].close, ctx.d)}. "
+            f"Price is {where}.",
+        )
+        pc = [b for b in ctx.prior if ctx.cash_lo <= b.ny_min < ctx.cash_hi]
+        if pc:
+            ch, cl = max(b.high for b in pc), min(b.low for b in pc)
+            ctx.sheet.add(
+                "L",
+                "NONE",
+                f"Prior cash session ({ctx.cash_lo // 60:02d}:{ctx.cash_lo % 60:02d}-"
+                f"{ctx.cash_hi // 60:02d}:{ctx.cash_hi % 60:02d}): high {_px(ch, ctx.d)} "
+                f"({ctx.dist(ch)}), low {_px(cl, ctx.d)} ({ctx.dist(cl)}).",
+            )
+    on = [b for b in ctx.session if b.ny_min >= 18 * 60 or b.ny_min < ctx.cash_lo]
+    if on and ctx.phase != "overnight session":
+        oh, ol = max(b.high for b in on), min(b.low for b in on)
+        ctx.sheet.add(
+            "L",
+            "NONE",
+            f"Overnight session: high {_px(oh, ctx.d)} ({ctx.dist(oh)}), "
+            f"low {_px(ol, ctx.d)} ({ctx.dist(ol)}).",
+        )
+    cash_today = [b for b in ctx.session if ctx.cash_lo <= b.ny_min < ctx.cash_hi]
+    if cash_today:
+        ctx.sheet.add(
+            "L",
+            "NONE",
+            f"Today's cash open {_px(cash_today[0].open, ctx.d)} ({ctx.dist(cash_today[0].open)}).",
+        )
+
+
+# ---------- the fact builder ----------
+
+
+def build(product: str, inputs: SheetInputs, timeframe: str = "30m") -> FactSheet:
+    """Every fact the model may use."""
+    timeframe = timeframe if timeframe in VIEWS else VIEWS[0]
+    ctx = _context(product, inputs, timeframe)
+    _status_fact(ctx)
+    if timeframe == "4h":
+        _candles_4h(ctx)
+    else:
+        _candles_30m(ctx)
+    _flow_facts(ctx, FLOW_WINDOWS[timeframe])
+    _book_facts(ctx)
+    _prints_facts(ctx, PRINTS_WINDOWS[timeframe])
+    _level_facts(ctx)
+    return ctx.sheet
