@@ -36,6 +36,20 @@ They may be one cause or two.
   until one minute. Say what differs.
 - Database reads and `docker logs` work as `AGENTS.md` describes ("Probes that look blocked").
 
+## Keep it cheap (operator, 2026-10-06: "use a token efficient approach")
+
+- A first leg was stopped a minute in and left a stub report. Continue in that file.
+- Start from the database, not from documents: one per-minute query on `event_queue_depth`,
+  `queue_overflow_drops` and whatever loop or host metric `system_metrics` holds, for the seven
+  drop minutes and the minutes around them, on all three products. Let that pick the hypotheses.
+- Read a document only by `Grep` for an identifier and then a small line range. Never read the
+  fix plan's STATUS, DONE or NEXT lines; each is thousands of words.
+- Don't list or read the 720 probe files broadly. Open one only if a hypothesis needs it.
+- Capture `docker logs` to a file and `Grep` it; never print a log into the context.
+- Three to five hypotheses, one probe each, and stop when the control separates them. If two
+  can't be separated from what is stored, stop and name the missing measurement.
+- The report is short: tables and the commands, no narrative.
+
 ## Rules
 
 - Change nothing in the product, the database, a container or `config/`. No deploy, no restart,

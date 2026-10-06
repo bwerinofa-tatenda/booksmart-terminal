@@ -11453,3 +11453,7 @@ up next". The deploy was also on that list, with a question about tonight's brea
 about the list, and my reading above was wrong: it started nothing. The second queue fix has no
 go to start. The lesson is in the reading itself: a short reply to a list is a question until it
 names an item.
+
+**The go, 2026-10-06, after the correction.** The operator: "ok start the diagnosis, use a token
+efficient approach". The diagnosis of the queue's two remaining bursts starts, read-only. The
+brief carries the cost rule as a section. A plan after it needs its own go.
