@@ -286,6 +286,43 @@ def test_a_sample_repeated_after_tier_zeros_failed_close_counts_once() -> None:
     )
 
 
+def test_tier_one_closes_on_time_through_a_second_of_tier_zero_failures() -> None:
+    book = _Book()
+    sampler = _sampler(book)
+    rows = _Rows()
+
+    def emit(frame: bytes, ts_ms: int, tier: int) -> None:
+        if tier == 0 and 2950 <= rows.now_ms <= 3950:
+            raise RuntimeError("the writer queue is full")
+        rows.emit(frame, ts_ms, tier)
+
+    for second in range(4):
+        _drive(sampler, rows, _second(second), emit=emit)
+    _drive(sampler, rows, [4000, 4050], emit=emit)
+
+    assert rows.tier(1) == [(3950, 4000, 80, False, 10)], (
+        "tier 0 could store nothing from 2950 to 3950; tier 1 still closes on "
+        f"the last sample of second 3 with eighty sources; got {rows.tier(1)}"
+    )
+
+
+def test_a_ladder_of_two_second_buckets_files_a_short_one_under_its_own_parent() -> None:
+    book = _Book()
+    sampler = ColumnSampler(book, tick_size=1.0, interval_ms=1000, tiers=(2, 8))
+    rows = _Rows()
+    # Second 9 never arrives, so the bucket of seconds 8 and 9 is moved past.
+    times = [second * 1000 for second in (*range(9), *range(10, 16))]
+    _drive(sampler, rows, times)
+
+    assert [row[:4] for row in rows.tier(1)] == [
+        (7000, 8000, 8, False),
+        (15000, 16000, 7, True),
+    ], (
+        "the short bucket belongs to the parent that closes at 16000, which "
+        f"then holds seven of its eight seconds; got {rows.tier(1)}"
+    )
+
+
 def test_a_late_tier_one_row_holds_its_own_bucket_and_nothing_after_it() -> None:
     book = _Book()
     sampler = _sampler(book)
