@@ -191,7 +191,21 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **nothing is running. L1 to L3 are done; the next step is the sitting, L4 to
+- **NEXT:** **the deploy (L8) is running**, started by the scheduled job after
+  2026-10-06T21:04:38Z (pasted), as `.\scripts\deploy.ps1 -Force` in the main tree at
+  `00d8419f`, which is L4's merge (`main` equals the branch). Its output goes to
+  `l8-deploy.txt` in this session's scratchpad;
+  `docker image inspect booksmart-booksmart --format '{{.Created}}'` later than 21:04Z shows
+  whether it built. Done before it: the branch merged `main` again (three `tasks/` files, so
+  the gates of `ea949252` stand); L5 (file stamp 2026-09-23, five containers of 2026-10-05,
+  83 names); L6 (this session wrote the key line; 84 names, one `OPENCODE_API_KEY` line with
+  a value); L7 (the dry run: `timescaledb` and `nats` stay `Running`; `watchdog`,
+  `rithmic-bridge`, and the three products `Recreate`); steps 1 to 3 of the roster plan's
+  Phase 2 (7 findings per cycle with the profile's, 72 profile findings in 24 hours and all
+  degraded, fusion weight 1). `graphify-out/.update.lock` is held by this session and is
+  removed after the deploy. `main` at `00d8419f` isn't pushed yet. After the deploy: the
+  roster plan's steps 5 and 6, then L9. The text from here on is older.
+  Earlier: nothing was running. L1 to L3 are done; the next step is the sitting, L4 to
   L9, in the daily break of 2026-10-06, 21:00Z to 22:00Z** (this session's default; the
   operator named no other window). **The sitting runs as a scheduled job of this session**,
   on the operator's word of 2026-10-06T18:00Z: a one-shot set for 21:02Z, which lives only
