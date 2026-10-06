@@ -460,8 +460,7 @@ function newestRun(runs: readonly OutlookRunLean[], frame: Frame): OutlookRunLea
 }
 
 /** What a frame's button carries: the newest run's own verdict, or nothing. */
-function glyphOf(runs: readonly OutlookRunLean[], frame: Frame): string | null {
-  const run = newestRun(runs, frame);
+function glyphOf(run: OutlookRunLean | null): string | null {
   return run !== null && run.status === 'answered' && run.permission !== null
     ? GLYPHS[run.permission]
     : null;
@@ -540,15 +539,17 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
 export function biasView(input: BiasInput): BiasView {
   const selectedCloseS = input.selectedCloseS;
   const live = selectedCloseS === null;
-  const shown = selectedCloseS === null
-    ? newestRun(input.runs, input.frame)
-    : biasRunAt(input.runs, input.cal, input.frame, selectedCloseS);
+  const runAt = (frame: Frame) =>
+    selectedCloseS === null
+      ? newestRun(input.runs, frame)
+      : biasRunAt(input.runs, input.cal, frame, selectedCloseS);
+  const shown = runAt(input.frame);
   const viewedClose =
     input.selectedCloseS === null ? null : latestFrameClose(input.cal, input.frame, input.selectedCloseS);
   return {
     live,
     shown,
-    glyphs: { '30m': glyphOf(input.runs, '30m'), '4h': glyphOf(input.runs, '4h') },
+    glyphs: { '30m': glyphOf(runAt('30m')), '4h': glyphOf(runAt('4h')) },
     status: statusLine(input, shown, live),
     next: nextLine(input, live),
     since: sinceLine(input, shown, live),
