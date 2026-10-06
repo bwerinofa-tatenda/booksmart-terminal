@@ -1,7 +1,7 @@
 """The feed queue keeps room that quotes can't use.
 
-Quotes stop at 50,000 queued events; trades and book updates have the queue's
-whole bound. These drive the real feed with its real limits, read events from
+Past 50,000 queued events one quote in 16 enters; trades and book updates have
+the queue's whole bound of 200,000. These drive the real feed with its real limits, read events from
 the consumer's stream, and read counts from `get_status`.
 """
 
@@ -29,6 +29,7 @@ pytestmark = pytest.mark.skipif(not HAS_NATS, reason="nats-py / msgpack not inst
 
 _TS = datetime(2026, 10, 5, 19, 59, 59, tzinfo=timezone.utc)
 _QUOTE_LIMIT = 50_000
+_BOUND = 200_000
 # Arrivals at a full queue in the ES cash close of 2026-10-05.
 _CLOSE_BOOK_UPDATES = 61_972
 _CLOSE_TRADES = 15_150
@@ -109,6 +110,43 @@ def test_quotes_are_shed_while_the_reserve_is_in_use() -> None:
         f"{_QUOTE_LIMIT} quotes were queued, then a quote, 10 trades and a quote arrived; "
         f"the queue must hold {_QUOTE_LIMIT + 10} and count 2 shed quotes and nothing else, "
         f"and it holds {seen[0]} and counts {seen[1]}"
+    )
+
+
+def test_one_quote_in_16_still_enters_past_the_quote_limit() -> None:
+    feed = _feed()
+    _queue_quotes(feed, _QUOTE_LIMIT)
+
+    _queue_quotes(feed, 160)
+
+    status = feed.get_status()
+    seen = (status["event_queue_depth"], status["queue_overflow_drops_by_type"])
+    assert seen == (_QUOTE_LIMIT + 10, {"bbo": 150}), (
+        f"160 quotes arrived at a queue holding {_QUOTE_LIMIT}; 10 must enter, so the "
+        "consumer doesn't work through a backlog against a frozen quote, and 150 must be "
+        f"shed; the queue holds {seen[0]} and counts {seen[1]}"
+    )
+
+
+def test_at_the_bound_a_trade_evicts_the_head_and_a_quote_is_shed() -> None:
+    feed = _feed()
+    _queue_quotes(feed, _QUOTE_LIMIT)
+    for _ in range(_BOUND - _QUOTE_LIMIT):
+        feed._enqueue_event(_book_update())
+
+    feed._enqueue_event(_trade(0))
+    _queue_quotes(feed, 32)
+
+    status = feed.get_status()
+    seen = (
+        status["event_queue_depth"],
+        status["dropped_from_queue_by_type"],
+        status["queue_overflow_drops_by_type"],
+    )
+    assert seen == (_BOUND, {"bbo": 1}, {"trade": 1, "bbo": 32}), (
+        f"a trade and 32 quotes arrived at a queue holding its bound of {_BOUND}; the trade "
+        "must evict the one event at the head and every quote must be shed; the queue holds "
+        f"{seen[0]}, evicted {seen[1]} and counts {seen[2]} arrivals past their limit"
     )
 
 
