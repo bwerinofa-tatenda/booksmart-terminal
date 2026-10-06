@@ -321,7 +321,7 @@ ES/NQ alone. Audit per container, not per stack.
   currently is), and `--remove-orphans` (caddy is defined only in the overlay, so with the base file
   alone compose treats it as an orphan and would delete the running reverse proxy).
 
-- [ ] **This image holds the Intel page's bias, and the bias reads `OPENCODE_API_KEY`.** The
+- [x] **This image holds the Intel page's bias, and the bias reads `OPENCODE_API_KEY`.** The
   name must be in `.env.prod` before the containers are created, written as one line by a
   targeted write that never opens or prints the file. That write stages a recreate of every
   service that declares `env_file: .env.prod`, the bridge included, so read step L7 of
@@ -695,7 +695,7 @@ ES/NQ alone. Audit per container, not per stack.
 - [ ] **Re-read the Telegram monitoring thread for the first few minutes.** Heartbeat and
   startup errors surface there before they surface anywhere queryable.
 
-- [ ] **The Intel page's bias: the key's name is in each product container, and each product's
+- [x] **The Intel page's bias: the key's name is in each product container, and each product's
   first bias run is answered.** Step L9 of `tasks/intel-redesign-part2-plan-2026-10-05.md` has
   the commands. Read the name `OPENCODE_API_KEY` in the three product containers through a
   redaction, names only. Then read `booksmart_data.outlook_runs`: each product's first

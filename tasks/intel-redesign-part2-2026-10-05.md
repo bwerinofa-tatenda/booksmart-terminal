@@ -6,7 +6,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the backend, phases 1 to 4, is committed, with every listed mutant killed. Phases
+- **STATUS:** **CLOSED 2026-10-06. The sprint is deployed and L1 to L10 are done (D639).**
+  One item is left, and it is the operator's: the look at the three Intel routes on the
+  live site (OPEN). The text from here on is the history.
+  Earlier: the backend, phases 1 to 4, is committed, with every listed mutant killed. Phases
   1 and 2 passed their full gates. The full pytest gate of phases 3 and 4 has NOT passed yet:
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
   with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
@@ -77,8 +80,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T22:37:26Z (pasted), session `booksmart-terminal-dd`, after
-  the checks that follow the reopen.
+- **LAST UPDATED:** 2026-10-06T23:05:21Z (pasted), session `booksmart-terminal-dd`, after
+  L9's last check and L10.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -191,7 +194,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **one check of L9 is still unread: the points in the delta cells.** Every other
+- **NEXT:** **nothing for this task.** L9 closed on the 23:00Z cycle and L10 is done ("L9's
+  last check, and L10" below). Later work is behind the gates of D639 in
+  `docs/work-inventory.md`, each with its trigger. The text from here on is older.
+  Earlier: one check of L9 was still unread: the points in the delta cells. Every other
   check after the reopen passed ("L9, after the reopen" below). The 22:00Z cycles stored
   `session_points` and every timeframe's `points` as null, beside real deltas, in the
   session's first second and on processes started inside the break. Re-run after the 23:00Z
@@ -1775,6 +1781,30 @@ The null points are not read as a pass or as a fault yet. Those cycles ran in th
 second of the session, on processes that started at 21:29Z inside the break, so no bar of
 the new session existed to measure a move from. The 23:00Z cycle is the first that can
 hold a number (NEXT has the query).
+
+### L9's last check, and L10
+
+Read at 2026-10-06T23:04:06Z (pasted), the 23:00Z cycle's `cumulative_delta` cells:
+
+| Product | `session_points` | 5m `points` | `session_delta` |
+|---|---|---|---|
+| GC | -4.4 | 0.4 | -2620 |
+| ES | -0.5 | -0.75 | 11469 |
+| NQ | -18.25 | -1.0 | -641 |
+
+GC's seven timeframes each hold points, a verdict, and the floor flag. So the nulls at
+22:00Z were the session's first second and not a fault, and L9 is closed, except the page
+look, which stays with the operator.
+
+L10, done by 23:05:21Z (pasted):
+
+| Step | Result |
+|---|---|
+| The decision row | D639 in `docs/work-inventory.md`, one row with that number |
+| The rows for m2, m4, m6, n1, n2, the two mock gaps, and the review's open questions | gates inside D639; every gate names its trigger and its owner |
+| The two deploy notes | ticked to `- [x]` in `docs/deploy-notes.md` |
+| The worktree | the `node_modules` junction removed alone, non-recursively, then `git worktree remove`; the main tree's `frontend/node_modules` is intact |
+| The branch | `git branch -d intel-part2` deleted it without force, at `00d8419f` |
 
 ## The requests
 
