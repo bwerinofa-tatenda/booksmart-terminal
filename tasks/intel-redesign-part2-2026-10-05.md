@@ -37,12 +37,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   6.6a to 6.8, the removals, ran on the same model from 10:54:30Z**, committed three of its
   four steps, and ended inside step 6.8 on a provider error with the step's edits
   uncommitted. Leg 5b finished that step, and this session committed the lock file (step
-  6.9). **Phase 6 is committed, the gates after it are running, and the code review (L1) is
-  dispatched** (NEXT), on the operator's go of about 11:21Z to finish the sprint. The work
-  is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 105 commits over `53e19be1`, HEAD `ec01c1da` at the
-  dispatch, not pushed and
-  not merged. "Implementation record" below has the commits, the
+  6.9). **Phase 6 is committed and the code review (L1) is dispatched** (NEXT), on the
+  operator's go of about 11:21Z to finish the sprint. The frontend gates after phase 6 ran:
+  the type check, the tests, the legacy check and ruff pass; the lint fails on the base's
+  four errors alone; knip fails on the base too, and the branch adds 12 entries of its own
+  that go into the fix brief ("Gates after phase 6"). The full backend pytest run is still
+  owed. The work is on branch `intel-part2` in the worktree
+  `D:\bs-worktrees\bs-intel-part2`, 110 commits over `53e19be1`, HEAD `4705c47a`, not
+  pushed and not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
   This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
@@ -1336,6 +1338,39 @@ after, 78 removed, none added, and no `version`, `resolved` or `integrity` value
 Six entries gained a `dev` or `devOptional` flag, because only development packages still
 need them. The worktree's `node_modules` is still a junction, and the main tree still holds
 the package.
+
+### Gates after phase 6
+
+Run by this session at `4705c47a` from 11:27:03Z to 11:30:25Z, with the deploy guard at 0 and
+the tree clean after them.
+
+| Gate | Result |
+|---|---|
+| `npx tsc -b --force` | exit 0 |
+| `npx vitest run` | 192 files and 2,798 tests passed |
+| `npm run lint` | exit 1 with 4 errors, all in files the branch doesn't touch |
+| `npm run knip` | exit 1: 46 entries, of which 12 are the branch's own |
+| `npm run check:no-legacy-client` | exit 0 |
+| `ruff check --no-cache src scripts tests` | exit 0 |
+| full backend pytest | not run yet |
+
+**The lint.** The four errors are in `components/micro/LadderBars.tsx`,
+`features/chart/MarkerInfoCard.tsx`, `features/chart/MarkerInfoCard.test.tsx` and
+`features/heatmap/chart/useChartHeatmap.ts`. `git diff --stat 53e19be1 HEAD` over
+`frontend/` names none of them, so they are the base's errors and not this task's.
+
+**Knip.** The CONTRACT's check wants `npm run knip` to exit 0, and it can't on this tree
+whatever the branch does: the same command in the main tree's `frontend/` at `616d3141`
+exits 1 with 35 entries. The branch has 46. It adds 12 and removes one
+(`isOpenIgnoringBreaks` in `products/tradingCalendar.ts`). The 12 are two exports,
+`biasRunAt` in `features/intel/intelView.ts` and `iso` in `features/intel/testFixtures.ts`,
+and ten exported types: `GridDayGroup` and `GridRow` in `intelView.ts`, and
+`OutlookTrigger`, `OutlookStatus`, `OutlookPermission`, `OutlookConfidence`, `OutlookReason`,
+`OutlookWouldChange`, `OutlookAnswer` and `OutlookFacts` in
+`features/intel/outlook/outlookRun.ts`. The 12 go into the fix brief with the review's
+findings. The 34 that were there before are outside this task. So the check is read as
+"the branch adds no knip entry", and the base's failure is a row for the work inventory
+at L10.
 
 ## The requests
 
