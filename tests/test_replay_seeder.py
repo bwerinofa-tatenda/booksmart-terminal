@@ -1508,3 +1508,78 @@ async def test_seed_window_fallback_matches_the_settings_default():
         )
     finally:
         await engine.dispose()
+
+
+def _trade_row(ts: datetime, volume: int, side: int, trade_id: str) -> dict:
+    return {
+        "ts": ts,
+        "instrument": INSTRUMENT,
+        "price": 2300.0,
+        "volume": volume,
+        "side": side,
+        "aggressor_raw": side,
+        "trade_id": trade_id,
+        "source": "live",
+    }
+
+
+async def _seeded_session_total(now: datetime, rows: list[dict], *, seed_delta_hours: int):
+    engine, session_factory = await _make_session_factory()
+    try:
+        await _insert_trade_rows(session_factory, rows)
+        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(
+                active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=seed_delta_hours
+            ),
+        )
+
+        await seeder.seed(now)
+
+        return bundle.delta.get_state(INSTRUMENT)["full_session_cvd"]
+    finally:
+        await engine.dispose()
+
+
+async def test_a_seed_inside_a_young_session_counts_only_that_session():
+    now = datetime(2026, 6, 16, 0, 30, tzinfo=timezone.utc)
+    rows = [
+        _trade_row(datetime(2026, 6, 15, 20, 0, tzinfo=timezone.utc), 50, 1, "prior-session"),
+        _trade_row(datetime(2026, 6, 15, 22, 10, tzinfo=timezone.utc), 30, 1, "session-buy"),
+        _trade_row(datetime(2026, 6, 15, 23, 0, tzinfo=timezone.utc), 10, 2, "session-sell"),
+    ]
+
+    total = await _seeded_session_total(now, rows, seed_delta_hours=8)
+
+    assert total == 20, (
+        f"the session opened at 22:00Z and holds +30 and -10, so 20; got {total} "
+        "(70 is the delta window's net, which counts the 50 of the session before)"
+    )
+
+
+async def test_a_seed_inside_an_old_session_counts_from_its_open():
+    now = datetime(2026, 6, 16, 16, 0, tzinfo=timezone.utc)
+    rows = [
+        _trade_row(datetime(2026, 6, 15, 22, 30, tzinfo=timezone.utc), 40, 1, "before-window"),
+        _trade_row(datetime(2026, 6, 16, 12, 0, tzinfo=timezone.utc), 15, 2, "in-window"),
+    ]
+
+    total = await _seeded_session_total(now, rows, seed_delta_hours=8)
+
+    assert total == 25, (
+        f"the session opened at 22:00Z and holds +40 and -15, so 25; got {total} "
+        "(-15 is the 8 hour delta window alone, which misses the buy at 22:30Z)"
+    )
+
+
+async def test_a_seed_with_the_market_closed_leaves_the_total_to_the_replay():
+    now = datetime(2026, 6, 20, 12, 0, tzinfo=timezone.utc)
+    rows = [_trade_row(datetime(2026, 6, 19, 20, 0, tzinfo=timezone.utc), 5, 1, "friday")]
+
+    total = await _seeded_session_total(now, rows, seed_delta_hours=24)
+
+    assert total == 5, (
+        f"on a Saturday no session is open, so the replayed total stands at 5; got {total}"
+    )
