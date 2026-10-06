@@ -35,11 +35,12 @@ logger = logging.getLogger(__name__)
 _MAX_BATCH_EVENTS = 256
 _MAX_BATCH_SECONDS = 0.010
 
-# Quotes stop at 50,000 queued events. The reserve above that is about twice the
-# 77,122 trades and book updates that reached a full queue at one cash close
-# (tasks/queue-surge-reserve-2026-10-06.md).
+# Past 50,000 queued events only one quote in 16 enters. The reserve above that is
+# about twice the 77,122 trades and book updates that reached a full queue at one
+# cash close (tasks/queue-surge-reserve-2026-10-06.md).
 _EVENT_QUEUE_MAXSIZE = 200_000
 _EVENT_QUEUE_RESERVE = 150_000
+_QUOTE_KEEP_ONE_IN = 16
 
 
 # ── Front-month query exceptions ───────────────────────────────────────────────
@@ -340,7 +341,7 @@ class NatsFeed(BaseFeed):
 
         # Event queue for stream()
         self._event_queue: asyncio.Queue = asyncio.Queue(maxsize=_EVENT_QUEUE_MAXSIZE)
-        self._event_queue_reserve = _EVENT_QUEUE_RESERVE
+        self._quotes_past_limit = 0
         self._queue_overflow_drops = 0
         self._queue_overflow_drops_by_type: dict[str, int] = {}
         self._dropped_from_queue_by_type: dict[str, int] = {}
@@ -1200,18 +1201,16 @@ class NatsFeed(BaseFeed):
         self,
         event: TradeEvent | BBOEvent | OrderBookEvent | OrderBookSnapshot,
     ) -> None:
-        is_quote = isinstance(event, BBOEvent)
-        limit = self._event_queue.maxsize - (self._event_queue_reserve if is_quote else 0)
-        if self._event_queue.qsize() < limit:
+        if self._has_room_for(event):
             self._event_queue.put_nowait(event)
             return
         self._queue_overflow_drops += 1
         self._increment_counter(self._queue_overflow_drops_by_type, self._event_type_name(event))
 
-        # A full queue costs exactly one event; this chooses which one (#68). Only a
-        # quote is replaceable, and its side-inference context is already recorded in
+        # An event with no room costs exactly one event; this chooses which (#68). Only
+        # a quote is replaceable, and its side-inference context is already recorded in
         # `_on_tick_message` before this call. Trades and book increments are not.
-        if is_quote:
+        if isinstance(event, BBOEvent):
             self._log_overflow_if_due()
             return
 
@@ -1241,6 +1240,20 @@ class NatsFeed(BaseFeed):
             )
 
         self._log_overflow_if_due()
+
+    def _has_room_for(
+        self, event: TradeEvent | BBOEvent | OrderBookEvent | OrderBookSnapshot
+    ) -> bool:
+        depth = self._event_queue.qsize()
+        below_bound = depth < self._event_queue.maxsize
+        if not isinstance(event, BBOEvent):
+            return below_bound
+        if depth < self._event_queue.maxsize - _EVENT_QUEUE_RESERVE:
+            return True
+        # Past the quote limit one quote in 16 still enters, or the consumer would
+        # work through the whole backlog against a frozen quote.
+        self._quotes_past_limit += 1
+        return below_bound and self._quotes_past_limit % _QUOTE_KEEP_ONE_IN == 0
 
     def _log_overflow_if_due(self) -> None:
         if self._queue_overflow_drops in (1, 10, 100) or self._queue_overflow_drops % 1000 == 0:
