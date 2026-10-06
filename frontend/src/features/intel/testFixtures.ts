@@ -5,7 +5,16 @@
  * added in the red step that first uses it.
  */
 
+import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { MarketCalendar } from '../../types/hello';
+import {
+  buildCycles,
+  normalizeFinding,
+  normalizeFusion,
+  type FusionPanel,
+  type SpecialistCycle,
+  type SpecialistFinding,
+} from './specialists/specialistCycle';
 
 export const NY_CAL: MarketCalendar = {
   tz: 'America/New_York',
@@ -92,3 +101,125 @@ export function fullRun(
     ...over,
   };
 }
+
+/** Every field of `history.specialist_findings`, as the history domain sends it. */
+export function findingRow(
+  cycleId: string,
+  atS: number,
+  key: string,
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    generated_at: iso(atS),
+    cycle_id: cycleId,
+    panel_id: cycleId,
+    specialist_key: key,
+    bias: 'NEUTRAL',
+    state: 'BALANCED',
+    trajectory: null,
+    confidence: null,
+    one_line: 'two-sided',
+    primary_level: null,
+    primary_level_role: null,
+    degraded: false,
+    failure_class: null,
+    retry_count: null,
+    latency_ms: null,
+    provider: null,
+    model: null,
+    cells: null,
+    ...over,
+  };
+}
+
+/** Every field of `history.fusion_panels`. */
+export function fusionRow(
+  cycleId: string,
+  atS: number,
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    generated_at: iso(atS),
+    cycle_id: cycleId,
+    panel_id: cycleId,
+    alignment_score: 3,
+    dimensions_aligned: 3,
+    long_alignment_score: 3,
+    short_alignment_score: 1,
+    dominant_side: 'LONG',
+    shared_level_weight: null,
+    flow_vote: { direction: 'LONG', vote: 1, agreement: 'COHERENT', quality: null },
+    cycle_mode: 'live_bias',
+    cycle_complete: true,
+    ...over,
+  };
+}
+
+/** What `cycleRows` lets a caller change, per specialist key or on the fusion row. */
+interface CycleRowsOver {
+  bias?: Record<string, string>;
+  deferred?: Record<string, string | null>;
+  dominant?: string;
+  mode?: string;
+}
+
+/** One cycle's six findings and its fusion panel. */
+export function cycleRows(
+  cycleId: string,
+  atS: number,
+  over: CycleRowsOver = {},
+): { findings: Record<string, unknown>[]; fusion: Record<string, unknown> } {
+  const keys = ['svi', 'cumulative_delta', 'liquidity', 'large_trades', 'options', 'candles'];
+  const findings = keys.map((key) =>
+    findingRow(cycleId, atS, key, {
+      bias: over.bias?.[key] ?? 'NEUTRAL',
+      ...(key in (over.deferred ?? {})
+        ? { degraded: true, state: 'DEFER', failure_class: over.deferred?.[key] ?? null }
+        : {}),
+    }),
+  );
+  return {
+    findings,
+    fusion: fusionRow(cycleId, atS, {
+      ...(over.dominant === undefined ? {} : { dominant_side: over.dominant }),
+      ...(over.mode === undefined ? {} : { cycle_mode: over.mode }),
+    }),
+  };
+}
+
+/** The cycles of any number of `cycleRows` sets, through the page's own readers. */
+export function cyclesOf(
+  ...sets: { findings: Record<string, unknown>[]; fusion: Record<string, unknown> }[]
+): SpecialistCycle[] {
+  const rows = normalizeHistoryRows(
+    sets.flatMap((set) => [...set.findings, set.fusion]),
+    'generated_at',
+  );
+  const findings: SpecialistFinding[] = [];
+  const fusions: FusionPanel[] = [];
+  for (const row of rows) {
+    if ('specialist_key' in row) findings.push(normalizeFinding(row));
+    else fusions.push(normalizeFusion(row));
+  }
+  return buildCycles(findings, fusions, []);
+}
+
+/** The 09:00 cycle, its fusion neutral. */
+export const C0900 = cycleRows('c-0900', 1_790_946_005, { dominant: 'NONE' });
+
+/** The 10:00 cycle: flow long, options deferred. */
+export const C1000 = cycleRows('c-1000', 1_790_949_605, {
+  bias: { svi: 'LONG', cumulative_delta: 'LONG' },
+  deferred: { options: 'options_stale' },
+  dominant: 'LONG',
+});
+
+/** The 10:30 cycle, written by the half-hour cadence. */
+export const C1030 = cycleRows('c-1030', 1_790_951_405, { mode: 'half_hour', dominant: 'NONE' });
+
+/** The 11:00 cycle: flow short, options deferred. */
+export const C1100 = cycleRows('c-1100', 1_790_953_205, {
+  bias: { svi: 'SHORT' },
+  deferred: { options: 'options_stale' },
+  dominant: 'SHORT',
+});
