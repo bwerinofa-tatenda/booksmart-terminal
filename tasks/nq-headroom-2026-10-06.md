@@ -41,6 +41,10 @@
   1. Whether NQ's 50 ms heatmap sampler may slow down. It changes what the trader sees, so it is
      the operator's call. This change doesn't need the answer.
   2. The gain on the live process. It can only be read after a deploy (check 6).
+  3. A full suite on the commit that gets deployed. The last full pass is on `3452577e`, before
+     the merge. A run on `main` at `bbda1b97` at 20:07Z on 2026-10-06 was stopped by the host
+     for low memory (374 MB available) before pytest printed a summary; ruff was clean. Whoever
+     deploys runs `PYTHONPATH=src python -m pytest tests -q` on the deploy commit first.
 
 ## CONTRACT
 
