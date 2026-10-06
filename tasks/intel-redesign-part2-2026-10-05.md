@@ -34,7 +34,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   operator then ruled the model for the later legs: `opencode-go/glm-5.3-flash`. **Leg 4,
   steps 6.1 to 6.5 of phase 6, ran on it and ended whole at 10:49:28Z**, with the new page
   mounted and this session's checks at its head passing ("Phase 6, leg 4"). **Leg 5, steps
-  6.6a to 6.8, the removals, runs on the same model since 10:54:30Z** (NEXT). The work
+  6.6a to 6.8, the removals, ran on the same model from 10:54:30Z**, committed three of its
+  four steps, and ended inside step 6.8 on a provider error with the step's edits
+  uncommitted. **Leg 5b finishes that step since 11:17:43Z** (NEXT). The work
   is on branch `intel-part2` in the worktree
   `D:\bs-worktrees\bs-intel-part2`, 105 commits over `53e19be1`, HEAD `ec01c1da` at the
   dispatch, not pushed and
@@ -66,9 +68,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T10:54:30Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of leg 5. The update before it was at 2026-10-06T09:52:09Z, at the dispatch of
-  leg 4.
+- **LAST UPDATED:** 2026-10-06T11:17:43Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 5b. The update before it was at 2026-10-06T10:54:30Z, at the dispatch of
+  leg 5.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -212,7 +214,28 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   tree; report `D:\bs-worktrees\intel-part2-leg3b-report.md`, console `leg3b-out.txt`).
   Leg 4 ended whole at 10:49:28Z (seven commits, `da0425f6..ec01c1da`, a clean tree; report
   `D:\bs-worktrees\intel-part2-leg4-report.md`, console `leg4-out.txt`).
-  **Leg 5 is running outside the tree**, dispatched at 2026-10-06T10:54:30Z:
+  Leg 5 committed steps 6.6a, 6.6b, and 6.7 (`23f99f53`, `9e4eef89`, `c9a05360`) and ended
+  at 11:15:54Z with exit code 1, inside step 6.8, when the provider refused one request
+  ("Phase 6, leg 5"). **It left eight modified files in the worktree that exist nowhere
+  else.** Nothing may clean the worktree before they are committed.
+  **Leg 5b is running outside the tree**, dispatched at 2026-10-06T11:17:43Z:
+  - **Leg 5b, what it is:** the same command and model as leg 5, as a new opencode session.
+    Its brief is two files, loaded in this order through the worktree's ignored
+    `opencode.json`: `tasks/intel-part2-frontend-leg5b-brief-2026-10-06.md`, and then the
+    brief of leg 5.
+  - **Scope:** the rest of step 6.8 and its one commit. Four names are left in
+    `services/datasource/MockDataSource.ts` (`listBriefs`, `getBrief`, and the two brief
+    texts), and one comment in `services/ws/latestFrameCache.ts`. It also checks the eight
+    files' diff against the plan's table row by row, because leg 5 wrote no report row for
+    the step.
+  - **The commit it reads:** `c9a05360`, with those eight files modified.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg5-report.md`, which it adds to; console
+    `leg5b-out.txt` in this session's scratchpad.
+  - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
+    c9a05360..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode`.
+  - **After it:** as written for leg 5 below.
+
+  The bullets below are the record of leg 5's dispatch:
   - **Leg 5, what it is:** `opencode run -m opencode-go/glm-5.3-flash --variant max --agent
     build --auto`, a background task of this session with the worktree as its directory and
     the output cap at 100,000. Its brief is
@@ -1232,6 +1255,37 @@ Baselines for leg 5 at `ec01c1da`, measured at 2026-10-06T10:53:32Z: `app/router
 src/app` as above. The count check of the plan's step 6.6b prints 189 and that of step 6.8
 prints 88. All 21 files that the plan removes are present, and outside those 21 the one
 importer of any of them is `app/DetailRoute.tsx`.
+
+### Phase 6, leg 5
+
+Written by `opencode-go/glm-5.3-flash` with `--variant max`, dispatched at
+2026-10-06T10:54:30Z. It ended at 11:15:54Z with exit code 1.
+
+| step | commit | what its report gives |
+|---|---|---|
+| 6.6a R | `23f99f53` | 1 failed and 6 passed, at the one assertion, as predicted |
+| 6.6b G | `9e4eef89` | router 7 passed; `specialistCycle.test.ts` 25; `src/features/intel src/app` 18 files, 331 passed; the count check 0; 21 files deleted, each on the plan's two lists |
+| 6.7 R | `c9a05360` | `contract.test.ts` 2 failed and 73 passed; `topics.test.ts` 3 failed and 9 passed, as predicted |
+| 6.8 G | not committed | eight files modified, no report row |
+
+**Why it ended.** The last line of its console and of `opencode.log` at 11:15:54Z is
+`Upstream request failed: [invalid_request_error] native reasoning control reasoning_effort
+is not allowed`, on `providerID=opencode-go modelID=glm-5.3-flash`. So a refusal on the Go
+route exits with code 1 and prints its reason; it doesn't hang as the free tier does. One
+request to the same model answered at each of `max`, `high`, and no variant by 11:17:04Z,
+so the refusal was of that one request and not of the variant. What causes it isn't
+measured.
+
+**What it left**, measured by this session at 11:16:24Z: the type check exits 2 with two
+errors, `listBriefs` and `getBrief` in `MockDataSource.ts` declared and never read. The
+count check of step 6.8 prints 7, down from 88: six lines of that file and one comment in
+`latestFrameCache.ts`. The diff is 13 lines added and 161 removed over eight files.
+
+Two things from its report for the review at L1. `FlowVote` lost its `export`, by the
+brief's rule, after a search found it in no other file. In `pageRange.ts`, a file that
+stays, a header comment named the removed hook and was reworded; in `regimeTransition.ts`
+the leg first wrote a pointer to a file that doesn't exist, caught it with a search, and
+removed the pointer instead.
 
 ## The requests
 
