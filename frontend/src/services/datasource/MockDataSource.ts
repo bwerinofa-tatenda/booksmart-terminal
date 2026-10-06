@@ -13,7 +13,7 @@ import type { ContractEventType } from '../../types/events';
 import { isLatestOnlyTopic } from '../ws/latestFrameCache';
 import { isContractHistoryDomain } from '../../types/history';
 import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
-import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
+import { buildEvent, buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
 import { pick, randFloat, randInt, roundToTick, seededStream, type Rng } from '../mock/prng';
 import {
@@ -38,6 +38,10 @@ const MOCK_ACTIONS = new Set([
   'list_briefs',
   'get_brief',
   'generate_brief',
+  'get_specialist_cadence',
+  'set_specialist_cadence',
+  'generate_outlook',
+  'get_outlook_run',
 ]);
 
 const MOCK_SETTINGS_KEY = 'booksmart.mock.settings';
@@ -59,6 +63,7 @@ export class MockDataSource implements DataSource {
   private readonly onSnapshot: ((product: ProductId, s: ConnectionSnapshot) => void) | undefined;
   private readonly latencyMs: () => number;
   private readonly latencyRng: Rng = seededStream('mock', 'latency');
+  private readonly cadences = new Map<ProductId, 'hour' | 'half'>();
   private disposed = false;
 
   constructor(options: MockDataSourceOptions = {}) {
@@ -194,6 +199,23 @@ export class MockDataSource implements DataSource {
         return this.getBrief(String(params.id ?? '0'));
       case 'generate_brief':
         return { briefId: `B-${randInt(seededStream(product, 'genbrief'), 1000, 9999)}`, status: 'queued' };
+      case 'get_specialist_cadence':
+        return { cadence: this.cadences.get(product) ?? 'hour' };
+      case 'set_specialist_cadence': {
+        const cadence = params.cadence;
+        if (cadence !== 'hour' && cadence !== 'half') throw new Error('bad_cadence');
+        this.cadences.set(product, cadence);
+        return { cadence };
+      }
+      case 'generate_outlook':
+        this.emit(product, 'OUTLOOK', {
+          ...buildEvent('OUTLOOK', product, seededStream(product, 'outlook')),
+          frame: params.frame === '4h' ? '4h' : '30m',
+          trigger: 'on_demand',
+        });
+        return { accepted: true, running_frame: null };
+      case 'get_outlook_run':
+        return { run: null };
       default:
         throw new Error(`MockDataSource: no handler for action "${action}"`);
     }
