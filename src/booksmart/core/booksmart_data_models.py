@@ -711,3 +711,28 @@ class UserSettingModel(Base):
     )
 
     __table_args__ = (_SCHEMA,)
+
+
+class OutlookRunModel(Base):
+    """One run of the outlook for a product and a frame, answered or not."""
+
+    __tablename__ = "outlook_runs"
+
+    id = Column(BigInteger, Identity(), primary_key=True)
+    instrument = Column(Text, nullable=False)
+    contract = Column(Text, nullable=True)
+    generated_at = Column(DateTime(timezone=True), nullable=False)
+    as_of = Column(DateTime(timezone=True), nullable=False)
+    frame = Column(Text, nullable=False)
+    close_at = Column(DateTime(timezone=True), nullable=True)
+    trigger = Column(Text, nullable=False)
+    status = Column(Text, nullable=False)
+    permission = Column(Text, nullable=True)
+    confidence = Column(Text, nullable=True)
+    answer = Column(JSONB(none_as_null=True), nullable=True)
+    facts = Column(JSONB(none_as_null=True), nullable=True)
+    model = Column(Text, nullable=True)
+    attempts = Column(JSONB(none_as_null=True), nullable=True)
+    error = Column(Text, nullable=True)
+
+    __table_args__ = (_SCHEMA,)
