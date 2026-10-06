@@ -3299,6 +3299,19 @@ async def main() -> None:
     )
     ws_server.set_options_status(*options_status)
 
+    outlook_service = None
+    if bar_repo is not None:
+        from .outlook.service import OutlookService
+
+        outlook_service = OutlookService(
+            root=product_spec.root_symbol,
+            bar_repo=bar_repo,
+            pg_session_factory=get_pg_session,
+            market_hours=active_market_hours,
+            event_bus=event_bus,
+        )
+        ws_server.set_outlook_service(outlook_service)
+
     # ── 9. (Session scheduler moved to 6b above) ───────────────────────────
 
     # ── 10. AI engine ───────────────────────────────────────────────────────
@@ -6843,6 +6856,9 @@ async def main() -> None:
             manual_brief_trigger_file,
             manual_brief_poll_seconds,
         )
+    outlook_task = None
+    if outlook_service is not None:
+        outlook_task = asyncio.create_task(outlook_service.schedule_loop())
 
     options_stream_task = None
     if options_feed and options_feed.is_streaming():
@@ -6878,6 +6894,8 @@ async def main() -> None:
             recorder_task.cancel()
         if manual_brief_task:
             manual_brief_task.cancel()
+        if outlook_task:
+            outlook_task.cancel()
         if options_stream_task:
             options_stream_task.cancel()
         if book_repair_task:
