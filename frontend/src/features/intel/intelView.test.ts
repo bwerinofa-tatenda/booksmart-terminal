@@ -516,6 +516,16 @@ describe('the BIAS card', () => {
     expect(v.glyphs).toEqual({ '30m': '▼', '4h': null });
   });
 
+  it('at a past close each frame button carries the answer of that close', () => {
+    const runs = [
+      r(1_790_951_400),
+      r(1_790_953_200, { permission: 'SHORT' }),
+      r4h(1_790_949_600, { permission: 'NONE' }),
+    ];
+    expect(bias({ runs, selectedCloseS: 1_790_951_400 }).glyphs).toEqual({ '30m': '▲', '4h': '○' });
+    expect(bias({ runs, selectedCloseS: 1_790_947_800 }).glyphs).toEqual({ '30m': null, '4h': null });
+  });
+
   it.each([
     { over: {}, line: 'next run 11:32 NY, in 15 min' },
     { over: { frame: '4h' as const }, line: 'next run 14:02 NY, in 2 h 45 min' },
