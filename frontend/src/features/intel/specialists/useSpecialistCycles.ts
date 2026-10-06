@@ -50,9 +50,9 @@ import {
   normalizeFinding,
   normalizeFusion,
   normalizeMech,
-  type SpecialistCycle,
 } from './specialistCycle';
 import { pageRange, type DomainRows } from './pageRange';
+import type { SpecialistCyclesResult } from './specialistCache';
 
 const CURSOR = 'generated_at';
 // One panel = 6 findings. FINDINGS_LIMIT / 6 ≈ PANEL_LIMIT so the newest findings
@@ -60,14 +60,6 @@ const CURSOR = 'generated_at';
 // boundary columns). ~50 cycles = comfortably more than the timeline's default 24.
 const FINDINGS_LIMIT = 300;
 const PANEL_LIMIT = 50;
-
-type Status = 'idle' | 'loading' | 'done' | 'error';
-
-export interface SpecialistCyclesResult {
-  cycles: readonly SpecialistCycle[];
-  status: Status;
-  truncated: boolean;
-}
 
 const IDLE: SpecialistCyclesResult = { cycles: [], status: 'idle', truncated: false };
 

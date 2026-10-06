@@ -17,7 +17,15 @@
  */
 
 import { create } from 'zustand';
-import type { SpecialistCyclesResult } from './useSpecialistCycles';
+import type { SpecialistCycle } from './specialistCycle';
+
+type Status = 'idle' | 'loading' | 'done' | 'error';
+
+export interface SpecialistCyclesResult {
+  cycles: readonly SpecialistCycle[];
+  status: Status;
+  truncated: boolean;
+}
 
 export interface SpecialistCacheState {
   entries: Record<string, SpecialistCyclesResult>;
