@@ -77,8 +77,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T15:31:33Z (pasted), session `booksmart-terminal-dd`, after
-  the lint and knip fixes at `ea949252` and their gates.
+- **LAST UPDATED:** 2026-10-06T21:08:29Z (pasted), session `booksmart-terminal-dd`, after
+  the harness stopped the deploy for low memory and this session measured what it left.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -191,7 +191,21 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **the deploy (L8) is running**, started by the scheduled job after
+- **NEXT:** **nothing is running, and the deploy (L8) did NOT ship.** The harness stopped it
+  at about 2026-10-06T21:07:52Z because the host was critically short of memory, and by its
+  rule this session doesn't start it again without the operator's word. **The next step is
+  the operator's: say when to run `.\scripts\deploy.ps1 -Force` again** (with `CADDY_DOMAIN`
+  in the shell, and `graphify-out/.update.lock` held), then the roster plan's steps 5 and 6
+  and L9. The running stack is the one of 2026-10-05, untouched ("L8, the deploy the harness
+  stopped" below). Three things are staged for that next run: `main` holds the merged branch
+  (pushed), the database is still at revision `0049` (the run applies `0050` and `0051`),
+  and **the `OPENCODE_API_KEY` line is in `.env.prod`, so the next create of any of the five
+  services that read it, by anyone, recreates it with the key**. That is harmless on the old
+  image, which doesn't read the name. To see whether a later run shipped:
+  `docker image inspect booksmart-booksmart --format '{{.Created}}'` against
+  `docker inspect booksmart-booksmart-1 --format '{{.Image}}'`. The text from here on is
+  older.
+  Earlier: the deploy (L8) was running, started by the scheduled job after
   2026-10-06T21:04:38Z (pasted), as `.\scripts\deploy.ps1 -Force` in the main tree at
   `00d8419f`, which is L4's merge (`main` equals the branch). Its output goes to
   `l8-deploy.txt` in this session's scratchpad;
@@ -748,8 +762,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     review: the change reaches no behaviour, and the existing tests pass with no assert
     edited.
 - **OPEN:** with the operator:
-  - The deploy's window, if it is to be another than the default of the go's entry in the
-    register (the daily break of 2026-10-06, 21:00Z to 22:00Z).
+  - When the deploy runs again. The harness stopped the run of 2026-10-06T21:05Z for low
+    memory, and this session doesn't restart it on its own. The host had 464 MB free
+    afterwards, so the run needs memory freed first, or the harness's stop turned off for
+    the session that runs it.
 
   Closed by the go of about 11:21Z on 2026-10-06 to finish the sprint: each later go (the
   code review, the merge, the deploy), and the full pytest run.
@@ -1653,6 +1669,37 @@ deploy guard at 0 and a clean tree afterwards:
 
 The backend gates weren't run again: the two commits change no file outside `frontend/`.
 Nothing is left of the base failure for a work-inventory row at L10.
+
+### L8, the deploy the harness stopped
+
+The scheduled job fired at 2026-10-06T21:02:09Z (pasted). L4 to L7 and the roster plan's
+steps 1 to 3 ran clean (NEXT's older text has the readings). The deploy started at
+21:05:31Z as `.\scripts\deploy.ps1 -Force` in the main tree at `cc9aef32`, which is L4's
+merge `00d8419f` with one `tasks/` commit on top. The harness stopped it for low memory;
+the log's last write is 21:07:52Z, inside the migration gate.
+
+| Stage of the script | Reached | What it left |
+|---|---|---|
+| Notes, preflight | passed | nothing |
+| SPA build | done | `frontend/dist.next`, not swapped in; `frontend/dist` is still the build of 2026-10-05 |
+| `:rollback` snapshot, image build | done | five new `:latest` images |
+| Infrastructure gate | passed | `timescaledb` and `nats` untouched |
+| Migration gate | stopped while creating the `alembic upgrade head` container | the container, in state `Created`; the database still at `0049`, no `outlook_runs` table |
+| Recreate, health gate | not reached | all five containers are those of 2026-10-05T06:06Z, running |
+
+What this session did afterwards, each a return to the state before the run:
+
+- Pointed each of the five `:latest` tags back at its `:rollback` image, after checking that
+  `:rollback` equals the running container's image for all five. Left alone, a `compose up`
+  by anyone would have started the new code against a database two migrations behind. The
+  next deploy rebuilds from the build cache.
+- Removed the never-started migration container.
+- Removed `graphify-out/.update.lock`.
+
+Not undone: the key line in `.env.prod` (it is wanted, and the old image doesn't read it),
+and `frontend/dist.next` (the script rebuilds it). Memory at 21:08Z: 464 MB free, 11,523 MB
+of commit headroom. Nothing of the roster plan's steps 5 and 6 or of L9 ran, because no
+container changed.
 
 ## The requests
 
