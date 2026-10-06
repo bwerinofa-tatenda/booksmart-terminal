@@ -41,8 +41,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   operator's go of about 11:21Z to finish the sprint. The frontend gates after phase 6 ran:
   the type check, the tests, the legacy check and ruff pass; the lint fails on the base's
   four errors alone; knip fails on the base too, and the branch adds 12 entries of its own
-  that go into the fix brief ("Gates after phase 6"). The full backend pytest run is still
-  owed. The work is on branch `intel-part2` in the worktree
+  that go into the fix brief ("Gates after phase 6"). The full backend pytest run passed
+  (9424), the first full run over phases 3 and 4. The review returned one blocker and seven
+  minor findings, and the fix leg is running ("L1, the code review"). The work is on branch `intel-part2` in the worktree
   `D:\bs-worktrees\bs-intel-part2`, 110 commits over `53e19be1`, HEAD `4705c47a`, not
   pushed and not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
@@ -187,14 +188,12 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **running since 2026-10-06T11:35:59Z (pasted from the run's own output; the
-  11:40Z that stood here was typed and was wrong):** the full backend pytest run, as a
-  background task of this session from the worktree at `4705c47a`. It waited for a graph
-  rebuild to end and then ran `PYTHONPATH=src python -m pytest tests -q`. **When it ends,
-  the fix brief is dispatched**: `sonnet-implementer-high` on
-  `tasks/intel-part2-review-fix-brief-2026-10-06.md`, five fixes on the branch from
-  `4705c47a`, report at `D:\bs-worktrees\intel-part2-fix1-report.md`; whether it left
-  anything is read with `git -C D:\bs-worktrees\bs-intel-part2 log --oneline 4705c47a..HEAD`.
+- **NEXT:** **running since 2026-10-06T11:41:05Z (pasted): the fix leg.**
+  `sonnet-implementer-high` on `tasks/intel-part2-review-fix-brief-2026-10-06.md`, five
+  fixes on the branch from `4705c47a`, report at
+  `D:\bs-worktrees\intel-part2-fix1-report.md`; whether it left anything is read with
+  `git -C D:\bs-worktrees\bs-intel-part2 log --oneline 4705c47a..HEAD`. The full backend
+  pytest run ended before it, at 11:40:41Z, with exit 0 ("Gates after phase 6").
   The review is back ("L1, the code review"). After the fixes: the gates again, a second
   review round over the fix commits alone, the browser look, this session's
   `trace-to-request` pass, then L2 to L10. Its output is
@@ -1368,7 +1367,13 @@ the tree clean after them.
 | `npm run knip` | exit 1: 46 entries, of which 12 are the branch's own |
 | `npm run check:no-legacy-client` | exit 0 |
 | `ruff check --no-cache src scripts tests` | exit 0 |
-| full backend pytest | not run yet |
+| full backend pytest (11:35:59Z to 11:40:41Z) | exit 0: 9424 passed, 1 skipped, 26 deselected |
+
+**The pytest count.** This log expected 9345 plus 50 plus 36, which is 9431, and the run
+has 9424. The 50 and the 36 were the counts of the phases' file-scoped runs, not of new
+tests. Measured instead: `git diff 543ea09f HEAD -- tests` adds 67 test functions in 11
+files and removes none, and 9424 is 79 over the 9345 of `543ea09f`; the 12 over 67 are
+parametrized cases. This is the first full run that covers phases 3 and 4.
 
 **The lint.** The four errors are in `components/micro/LadderBars.tsx`,
 `features/chart/MarkerInfoCard.tsx`, `features/chart/MarkerInfoCard.test.tsx` and
