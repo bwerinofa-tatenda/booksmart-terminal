@@ -20,6 +20,7 @@ from booksmart.core.booksmart_data_models import (
     MarketBriefModel,
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
+    OutlookRunModel,
     SignalAttemptModel,
     SignalEventModel,
     StagingFusionPanelModel,
@@ -383,6 +384,14 @@ def _history_model_instances() -> dict[str, object]:
             confirmed_regime="DRIFT_LONG",
             transitions=[["SWEPT", TS.isoformat()], ["RECLAIMED", TS.isoformat()]],
             priors={"reclaim_window_minutes": 5},
+        ),
+        "outlook_runs": OutlookRunModel(
+            id=7, instrument="GC", contract="GCZ6",
+            generated_at=TS, as_of=TS, frame="30m", close_at=TS,
+            trigger="scheduled", status="answered",
+            permission="LONG", confidence="MEDIUM",
+            answer={"permission": "LONG"}, facts={"head": "h", "facts": []},
+            model="deepseek-v4.1-flash", attempts=["x"], error="e",
         ),
     }
 

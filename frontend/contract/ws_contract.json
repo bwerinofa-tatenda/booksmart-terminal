@@ -3,7 +3,7 @@
   "_comment": "Frontend v2 WS contract (plan §4.8). Field lists are the REQUIRED data-field names each serializer emits (eventType is implicit, excluded). Conditional/optional fields (e.g. LIQUIDITY_KEY_LEVEL bucket_start/bucket_end, PRICE_TICK BBO extras) are intentionally omitted from the required list. Asserted by tests/websocket/test_frontend_contract.py (Python) and the vitest fixture suite (P2+). ENVELOPE MARKER, deliberately NOT in any required list: `restored_from` (epoch seconds) is stamped by the server on every frame replayed from the persisted state file on boot, across ALL event types. It is absent on live frames, so listing it as required would fail the contract test. The client reads it via `restoredFrom`/`restoredDataEpoch` in services/ws/protocol.ts to render the NOT LIVE badge; `restoredDataEpoch` takes the OLDER of the marker and the frame's own ts/timestamp, because the marker is the state file's save time and overstates freshness.",
   "terminal_unused": {
     "events": ["SIGNAL_CREATED", "SIGNAL_UPDATED"],
-    "history": ["signal_events", "signal_attempts"]
+    "history": ["signal_events", "signal_attempts", "outlook_runs"]
   },
   "events": {
     "HELLO": ["product", "server"],
@@ -68,6 +68,7 @@
     "mech_directives": ["generated_at", "cycle_id", "panel_id", "brief_mode", "bias", "brain_bias", "match_bias"],
     "signal_attempts": ["created_at", "outcome", "signal_id", "signal_type", "confidence", "failed_gate", "veto_reason", "bias_status", "suppressed_duplicate", "decision_json"],
     "regime_transitions": ["created_at", "axis", "window", "previous_label", "new_label", "kind", "magnitude", "vol_regime", "window_fill_pct", "confirmed_minutes", "held_minutes", "grade", "conjunction_json", "advisory_sent"],
-    "pattern_episodes": ["ts", "instrument", "episode_type", "side", "level_price", "verdict", "opened_at", "duration_seconds", "session_bucket", "instant_regime", "confirmed_regime", "transitions"]
+    "pattern_episodes": ["ts", "instrument", "episode_type", "side", "level_price", "verdict", "opened_at", "duration_seconds", "session_bucket", "instant_regime", "confirmed_regime", "transitions"],
+    "outlook_runs": ["id", "generated_at", "as_of", "frame", "close_at", "trigger", "status", "permission", "confidence", "model"]
   }
 }
