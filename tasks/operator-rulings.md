@@ -11493,3 +11493,25 @@ My readings, not the operator's words.
 **Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN);
 `tasks/vp-roster-removal-2026-10-05.md` (its STATUS block); D635 in `docs/work-inventory.md` (the
 merge sha in its status cell).
+
+## 2026-10-06 - the close-surge fix is implemented in the main thread
+
+Recorded 2026-10-06T09:22:33Z by the session that owns track C.
+
+**The operator's words:** "implement the surge here in the main thread, if its 2 to 3 phases that
+meets our criteria for direct implementation"
+
+**My reading, which is mine:**
+
+- It is a go, in words, for the product code of the close-surge fix (the feed queue losing trades
+  at the cash close, docs/queue-bursts-diagnosis-2026-10-06.md).
+- "In the main thread" means this session writes the code itself and dispatches no implementer.
+  The other rules stand: a spec with a frozen contract, red before green, the mutation routine,
+  the gates, and a review before the merge, because the change is on the feed path.
+- The go is conditional on two to three phases. The spec has two (the red test, then the change),
+  so the condition holds. A design that grew past three would have come back to the operator.
+- It names no deploy and no merge time. It doesn't cover the NQ headroom fix.
+
+**Destination:** `tasks/queue-surge-reserve-2026-10-06.md` (the spec and its STATUS);
+`tasks/queue-overflow-fix-2026-10-04.md` (NEXT points at the spec); a `Dnnn` row in
+`docs/work-inventory.md` when the change is green.
