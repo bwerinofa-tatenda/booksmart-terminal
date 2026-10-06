@@ -516,11 +516,12 @@ function nextLine(input: BiasInput, live: boolean): string | null {
 
 function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string | null {
   if (shown === null || shown.status !== 'answered' || shown.trigger !== 'scheduled' || shown.closeAt === null) return null;
-  const onClose = `Run on the ${nyHm(shown.closeAt)} NY close`;
+  const closeAt = shown.closeAt;
+  const onClose = `Run on the ${nyHm(closeAt)} NY close`;
   if (!live) return onClose;
   const answer = permissionOf(shown);
   const before = input.runs
-    .filter((run) => run.frame === input.frame && run.trigger === 'scheduled' && run.status === 'answered' && run.closeAt !== null && run.closeAt <= shown.closeAt)
+    .filter((run) => run.frame === input.frame && run.trigger === 'scheduled' && run.status === 'answered' && run.closeAt !== null && run.closeAt <= closeAt)
     .sort((a, b) => (a.closeAt ?? 0) - (b.closeAt ?? 0));
   const previous = before[before.length - 2];
   if (previous === undefined) return onClose;
@@ -537,10 +538,11 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
 }
 
 export function biasView(input: BiasInput): BiasView {
-  const live = input.selectedCloseS === null;
-  const shown = live
+  const selectedCloseS = input.selectedCloseS;
+  const live = selectedCloseS === null;
+  const shown = selectedCloseS === null
     ? newestRun(input.runs, input.frame)
-    : biasRunAt(input.runs, input.cal, input.frame, input.selectedCloseS);
+    : biasRunAt(input.runs, input.cal, input.frame, selectedCloseS);
   const viewedClose =
     input.selectedCloseS === null ? null : latestFrameClose(input.cal, input.frame, input.selectedCloseS);
   return {

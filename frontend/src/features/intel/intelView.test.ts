@@ -438,9 +438,9 @@ describe('the strip and the specialists cards', () => {
   });
 
   it.each([
-    { lean: 'UP', line: 'votes the 30m lean: ▲ up' },
-    { lean: 'DOWN', line: 'votes the 30m lean: ▼ down' },
-    { lean: 'NONE', line: 'votes the 30m lean: ○ none' },
+    { lean: 'UP' as const, line: 'votes the 30m lean: ▲ up' },
+    { lean: 'DOWN' as const, line: 'votes the 30m lean: ▼ down' },
+    { lean: 'NONE' as const, line: 'votes the 30m lean: ○ none' },
   ])('the vote line reads the 30m lean ($lean)', ({ lean, line }) => {
     expect(candleVote(candleCellsOf([{ tf: '30m', lean }]))).toBe(line);
   });
