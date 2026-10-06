@@ -11,18 +11,20 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
   with no failure printed up to there, and it hasn't been started again ("Gates after phase 3"
   and "Gates after phase 4" below; every other gate of both phases passes). The frontend has
-  steps 5.1 to 5.18 of phase 5 committed, the plan's first dispatch, by four Space Bunny legs.
+  steps 5.1 to 5.24 of phase 5 committed, by five Space Bunny legs.
   This session stopped the second at 2026-10-06T07:36Z, on the operator's correction that the
   implementer runs at its top effort and not at xhigh. The third, at `max`, ended on its own
   at 07:50:53Z inside step 5.15 with nothing written for it: one response reached opencode's
   cap of 32,000 output tokens while it was still thinking. The fourth, at `max` with that cap
-  raised, wrote steps 5.15 to 5.18 and ended whole. At its head the tests pass and the lint
-  is clean, and **the type check fails with three errors**; this session's read also found
-  one behaviour of step 5.18 that differs from the plan's row ("Phase 5, the fourth leg"). A
-  fifth leg, the one this log calls leg 2, corrects those four things first. Then it writes
-  steps 5.19 to 5.24 (NEXT). The work
+  raised, wrote steps 5.15 to 5.18 and ended whole. At its head the type check failed with
+  three errors, and this session's read found one behaviour of step 5.18 that differed from
+  the plan's row ("Phase 5, the fourth leg"). The fifth, the one this log calls leg 2,
+  corrected those four things in its first three commits, wrote steps 5.19 to 5.24, and ended
+  whole at 08:37:55Z. At its head, `5a01a3bf`, the type check passes, the tests pass, and the
+  lint is clean ("Phase 5, leg 2"). Leg 3 writes steps 5.25 to 5.32, the page's six
+  components (NEXT). The work
   is on branch `intel-part2` in the worktree
-  `D:\bs-worktrees\bs-intel-part2`, 74 commits over `53e19be1`, HEAD `249dde69`, not pushed and
+  `D:\bs-worktrees\bs-intel-part2`, 85 commits over `53e19be1`, HEAD `5a01a3bf`, not pushed and
   not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
@@ -50,9 +52,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T08:16:27Z (pasted), session `booksmart-terminal-dd`, at the
-  dispatch of leg 2. The update before it was at 2026-10-06T07:57:16Z, at the dispatch of the
-  fourth leg.
+- **LAST UPDATED:** 2026-10-06T08:40:41Z (pasted), session `booksmart-terminal-dd`, at the
+  dispatch of leg 3. The update before it was at 2026-10-06T08:16:27Z, at the dispatch of
+  leg 2.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -150,8 +152,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - On `intel-part2`, by the fourth frontend leg: steps 5.15 to 5.18, `11452135` to `249dde69`,
     four commits in the plan's order. The table, this session's gates on them, and what the
     gates and the read found are in "Implementation record", under "Phase 5, the fourth leg".
-  - The commit that carries this line: the brief of leg 2,
+  - `e5be9dc1`: the brief of leg 2,
     `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`, and this log.
+  - On `intel-part2`, by leg 2: the corrections C1 to C3 and steps 5.19 to 5.24, `c8f6fc6c`
+    to `5a01a3bf`, eleven commits in the plan's order. Two of them mend a red test file
+    before its green step and change no assertion. The table, the mutation of step 5.20, and
+    this session's gates are in "Implementation record", under "Phase 5, leg 2".
+  - The commit that carries this line: the brief of leg 3,
+    `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`, and this log.
 - **NEXT:** two things, neither waiting on the other. (1) The backend's full gate, from the
   worktree at `9a83a4ff`, once the host has memory for it (the harness asks that the run isn't
   restarted without the operator's word): `PYTHONPATH=src python -m pytest tests -q`, expected
@@ -170,41 +178,46 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   07:59Z with `--variant max` and the output cap raised, briefs
   `tasks/intel-part2-frontend-leg1d-brief-2026-10-06.md` and the second leg's) committed steps
   5.15 to 5.18 and ended whole; no `opencode` process was left at 08:13:14Z. Its console output
-  is `leg1d-out.txt`. **Leg 2 is running outside the tree**, dispatched right after the commit
+  is `leg1d-out.txt`. Leg 2 (dispatched at 08:16Z with `--variant max` and the cap raised,
+  brief `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`) committed the corrections C1
+  to C3 and steps 5.19 to 5.24 and ended whole at 08:37:55Z. Its exit code was 0 and its
+  tree was clean. Its report is `D:\bs-worktrees\intel-part2-leg2-report.md`, and its console output is
+  `leg2-out.txt`. **Leg 3 is running outside the tree**, dispatched right after the commit
   that carries this line:
   - **What:** `opencode run -m opencode/space-bunny-free --variant max --agent build --auto`
     (opencode 1.18.34), a background task of this session with the worktree as its directory
     and `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX=100000` in its environment (DECIDED).
-    Its brief is one file, `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`, loaded
+    Its brief is one file, `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`, loaded
     through the worktree's ignored `opencode.json`. It is a new opencode session, not a
     resume.
-  - **Scope:** three corrections to step 5.18 (C1, the three type errors; C2 and C3, a red
-    test and the fix for the frame buttons at a past close), then plan steps 5.19 to 5.24,
-    one commit each, nine when it is whole, files under `frontend/src` only. It runs the
-    type check itself after each green step, with a command that writes no build info
+  - **Scope:** plan steps 5.25 to 5.32, the six components of the page (`SpecialistCard`
+    with `VoteChip`, `FusionLine`, `DeltaCard`, `CandlesCard`, `CycleGrid`, and `BiasCard`),
+    each with its tests, one commit for each step, eight when it is whole, files under
+    `frontend/src` only. No component reads a store, a data source, or a clock. The leg runs
+    the type check itself after each green step, with a command that writes no build info
     (DECIDED). No whole suite, no build.
-  - **The commit it reads:** `249dde69`.
-  - **Report path:** `D:\bs-worktrees\intel-part2-leg2-report.md`. The console output is
-    `leg2-out.txt` in this session's scratchpad.
+  - **The commit it reads:** `5a01a3bf`.
+  - **Report path:** `D:\bs-worktrees\intel-part2-leg3-report.md`. The console output is
+    `leg3-out.txt` in this session's scratchpad.
   - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
-    249dde69..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode` for
+    5a01a3bf..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode` for
     whether it still runs.
     A leg that ends early prints exit code 0 all the same. Why it ended is in the last message
     of its session: `opencode export <session id>` from the worktree, then that message's
     `finish` and `tokens` (the session id is in `~/.local/share/opencode/log/opencode.log`).
     A refusal on the free tier hangs silently; the signal is a
-    count of lines that match `limit|Insufficient|quota` in that log above 732, the count
-    before launch, on a line that names the leg's model and not the title agent's.
-  - **After it:** this session reads the leg's commits (`249dde69..HEAD`), and runs `npx tsc
-    -b --force` and `npx vitest run src/features/intel src/services`. Then leg 3 (steps 5.25
-    to 5.32) goes out at `max`, on `tasks/intel-part2-frontend-leg3-brief-2026-10-06.md`, and
-    after it this session's gates after phase 5. Phase 6 goes out as two legs (DECIDED):
-    leg 4, steps 6.1 to 6.5, on `tasks/intel-part2-frontend-leg4-brief-2026-10-06.md`, and
-    leg 5, steps 6.6a to 6.8, whose brief isn't written yet. The briefs of legs 3 and 4 are
-    drafts and stay untracked until their `TO-FILL` placeholders (the stamp, the HEAD, what
-    the earlier steps left, and the baselines) are filled from the tree as the leg before
-    each leaves it. Baselines at `249dde69` are in "Implementation record", under "Phase 5,
-    the fourth leg".
+    count of lines that match `limit|Insufficient|quota` in that log above 733, the count
+    before launch, on a line that names the leg's model and not the title agent's. The one
+    line over the 732 of leg 2's launch names the title agent's model.
+  - **After it:** this session reads the leg's commits (`5a01a3bf..HEAD`), and runs its gates
+    after phase 5: `npx tsc -b --force`, a whole `npx vitest run`, and `npm run lint`. Phase 6
+    then goes out as two legs (DECIDED): leg 4, steps 6.1 to 6.5, on
+    `tasks/intel-part2-frontend-leg4-brief-2026-10-06.md`, and leg 5, steps 6.6a to 6.8, on
+    `tasks/intel-part2-frontend-leg5-brief-2026-10-06.md`. Both briefs are written as drafts
+    and stay untracked until their `TO-FILL` placeholders (the stamp, the HEAD, what the
+    earlier steps left, and the counts) are filled from the tree as the leg before each
+    leaves it. Step 6.9, the lock file, is this session's. Baselines at `5a01a3bf` are in
+    "Implementation record", under "Phase 5, leg 2".
   - **Data terms** of the model, from <https://opencode.ai/docs/zen/> on 2026-10-06, stated
     to the operator before the first leg: "Its provider follows a zero-retention policy and
     does not use your data for model training." No brief holds a key or `.env` content.
@@ -866,6 +879,97 @@ Kept for the review of L1, and not fixed:
 - `sinceLine` counts two scheduled runs stored for one close as two closes. `biasRunAt`
   takes the newer of such a pair. Whether the store can hold such a pair isn't measured.
 - Two doc comments in `intelView.test.ts` describe a helper where the name would do.
+
+### Phase 5, leg 2
+
+Written by `opencode/space-bunny-free` with `--variant max` and the output cap at 100,000
+tokens, on `tasks/intel-part2-frontend-leg2-brief-2026-10-06.md`. It was dispatched at
+2026-10-06T08:16Z and ended whole at 08:37:55Z, with exit code 0, a clean tree, and no
+`opencode` process left. No line of opencode's log refuses its model.
+
+| sha | Step | What it holds |
+|---|---|---|
+| `c8f6fc6c` | C1 | the three type errors of step 5.18: `as const` on a table's `lean`, and two values kept in a `const` after their guard |
+| `d4b1a22b` | C2 R | 'at a past close each frame button carries the answer of that close' |
+| `6ad448a7` | C3 G | `glyphs` reads each frame's run at the viewed close, by the rule of `shown` |
+| `c61c34f9` | 5.19 R | `useCycleWindow.test.tsx`, 14 tests; `serve` in `testFixtures.ts`; `testSupport.tsx` |
+| `ad0bb412` | 5.19, a mend | a type on one test's reply function; no assertion changes |
+| `dad4e97d` | 5.20 G | `specialists/useCycleWindow.ts` |
+| `8962943a` | 5.21 R | `outlook/useOutlook.test.tsx`, 28 tests on the two hooks |
+| `517fac69` | 5.21, a mend | one `act` around the two clicks of one test, and three spies that pinned nothing removed; no assertion changes |
+| `9716ee52` | 5.22 G | `outlook/useOutlook.ts`: `useOutlook` and `useOutlookRun` |
+| `c7b7f5aa` | 5.23 R | `specialists/CadenceSeg.test.tsx`, 8 tests |
+| `5a01a3bf` | 5.24 G | `specialists/useCadence.ts` and `specialists/CadenceSeg.tsx` |
+
+The report gives for each step the line that the plan predicts: 68 passed after C3; an
+unresolved import at each red step; and 14, 28, and 8 passed at the three green steps. The
+leg ran the type check after each green step and reports `tsc_exit=0` each time. Two type
+errors of its own showed in the first check of step 5.20, and one test failed in the first
+run of step 5.22. All three were mended before the green commit, which is what the leg's
+own check was added for.
+
+**The mutation of step 5.20.** The leg made `MAX_PAGES` 1 in `specialists/pageRange.ts` and
+committed nothing of it. Two tests failed: 'an older page is read until the window is
+covered', with `expected 1 to be 6`, which is the test and the count that the plan names;
+and 'the read stops at five pages and says so', which the plan doesn't name. The second
+fails because a loop of one page never reaches the page that sets `truncated`. The file was
+restored, and the 14 tests passed again.
+
+Measured by this session at `5a01a3bf`, at 2026-10-06T08:38Z to 08:40Z, after the deploy
+guard printed `0`:
+
+| Command, from `frontend/` | Result | At `249dde69` |
+|---|---|---|
+| `npx tsc -b --force` | exit 0 in 11 seconds, no output | exit 2, three errors |
+| `npx tsc -p tsconfig.app.json --noEmit --incremental false`, the leg's check | exit 0, no output | not run |
+| `npx vitest run src/features/intel src/services` | 31 files passed; 516 tests passed | 28 files; 465 tests |
+| `npx vitest run src/features/intel src/app` | 19 files passed; 294 tests passed | 16 files; 243 tests |
+| `npx vitest run src/features/intel/specialists src/features/intel/outlook` | 10 files passed; 155 tests passed | not run |
+| `npx eslint` over the eleven files of the leg | no output, exit 0 | silent over three files |
+
+The growth is the leg's own: three test files and 51 tests (14, 28, 8, and the one of C2).
+
+This session read the eleven commits whole (1,338 lines added) against the brief and plan
+lines 3133 to 3279. Every test of the plan's tables is there with the plan's values, and
+each hook does what its table says. Nothing went back to a leg.
+
+Readings that the leg took, and that this session keeps:
+
+- **"A list to keep" in `useOutlook` is a list that holds a run.** With an empty list the
+  hook shows the loading state at a reconnect, and the error state when a re-read fails.
+  A re-read follows an `OUTLOOK` event, which says that a run was stored, so the error is
+  the truer line there.
+- **`useOutlookRun` asks again, at a reconnect, for an id whose fetch failed**, and never
+  for an id whose run it holds.
+- **The frame in flight sits in a ref** beside the state, so that a second click in the
+  same render sees the first.
+
+Step 6.4 keeps the page's inner component keyed by the product (plan line 3678), and the
+hooks of this leg rest on it: `useOutlook` holds its list in state that only a remount
+clears. The brief of leg 4 says so.
+
+Kept for the review of L1, and not fixed:
+
+- The doc comment of `glyphOf` in `intelView.ts` still says that it reads the newest run.
+- In `useCycleWindow.test.tsx`, the five-pages test gives `fusion_panels` an empty reply
+  where the plan's default is the two fusion rows. The test 'events that land during a read
+  give one more read, not one each' doesn't wait for the read to settle before its last
+  assertion.
+- `useCycleWindow` stores the error state only after a hard read with no `done` entry. A
+  soft read that fails over an idle entry leaves it idle.
+- The header comment of `useCycleWindow.ts` says that the grid derives three grains from
+  the window, which is the grid's business and not the hook's.
+- In `useOutlook`, a reply to an earlier `generate_outlook` that arrives after its wait
+  ended, and after a new request started, is read as the reply to the new one. It needs a
+  reconnect between two clicks to happen.
+- In `useCadence`, a read that started before a save and lands after it puts the old
+  cadence back on the switch until the next cycle event.
+- `CadenceSeg.test.tsx` finds the two buttons by name and never asserts the group's label,
+  "Specialist run cadence".
+- Seven files under `frontend/src/features/intel` end without a newline, all from the
+  earlier legs: `intelTime.ts`, `intelTime.test.ts`, `intelView.ts`, `intelView.test.ts`,
+  `outlook/outlookRun.test.ts`, `specialists/pageRange.ts`, and `testFixtures.ts`. Every
+  file that leg 2 created ends with one.
 
 ## The requests
 
