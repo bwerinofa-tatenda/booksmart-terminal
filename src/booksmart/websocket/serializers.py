@@ -26,6 +26,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    OutlookRunCompleted,
     RegimeTransition,
     SignalGenerated,
     SignalUpdated,
@@ -1038,6 +1039,19 @@ def serialize_killzone_update(event: KillzoneUpdate) -> dict:
         "name": event.name,
         "phase": event.phase,
         "resumesAt": _serialize_datetime(event.resumes_at) if event.resumes_at else None,
+    }
+
+
+@register(OutlookRunCompleted)
+def serialize_outlook_run_completed(event: OutlookRunCompleted) -> dict:
+    """Serialize OutlookRunCompleted to the OUTLOOK wire shape: a trigger, not the run."""
+    return {
+        "eventType": "OUTLOOK",
+        "ts": _serialize_datetime(event.timestamp),
+        "id": event.id,
+        "frame": event.frame,
+        "trigger": event.trigger,
+        "status": event.status,
     }
 
 

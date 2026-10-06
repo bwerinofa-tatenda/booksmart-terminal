@@ -34,6 +34,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    OutlookRunCompleted,
     RegimeTransition,
     SignalGenerated,
     SignalUpdated,
@@ -139,6 +140,7 @@ EVENT_TYPES: list[type] = [
     # Deliberately NOT gated on the emission breaker: the tape is what a
     # misfiring detector is diagnosed on, so that gate would darken it exactly then.
     EpisodeEvent,
+    OutlookRunCompleted,
 ]
 
 # Frontend v2 topic subscriptions (plan §4.2). ``subscribe`` replaces a
@@ -176,6 +178,7 @@ VALID_TOPICS = frozenset(
         "REGIME_TRANSITION",
         "EPISODE",
         "NEWS_STATE",
+        "OUTLOOK",
         # Registered, but absent from ws_contract.json: a 4-byte-magic binary
         # frame is not a JSON contract event. Not cosmetic, since one unknown
         # topic rejects the whole subscribe and an unset client sees every stream.
