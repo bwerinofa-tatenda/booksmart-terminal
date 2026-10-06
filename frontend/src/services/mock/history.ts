@@ -58,6 +58,8 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   // `ts` (history_api `normalize_pattern_episode_history` -> `_iso(row.resolved_at)`),
   // renamed so the stamp gets `lib/historyRow`'s unconditional ts/timestamp coercion.
   pattern_episodes: 'ts',
+  // The bias (outlook) runs share the per-cycle `generated_at` cursor.
+  outlook_runs: 'generated_at',
 };
 function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
@@ -135,6 +137,7 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'mech_directives',
   'regime_transitions',
   'pattern_episodes',
+  'outlook_runs',
 ]);
 
 /** Regime transitions are rare — space the synthetic series hourly (24 markers span the
@@ -159,6 +162,7 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   // The mech directive shares the hourly cycle anchor/step so it lands on the same
   // cursor (⇒ same cycle_id) as that cycle's findings/fusion/brief.
   mech_directives: 3_600,
+  outlook_runs: 1_800,
   regime_transitions: REGIME_STEP,
   pattern_episodes: EPISODE_STEP,
 };
@@ -630,6 +634,22 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       cycle_complete: rng() < 0.9,
     };
   },
+  // One bias (outlook) run per half-hour cursor: exactly the ten lean fields of the
+  // `outlook_runs` contract set. `as_of` and `close_at` are ISO text written here,
+  // because the series writes ISO for the cursor field alone and the page's own
+  // normaliser parses those two.
+  outlook_runs: (_p, rng, ts) => ({
+    id: randInt(rng, 1, 999999),
+    generated_at: ts,
+    as_of: new Date((ts + 150) * 1000).toISOString(),
+    frame: '30m',
+    close_at: new Date((ts - 1_800) * 1000).toISOString(),
+    trigger: 'scheduled',
+    status: 'answered',
+    permission: pick(rng, ['LONG', 'SHORT', 'NONE'] as const),
+    confidence: pick(rng, ['LOW', 'MEDIUM', 'HIGH'] as const),
+    model: 'deepseek-v4.1-flash',
+  }),
   // One canonical brief per cycle. Fields are EXACTLY the P12-0 staging_market_briefs
   // contract set; `content` carries a real `<brief_directive>` block (parsed for the
   // DIRECTIVE row bias) + a narrative. ~15% are REPAIRED; ~20% show an LLM/code

@@ -1118,6 +1118,28 @@ function buildNewsState(_product: ProductId, rng: Rng): Record<string, unknown> 
   };
 }
 
+/* -- OUTLOOK / SPECIALIST_CYCLE (the intel page's live seams) ---------------- */
+
+function buildOutlook(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'OUTLOOK',
+    ts: Math.floor(Date.now() / 1000),
+    id: randInt(rng, 1, 999999),
+    frame: '30m',
+    trigger: 'scheduled',
+    status: 'answered',
+  };
+}
+
+function buildSpecialistCycle(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'SPECIALIST_CYCLE',
+    ts: Math.floor(Date.now() / 1000),
+    cycleId: `CYC-${randInt(rng, 1, 999999)}`,
+    cycleMode: 'live_bias',
+  };
+}
+
 /* -- dispatch -------------------------------------------------------------- */
 
 export type EventBuilder = (product: ProductId, rng: Rng) => Record<string, unknown>;
@@ -1152,6 +1174,8 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   REGIME_TRANSITION: buildRegimeTransition,
   EPISODE: buildEpisode,
   NEWS_STATE: buildNewsState,
+  OUTLOOK: buildOutlook,
+  SPECIALIST_CYCLE: buildSpecialistCycle,
 };
 
 export function buildEvent(

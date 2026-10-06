@@ -51,6 +51,8 @@ export const CONTRACT_EVENT_TYPES = [
   'REGIME_TRANSITION',
   'EPISODE',
   'NEWS_STATE',
+  'OUTLOOK',
+  'SPECIALIST_CYCLE',
 ] as const;
 
 export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
@@ -528,6 +530,25 @@ export interface NewsStateEvent {
   headlines: unknown;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
+export interface OutlookEvent {
+  eventType: 'OUTLOOK';
+  ts: number;
+  /** `outlook_runs.id`; null until the run row is written. */
+  id: number | null;
+  frame: '30m' | '4h';
+  trigger: 'scheduled' | 'on_demand';
+  status: 'answered' | 'no_answer' | 'unavailable' | 'failed';
+}
+
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
+export interface SpecialistCycleEvent {
+  eventType: 'SPECIALIST_CYCLE';
+  ts: number;
+  cycleId: string;
+  cycleMode: string;
+}
+
 /**
  * Maps each contract event type to its flat wire payload.
  * @public — the contract-mirror mapped type; anchors the `*Event` interface
@@ -563,6 +584,8 @@ export interface WireEventMap {
   REGIME_TRANSITION: RegimeTransitionEvent;
   EPISODE: EpisodeEvent;
   NEWS_STATE: NewsStateEvent;
+  OUTLOOK: OutlookEvent;
+  SPECIALIST_CYCLE: SpecialistCycleEvent;
 }
 
 /* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */

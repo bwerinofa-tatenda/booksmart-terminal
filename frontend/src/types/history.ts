@@ -53,6 +53,8 @@ export const CONTRACT_HISTORY_DOMAINS = [
   // Cursor is `resolved_at` and it ships under the wire name `ts`, matching the
   // live EPISODE frame field for field so one normalizer serves both.
   'pattern_episodes',
+  // The bias (outlook) runs, written per 30m or 4h candle close.
+  'outlook_runs',
 ] as const;
 
 export type ContractHistoryDomain = (typeof CONTRACT_HISTORY_DOMAINS)[number];
