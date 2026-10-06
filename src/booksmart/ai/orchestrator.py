@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from .cross_context import CrossContextBinding
     from .mech_directive import MechDirective
     from .specialists.fusion import FusionPanel
+    from .specialists.runtime import SpecialistPanel
 
 logger = logging.getLogger(__name__)
 
@@ -383,6 +384,23 @@ class SpecialistBiasCycleBuild:
     brief_persisted: bool
     dimensions_aligned: int | None
     cycle_complete: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PanelStage:
+    cycle_id: str
+    log_scope: str
+    ctx: dict
+    cycle_now: datetime
+    ladder: dict
+    panel: "SpecialistPanel"
+    effective_panel: "SpecialistPanel"
+    fusion: "FusionPanel"
+    panel_latency_ms: int
+    degraded_count: int
+    call_count: int
+    cache_hit_count: int
+    retry_total: int
 
 
 class AIOrchestrator:
@@ -2662,20 +2680,11 @@ class AIOrchestrator:
             return panel, parity
         return _replace(panel, findings=mech_findings), parity
 
-    async def _build_specialist_bias_cycle(
-        self,
-        instrument: str,
-        *,
-        source_killzone: str,
-        session: str | None = None,
-        monitoring=None,
-        cycle_mode: str,
-        previous_daily: str | None = None,
-    ) -> SpecialistBiasCycleBuild | None:
+    async def _run_panel_stage(self, instrument: str, *, cycle_mode: str) -> PanelStage | None:
         import uuid as _uuid
 
         from ..signals import repository as _repo
-        from .specialists import fuse_panel, render_panel_block, validate_directive
+        from .specialists import fuse_panel
 
         if self._specialist_runtime is None:
             return None
@@ -2765,6 +2774,52 @@ class AIOrchestrator:
                 cycle_id,
             )
             return None
+
+        return PanelStage(
+            cycle_id=cycle_id,
+            log_scope=log_scope,
+            ctx=ctx,
+            cycle_now=cycle_now,
+            ladder=ladder,
+            panel=panel,
+            effective_panel=effective_panel,
+            fusion=fusion,
+            panel_latency_ms=panel_latency_ms,
+            degraded_count=degraded_count,
+            call_count=call_count,
+            cache_hit_count=cache_hit_count,
+            retry_total=retry_total,
+        )
+
+    async def _build_specialist_bias_cycle(
+        self,
+        instrument: str,
+        *,
+        source_killzone: str,
+        session: str | None = None,
+        monitoring=None,
+        cycle_mode: str,
+        previous_daily: str | None = None,
+    ) -> SpecialistBiasCycleBuild | None:
+        from ..signals import repository as _repo
+        from .specialists import render_panel_block, validate_directive
+
+        stage = await self._run_panel_stage(instrument, cycle_mode=cycle_mode)
+        if stage is None:
+            return None
+        cycle_id = stage.cycle_id
+        log_scope = stage.log_scope
+        ctx = stage.ctx
+        cycle_now = stage.cycle_now
+        ladder = stage.ladder
+        panel = stage.panel
+        effective_panel = stage.effective_panel
+        fusion = stage.fusion
+        panel_latency_ms = stage.panel_latency_ms
+        degraded_count = stage.degraded_count
+        call_count = stage.call_count
+        cache_hit_count = stage.cache_hit_count
+        retry_total = stage.retry_total
 
         directive_repaired = False
         if monitoring is not None:
