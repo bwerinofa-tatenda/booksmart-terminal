@@ -2761,7 +2761,6 @@ class AIOrchestrator:
             effective_panel,
             emerging_enabled=self._flow_emerging_enabled,
             emerging_counts_lone_leg=self._flow_emerging_counts_lone_leg,
-            level_grid=getattr(self._specialist_runtime, "_level_grid", 2.0),
         )
         if await _repo.save_staging_fusion_panel(
             fusion,
@@ -3145,7 +3144,6 @@ class AIOrchestrator:
             effective_panel,
             emerging_enabled=self._flow_emerging_enabled,
             emerging_counts_lone_leg=self._flow_emerging_counts_lone_leg,
-            level_grid=getattr(self._specialist_runtime, "_level_grid", 2.0),
         )
         if await _repo.save_staging_fusion_panel(
             fusion,

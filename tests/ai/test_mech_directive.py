@@ -782,15 +782,12 @@ def short_out_of_value(price: float, trend: str | None = "TRENDING_DOWN"):
 
 
 def test_r8_stands_down_when_the_trend_carries_the_excursion():
-    """F7. R8's own escape clause is dead, so the trend has to supply one.
+    """F7. R8 has no finding escape, so the trend has to supply one (D635).
 
-    R8 suspends itself on ``_fstate(vp) != "CONTINUATION"``, and
-    ``classify_volume_profile`` has no non-DEFER path at all
-    (``mech_dimensions.py:1234-1238``). A DEFER is degraded and ``_fstate``
-    returns None for a degraded finding, so the clause can never be true and R8
-    vetoes EVERY excursion. R8 is WAIT-class, so a trend day that carries out of
-    value is refused outright at the one moment it is worth taking - the same
-    failure F2 fixed one rule earlier in R6 clause 2.
+    Without a trend escape R8 would veto EVERY excursion. R8 is WAIT-class, so a
+    trend day that carries out of value would be refused outright at the one
+    moment it is worth taking - the same failure F2 fixed one rule earlier in R6
+    clause 2.
 
     Price is below ``val - (vah - val)`` and the hourly trend is down, so the
     trend explains the excursion. Predicted by
@@ -1764,3 +1761,139 @@ def test_expiry_line_carries_the_rank_and_the_session_count():
 def test_gc_friday_absent_off_an_ordinary_gc_friday(variant, renders):
     labels = _labels(_cal(**_FACT_VARIANTS[variant]))
     assert ("GC FRIDAY" in labels) is renders, labels
+
+
+# ── a profile finding is unread (D635) ───────────────────────────────────────
+
+
+def _without_profile_finding(inputs: SynthInputs) -> SynthInputs:
+    kept = {k: v for k, v in inputs.findings.items() if k != "volume_profile"}
+    return replace(inputs, findings=kept)
+
+
+def _with_finding(inputs: SynthInputs, finding: Finding) -> SynthInputs:
+    return replace(
+        inputs, findings={**inputs.findings, finding.specialist_key: finding}
+    )
+
+
+def wait_r8_upside():
+    return replace(wait_r8(), price=2365.0)
+
+
+@pytest.mark.parametrize(
+    "build,finding",
+    [
+        pytest.param(
+            wait_r8,
+            mkf("volume_profile", bias="LONG", state="CONTINUATION"),
+            id="lifts_r8",
+        ),
+        pytest.param(
+            wait_r8_upside,
+            mkf("volume_profile", bias="LONG", state="CONTINUATION"),
+            id="lifts_r8_on_the_upside",
+        ),
+        pytest.param(
+            reversal_top,
+            mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2370.0),
+            id="moves_reversal_invalidation",
+        ),
+        pytest.param(
+            continuation_up,
+            mkf("volume_profile", bias="NEUTRAL", state="BALANCE"),
+            id="adds_an_evidence_line",
+        ),
+    ],
+)
+def test_a_volume_profile_finding_changes_no_field_of_the_directive(build, finding):
+    without = asdict(synth(_without_profile_finding(build())))
+    with_finding = asdict(synth(_with_finding(build(), finding)))
+
+    differing = {
+        k: (without[k], with_finding[k])
+        for k in without
+        if without[k] != with_finding[k]
+    }
+    assert not differing, (
+        "a volume_profile finding changed the directive; differing fields "
+        f"{sorted(differing)} as (without, with): {differing}"
+    )
+
+
+_PROFILE_FINDINGS = [
+    (
+        "continuation_long_support_below",
+        mkf("volume_profile", bias="LONG", state="CONTINUATION", level=2300.0, role="SUPPORT"),
+    ),
+    (
+        "continuation_short_resistance_above",
+        mkf("volume_profile", bias="SHORT", state="CONTINUATION", level=2400.0, role="RESISTANCE"),
+    ),
+    (
+        "reversal_level_above",
+        mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2400.0, role="RESISTANCE"),
+    ),
+    (
+        "reversal_level_below",
+        mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2300.0, role="SUPPORT"),
+    ),
+    ("balance_no_level", mkf("volume_profile", bias="NEUTRAL", state="BALANCE")),
+]
+
+
+@pytest.mark.parametrize(
+    "finding_id,finding", _PROFILE_FINDINGS, ids=[f[0] for f in _PROFILE_FINDINGS]
+)
+@pytest.mark.parametrize("name,inputs,carry", GRID, ids=[c[0] for c in GRID])
+def test_no_grid_case_reads_a_volume_profile_finding(
+    name, inputs, carry, finding_id, finding
+):
+    without = asdict(synth(_without_profile_finding(inputs), carry))
+    with_finding = asdict(synth(_with_finding(_without_profile_finding(inputs), finding), carry))
+
+    differing = {
+        k: (without[k], with_finding[k])
+        for k in without
+        if without[k] != with_finding[k]
+    }
+    assert not differing, (
+        f"case {name} with finding {finding_id}: a volume_profile finding changed "
+        f"the directive; differing fields as (without, with): {differing}"
+    )
+
+
+def test_reversal_top_invalidates_above_the_liquidity_level():
+    d = synth(
+        _with_finding(
+            reversal_top(),
+            mkf(
+                "liquidity",
+                bias="SHORT",
+                state="ABSORPTION_WALL",
+                level=2364.0,
+                role="RESISTANCE",
+            ),
+        )
+    )
+
+    assert d.regime == "REVERSAL_TOP", d.regime
+    assert d.invalidation == "PRICE_CLOSE:ABOVE@2364.00", d.invalidation
+
+
+def test_reversal_bottom_invalidates_below_the_liquidity_level():
+    d = synth(
+        _with_finding(
+            reversal_bottom(),
+            mkf(
+                "liquidity",
+                bias="LONG",
+                state="ABSORPTION_WALL",
+                level=2324.0,
+                role="SUPPORT",
+            ),
+        )
+    )
+
+    assert d.regime == "REVERSAL_BOTTOM", d.regime
+    assert d.invalidation == "PRICE_CLOSE:BELOW@2324.00", d.invalidation

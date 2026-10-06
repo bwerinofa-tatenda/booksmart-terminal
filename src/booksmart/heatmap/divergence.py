@@ -9,9 +9,9 @@ what ``rithmic.mbp`` let us rebuild.
 
 Two numbers here are not the ones D21's body carries. The dwell is **100 ms**,
 ruled 2026-08-14, superseding the 750 that paragraph still states. And the
-suppression is M8's, on two counters rather than one: under queue overflow an
-incoming quote is shed and the queue left alone, while an MBP evicts the oldest
-event and is enqueued, so the book stays current while the quote goes stale and
+suppression is M8's, on two counters rather than one: past the queue's quote
+limit most incoming quotes are shed, while an MBP is still enqueued (at the bound,
+by evicting the oldest event), so the book stays current while the quote goes stale and
 the monitor's false-positive mode is precisely the moment of maximum load.
 
 Sampled at the column cadence rather than per BBO event, per D21. At 50 ms the

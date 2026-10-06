@@ -1,12 +1,10 @@
 """Deterministic fusion — the single CODE-OWNED votable ledger (FORK 1).
 
-``fuse_panel(panel) -> FusionPanel`` collapses the 7 specialist findings into one
+``fuse_panel(panel) -> FusionPanel`` collapses the 6 specialist findings into one
 votable ledger the shadow brain consumes:
 
   * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta) to ONE vote.
     Abstention (F1), counter-states (B1) and the EMERGING lean (D435) are on it.
-  * ``fuse_shared_level(vp, liq)`` returns 1.5 for a co-located, agreeing VP and
-    book-liquidity pair, else 1.0. An OBSERVABLE since A4, never a weight.
   * ``FusionPanel`` carries ``flow_vote``, the non-flow ``dim_votes``, the
     ``alignment_score`` and the integer ``dimensions_aligned``, whose maximum is 5.
 
@@ -31,19 +29,13 @@ _logger = logging.getLogger(__name__)
 _FLOW_LEGS = ("svi", "cumulative_delta")
 
 # Non-flow votable dimensions: specialist key → the <dimensions> legend dimension.
-# volume_profile is deliberately NOT here (A4): its classifier has no non-degraded
-# return path, so it could never contribute a vote.
+# The profile has no specialist (D635); it reaches the prompt as context only.
 _DIM_OF_KEY = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
     "candles": "CANDLES",
 }
-
-# Co-location grid DEFAULT — GC's $2.0 (cluster_ticks 20 × tick 0.10), used only by
-# bare callers and tests. The live path threads ``heatmap.cluster_ticks ×
-# spec.tick_size``, so ES/NQ join on their own grid ($4, $15) rather than GC's.
-_SHARED_LEVEL_GRID = 2.0
 
 # The collinearity legend, rendered VERBATIM into the panel. FIVE dimensions: the
 # two absent keys are absorption-at-levels (already folded into the BOOK-LIQUIDITY
@@ -308,43 +300,11 @@ def _flow_quality(findings: dict[str, Finding]) -> str:
     return " ".join(bits) if bits else "NONE"
 
 
-def fuse_shared_level(
-    vp_finding: Finding | None,
-    liq_finding: Finding | None,
-    *,
-    grid: float = _SHARED_LEVEL_GRID,
-) -> float:
-    """1.5 when VP and book-liquidity AGREE on the same level, else 1.0.
-
-    Co-location is a ``PRIMARY_LEVEL`` match within the per-product ``grid`` AND the
-    two findings sharing the same non-zero directional bias. Opposite sides on one
-    price is a conflict, not confluence, and reads 1.0; so do a DEFER/degraded
-    finding, a missing PRIMARY_LEVEL and a neutral direction.
-
-    SINCE A4 THIS IS AN OBSERVABLE, NOT A WEIGHT. It used to be volume_profile's
-    vote_weight, and volume_profile is no longer a votable dimension. It survives
-    because it is persisted to ``specialist_fusion_panels`` and rendered as the
-    FusionStrip badge.
-    """
-    if vp_finding is None or vp_finding.degraded or vp_finding.primary_level is None:
-        return 1.0
-    if liq_finding is None or liq_finding.degraded or liq_finding.primary_level is None:
-        return 1.0
-    if abs(vp_finding.primary_level - liq_finding.primary_level) > grid:
-        return 1.0
-    # Same level — require the same non-zero direction (no bonus for a conflict).
-    vp_sign = _bias_sign(vp_finding)
-    if vp_sign != 0 and vp_sign == _bias_sign(liq_finding):
-        return 1.5
-    return 1.0
-
-
 def fuse_panel(
     panel,
     *,
     emerging_enabled: bool = False,
     emerging_counts_lone_leg: bool = False,
-    level_grid: float = _SHARED_LEVEL_GRID,
 ) -> FusionPanel:
     """Fuse a ``SpecialistPanel`` into the code-owned ``FusionPanel`` ledger.
 
@@ -354,23 +314,15 @@ def fuse_panel(
     side; ``alignment_score = max(long_side, short_side)``. This is the fix for the
     miscount where a 2-LONG / 2-SHORT panel reported 4 aligned dims rather than 2.
 
-    Every votable dimension now carries weight 1.0, so the score is an integer and
-    the maximum is ``len(_DIM_OF_KEY) + 1`` = 5. The fractional 1.5 that used to
-    reach here came from the co-located VP+book pair, and volume_profile stopped
-    being a votable dimension in A4.
+    Every votable dimension carries weight 1.0, so the score is an integer and the
+    maximum is ``len(_DIM_OF_KEY) + 1`` = 5. ``FusionPanel.shared_level_weight`` is
+    a stored field that keeps its default of 1.0 (D635).
     """
     findings = panel.findings
     flow_vote = fuse_flow_vote(
         findings,
         emerging_enabled=emerging_enabled,
         emerging_counts_lone_leg=emerging_counts_lone_leg,
-    )
-
-    # Observable only. It is persisted to ``specialist_fusion_panels`` and rendered
-    # in the UI, so it is still computed, but since A4 removed volume_profile from
-    # _DIM_OF_KEY it no longer weights any dimension and never folds liquidity.
-    shared_weight = fuse_shared_level(
-        findings.get("volume_profile"), findings.get("liquidity"), grid=level_grid
     )
 
     dim_votes: dict[str, DimVote] = {}
@@ -409,7 +361,6 @@ def fuse_panel(
         long_alignment_score=long_score,
         short_alignment_score=short_score,
         panel_id=getattr(panel, "panel_id", ""),
-        shared_level_weight=shared_weight,
     )
 
 

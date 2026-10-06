@@ -619,8 +619,8 @@ async def test_a_repaired_directive_is_stamped_as_the_brains(_init_bd, monkeypat
 
 # ── Phase 4a: mech_dimensions findings swap ──────────────────────────────────
 #
-# The discriminating ctx below is ``{"volume_profile": {}}``: the panel fixture's
-# volume_profile finding and the classifier's BOTH read STATE "BALANCE" — they
+# The discriminating ctx below is ``{"hedging_pressure": {}}``: the panel fixture's
+# options finding and the classifier's BOTH read STATE "BALANCE" — they
 # differ ONLY in ``degraded``. That is the DEFER_STATE trap (contract.py:113-120)
 # in miniature, so these tests also pin that a state-only comparison is blind to
 # the swap.
@@ -630,7 +630,7 @@ class _Prod:
     tick_size = 0.10
 
 
-_VP_ONLY_CTX = {"volume_profile": {}}
+_OPTIONS_ONLY_CTX = {"hedging_pressure": {}}
 
 
 def _swapper(*, enabled: bool = True, brief_mode: str = "mech") -> AIOrchestrator:
@@ -662,27 +662,27 @@ def test_the_switch_off_keeps_the_llm_findings():
     """Default ⇒ the panel is handed on untouched."""
     panel = _fixed_panel()
     effective, _ = _swapper(enabled=False)._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
 
     assert effective is panel
-    vp = effective.findings["volume_profile"]
-    assert vp.state == "BALANCE"
+    opt = effective.findings["options"]
+    assert opt.state == "BALANCE"
     # The tell: the LLM finding is a DETERMINED balance, the classifier's is a
     # DEFER. Same state, opposite meaning — only ``degraded`` separates them.
-    assert vp.degraded is False
+    assert opt.degraded is False
 
 
 def test_the_switch_on_votes_on_the_classifications_not_the_panel():
     panel = _fixed_panel()
     effective, _ = _swapper()._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
 
-    vp = effective.findings["volume_profile"]
-    assert vp.state == "BALANCE"  # identical STATE to the panel's …
-    assert vp.degraded is True  # … but it is the classifier's DEFER, not the LLM's
-    assert vp is not panel.findings["volume_profile"]
+    opt = effective.findings["options"]
+    assert opt.state == "BALANCE"  # identical STATE to the panel's …
+    assert opt.degraded is True  # … but it is the classifier's DEFER, not the LLM's
+    assert opt is not panel.findings["options"]
 
 
 def test_the_swap_is_all_or_nothing():
@@ -696,10 +696,10 @@ def test_the_swap_is_all_or_nothing():
     """
     panel = _fixed_panel()
     effective, _ = _swapper()._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
 
-    assert set(effective.findings) == set(panel.findings), "the panel contract is all seven"
+    assert set(effective.findings) == set(panel.findings), "the panel contract is all six"
     survivors = [
         k for k, f in effective.findings.items() if f is panel.findings.get(k)
     ]
@@ -724,7 +724,7 @@ def test_the_swap_reaches_the_fusion_not_only_the_findings():
     assert llm_fusion.dominant_side == "LONG" and llm_fusion.dimensions_aligned >= 1
 
     effective, _ = _swapper()._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
     mech_fusion = fuse_panel(effective)
 
@@ -732,7 +732,7 @@ def test_the_swap_reaches_the_fusion_not_only_the_findings():
     assert mech_fusion.dimensions_aligned == 0
 
     # ...and the distiller reports the fusion it was handed, from the same panel.
-    si = build_synth_inputs(_VP_ONLY_CTX, mech_fusion, effective, None, _Prod())
+    si = build_synth_inputs(_OPTIONS_ONLY_CTX, mech_fusion, effective, None, _Prod())
     assert si.dominant_side == mech_fusion.dominant_side
     assert si.long_dims == mech_fusion.long_dimensions_aligned
     assert set(si.findings) == set(effective.findings)
@@ -746,11 +746,11 @@ def test_an_already_mechanical_panel_is_not_reclassified():
     made, so no LLM authored this panel.
     """
     o = _swapper()
-    mech_panel = o._build_mech_panel(_VP_ONLY_CTX, "cycle-1", ladder={}, now=_NOW)
+    mech_panel = o._build_mech_panel(_OPTIONS_ONLY_CTX, "cycle-1", ladder={}, now=_NOW)
     assert mech_panel.invoked_keys == ()
 
     assert o._apply_mech_dimensions(
-        mech_panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        mech_panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     ) == (mech_panel, None)
 
 
@@ -758,7 +758,7 @@ def test_the_swap_preserves_the_panel_id():
     """Lineage joins (findings → fusion → brief → signal) key on ``panel_id``."""
     panel = _fixed_panel()
     effective, _ = _swapper()._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
     assert effective.panel_id == panel.panel_id == "fixed-panel-uuid"
 
@@ -777,16 +777,16 @@ def test_a_raising_classifier_degrades_that_key_and_keeps_the_cycle():
     def _boom(ctx, ladder=None, now=None):
         raise RuntimeError("classifier exploded")
 
-    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
+    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "options", _boom)
     try:
         effective, _ = _swapper()._apply_mech_dimensions(
-            _fixed_panel(), _VP_ONLY_CTX, ladder={}, now=_NOW
+            _fixed_panel(), _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
         )
     finally:
         monkeypatch.undo()
 
     assert set(effective.findings) == set(SPECIALISTS)
-    assert effective.findings["volume_profile"].degraded is True
+    assert effective.findings["options"].degraded is True
 
 
 def test_parity_scores_state_and_degraded_as_a_pair(caplog):
@@ -797,19 +797,19 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
     "I could not answer".
     """
     panel = _fixed_panel()
-    mech = mech_dimensions.classify_all(_VP_ONLY_CTX, {}, datetime.now(timezone.utc))
+    mech = mech_dimensions.classify_all(_OPTIONS_ONLY_CTX, {}, datetime.now(timezone.utc))
 
-    assert panel.findings["volume_profile"].state == mech["volume_profile"].state
+    assert panel.findings["options"].state == mech["options"].state
 
     parity = mech_inputs.compare_findings(dict(panel.findings), mech)
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
         mech_inputs.log_findings_parity(parity)
 
     line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
-    # 0/7: volume_profile disagrees on ``degraded`` despite the identical STATE,
-    # and the other six are present-vs-absent.
-    assert "parity 0/7" in line
-    assert "volume_profile=BALANCE|BALANCE* X" in line
+    # 0/6: options disagrees on ``degraded`` despite the identical STATE,
+    # and the other five are present-vs-absent.
+    assert "parity 0/6" in line
+    assert "options=BALANCE|BALANCE* X" in line
 
 
 def test_the_parity_line_is_logged_by_the_swap_not_by_the_distiller(caplog):
@@ -822,12 +822,12 @@ def test_the_parity_line_is_logged_by_the_swap_not_by_the_distiller(caplog):
     o = _swapper()
 
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
-        o._apply_mech_dimensions(panel, _VP_ONLY_CTX, ladder={}, now=_NOW)
+        o._apply_mech_dimensions(panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW)
     assert any("mech-findings parity" in r.getMessage() for r in caplog.records)
 
     caplog.clear()
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
-        build_synth_inputs(_VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod())
+        build_synth_inputs(_OPTIONS_ONLY_CTX, fuse_panel(panel), panel, None, _Prod())
     assert not any("mech-findings parity" in r.getMessage() for r in caplog.records)
 
 
@@ -1005,11 +1005,11 @@ def test_the_dark_modes_measure_without_swapping(mode, caplog):
     panel = _fixed_panel()
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
         effective, parity = _swapper(brief_mode=mode)._apply_mech_dimensions(
-            panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+            panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
         )
 
     assert effective is panel, f"{mode} is brain-canonical; its panel is untouched"
-    assert parity is not None and parity.total == 7
+    assert parity is not None and parity.total == 6
     assert any("mech-findings parity" in r.getMessage() for r in caplog.records)
 
 
@@ -1019,11 +1019,11 @@ def test_the_canonical_modes_put_the_classifications_in_force(mode):
     the directive, the mechanical findings are what it writes it from."""
     panel = _fixed_panel()
     effective, parity = _swapper(brief_mode=mode)._apply_mech_dimensions(
-        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
     )
 
     assert effective is not panel
-    assert effective.findings["volume_profile"].degraded is True
+    assert effective.findings["options"].degraded is True
     assert parity is not None
 
 
@@ -1081,13 +1081,13 @@ def test_the_measurement_survives_a_quiet_log_level(caplog):
     panel = _fixed_panel()
     with caplog.at_level("WARNING", logger="booksmart.ai.mech_inputs"):
         _, parity = _swapper()._apply_mech_dimensions(
-            panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+            panel, _OPTIONS_ONLY_CTX, ladder={}, now=_NOW
         )
 
     assert not any("mech-findings parity" in r.getMessage() for r in caplog.records)
     assert parity is not None
-    assert parity.agree == 0 and parity.total == 7
-    assert "volume_profile=BALANCE|BALANCE* X" in parity.text
+    assert parity.agree == 0 and parity.total == 6
+    assert "options=BALANCE|BALANCE* X" in parity.text
 
 
 # ── F9 — the parity is persisted, not just printed ───────────────────────────
@@ -1108,7 +1108,7 @@ async def test_the_parity_is_persisted_on_the_fusion_row(_init_bd):
     assert row.findings_agree is not None
     assert 0 <= row.findings_agree <= 6
     assert row.findings_parity
-    assert "volume_profile=" in row.findings_parity
+    assert "options=" in row.findings_parity
     assert row.findings_in_force is True
 
 

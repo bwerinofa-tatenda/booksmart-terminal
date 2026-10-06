@@ -34,7 +34,7 @@ SPECIALIST_KEYS = (
     "liquidity",
     "options",
     "large_trades",
-    "volume_profile",
+    "candles",
 )
 
 

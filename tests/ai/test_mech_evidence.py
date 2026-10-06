@@ -187,11 +187,3 @@ def test_conflict_lines_still_follow_the_dimension_lines():
     out = digest(findings, fired=[("R1", "prior trend vs flow")])
     assert "[CONFLICT R1] prior trend vs flow" in out
     assert out.index(_EVIDENCE_LABEL["svi"]) < out.index("[CONFLICT R1]")
-
-
-def test_dimension_lines_stay_capped_at_five():
-    """Six specialists, five slots — the cap predates M3 and must survive it."""
-    findings = {k: mkf(k, state=DEFER_STATE[k]) for k in _EVIDENCE_ORDER}
-    out = digest(findings)
-    labels = [lbl for lbl in _EVIDENCE_LABEL.values() if f"[{lbl}]" in out]
-    assert len(labels) == 5

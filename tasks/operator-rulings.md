@@ -11362,3 +11362,264 @@ My readings, not the operator's words.
 
 **Destination:** STATUS, NEXT, DECIDED, and OPEN of `tasks/intel-redesign-part2-2026-10-05.md`;
 the `**FROZEN:**` line of the plan's CONTRACT.
+
+## 2026-10-06, the frontend leg is relaunched at xhigh and continues where it stopped
+
+<!-- vale off -->
+> relaunch the spacebunny agents with the new xhigh effort i just changed to I think it can give better instructions. make it continue from the current position, not to redo anything
+<!-- vale on -->
+
+Given at 2026-10-06T07:14:09Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). The operator set the session's effort to xhigh in the command
+before it. The first frontend leg was running at that moment, about ten minutes after its dispatch.
+
+What is ruled. The Space Bunny legs are launched again. The relaunch continues from where the work
+stands and repeats nothing.
+
+My readings, not the operator's words.
+
+- "the new xhigh effort i just changed to" is this session's effort, and "it can give better
+  instructions" says that this session, at xhigh, writes a better brief for the legs. So the
+  relaunched leg gets a new brief file. It is written again from the plan and from the code.
+- The other reading is that the legs themselves run at xhigh. `opencode models opencode --verbose`
+  lists an `xhigh` variant for `opencode/space-bunny-free`, and `opencode run` takes `--variant`, so
+  the leg is also launched with `--variant xhigh`. The first leg had no variant. Neither reading
+  excludes the other, so both are carried out.
+- "continue from the current position, not to redo anything": the running leg is stopped. Its seven
+  commits (steps 5.1 to 5.7, `1b7eb8d8` to `7a8aefc8`) stay as they are. The new leg starts at step
+  5.8 and finishes the stopped leg's draft of `intelTime.ts` instead of writing it again. It is a
+  new opencode session on a new brief and not a resume of the stopped one's context: the position
+  is in git, and a resume would carry the old brief.
+- "agents", in the plural: one leg was running. Every leg still to come (steps 5.19 to 5.32, and
+  phase 6) gets a brief written the same way, and the same variant.
+- Nothing else changes: the route, the stop before L1, and the gates that stay with this session.
+
+**Destination:** STATUS, NEXT, DONE, and DECIDED of `tasks/intel-redesign-part2-2026-10-05.md`; the
+brief `tasks/intel-part2-frontend-leg1b-brief-2026-10-06.md`.
+
+## 2026-10-06, the implementer leg runs at its top effort; xhigh named this session
+
+<!-- vale off -->
+> to be clear i meant that i changed the effort level in the main thread from high to xhigh, not that the implementer(spacebunny) should be at xhigh effort, i want it at the max available effort
+<!-- vale on -->
+
+Given at 2026-10-06T07:35:47Z, the stamp the message carries in the session's transcript, in session
+`afe8b425` (`booksmart-terminal-dd`). It corrects the entry above.
+
+What is ruled. The xhigh of the 07:14:09Z message is this session's effort. The Space Bunny
+implementer runs at the highest effort that it has.
+
+What this corrects. The second reading of the entry above, that the leg is launched with `--variant
+xhigh`, was mine and it was wrong. I had taken both readings of one sentence in place of settling
+which one was meant, and the one I added set the leg's effort below what the operator wants. The
+other readings of that entry stand. Its fourth now reads: every leg still to come is launched at the
+top variant.
+
+My readings, not the operator's words.
+
+- "the max available effort" is the variant `max`, the top of the five that
+  `opencode/space-bunny-free` lists (`low`, `medium`, `high`, `xhigh`, `max`).
+- The leg that was running at xhigh is stopped and launched again at `max`. It isn't left to finish
+  at xhigh, because the message says which effort the implementer is to run at and that leg wasn't
+  running at it.
+- "not to redo anything", from the 07:14:09Z message, still holds. The xhigh leg had committed steps
+  5.8 to 5.11 (`89ce9cdd`, `fad0a659`, `e80b0a66`, `14d65fc7`) and its tree was clean when this
+  session stopped it at 07:36:39Z. Those commits stay. The leg at `max` starts at step 5.12.
+
+**Destination:** STATUS, NEXT, DONE, and DECIDED of `tasks/intel-redesign-part2-2026-10-05.md`; the
+brief `tasks/intel-part2-frontend-leg1c-brief-2026-10-06.md`; `tasks/lessons.md`.
+
+---
+
+## 2026-10-06, the second queue fix can be started now
+
+**Operator, in the track C session, at about 07:38Z:** "that can be done now"
+
+It answered my list of what is still open, which ended: the second queue fix "is the one I'd pick
+up next". The deploy was also on that list, with a question about tonight's break.
+
+**My reading, not the operator's words:**
+
+- "that" is the second queue fix, the last thing I named. It isn't the deploy: the operator said
+  at 04:11:46Z that there is no deploy now, and the market is open.
+- "done now" starts the diagnosis and the plan. A plan still ends the work, so product code waits
+  for a go in words.
+
+**Destination:** NEXT of `tasks/queue-overflow-fix-2026-10-04.md`; the brief
+`tasks/queue-bursts-diagnosis-brief-2026-10-06.md`.
+
+**Correction, 2026-10-06, a few minutes later.** The operator stopped the diagnosis leg and said:
+"no i meant what from the list of open items can be done now". So the message was a question
+about the list, and my reading above was wrong: it started nothing. The second queue fix has no
+go to start. The lesson is in the reading itself: a short reply to a list is a question until it
+names an item.
+
+**The go, 2026-10-06, after the correction.** The operator: "ok start the diagnosis, use a token
+efficient approach". The diagnosis of the queue's two remaining bursts starts, read-only. The
+brief carries the cost rule as a section. A plan after it needs its own go.
+
+## 2026-10-06, the volume profile work is merged as far as it is built, and the rest goes on ice
+
+<!-- vale off -->
+> I want to put this on ice, lets merge whats been done and ice the remaining work after that. we'll likely do it on the weekend if necessary
+<!-- vale on -->
+
+Given before 2026-10-06T08:55:52Z, the stamp pasted when I read it, in the session that carries the
+volume profile go-live (`booksmart-terminal-da`). It answers my status table of the two plans, which
+ended with two decisions: A, B, or C for the repair's plan, and "say run the suite" for the roster
+merge.
+
+What is ruled. What is built gets merged. Everything else in this session's work stops after the
+merge, with no date fixed for its return.
+
+My readings, not the operator's words.
+
+- "merge whats been done" is the branch `vp-roster-removal`: phase 1 of the roster removal with its
+  review fixes, tip `48b5ae5a`. Nothing else built in this session is off `main`. The merge keeps
+  its gate, the full suite on the tip, because the last run was stopped by the harness and left no
+  result, and the reply this answers said the merge needs that run. So I read the message as the
+  ask to run it. It names no deploy.
+- "ice the remaining work" covers the repair's plan (no option chosen, no review, no phase built,
+  the contract not frozen), phase 2 of the roster removal (the checks after the deploy and the
+  deletion of the skill file), the two template mutants, the read of the stored tape, the loaded
+  cost reading with its scheduled wake, and the later items the go-live file lists. Nothing of it
+  restarts without the operator's word.
+- "likely on the weekend if necessary" sets no schedule. The weekend is 2026-10-10 and 2026-10-11.
+  "If necessary" leaves open that the work doesn't come back.
+- One consequence stands, and the operator was told it twice before this message: once the branch
+  is on `main`, the next deploy made out of `main` carries the roster removal. That deploy is
+  session dd's. The ice doesn't hold it, and the checks of phase 2 go to dd with the merge note.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN);
+`tasks/vp-roster-removal-2026-10-05.md` (its STATUS block); D635 in `docs/work-inventory.md` (the
+merge sha in its status cell).
+
+## 2026-10-06 - the close-surge fix is implemented in the main thread
+
+Recorded 2026-10-06T09:22:33Z by the session that owns track C.
+
+**The operator's words:** "implement the surge here in the main thread, if its 2 to 3 phases that
+meets our criteria for direct implementation"
+
+**My reading, which is mine:**
+
+- It is a go, in words, for the product code of the close-surge fix (the feed queue losing trades
+  at the cash close, docs/queue-bursts-diagnosis-2026-10-06.md).
+- "In the main thread" means this session writes the code itself and dispatches no implementer.
+  The other rules stand: a spec with a frozen contract, red before green, the mutation routine,
+  the gates, and a review before the merge, because the change is on the feed path.
+- The go is conditional on two to three phases. The spec has two (the red test, then the change),
+  so the condition holds. A design that grew past three would have come back to the operator.
+- It names no deploy and no merge time. It doesn't cover the NQ headroom fix.
+
+**Destination:** `tasks/queue-surge-reserve-2026-10-06.md` (the spec and its STATUS);
+`tasks/queue-overflow-fix-2026-10-04.md` (NEXT points at the spec); a `Dnnn` row in
+`docs/work-inventory.md` when the change is green.
+
+## 2026-10-06, the frontend legs of the redesign change their provider
+
+Recorded 2026-10-06T09:23:40Z by session `booksmart-terminal-dd` (Intel redesign, part 2).
+
+**The operator's words:** "swtich the implementer, check if we can get spacebunny from our
+opencode go subscription"
+
+**What came before it:** the free Zen route, `opencode/space-bunny-free`, refused three requests
+on a rate limit (08:53:09Z, 09:12:36Z, 09:20Z), and this session asked whether to keep waiting or
+switch.
+
+**My reading, which is mine:**
+
+- The frontend legs of this task leave the free Zen route. If the Go subscription carries Space
+  Bunny, that is the new implementer; the model stays and only the provider changes.
+- It does. `opencode models` lists `opencode-go/space-bunny`, and a one-word request to it at
+  `--variant max` was answered `ok` at 09:23:23Z.
+- The rest of the earlier rulings stands: legs run at the top variant (`max`), each continues
+  from the branch's position and redoes nothing, the gates stay with this session, and the work
+  stops before the review.
+- It covers this task only. It doesn't change the standing routing in `AGENTS.md`.
+- Had Go not carried the model, the choice of another implementer would have gone back to the
+  operator.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED). Leg 3b was
+dispatched on the new route at 09:23:40Z.
+
+## 2026-10-06, the frontend legs after leg 3b go to another model
+
+Recorded 2026-10-06T09:40:25Z by session `booksmart-terminal-dd` (Intel redesign, part 2).
+
+**The operator's words:** "when it comes back switch to deepseek v4.1 flash, spacebunny is
+actually more expensive, can you also check when the opencode go rate limits will refresh? i
+want to know a time for this"
+
+**My reading, which is mine:**
+
+- "It" is leg 3b, which runs on `opencode-go/space-bunny`. It isn't stopped: it finishes, and
+  every leg after it (phase 6, and any mend) goes to `opencode-go/deepseek-v4.1-flash`.
+- The route is still opencode on the Go subscription, on brief files, in the task's worktree. The
+  earlier ruling on effort stands, so a leg runs at the top variant that the model offers.
+- The second half is a question, not a ruling: the time at which the Go usage windows reset.
+- It covers this task only. It doesn't change the standing routing in `AGENTS.md`.
+
+**Two messages after it, the same sitting.** First: "sorry i meant switch to deepseek v4.1 flash
+on opencode go anf check the opencode zen limit resets". That confirms the Go route and moves the
+question to the free Zen model's limit, which has no published reset. Then: "noted, can you
+actually switch from space bunny to glm 5.3 flash instead of deepseek v4.1 flash(its better at
+coding and costs the same )". **So the model for the legs after leg 3b is
+`opencode-go/glm-5.3-flash`**, and DeepSeek V4.1 Flash is not used. The rest of the reading
+above stands.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).
+
+## 2026-10-06 - the NQ headroom fix is implemented in the main thread
+
+Recorded 2026-10-06T09:59:24Z by the session that owns track C.
+
+**The operator's words:** "implement it here in the main thread", after "estimate: how big is the
+plan? answer only" and my answer of two to three phases. Before that: "no the intel session will
+take the deploy."
+
+**My reading, which is mine:**
+
+- It is a go, in words, for the NQ headroom fix: NQ's loop thread needs 62% of a core on ordinary
+  input, so a host slowdown of 1.35 to 1.6 times fills its queue
+  (`docs/queue-bursts-diagnosis-2026-10-06.md`).
+- "In the main thread" means this session writes it and dispatches no implementer. The other rules
+  stand: a spec with a contract, a measurement before any design, red before green, the gates.
+- It names no deploy. The deploy stays with the intel session, as the operator said.
+- The go doesn't lift a refusal by the safety classifier. The first step is a profile of the live
+  NQ process, and the classifier refused the read of that container on 2026-10-06. That goes back
+  to the operator.
+
+**Destination:** `tasks/nq-headroom-2026-10-06.md` (the spec and its STATUS).
+
+**A second message, the same sitting:** "ill go with your recommendation". I had offered four
+routes and recommended the first: profile the live NQ process before any change. So the operator
+went with a decision I recommended; it stays mine. The classifier refused the read again after
+that reply, so the commands go to the operator to run. Destination: the same spec, DECIDED and
+NEXT.
+
+## 2026-10-06, the intel redesign runs to its end
+
+Recorded 2026-10-06T11:22:04Z by session `booksmart-terminal-dd`.
+
+**The operator's words:** "you can proceed, new instructions are to finish the sprint
+completely". Before it the operator asked "whats L1?", and my answer listed the review (L1), the
+merge of `main` into the branch (L3), the merge into `main` (L4), the key (L6) and the deploy
+(L8) as the steps that each waited for a word.
+
+**My reading, which is mine:**
+
+- It replaces "pause before the review" of 05:34:10Z. There is no stop before L1.
+- It is the go for L1, for L4 and for L8, and for the full backend test run that the gates
+  after phase 6 and L3 hold. The harness had asked that this run wait for the operator's word.
+- The key at L6 is written by this session, on the operator's words of 2026-10-05 ("i give you
+  permission to edit the .env.prod", and "you have it, write it when needed"), as one line that
+  neither opens nor prints the file. The plan's text for L6 names the operator; those words
+  outrank it.
+- The go names no window for L8. The plan recommends the daily break when the bridge is in the
+  recreate set, so my default is the break of 2026-10-06, 21:00Z to 22:00Z, stated to the
+  operator in the reply. Another window is theirs to name.
+- It doesn't lift a STOP condition, a failing gate, or a blocker from the review. A stop of
+  the plan (a conflict at L3, a staged write at L5, a database recreate at L7) still comes back.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).

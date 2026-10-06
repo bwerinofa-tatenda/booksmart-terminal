@@ -53,7 +53,7 @@ class _TierState:
     """One tier's open bucket: its sizes, how many sources fed it, its flags."""
 
     __slots__ = (
-        "bucket", "diverged_sources", "flags", "levels", "mid_tick",
+        "bucket", "diverged_sources", "flags", "handed_up", "levels", "mid_tick",
         "seen_states", "sources",
     )
 
@@ -65,6 +65,7 @@ class _TierState:
         self.flags = 0
         self.mid_tick: int | None = None
         self.seen_states: list[SeedState] = []
+        self.handed_up = False
 
     def reset(self, bucket: int) -> None:
         """A-D4: cleared in whole at its own bucket close, never pruned."""
@@ -75,6 +76,51 @@ class _TierState:
         self.flags = 0
         self.mid_tick = None
         self.seen_states = []
+        self.handed_up = False
+
+    def add(self, keyed, mid_tick: int | None, flags: int, state: SeedState) -> None:
+        """Take one sample."""
+        levels = self.levels
+        for key, size in keyed.items():
+            levels[key] = levels.get(key, 0) + size
+        self.sources += 1
+        if flags & FLAG_DIVERGED:
+            self.diverged_sources += 1
+        self.flags |= flags & _MONOTONE_FLAGS
+        self.seen_states.append(state)
+        if mid_tick is not None:
+            # A-D25: the LAST contributing source's mid, not a mean. A
+            # mean of mids is a price that never traded.
+            self.mid_tick = mid_tick
+
+    def hand_up(self) -> _TierState:
+        """This bucket's totals for the tiers above, marked as given (D638).
+
+        A copy of the references, because ``reset`` rebinds them on this state
+        before the tiers above have read them.
+        """
+        self.handed_up = True
+        totals = _TierState()
+        totals.bucket = self.bucket
+        totals.levels = self.levels
+        totals.sources = self.sources
+        totals.diverged_sources = self.diverged_sources
+        totals.flags = self.flags
+        totals.mid_tick = self.mid_tick
+        totals.seen_states = self.seen_states
+        return totals
+
+    def absorb(self, totals: _TierState) -> None:
+        """Take a lower bucket's totals: every field ``add`` keeps, in one step."""
+        levels = self.levels
+        for key, total in totals.levels.items():
+            levels[key] = levels.get(key, 0) + total
+        self.sources += totals.sources
+        self.diverged_sources += totals.diverged_sources
+        self.flags |= totals.flags
+        self.seen_states.extend(totals.seen_states)
+        if totals.mid_tick is not None:
+            self.mid_tick = totals.mid_tick
 
 
 class ColumnSampler:
@@ -105,6 +151,11 @@ class ColumnSampler:
             raise ValueError(
                 f"HEATMAP_SAMPLE_INTERVAL_MS must divide 1000 exactly, got {interval_ms}. "
                 "Valid: 1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100, 125, 200, 250, 500, 1000."
+            )
+        # A tier-0 bucket is handed whole to ONE bucket of each tier above it.
+        if any(period % tiers[0] for period in tiers):
+            raise ValueError(
+                f"every tier period must be a multiple of the first, got {tiers}"
             )
         self._book = order_book
         self._tick_size = tick_size
@@ -162,7 +213,7 @@ class ColumnSampler:
     # -- introspection the tests and A4 use -------------------------------
 
     def accumulator(self, tier: int) -> dict[tuple[int, int], int]:
-        """The open bucket's accumulated sizes for one tier above 0."""
+        """One upper tier's open bucket, without what tier 0 still holds for it."""
         return self._states[tier].levels
 
     def sample(self, now_ms: int, *, emit: Callable[[bytes, int, int], None] | None = None) -> bytes:
@@ -339,19 +390,20 @@ class ColumnSampler:
     def _resolve_mid(self, levels, now_ms: int) -> int | None:
         """A-D10's chain. The first four links are the in-repo precedent."""
         bbo = self._book.get_bbo() if hasattr(self._book, "get_bbo") else None
-        bids = [price for price, side, *_ in levels if side == "BUY"]
-        asks = [price for price, side, *_ in levels if side == "SELL"]
 
         if bbo is not None and bbo.bid > 0 and bbo.ask > 0:
             mid = (bbo.bid + bbo.ask) / 2.0
-        elif bids and asks:
-            mid = (max(bids) + min(asks)) / 2.0
-        elif bids:
-            mid = max(bids)
-        elif asks:
-            mid = min(asks)
         else:
-            mid = None
+            bids = [price for price, side, *_ in levels if side == "BUY"]
+            asks = [price for price, side, *_ in levels if side == "SELL"]
+            if bids and asks:
+                mid = (max(bids) + min(asks)) / 2.0
+            elif bids:
+                mid = max(bids)
+            elif asks:
+                mid = min(asks)
+            else:
+                mid = None
 
         if mid is not None:
             tick = round(mid / self._tick_size)
@@ -415,44 +467,73 @@ class ColumnSampler:
         return ((now_ms // self._interval_ms) + 1) * self._interval_ms
 
     def _accumulate(self, now_ms, keyed, mid_tick, flags, state, emit) -> None:
+        """Feed tier 0 this sample, and the tiers above it once per tier-0 bucket.
+
+        Adding every sample to every tier was five passes over the book twenty
+        times a second, a quarter of NQ's loop thread (D638).
+        """
         epoch_s = now_ms // 1000
         first_failure: Exception | None = None
-        for tier in range(len(self._tiers)):
-            # Re-review codex MAJOR 1. The tiers share one loop, not one fate.
-            # The whole tier body is in the try, not the emit alone, so a
-            # failing tier keeps its pending row and the rollover retries it.
+        base_period = self._tiers[0]
+        base = self._states[0]
+        moved_past: _TierState | None = None
+        completed: _TierState | None = None
+        # True while the tiers above must take this sample themselves, because
+        # tier 0 dropped it or holds it in a bucket already handed up.
+        direct = True
+        # Re-review codex MAJOR 1. The tiers share one pass, not one fate. The
+        # whole tier body is in the try, not the emit alone, so a failing tier
+        # keeps its pending row and the rollover retries it.
+        try:
+            bucket = epoch_s // base_period
+            if base.bucket != bucket:
+                # A bucket moved past still emits at ITS OWN ts, short:
+                # A-D5's source_count and PARTIAL exist so one that lost its
+                # closing second is reported. A-D3 is the sources == 0 arm.
+                if base.sources > 0:
+                    # Handed up BEFORE the emit, so a store failure on tier 0
+                    # can't keep the bucket from the tiers above.
+                    if not base.handed_up:
+                        moved_past = base.hand_up()
+                    emit(
+                        self._pack_tier(base, 0, base_period),
+                        (base.bucket + 1) * base_period * 1000,
+                        0,
+                    )
+                base.reset(bucket)
+
+            direct = base.handed_up
+            base.add(keyed, mid_tick, flags, state)
+
+            if self._closes(now_ms, base_period):
+                if not base.handed_up:
+                    completed = base.hand_up()
+                emit(
+                    self._pack_tier(base, 0, base_period),
+                    (bucket + 1) * base_period * 1000,
+                    0,
+                )
+                base.reset(bucket + 1)
+        except Exception as exc:
+            first_failure = exc
+
+        for tier in range(1, len(self._tiers)):
             try:
                 period = self._tiers[tier]
-                bucket = epoch_s // period
                 tier_state = self._states[tier]
-                if tier_state.bucket != bucket:
-                    # A bucket moved past still emits at ITS OWN ts, short:
-                    # A-D5's source_count and PARTIAL exist so one that lost its
-                    # closing second is reported. A-D3 is the sources == 0 arm.
-                    if tier_state.sources > 0:
-                        emit(
-                            self._pack_tier(tier_state, tier, period),
-                            (tier_state.bucket + 1) * period * 1000,
-                            tier,
-                        )
-                    tier_state.reset(bucket)
-
-                for key, size in keyed.items():
-                    tier_state.levels[key] = tier_state.levels.get(key, 0) + size
-                tier_state.sources += 1
-                if flags & FLAG_DIVERGED:
-                    tier_state.diverged_sources += 1
-                tier_state.flags |= flags & _MONOTONE_FLAGS
-                tier_state.seen_states.append(state)
-                if mid_tick is not None:
-                    # A-D25: the LAST contributing source's mid, not a mean. A
-                    # mean of mids is a price that never traded.
-                    tier_state.mid_tick = mid_tick
-
-                # The bucket closes on its last SAMPLE, not its last second. The
-                # old (epoch_s + 1) % period == 0 asked once per second and so
-                # fired on all twenty samples of a 50 ms second.
-                if (now_ms % (period * 1000)) + self._interval_ms >= period * 1000:
+                if moved_past is not None:
+                    self._roll(
+                        tier_state, tier, period,
+                        moved_past.bucket * base_period // period, emit,
+                    )
+                    tier_state.absorb(moved_past)
+                bucket = epoch_s // period
+                self._roll(tier_state, tier, period, bucket, emit)
+                if direct:
+                    tier_state.add(keyed, mid_tick, flags, state)
+                if completed is not None:
+                    tier_state.absorb(completed)
+                if self._closes(now_ms, period):
                     emit(
                         self._pack_tier(tier_state, tier, period),
                         (bucket + 1) * period * 1000,
@@ -468,6 +549,25 @@ class ColumnSampler:
             # slot. Swallowing here would buy tier isolation at the price of an
             # invisible failure, which is the half of MAJOR 1 that did damage.
             raise first_failure
+
+    def _closes(self, now_ms: int, period: int) -> bool:
+        """Whether this is the last SAMPLE of its bucket, not its last second.
+
+        The old (epoch_s + 1) % period == 0 asked once per second and so fired
+        on all twenty samples of a 50 ms second.
+        """
+        return (now_ms % (period * 1000)) + self._interval_ms >= period * 1000
+
+    def _roll(self, tier_state: _TierState, tier: int, period: int, bucket: int, emit) -> None:
+        """Move a tier above 0 to ``bucket``, emitting the one it leaves, short."""
+        if tier_state.bucket != bucket:
+            if tier_state.sources > 0:
+                emit(
+                    self._pack_tier(tier_state, tier, period),
+                    (tier_state.bucket + 1) * period * 1000,
+                    tier,
+                )
+            tier_state.reset(bucket)
 
     def _pack_tier(self, tier_state: _TierState, tier: int, period: int) -> bytes:
         """A-D4's divisor and A-D25's header, in one place."""

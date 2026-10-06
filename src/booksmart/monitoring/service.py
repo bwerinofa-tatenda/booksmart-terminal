@@ -717,7 +717,7 @@ class MonitoringService:
                 if isinstance(status, dict) and "event_queue_depth" in status:
                     # Indicator-path backlog (#118): the recorder and the
                     # indicator feed hold separate NATS connections and only this
-                    # one buffers (50k slots). Exported for observation only.
+                    # one buffers (200k slots). Exported for observation only.
                     self._registry.set_gauge(
                         "feed.event_queue_depth",
                         float(status.get("event_queue_depth", 0)),

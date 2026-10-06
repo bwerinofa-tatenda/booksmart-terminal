@@ -87,7 +87,7 @@ def _orchestrator(*, mech_dimensions_enabled: bool, runtime: _StubRuntime):
 # ── The panel builder ────────────────────────────────────────────────────────
 
 
-def test_the_mech_panel_carries_all_seven_keys_on_an_empty_ctx():
+def test_the_mech_panel_carries_all_six_keys_on_an_empty_ctx():
     """The panel contract: every key present, a no-input key as a typed DEFER.
 
     ``classify_all`` omits keys with no input, which is right for the DIRECTIVE
@@ -101,7 +101,6 @@ def test_the_mech_panel_carries_all_seven_keys_on_an_empty_ctx():
         "svi",
         "cumulative_delta",
         "liquidity",
-        "volume_profile",
         "large_trades",
         "options",
         "candles",
@@ -122,7 +121,7 @@ def test_the_mech_panel_reports_zero_paid_calls():
 
     assert panel.invoked_keys == ()
     assert panel.cache_hit_keys == ()
-    assert len(panel.no_call_keys) == 7
+    assert len(panel.no_call_keys) == 6
 
 
 def test_a_raising_ladder_read_degrades_to_an_empty_ladder():
@@ -137,7 +136,7 @@ def test_a_raising_ladder_read_degrades_to_an_empty_ladder():
     assert ladder == {}
 
     panel = o._build_mech_panel({}, "cycle-1", ladder=ladder, now=_NOW)
-    assert len(panel.findings) == 7
+    assert len(panel.findings) == 6
 
 
 # ── The repealed guard ───────────────────────────────────────────────────────
@@ -194,7 +193,7 @@ def test_specialists_off_but_mech_on_builds_a_panel_without_the_llm(
 
     assert "panel" in seen, "the guard still short-circuited before the panel"
     assert rt.calls == 0, "an LLM panel fan-out survived"
-    assert len(seen["panel"].findings) == 7
+    assert len(seen["panel"].findings) == 6
 
 
 # ── council F18 / F19 — the accounting and the failure_class ─────────────────
@@ -226,10 +225,10 @@ def _answering_ctx() -> dict:
 def test_every_key_is_no_call_even_the_ones_that_answered():
     """F18 — ``no_call_keys`` is call accounting, not an outcome tally.
 
-    The test above passes on a ctx where all seven DEFER, so a rule that filtered
+    The test above passes on a ctx where all six DEFER, so a rule that filtered
     on ``degraded`` looked identical to the honest one. Here at least one
     classifier ANSWERS from its own input, and it still made no call: the three
-    tuples partition the panel's keys by cost and must sum to seven.
+    tuples partition the panel's keys by cost and must sum to six.
     """
     o = _orchestrator(mech_dimensions_enabled=True, runtime=_StubRuntime())
     panel = o._build_mech_panel(_answering_ctx(), "cycle-1", ladder={}, now=_NOW)
@@ -240,7 +239,7 @@ def test_every_key_is_no_call_even_the_ones_that_answered():
     assert set(panel.no_call_keys) == set(panel.findings)
     assert (
         len(panel.invoked_keys) + len(panel.cache_hit_keys) + len(panel.no_call_keys)
-        == 7
+        == 6
     ), "calls + cache hits + no-calls must account for every key"
 
 
@@ -256,11 +255,11 @@ def test_a_crashed_classifier_is_not_recorded_as_a_missing_input(monkeypatch):
     def _boom(ctx, ladder=None, now=None):
         raise RuntimeError("classifier exploded")
 
-    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
+    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "options", _boom)
     findings = mech_dimensions.classify_panel_findings(_answering_ctx(), {}, _NOW)
 
-    assert set(findings) == set(mech_dimensions.CLASSIFIERS), "still all seven"
-    crashed = findings["volume_profile"]
+    assert set(findings) == set(mech_dimensions.CLASSIFIERS), "still all six"
+    crashed = findings["options"]
     assert crashed.degraded is True
     assert crashed.failure_class == "classifier_error"
 
@@ -280,4 +279,4 @@ def test_a_crash_does_not_change_what_the_directive_sees():
     """
     from booksmart.ai import mech_dimensions
 
-    assert "volume_profile" not in mech_dimensions.classify_all({}, {}, _NOW)
+    assert "options" not in mech_dimensions.classify_all({}, {}, _NOW)
