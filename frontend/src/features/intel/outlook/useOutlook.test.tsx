@@ -252,7 +252,6 @@ describe('useOutlook', () => {
   });
 
   it('a rejected request reads the same way', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     const ds = defaultDs(REJECTED);
     const { result } = await renderDone(ds);
     await act(async () => {
@@ -275,7 +274,6 @@ describe('useOutlook', () => {
   });
 
   it('the next event clears a failed request', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     const ds = defaultDs(REJECTED);
     const { result } = await renderDone(ds);
     await act(async () => {
@@ -287,7 +285,6 @@ describe('useOutlook', () => {
   });
 
   it('a new request clears a failed request at the click', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     const ds = defaultDs(REJECTED);
     const { result } = await renderDone(ds);
     await act(async () => {
@@ -305,8 +302,10 @@ describe('useOutlook', () => {
   it('a second generate while one waits sends nothing', async () => {
     const ds = defaultDs(parked().reply);
     const { result } = await renderDone(ds);
-    result.current.generate('4h');
-    result.current.generate('30m');
+    act(() => {
+      result.current.generate('4h');
+      result.current.generate('30m');
+    });
     expect(ds.requests.filter((r) => r.action === 'generate_outlook')).toHaveLength(1);
     expect(result.current.generating).toBe('4h');
   });
