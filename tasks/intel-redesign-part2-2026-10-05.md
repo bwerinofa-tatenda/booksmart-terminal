@@ -6,9 +6,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** phase 1 is done and its gates pass; phase 2 is at step 2.3 of 15. The work is on
-  branch `intel-part2` in the worktree `D:\bs-worktrees\bs-intel-part2`, 17 commits over
-  `53e19be1`, not pushed and not merged. "Implementation record" below has the commits, the
+- **STATUS:** phases 1 and 2 are done and their gates pass; phase 3 is at step 3.1 of 11. The
+  work is on branch `intel-part2` in the worktree `D:\bs-worktrees\bs-intel-part2`, 31 commits
+  over `53e19be1`, not pushed and not merged. "Implementation record" below has the commits, the
   baselines, and the mutation results. The implementation has its go (operator,
   2026-10-06T05:34:10Z).
   This session writes the backend, phases 1 to 4, itself; the frontend, phases 5 and 6, goes to
@@ -35,9 +35,8 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-06T06:06:32Z (pasted), session `booksmart-terminal-dd`, at the end
-  of phase 1. The update before it was at 2026-10-06T05:34:23Z, with the operator's go and its
-  routing.
+- **LAST UPDATED:** 2026-10-06T06:25:21Z (pasted), session `booksmart-terminal-dd`, at the end
+  of phase 2. The update before it was at 2026-10-06T06:06:32Z, at the end of phase 1.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -107,11 +106,10 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - On `intel-part2`, phase 1 whole (steps 1.1 to 1.14, `13226953` to `4950fb46`) and phase 2
     as far as step 2.3 (`3898de1c`, `ee78df29`, `f0d145f3`). The table is in "Implementation
     record".
-- **NEXT:** step 2.1b, the capture, from the worktree's root in PowerShell: `python
-  tasks/outlook-capture-fixtures.py --app "C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime"
-  --as-of "2026-10-02 14:02:30+00"`. It reads the production database in a read-only
-  transaction through the application's own readers; it expects exit 0 and three files under
-  `tests/fixtures/outlook`, committed alone. Then step 2.4 R.
+- **NEXT:** step 3.2 G in the worktree: `OutlookRunCompleted` in `src/booksmart/core/types.py`
+  after `SignalUpdated`, and `src/booksmart/outlook/service.py` (a draft of it is in the worktree,
+  untracked). The check is `PYTHONPATH=src python -m pytest tests/outlook/test_outlook_service.py
+  -q`, which must print `10 passed`; then the four mutants of step 3.2, then step 3.3 R.
   Nothing runs outside the tree. A cold reader finds how far the backend got with `git -C
   D:/bs-worktrees/bs-intel-part2 log --oneline main..intel-part2`: each commit is one step of
   the plan, in the plan's order, so the next step is the one after the last commit.
@@ -388,11 +386,37 @@ Not measured yet: the frontend baselines that phases 5 and 6 need (`MockDataSour
 | `3898de1c` | 2.1a | `tasks/outlook-capture-fixtures.py` | |
 | `ee78df29` | 2.2 R | the prompt, validator, and model tests | |
 | `f0d145f3` | 2.3 G | `booksmart.outlook` with the three copied files | |
+| `3d44b824` | 2.1b | the three captured fixtures under `tests/fixtures/outlook` | |
+| `bc29f60e` | 2.4 R | the candle and fact-sheet tests | |
+| `4e494746` | 2.5 G | `candles.py`, `facts.py`, and `SheetInputs` | |
+| `271ebad6` | 2.6 R | the loader tests | |
+| `12cd14d9` | 2.7 G | `load_inputs` and `session_fields` | |
+| `655aff30` | 2.8 R | the schedule tests | |
+| `68fe7c1f` | 2.9 G | `src/booksmart/outlook/schedule.py` | |
+| `acec4610` | 2.10 R | the test of migration 0051 | |
+| `4d0b82de` | 2.11 G | `OutlookRunModel` and migration 0051 | 3 of 3 |
+| `88edba3d` | 2.12 R | the store tests | |
+| `a3118de7` | 2.13 G | `save_run` | 2 of 2 |
+| `6995c007` | 2.14 R | the prune-target test | |
+| `543ea09f` | 2.15 G | `outlook_runs` joins the pruned tables | 2 of 2 |
+| `3bd9cce9` | 3.1 R | the first ten service tests | |
 
 Every mutant was killed by the test the plan predicts; in step 1.12, mutant a was killed by two
-tests, the predicted one among them.
+tests, the predicted one among them. The plan lists no mutant for steps 2.5, 2.7, and 2.9.
 
-Three things differ from the plan's text, none in behaviour:
+The capture of step 2.1b ran with `--as-of "2026-10-02 14:02:30+00"` and exited 0 on the first
+try. The ported fact sheet renders the three captured sheets equal by character.
+
+These things differ from the plan's text, none in behaviour:
+
+- Step 2.4's candle test file has no fixture helper, because no test in it reads a fixture.
+- Step 2.5 puts `from typing import TYPE_CHECKING` in sorted position in `facts.py`, not where
+  the `.data` import was. `git diff --no-index -U0` against the application shows 19 hunks, all
+  at the sixteen places the plan names.
+- A red test that imports a module which doesn't exist yet can't have its imports sorted by
+  ruff, so the red commits of steps 2.4, 2.8, 2.12, and 3.1 carry `# noqa: I001` on one import
+  line. The green commit removes it.
+- Step 2.4 adds `strict=False` to one `zip`, for ruff's B905.
 
 - Step 1.9's red run shows 3 failures and not 2, because an existing test reads the same
   contract file. The cause is the one the plan states.
@@ -413,6 +437,14 @@ Run by this session in the worktree.
 | `python -m ruff check --no-cache src scripts tests` | clean, exit 0 | `f0d145f3` |
 | `npx tsc -b` in `frontend/` | exit 0 | `f0d145f3` |
 | `npx vitest run` in `frontend/` | 186 files, 2569 tests passed, exit 0 | `f0d145f3` |
+
+### Gates after phase 2
+
+| Gate | Result | At commit |
+|---|---|---|
+| `PYTHONPATH=src python -m pytest tests -q` | 9345 passed, 1 skipped, 26 deselected, exit 0 (93 more than phase 1) | `543ea09f` |
+| `python -m ruff check --no-cache src scripts tests` | clean, exit 0 | `543ea09f` |
+| `python scripts/comment_budget.py --range 4950fb46..HEAD` | exit 0; the copied files carry one budget line, `models.py:35` | `543ea09f` |
 
 ## The requests
 
