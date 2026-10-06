@@ -8,6 +8,8 @@ close stamp, its source count, its PARTIAL bit, and the mean size it carries.
 
 from __future__ import annotations
 
+import pytest
+
 from booksmart.feeds.rithmic.order_book import SeedState
 from booksmart.heatmap.column import (
     FLAG_DIVERGED,
@@ -321,6 +323,11 @@ def test_a_ladder_of_two_second_buckets_files_a_short_one_under_its_own_parent()
         "the short bucket belongs to the parent that closes at 16000, which "
         f"then holds seven of its eight seconds; got {rows.tier(1)}"
     )
+
+
+def test_a_ladder_the_first_period_does_not_divide_is_refused() -> None:
+    with pytest.raises(ValueError, match="multiple of the first"):
+        ColumnSampler(_Book(), tick_size=1.0, tiers=(2, 3))
 
 
 def test_a_late_tier_one_row_holds_its_own_bucket_and_nothing_after_it() -> None:
