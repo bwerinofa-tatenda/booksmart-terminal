@@ -321,6 +321,15 @@ ES/NQ alone. Audit per container, not per stack.
   currently is), and `--remove-orphans` (caddy is defined only in the overlay, so with the base file
   alone compose treats it as an orphan and would delete the running reverse proxy).
 
+- [ ] **This image holds the Intel page's bias, and the bias reads `OPENCODE_API_KEY`.** The
+  name must be in `.env.prod` before the containers are created, written as one line by a
+  targeted write that never opens or prints the file. That write stages a recreate of every
+  service that declares `env_file: .env.prod`, the bridge included, so read step L7 of
+  `tasks/intel-redesign-part2-plan-2026-10-05.md` before `up`: a dry run that shows
+  `Recreate` for `timescaledb` or `nats` is a stop. A deploy without the key is safe: each
+  bias run is stored as failed and nothing else changes, and the three products can be
+  recreated alone once the key is there.
+
 ## AFTER
 
 - [x] **T19 / #161 (`cc25aef`) — startup backfill should collapse from ~27 minutes to seconds.
@@ -685,3 +694,12 @@ ES/NQ alone. Audit per container, not per stack.
 
 - [ ] **Re-read the Telegram monitoring thread for the first few minutes.** Heartbeat and
   startup errors surface there before they surface anywhere queryable.
+
+- [ ] **The Intel page's bias: the key's name is in each product container, and each product's
+  first bias run is answered.** Step L9 of `tasks/intel-redesign-part2-plan-2026-10-05.md` has
+  the commands. Read the name `OPENCODE_API_KEY` in the three product containers through a
+  redaction, names only. Then read `booksmart_data.outlook_runs`: each product's first
+  scheduled `30m` row has `status` `answered`. A row with another status and an `error`
+  means the key or the route, not the page. A row is readable 150 s or more after a
+  half-hour close inside market hours, so after a deploy in the daily break the first one
+  follows the 18:30 New York close.
