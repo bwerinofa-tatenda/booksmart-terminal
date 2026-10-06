@@ -46,18 +46,21 @@ describe('CandlesCard', () => {
 
   describe('a cell shows the candle state, then the flow and the lean', () => {
     it('flat flow, no lean', () => {
+      draw();
       const fifteen = cell('15m');
       expect(fifteen).toHaveTextContent('SELLERS_LEAN');
       expect(fifteen).toHaveTextContent('· flat · ○ none');
     });
 
     it('flow with the move', () => {
+      draw();
       const thirty = cell('30m');
       expect(thirty).toHaveTextContent('SELLERS_IN_CONTROL');
       expect(thirty).toHaveTextContent('◆ with · ▼ down');
     });
 
     it('flow against the move', () => {
+      draw();
       const one = cell('1h');
       expect(one).toHaveTextContent('BUYERS_IN_CONTROL');
       expect(one).toHaveTextContent('◇ against · ▲ up');
@@ -78,9 +81,12 @@ describe('CandlesCard', () => {
     expect(cell('4h')).toHaveTextContent('STATE');
     expect(cell('1h')).not.toHaveTextContent('STATE');
     expect(cell('1d')).not.toHaveTextContent('STATE');
+    expect(cell('1h')).not.toHaveTextContent('H12');
+    expect(cell('1d')).not.toHaveTextContent('H12');
   });
 
   it('a missing word draws a dash', () => {
+    draw();
     expect(cell('4h')).toHaveTextContent('BALANCED');
     expect(cell('4h')).toHaveTextContent('— · —');
     expect(cell('1d')).toHaveTextContent('—');
