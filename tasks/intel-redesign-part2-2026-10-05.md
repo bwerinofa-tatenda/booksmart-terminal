@@ -188,12 +188,16 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - The commit that carries this line: the brief of leg 3b,
     `tasks/intel-part2-frontend-leg3b-brief-2026-10-06.md`, written and not dispatched, and
     this log.
-- **NEXT:** **running since 2026-10-06T11:41:05Z (pasted): the fix leg.**
-  `sonnet-implementer-high` on `tasks/intel-part2-review-fix-brief-2026-10-06.md`, five
-  fixes on the branch from `4705c47a`, report at
-  `D:\bs-worktrees\intel-part2-fix1-report.md`; whether it left anything is read with
-  `git -C D:\bs-worktrees\bs-intel-part2 log --oneline 4705c47a..HEAD`. The full backend
-  pytest run ended before it, at 11:40:41Z, with exit 0 ("Gates after phase 6").
+- **NEXT:** **running since 2026-10-06T11:46:46Z (pasted), two things at the branch's HEAD
+  `30c133ef`.** (a) All the gates, as one background task of this session: its output files
+  are `f1-tsc.txt`, `f1-vitest.txt`, `f1-lint.txt`, `f1-knip.txt`, `f1-legacy.txt`,
+  `f1-ruff.txt` and `f1-pytest.txt` in this session's scratchpad, and
+  `Get-Content <scratchpad>\f1-pytest.txt -Tail 1` shows whether it ended. (b) Round two of
+  the review, one `opus-code-reviewer` run over `4705c47a..30c133ef` alone, the seven fix
+  commits; it appends a section "Round two" to
+  `docs/intel-redesign-part2-code-review.md`, and
+  `git diff --stat -- docs/intel-redesign-part2-code-review.md` in the main tree shows
+  whether it wrote. The fix leg ended whole before them ("L1, the fix leg").
   The review is back ("L1, the code review"). After the fixes: the gates again, a second
   review round over the fix commits alone, the browser look, this session's
   `trace-to-request` pass, then L2 to L10. Its output is
@@ -1416,6 +1420,23 @@ ruling on each:
 The fix brief is `tasks/intel-part2-review-fix-brief-2026-10-06.md`. Its fix 4 is the 12
 knip entries of "Gates after phase 6". The review's three open questions go to the operator
 with the L9 report; none blocks the merge.
+
+### L1, the fix leg
+
+`sonnet-implementer-high` ran the brief from 11:41:05Z and ended whole with a clean tree at
+`30c133ef`. Its report is `D:\bs-worktrees\intel-part2-fix1-report.md`.
+
+| Fix | Commits | The leg's result |
+|---|---|---|
+| 1, the day row's label cell (B1) | `85f8623e` red, `b0cc3615` green | red failed with `expected 'itl-day' to be 'itl-lab'`; `CycleGrid.test.tsx` 15 passed |
+| 2, the `DEFER` assertion (m3) | `271c34a4` | the chip's text changed to `DEFERRED` makes the page test fail; the shared fixture is untouched |
+| 3, the comment's pointer (m5) | `2394d8e8` | the parenthesis alone is gone |
+| 4, the 12 exports | `a587ec68` | each name is used in its own file, so each lost only `export`; knip lists nothing under `src/features/intel` |
+| 5, the bias run's work off the loop (m1) | `4e1a0ec4` red, `30c133ef` green | both red tests failed on the loop's thread; `tests/outlook` 108 before and 110 after |
+
+The leg corrected one number of this log: knip's entries at `4705c47a` are 45 (1 file, 27
+exports, 17 types), not 46, and 33 after fix 4. This session's count had one line too many
+on each side, so `main` has 34.
 
 ## The requests
 
