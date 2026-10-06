@@ -11597,3 +11597,29 @@ routes and recommended the first: profile the live NQ process before any change.
 went with a decision I recommended; it stays mine. The classifier refused the read again after
 that reply, so the commands go to the operator to run. Destination: the same spec, DECIDED and
 NEXT.
+
+## 2026-10-06, the intel redesign runs to its end
+
+Recorded 2026-10-06T11:22:04Z by session `booksmart-terminal-dd`.
+
+**The operator's words:** "you can proceed, new instructions are to finish the sprint
+completely". Before it the operator asked "whats L1?", and my answer listed the review (L1), the
+merge of `main` into the branch (L3), the merge into `main` (L4), the key (L6) and the deploy
+(L8) as the steps that each waited for a word.
+
+**My reading, which is mine:**
+
+- It replaces "pause before the review" of 05:34:10Z. There is no stop before L1.
+- It is the go for L1, for L4 and for L8, and for the full backend test run that the gates
+  after phase 6 and L3 hold. The harness had asked that this run wait for the operator's word.
+- The key at L6 is written by this session, on the operator's words of 2026-10-05 ("i give you
+  permission to edit the .env.prod", and "you have it, write it when needed"), as one line that
+  neither opens nor prints the file. The plan's text for L6 names the operator; those words
+  outrank it.
+- The go names no window for L8. The plan recommends the daily break when the bridge is in the
+  recreate set, so my default is the break of 2026-10-06, 21:00Z to 22:00Z, stated to the
+  operator in the reply. Another window is theirs to name.
+- It doesn't lift a STOP condition, a failing gate, or a blocker from the review. A stop of
+  the plan (a conflict at L3, a staged write at L5, a database recreate at L7) still comes back.
+
+**Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED).

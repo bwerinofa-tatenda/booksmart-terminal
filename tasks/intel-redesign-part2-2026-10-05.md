@@ -233,7 +233,13 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     `leg5b-out.txt` in this session's scratchpad.
   - **Whether it left anything:** `git -C D:/bs-worktrees/bs-intel-part2 log --oneline
     c9a05360..HEAD` with `git status --porcelain` beside it, and `Get-Process opencode`.
-  - **After it:** as written for leg 5 below.
+  - **After it:** as written for leg 5 below, except its last sentence. **There is no stop
+    before L1 any more**: at about 11:21Z the operator ruled "you can proceed, new
+    instructions are to finish the sprint completely" (in the register, with this session's
+    reading). So after the gates and the look at the page, L1 to L10 run in the plan's order.
+    The full backend test run is part of the gates again. The key at L6 is written by this
+    session. The window for L8 defaults to the daily break of 2026-10-06, 21:00Z to 22:00Z,
+    unless the operator names another. A stop of the plan still comes back to the operator.
 
   The bullets below are the record of leg 5's dispatch:
   - **Leg 5, what it is:** `opencode run -m opencode-go/glm-5.3-flash --variant max --agent
