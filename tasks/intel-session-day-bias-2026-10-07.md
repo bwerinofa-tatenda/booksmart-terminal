@@ -261,3 +261,8 @@ Coding decisions, mine:
    back; the operator may change them.
 3. Notifications for a session or day bias change. The notifier's frame list is the desktop task's
    (`frontend/src/store/notifications.ts:27`); not built here.
+4. The 4H frame's candle-relation sentences name the wrong candles in four cases of nine. Found
+   here, outside the CONTRACT, not fixed: D641 in `docs/work-inventory.md` has the cause, the
+   change and its trigger.
+5. Nobody has looked at the card in a browser. The four buttons fit by the stylesheet (the card's
+   head wraps), which is a reading of the CSS and not a look.
