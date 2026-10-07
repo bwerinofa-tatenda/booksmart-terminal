@@ -43,7 +43,7 @@ SETTLE_S = 150  # a candle counts as closed this long after its end, so its last
 FLAT_FLOW_SHARE = 0.02  # same flat line as the candle model's FLOW_FLAT
 BOOK_BALANCE_RATIO = 1.5
 PRINTS_MIN_COUNT = 3
-PRINTS_MIN_NET_SHARE = 0.20
+PRINTS_MIN_NET_SHARE = 0.33  # the large-trades study's lean share (D642)
 NEAREST_ZONES = 3
 
 
@@ -554,8 +554,18 @@ def _prints_net(ctx: Context, sel: list, where: str) -> None:
         lean,
         f"Large prints (single trades of {thr} contracts or more) {where}: "
         f"{len(bn)} buyer-initiated for {bv} contracts, {len(sn)} seller-initiated "
-        f"for {sv_} contracts, net {_signed(net)}.",
+        f"for {sv_} contracts, net {_signed(net)}."
+        f"{_position(ctx, 'buys', bn, bv, 1)}{_position(ctx, 'sells', sn, sv_, -1)}",
     )
+
+
+def _position(ctx: Context, name: str, side: list, volume: int, sign: int) -> str:
+    """One side's volume-weighted average price and whether it is in profit at the last price."""
+    if not volume:
+        return ""
+    average = sum(float(p["price"]) * int(p["trade_volume"]) for p in side) / volume
+    held = "in profit" if (ctx.price - average) * sign >= 0 else "out of profit"
+    return f" Large {name} average {_px(average, ctx.d)}, {held} at the last price."
 
 
 def _prints_clusters(ctx: Context, prints: list) -> None:
