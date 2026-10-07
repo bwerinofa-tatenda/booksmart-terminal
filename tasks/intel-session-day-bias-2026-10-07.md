@@ -1,8 +1,8 @@
 # Session and day frames on the Intel BIAS card (2026-10-07)
 
-STATUS: in progress. The backend and the frontend are committed, red then green, and every gate in
-the CONTRACT passes. The close steps are left. Nothing is deployed and the go names no deploy.
-LAST UPDATED: 2026-10-07T13:01:53Z
+STATUS: implemented and pushed; waiting for the operator. Every gate in the CONTRACT passes.
+Nothing is deployed and the go names no deploy.
+LAST UPDATED: 2026-10-07T13:13:42Z
 DONE:
 - `56122271` the ruling, in `tasks/operator-rulings.md`.
 - `9fca611b` the plan.
@@ -31,10 +31,16 @@ DONE:
   two hours past a New York open with no run and the card rightly called that open late. Its
   clock is now inside London.
 - The full backend suite at `8a3e72e5`: 9,597 passed, 1 skipped, 26 deselected, exit 0.
-NEXT: the close. `python -m ruff check --no-cache src scripts tests`; a `Dnnn` row in
-`docs/work-inventory.md` for the feature and a row with a trigger for the 4H relation wording
-(`## OPEN`); `graphify update .`; `trace-to-request`; `git status --short -- config skills
-frontend/dist deploy` must print nothing; then push.
+- The close: ruff clean at `b321c1a6`; D640 (the feature) and D641 (the 4H relation wording) in
+  `973386e2`; `git status --short -- config skills frontend/dist deploy` printed nothing;
+  `trace-to-request` over the nine commits found nothing missing and nothing unasked, and one
+  reading to confirm with the operator: a session run at an open reads the session that just
+  closed to give the bias for the one that opened. `graphify update .` was started and ran past
+  600 s; its result isn't read.
+NEXT: nothing runs without the operator's word. On that word, dispatch `opus-code-reviewer` over
+`6f5b1b04..b321c1a6` (scope: `src/booksmart/outlook/`, `src/booksmart/websocket/server.py`,
+`frontend/src/features/intel/`), report to `docs/intel-session-day-bias-code-review-2026-10-07.md`;
+the deploy is `scripts/deploy.ps1`, after the review's fixes.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
 that the operator went with (`tasks/operator-rulings.md`, 2026-10-07); they stay mine. The rest are
 coding decisions I took for this task.
