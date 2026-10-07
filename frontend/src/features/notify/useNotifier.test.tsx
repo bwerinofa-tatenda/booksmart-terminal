@@ -117,7 +117,7 @@ describe('the notifier in the shell', () => {
     });
     // Paged as the server pages: a request gets only the rows older than the cursor it sends.
     let rows = [answer(1, 'LONG')];
-    ds.setHistoryReply('outlook_runs', (params) => ({
+    ds.setHistoryReply('outlook_runs', (params: Record<string, unknown> | undefined) => ({
       rows: rows.filter((r) => r.generated_at < Number(params?.before)),
     }));
     mount({ enabled: true, products: { gc: true, es: false, nq: true } });
@@ -146,7 +146,7 @@ describe('the notifier in the shell', () => {
       model: 'm',
     });
     let rows = [answer(1, 'LONG')];
-    ds.setHistoryReply('outlook_runs', (params) => ({
+    ds.setHistoryReply('outlook_runs', (params: Record<string, unknown> | undefined) => ({
       rows: rows.filter((r) => r.generated_at < Number(params?.before)),
     }));
     const allOff = { '30m': false, '4h': false, session: false, day: false };

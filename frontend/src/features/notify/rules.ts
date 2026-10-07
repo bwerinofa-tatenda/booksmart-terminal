@@ -6,11 +6,16 @@
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { fmtDeltaFull, fmtPrice } from '../../products/format';
 import type { ProductId } from '../../products/registry';
-import type { NewsImpact, NotificationSettings, NotifyFrame } from '../../store/notifications';
+import {
+  NOTIFY_FRAMES,
+  type NewsImpact,
+  type NotificationSettings,
+  type NotifyFrame,
+} from '../../store/notifications';
 import type { ContractEventType } from '../../types/events';
-import { nyHm } from '../intel/intelTime';
+import { nyHm, sessionNameAt } from '../intel/intelTime';
 import type { OutlookRunLean } from '../intel/outlook/outlookRun';
-import { PERMISSION_HEADS, frameLabel } from '../intel/wording';
+import { PERMISSION_HEADS, frameLabel, sessionTitle } from '../intel/wording';
 import type { TapeEvent, TapeKind } from '../orderflow/tapeEvent';
 
 export interface Alert {
@@ -34,7 +39,9 @@ export const TAPE_WIRE: Readonly<Record<TapeNotifyKind, TapeKind>> = {
 
 /** Whether a product's stored bias answers are worth reading at all. */
 export function wantsBias(settings: NotificationSettings, product: ProductId): boolean {
-  return settings.kinds.bias && settings.products[product];
+  return (
+    settings.kinds.bias && settings.products[product] && NOTIFY_FRAMES.some((f) => settings.biasFrames[f])
+  );
 }
 
 function wantsNews(settings: NotificationSettings): boolean {
@@ -239,6 +246,7 @@ export function impactPasses(impact: number | null, level: NewsImpact): boolean 
 
 export type BiasPermission = NonNullable<OutlookRunLean['permission']>;
 
+/** `sessionAtS` is an instant inside the session a session answer is about; other frames ignore it. */
 export function biasAlert(
   product: ProductId,
   frame: NotifyFrame,
@@ -246,9 +254,11 @@ export function biasAlert(
   from: BiasPermission,
   asOfS: number,
   confidence: OutlookRunLean['confidence'],
+  sessionAtS: number,
 ): Alert {
+  const head = frame === 'session' ? sessionTitle(sessionNameAt(sessionAtS)) : frameLabel(frame);
   return {
-    title: `${product.toUpperCase()} ${frameLabel(frame)} bias · ${PERMISSION_HEADS[permission]}`,
+    title: `${product.toUpperCase()} ${head} bias · ${PERMISSION_HEADS[permission]}`,
     body: parts(
       `Turned from ${PERMISSION_HEADS[from]}`,
       `${nyHm(asOfS)} NY`,

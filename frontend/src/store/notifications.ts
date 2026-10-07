@@ -1,10 +1,11 @@
 /**
  * Notification settings, persisted (`bs.notifications.v1`) and mirrored into the
- * server `ui.v1` blob by `settingsSync`.
+ * server `ui.v1` blob by `settingsSync`, all but the master switch.
  *
- * Off by default: a notification is an interruption the trader asks for. Every
- * field is coerced on the way in, because the same value arrives from localStorage
- * and from the server blob, and junk in either must not reach the notifier.
+ * Off by default: a notification is an interruption the trader asks for, on the
+ * device they ask on (D643). Every field is coerced on the way in, because the same
+ * value arrives from localStorage and from the server blob, and junk in either must
+ * not reach the notifier.
  */
 
 import { create } from 'zustand';
@@ -24,7 +25,7 @@ const NOTIFY_KINDS = [
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 
-export const NOTIFY_FRAMES = ['30m', '4h'] as const;
+export const NOTIFY_FRAMES = ['30m', '4h', 'session', 'day'] as const;
 export type NotifyFrame = (typeof NOTIFY_FRAMES)[number];
 
 const NEWS_IMPACTS = ['high', 'medium'] as const;
@@ -55,6 +56,30 @@ export interface NotificationSettings {
   focusMode: FocusMode;
 }
 
+/** What travels in the server blob: every choice but the master switch. */
+export type SharedNotificationSettings = Omit<NotificationSettings, 'enabled'>;
+
+export function sharedNotifications(s: NotificationSettings): SharedNotificationSettings {
+  return {
+    products: s.products,
+    kinds: s.kinds,
+    biasFrames: s.biasFrames,
+    newsImpact: s.newsImpact,
+    newsLeadMin: s.newsLeadMin,
+    largeTradeMin: s.largeTradeMin,
+    gapS: s.gapS,
+    sound: s.sound,
+    focusMode: s.focusMode,
+  };
+}
+
+/** Whether two values differ in what travels. By reference: `set` keeps an untouched field's own. */
+export function sharedNotificationsDiffer(a: NotificationSettings, b: NotificationSettings): boolean {
+  const x = sharedNotifications(a);
+  const y = sharedNotifications(b);
+  return (Object.keys(x) as (keyof SharedNotificationSettings)[]).some((k) => x[k] !== y[k]);
+}
+
 function perProduct<T>(value: T): Record<ProductId, T> {
   const out = {} as Record<ProductId, T>;
   for (const p of PRODUCTS) out[p.id] = value;
@@ -74,7 +99,7 @@ export const NOTIFICATION_DEFAULTS: NotificationSettings = {
     reaction: false,
     stackPull: false,
   },
-  biasFrames: { '30m': true, '4h': true },
+  biasFrames: { '30m': true, '4h': true, session: true, day: true },
   newsImpact: 'high',
   newsLeadMin: 5,
   largeTradeMin: perProduct(0),
