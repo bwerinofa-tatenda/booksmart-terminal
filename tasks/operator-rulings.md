@@ -11808,6 +11808,50 @@ questions that open the message rule nothing; they are answered in the destinati
 **Destination:** `tasks/large-trades-study-2026-10-07.md` (the two answers, the proposed design,
 OPEN).
 
+## 2026-10-07, the large trades study is built now, in the main thread, with four windows
+
+Recorded 2026-10-07T11:36:11Z by the session that builds it.
+
+<!-- vale off -->
+**The operator's words:** "1. recommendation 2. 30, 1hr, 4hr and session work fine as time
+windows(I added 1 hour from the windows you had listed) 3. recommendation 4. recommendation. the
+focus is on implementation so im going to implement this directly in this session on xhigh -
+correct me if im wrong but that means the planner may not be necessary"
+<!-- vale on -->
+
+It answers the four decisions O1 to O4 of `tasks/large-trades-study-2026-10-07.md`.
+
+What is ruled:
+
+- **The windows are 30 minutes, 1 hour, 4 hours and the session, the same for all three
+  products.** The 1-hour window is the operator's addition to the three I listed.
+- **A go in words for product code**: the windowed study replaces the present large-trades rule.
+- **The route for this task is the main thread, this session, at xhigh**, with no planner
+  dispatch. It is a route for this task and it changes no standing routing.
+
+**The operator went with three recommendations I made; they stay mine (D298):**
+
+- O1: a net lean votes without a follow-through, and the vote's thresholds are set first by a
+  read-only measurement of stored prints against forward price, reported by time of day (ruling
+  2026-09-24), before the vote goes live.
+- O3: the ABSORBED state is replaced by the position measure (the average price of the large buys
+  and of the large sells against the last price).
+- O4: the state names are QUIET, ONE_SIDED, LEANING and BALANCED, with the side in the bias.
+
+**My readings, recorded as mine (D298):**
+
+- "The planner may not be necessary" is right for the dispatch and not for the artifact. No
+  planner agent runs; the plan's CONTRACT, Premises and red tests are still written, by this
+  session, in the destination file.
+- The go names no deploy. The classifier is image code, so the change reaches the running system
+  only through `scripts/deploy.ps1`, which waits for its own word.
+- "On xhigh" names this session's effort; nothing is dispatched, so no leg inherits it.
+- Direct implementation doesn't waive red before green, the mutation routine on the signal path,
+  or the gates. A review need check is still owed and is recorded in the plan's DECIDED.
+- The work runs in its own worktree, so a deploy from another session can't ship it half-built.
+
+**Destination:** `tasks/large-trades-study-2026-10-07.md` (CONTRACT, Premises, DECIDED).
+
 ## 2026-10-07, the BIAS card gains a session frame and a day frame, built in the main thread
 
 Recorded 2026-10-07T11:52:23Z by the session that builds it. The three messages were given earlier

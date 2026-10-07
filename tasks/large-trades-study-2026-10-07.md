@@ -1,16 +1,71 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
-STATUS: diagnosis complete and measured; a design is proposed and waits on four operator decisions.
-No plan written, no product code touched.
-LAST UPDATED: 2026-10-07T11:25:36Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
-DONE: this note. Revision read: `44c145c5` (`git rev-parse HEAD`); every `file:line` is against it.
-NEXT: on the operator's answers to OPEN, dispatch `opus-planner-xhigh` (five surfaces: the tracker's
-store, the classifier, the contract and directive, the Intel card, and the measurement, so four or
-more phases) with this file as its input. Product code waits for a go in words after the plan.
-DECIDED: nothing yet. The design below is my proposal (D298), not a ruling.
-OPEN: O1 to O4 at the end. All four are the operator's.
+STATUS: plan written and frozen; implementation starts. No product code yet.
+LAST UPDATED: 2026-10-07T11:54:01Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
+DONE:
+- `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
+- The plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second ruling, in
+  the commit that carries this line (`git log --oneline -1 -- tasks/large-trades-study-2026-10-07.md`).
+NEXT: step S0. `git worktree add -b large-trades-study D:/bs-worktrees/bs-large-trades <the commit
+above>`, then the baseline in that worktree: `PYTHONPATH=src python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`, counts written under S0 below.
+DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
+O2 and the route are the operator's.
+OPEN: see `## Open`.
 
-## The request
+## CONTRACT
+
+**FROZEN:** 2026-10-07
+
+Deliverables:
+
+1. **A windowed study of the large prints**: a pure module that takes the prints of the last 24
+   hours and returns, for each of four windows (30 minutes, 1 hour, 4 hours, and the session since
+   18:00 New York), measures 1 to 8 of the design: count and rate, volume and net, size, recency,
+   sequence, change against the window before, position against the last price, and bursts.
+2. **A print store in the tracker that is bounded by time**, that a reset doesn't empty, and that a
+   restart reseeds by time from `public.large_trade_alerts`. The last-10 list stays for its other
+   readers.
+3. **The classifier reads the study.** Its states are QUIET, ONE_SIDED, LEANING and BALANCED, and
+   the bias is the vote. A lean votes its side only at or above a floor on the number of prints, and
+   only when that side's prints are in profit at the last price. The one-line sentence is built from
+   the measures. Follow-through and the absorption join no longer gate the read.
+4. **The contract and the directive follow**: the state enum and its defer state, an evidence
+   sentence per state, and the three directive rules that named ABSORBED, CLIMAX, or TWO_SIDED.
+5. **The study's numbers are stored with the finding**, in `cells`, so a read can be audited from
+   the database.
+6. **A read-only measurement**, run before the branch is merged: the vote against forward price on
+   the stored prints, pooled and by time, under the rules in "The measurement" below, which are
+   written before any number exists. It sets the two thresholds.
+7. **The records**: the ruling, this plan, one `Dnnn` row for the behaviour change, and a row for
+   each thing found and left.
+
+Done is decided by:
+
+- Each new behaviour has a red test committed on its own before the code that passes it.
+- The mutation routine on the tests that guard the vote: each guard mutated at the classifier's
+  returned finding, killed, reverted, and reported in this file.
+- `PYTHONPATH=src python -m pytest tests -q` shows no failure that the baseline doesn't have, and
+  `python -m ruff check --no-cache src scripts tests` is clean.
+- `npx tsc -b` and `npx vitest run` in `frontend/` show no new failure, if a frontend file changed.
+- The measurement's report is in this file with the command that produced it, and the two defaults
+  in `LargeTradeConfig` equal the pair its rule selects.
+- `git status --short -- config skills frontend/dist` is empty in the main tree when the work ends.
+
+Anti-goals:
+
+- No deploy. The vote reaches the running system only through `scripts/deploy.ps1`, on the
+  operator's word.
+- No write under `config/` or `skills/`, and no new key in any template yaml.
+- No change to the follow-through alerts: their bus event, their table, their history lines.
+- No change to the alert floor, or to what counts as a large print.
+- No baseline against past sessions (measure 9).
+- No new card layout on the Intel page.
+- No threshold chosen by looking at the holdout half.
+- No read, copy or print of `.env.prod` or `.env.staging`.
+- No change to a database schema, to the bridge, or to `BaseFeed`.
+
+## The requests
 
 <!-- vale off -->
 > for the large trades specialist: why is it always 2 sided, and why is the measure for one sided
@@ -21,7 +76,225 @@ OPEN: O1 to O4 at the end. All four are the operator's.
 > over the last x time period is x meaning y, or that the large buys are more freaquent than large
 > sells etc. to be clear we need a better analysis capability from this specialist. im sure you can
 > extend it from the examples i gave above
+
+> 1. recommendation 2. 30, 1hr, 4hr and session work fine as time windows(I added 1 hour from the
+> windows you had listed) 3. recommendation 4. recommendation. the focus is on implementation so im
+> going to implement this directly in this session on xhigh - correct me if im wrong but that means
+> the planner may not be necessary
 <!-- vale on -->
+
+## Premises
+
+| # | Claim | Label | Evidence | Date |
+|---|---|---|---|---|
+| 1 | Every LARGE-PRINTS read of the last 14 days came from the mechanical classifier | measured | Q1: all 742 rows carry provider `mech`, model `mech-dimensions-v1` | 2026-10-07 |
+| 2 | The dimension voted a direction in 3 of those 742 reads (ABSORBED 3, CONTINUATION 0, CLIMAX 0) | measured | Q1 | 2026-10-07 |
+| 3 | The classifier's input is the last 10 prints, with no age limit | observed | `src/booksmart/indicators/large_trades/tracker.py:53`, `deque(maxlen=self.config.recent_alert_limit)`; `config.py`, `recent_alert_limit: int = 10` | 2026-10-07 |
+| 4 | `reset_session()` empties that list, and it is called on a roll, at the daily boundary, and on a reconnect or feed gap | observed | `tracker.py:67-76`; `Grep "large_trades.reset_session" src/booksmart/main.py` returns three call sites, in `_on_instrument_change`, `reset_delta_session` and `reset_market_runtime_state` | 2026-10-07 |
+| 5 | A restart reseeds the newest 10 alerts only | observed | `src/booksmart/backfill/seeder.py`, `_seed_large_trades`: `.order_by(ts.desc()).limit(10)` | 2026-10-07 |
+| 6 | A template yaml key the loader doesn't know raises at load | observed | `src/booksmart/products/templates.py:295-309`, `_section` | 2026-10-07 |
+| 7 | A key added to a template ahead of the image would crash the three products at their next process start | mechanism | follows from row 6 and from `./config:/app/config` being a live bind mount (AGENTS.md, "Premise traps") | 2026-10-07 |
+| 8 | A finding's vote is its bias, at weight 1.0; a degraded or NEUTRAL finding casts none | observed | `src/booksmart/ai/specialists/fusion.py`, `_bias_sign` and `fuse_panel` | 2026-10-07 |
+| 9 | The cells a mechanical run builds are stored in `staging_specialist_findings.cells` and served to the page | observed | `src/booksmart/ai/specialist_cells.py:53`; `src/booksmart/ai/orchestrator.py:2736-2743`; `src/booksmart/websocket/history_api.py:741` | 2026-10-07 |
+| 10 | The session opens at 18:00 New York, and `day_bounds(trading_day(now))` returns its start in UTC | observed | `src/booksmart/indicators/liquidity/session_references.py`, `SESSION_START`, `trading_day`, `day_bounds` | 2026-10-07 |
+| 11 | The stored prints at the current floors cover 13 to 46 session days per contract: ESU6 8,808 prints in 36 days, ESZ6 7,254 in 13, NQU6 5,436 in 43, NQZ6 2,603 in 13, GCQ6 577 in 24, GCZ6 1,796 in 46 | measured | Q3 | 2026-10-07 |
+| 12 | A minute bar exists 60 minutes after 93% to 98% of those prints (ESU6 8,158 of 8,808; GCQ6 556 of 577) | measured | Q4 | 2026-10-07 |
+| 13 | `_eval_large_trade` runs only for a directive trigger of type `LARGE_TRADE`, and the mechanical directive emits none | observed | `src/booksmart/signals/bias_tracker.py:521,692`; `Grep "LARGE_TRADE" src/booksmart/ai/mech_directive.py` returns nothing, where a rule that emitted the trigger would return its line | 2026-10-07 |
+| 14 | In the directive, rule R7 caps conviction at WEAK and blocks a continuation | observed | `src/booksmart/ai/mech_directive.py:717-718`, `:921` | 2026-10-07 |
+| 15 | R7's large-trades clause was true in all 742 reads, and the reversal counter's large-trades arm was true in at most 3 | measured | Q1: no read was CONTINUATION or CLIMAX, the two states outside R7's set; 3 reads were ABSORBED | 2026-10-07 |
+| 16 | The frontend names the old states only in its mock data and its test fixtures | measured | `Grep "CONTINUATION\|ABSORBED\|CLIMAX\|TWO_SIDED" frontend/src`, re-run in the worktree at step S5 | 2026-10-07 |
+| 17 | The highest decision number is D639 | measured | `grep -o '\*\*D[0-9]\{3,4\}\*\*' docs/work-inventory.md \| sort` at `a3754434`; re-read immediately before the row is added | 2026-10-07 |
+| 18 | The lean of the large prints predicts forward price | not measured | step S6 measures it; see OPEN | |
+| 19 | A stored sentence of two clauses fits the `one_line` column | not measured | step S4 reads the model's column type before the sentence builder is written | |
+
+## DECIDED
+
+Attribution (D298). On O1, O3 and O4 the operator went with a decision I recommended; those stay
+mine. O2 and the route are the operator's own.
+
+| # | Decision | Whose | Reason |
+|---|---|---|---|
+| O1 | A net lean votes without follow-through. Its two thresholds are set by the measurement before the branch is merged | mine, taken | the operator's "1. recommendation" |
+| O2 | Four windows for all three products: 30 minutes, 1 hour, 4 hours, session | the operator's | "30, 1hr, 4hr and session"; the 1-hour window is their addition |
+| O3 | ABSORBED is replaced by measure 7, the position of each side's prints against the last price | mine, taken | "3. recommendation" |
+| O4 | States QUIET, ONE_SIDED, LEANING, BALANCED; the side is carried by the bias | mine, taken | "4. recommendation" |
+| R | The work runs in the main thread of this session, with no planner dispatch, for this task only | the operator's | "im going to implement this directly in this session on xhigh" |
+
+Working choices, all mine:
+
+1. **The store.** The tracker keeps every print for 24 hours in a list pruned by age. 24 hours
+   covers the session window (23 hours at most) and the window before the 4-hour one.
+   `reset_session()` doesn't clear it: a print is a fact about the tape, and the three resets of
+   Premise 4 would otherwise empty a 4-hour window on every reconnect. A roll needs no clearing,
+   because `get_state` already filters by contract.
+2. **The deciding window** is the first of 30 minutes, 1 hour, 4 hours, and session that holds at
+   least `study_min_prints` prints. With none, it is the first that holds any print. With none of
+   those, the state is QUIET.
+3. **The state** comes from the deciding window: every print on one side is ONE_SIDED; both sides
+   with the net at or above `study_lean_share` of the volume is LEANING; otherwise BALANCED.
+4. **The vote.** The bias is the lean's side when three things hold: the state is ONE_SIDED or
+   LEANING, the window holds at least `study_min_prints` prints, and that side is in profit. For
+   buyers that means the last price is at or above the average price of the large buys; for sellers,
+   at or below the average price of the large sells. Otherwise the bias is NEUTRAL and the sentence still names
+   the side. This is how measure 7 takes over the job follow-through had, which was to ask whether
+   the aggression was paid. A lean that is out of profit doesn't vote the other way: ABSORBED did,
+   and an inversion isn't adopted without a measurement of its own.
+5. **Thresholds live in `LargeTradeConfig`** as `study_min_prints` and `study_lean_share`, one pair
+   for all three products, and travel to the classifier inside the study, the way
+   `threshold_contracts` travels today. No yaml key is added (Premises 6 and 7).
+6. **The directive keeps its effective behaviour.** The large-trades arm leaves the reversal counter
+   and the squeeze watch, where it was true in at most 3 of 742 reads, and R7 loses its large-trades
+   clause, which was true in all 742 (Premise 15). The alternative, where a voting lean lifts R7's
+   cap and a lean out of profit counts toward a reversal, would make the directive more active on
+   nothing measured. It becomes a work-inventory row whose trigger is the measurement's result.
+7. **The Intel card is not redesigned.** The sentence shows on the existing card and the windows are
+   stored in `cells`. A long card with a row per window is a design for the operator; the frontend
+   change here is the mock's state list and the fixtures.
+8. **The skill prompt `skills/specialists/large_trades.md` is left alone.** The LLM path produced
+   none of the 742 reads, the file is on a live mount, and its old state names now fail closed as a
+   DEFER. A row records it.
+9. **`_eval_large_trade` gets a row, not a change** (Premise 13: it is dormant).
+   `_check_large_trades` keeps reading the newest of the last 10; its age question was already put
+   to the operator in `tasks/large-trade-eviction-signal-path-2026-10-04.md` and stays there.
+10. **Review need check: needed.** The change reaches the running system through the vote and the
+    fusion. One `opus-code-reviewer` run covers the branch before it is merged, scoped to the
+    changed files and their direct callers.
+11. **The merge.** The branch is merged to `main` after the review's fixes and the measurement,
+    unless the holdout shows the vote pointing the wrong way (rule M7 below). In that case the
+    branch stays unmerged and the result goes to the operator first.
+
+## Steps
+
+Each step is a red commit, then a green commit, in the worktree. Tests assert through the seam: a
+returned study, a returned finding, a returned state dict. STATUS is updated at each commit.
+
+### S0. Worktree and baseline
+
+`D:/bs-worktrees/bs-large-trades`, branch `large-trades-study`. Record the baseline counts of the
+two gates here before any edit. A test that already fails is a STOP condition.
+
+### S1. The study module
+
+- File: `src/booksmart/indicators/large_trades/study.py`, new. One public function that takes the
+  prints, `now`, the session start, the last price, the floor, the two thresholds and the burst gap,
+  and returns a plain dict: the four windows in order, each with the measures of deliverable 1, and
+  the recency and sequence facts that don't belong to one window.
+- Red: `tests/test_large_trade_study.py`. Prints placed either side of each window's edge; the
+  assertions are on the returned counts, volumes, net, net share, largest print, average prices,
+  run, change, and bursts. It must fail on the import of a module that doesn't exist.
+- Check: `PYTHONPATH=src python -m pytest tests/test_large_trade_study.py -q`.
+
+### S2. The tracker's store and the reseed
+
+- Files: `tracker.py` (`on_trade`, `seed_recent_alerts`, `get_state`, `set_threshold_contracts`),
+  `config.py` in the same package (the two thresholds), `src/booksmart/config.py` and
+  `products/templates.py` only as far as the loader needs, `backfill/seeder.py`
+  (`_seed_large_trades` selects by time, oldest first).
+- Red, on `get_state(now=...)`'s returned `study`: a print followed by ten newer ones is still
+  counted in its window; `reset_session()` leaves the study's counts unchanged; a print older than
+  24 hours is gone; a threshold update keeps the prints and the two study thresholds. On the seeder:
+  twelve stored alerts inside 24 hours and one outside give a study that counts twelve.
+- The assertion that must fail first: the study key is absent from `get_state`.
+- Check: `PYTHONPATH=src python -m pytest tests/test_large_trade_study.py tests/test_large_trade_alerts.py tests/test_replay_seeder.py -q`.
+
+### S3. The classifier, the contract, and the directive
+
+- Files: `ai/mech_dimensions.py` (`classify_large_trades`, its helpers, `_DEFER_LINE`),
+  `ai/specialists/contract.py` (`STATE_ENUMS`, `DEFER_STATE`), `ai/mech_directive.py`
+  (`_EVIDENCE_SENTENCE`, the reversal counter, R7, `_squeeze_watch`).
+- Before the red: a census of `tests/ai/test_mech_dimensions_large_trades.py`, test by test, so a
+  test that guards something other than the old rule survives the replacement.
+- Red, on the returned finding: each state from its input; the vote at, above and below
+  `study_min_prints`; the vote with the side in profit, out of profit, and with no last price; a
+  lean exactly at `study_lean_share`; the deciding window when a shorter window is thin; a missing
+  study gives a degraded QUIET with its own failure class; the sentence carries the window, the
+  counts and the side. On the directive: an evidence sentence exists for every state of the enum; a
+  large-trades finding in any state adds nothing to the reversal count, to the squeeze watch, or to
+  R7.
+- The assertion that must fail first: a one-sided window returns ONE_SIDED, where today it returns
+  NEUTRAL or a degraded DEFER.
+- Check: `PYTHONPATH=src python -m pytest tests/ai -q`.
+
+### S4. The cells
+
+- File: `ai/specialist_cells.py`, `build_cells`: a `large_trades` entry with one row per window.
+- Red: the entry is present with the four windows in order, and absent when the context has no
+  study. Premise 19 is read here.
+- Check: the cells test file, then `PYTHONPATH=src python -m pytest tests/ai -q`.
+
+### S5. The frontend's mock and fixtures
+
+- Files: `frontend/src/services/mock/history.ts` and any fixture that names an old state. No
+  behaviour changes, so no red test. Premise 16 is re-run here.
+- Check: `npx tsc -b` and `npx vitest run` in `frontend/`.
+
+### S6. The measurement
+
+- File: `scripts/large_trade_study_measure.py`, read-only, with tests for its pure functions. It
+  reads two CSV dumps (the prints and the minute bars), builds the production study at each read
+  time, and runs the production classifier on it, so the measured vote is the shipped vote.
+- The rules are in "The measurement" below. The report goes into this file, and the two defaults
+  are set from it in one commit.
+
+### S7. Close
+
+The mutation routine on the vote's tests; both gates in full; the `Dnnn` row and the leftover rows;
+`trace-to-request`; the review of DECIDED 10 and its fixes; the merge of DECIDED 11.
+
+## The measurement
+
+Written 2026-10-07, before the script exists and before any forward-price number has been read.
+
+- **M1. Rows.** Read times on the 30-minute grid of the exchange clock (`MarketHoursSpec.tz`), for
+  each contract, starting at its first stored print at the current floor (ES 25, NQ 15, GC 20) and
+  ending at its last. A row needs a minute bar at the read time and a covered 60-minute window after
+  it. Excluded and counted: prints at another floor, and ESU6 and NQU6 on or after 2026-09-14, the
+  dying-contract rule `scripts/score_state_expectancy.py` already applies.
+- **M2. The vote** at each row is the bias `classify_large_trades` returns for the study built from
+  that contract's prints of the 24 hours before the read time, with the bar's close as the last
+  price.
+- **M3. The outcome** is the price change over the next 60 minutes, signed by the vote, less the
+  vote's sign times the mean 60-minute change of every row of that product in that half (the drift),
+  divided by the product's T3 distance so that products pool. A win is an outcome above zero. The
+  15-minute and 30-minute changes are reported and not tested.
+- **M4. The grid.** `study_min_prints` in 2, 3 and 5; `study_lean_share` in 0.20, 0.33 and 0.50.
+  Nine cells, one pair for all products, scored on the three products pooled.
+- **M5. Halves.** Session dates in order alternate, discovery first, as in
+  `scripts/score_state_expectancy.py`. Standard errors are clustered by session date.
+- **M6. Selection.** A cell is eligible with at least 30 voting rows in at least 5 sessions.
+  Discovery selects the eligible cell with the highest clustered z. The holdout tests that one cell:
+  it passes with a mean above zero and z at or above 1.65.
+- **M7. What sets the thresholds.** A cell that passes gives the defaults. If none passes, the vote
+  has no measured edge, the report says so in those words, and the defaults are the pair named now:
+  3 prints and 0.33. Three is the smallest count where a lean can be two against one, and 0.33 is
+  the cut the operator has already seen. If the selected cell's holdout z is at or below -1.65, the
+  vote points the wrong way: the branch isn't merged and the result goes to the operator.
+- **M8. The profit gate.** For the selected cell, both halves: the rows that vote (the side in
+  profit) beside the leans that don't vote because the side is out of profit, those scored on the
+  lean's side. Reported, and not used to select.
+- **M9. Timing** (ruling 2026-09-24), on the selected cell's voting rows. The buckets are the five
+  of `scripts/failed_auction_census.py` (overnight, cash open, midday, cash close, after close, with
+  the cash session read from `MarketHoursSpec.cash_session`) and the five weekdays of the session
+  date. Each is tested against the one-sided Bonferroni bar for ten cells, and a cell that passes is
+  a candidate that needs its own holdout. The 46 half-hour slots are tested as one question first,
+  by permuting outcomes across slots within each session date (`permutation_p` in
+  `scripts/first_screen.py`); a single slot is read only if that test gives p below 0.05, and only
+  with at least 20 rows. Below 20 a slot is reported and not tested. How wins and losses run across
+  sessions is reported as the series of per-session means in date order, with a runs test on its
+  sign.
+- **M10. The count of comparisons** is 24: nine cells, one holdout test, two profit-gate arms, ten
+  timing cells, the slot test, and the runs test. The report states how many of them would pass by
+  chance.
+
+## Open
+
+- **Premise 18.** Whether the lean predicts forward price. Step S6 closes it. The diagnosis of
+  2026-09-20 found no mechanical dimension better than a coin on the side at 60 minutes, so the
+  likelier result is the fallback pair of M7 and a vote with no measured edge.
+- **Premise 19.** The width of `one_line`. Step S4 closes it.
+- **For the operator, after the work:** the wording of the four evidence sentences and of the
+  one-line read (text a trader reads); a long LARGE-PRINTS card with a row per window; and the
+  deploy.
 
 ## What produces the read
 
@@ -111,13 +384,13 @@ does not. **Whether the lean predicts anything is not measured.** The diagnosis 
 svi at 44% to 52% on the side at 60 minutes, so a new vote shouldn't be assumed to carry edge. GC
 prints about once an hour, so a 60-minute window is often empty there.
 
-## Proposed design (mine, for the operator's decision)
+## The design as proposed (the operator's answers are in DECIDED)
 
 **Input.** Every qualifying print inside a time window, in place of the last 10. The tracker keeps
 prints for the longest window and reseeds by time from `public.large_trade_alerts` on a restart.
 
-**Windows.** Three, named in the read: recent (30 minutes), background (4 hours), session (since the
-18:00 New York open). They match the Intel bias frames.
+**Windows.** Four, named in the read: 30 minutes, 1 hour, 4 hours, and session (since the 18:00 New
+York open). The proposal listed three; the operator added the 1-hour window.
 
 **Measures, per window and per side:**
 
@@ -151,7 +424,7 @@ evidence keeps one print at the threshold from voting.
 the CLIMAX state, which was never computable. The follow-through alerts themselves (the bus event,
 `public.large_trade_followthroughs`, the history lines) are a separate product and stay.
 
-**Surfaces the plan must cover** (found by grep at `44c145c5`): `STATE_ENUMS` and `DEFER_STATE` in
+**Surfaces** (found by grep at `44c145c5`): `STATE_ENUMS` and `DEFER_STATE` in
 `ai/specialists/contract.py:103,129`; the evidence sentences, the reversal counter, rule R7, and the
 squeeze watch in `ai/mech_directive.py:103-118,496,664,1046`; the Intel card
 (`frontend/src/features/intel/`); the tracker's seeding (`backfill/seeder.py`). Two more readers of
@@ -159,7 +432,7 @@ the last-10 list have the same weakness: `_eval_large_trade` (`signals/bias_trac
 when any of the 10 has the wanted side, which by cause 1 is nearly always true for both sides, and
 `_check_large_trades` (`signals/trigger.py:206`) takes the newest of the 10 at any age.
 
-## Open decisions for the operator
+## The four decisions as they were put
 
 | # | Decision | My recommendation |
 |---|---|---|
@@ -170,7 +443,7 @@ when any of the 10 has the wanted side, which by cause 1 is nearly always true f
 
 ## Queries
 
-All three run through
+All of them run through
 `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart`.
 
 Q1, the states:
@@ -208,4 +481,27 @@ from f cross join (values (15),(30),(60)) m(mins)
 left join public.large_trade_alerts a
   on a.instrument = f.c and a.ts <= f.t and a.ts > f.t - make_interval(mins => m.mins)
 group by 1,2,3;
+```
+
+Q3, the stored prints per contract and floor:
+
+```sql
+select instrument, threshold_contracts, count(*) as alerts, min(ts) as first_ts, max(ts) as last_ts,
+       count(distinct (ts at time zone 'America/New_York' + interval '6 hours')::date) as session_days
+from public.large_trade_alerts group by 1, 2 order by 1, 2;
+```
+
+Q4, the bar coverage of those prints:
+
+```sql
+select a.instrument, count(*) as alerts,
+       count(b0.instrument) as with_bar_now, count(b60.instrument) as with_bar_60m
+from public.large_trade_alerts a
+left join public.minute_bars b0
+  on b0.instrument = a.instrument and b0."timestamp" = date_trunc('minute', a.ts)
+left join public.minute_bars b60
+  on b60.instrument = a.instrument
+ and b60."timestamp" = date_trunc('minute', a.ts) + interval '60 minutes'
+where a.threshold_contracts in (15, 20, 25)
+group by 1 order by 1;
 ```
