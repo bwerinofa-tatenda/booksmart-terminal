@@ -11807,3 +11807,68 @@ questions that open the message rule nothing; they are answered in the destinati
 
 **Destination:** `tasks/large-trades-study-2026-10-07.md` (the two answers, the proposed design,
 OPEN).
+
+## 2026-10-07, the BIAS card gains a session frame and a day frame, built in the main thread
+
+Recorded 2026-10-07T11:52:23Z by the session that builds it. The three messages were given earlier
+the same day; this entry is late by the scoping work between them and it.
+
+<!-- vale off -->
+**The operator's words, first message:** "I want to add a minor feature to the intel tab. bias for
+the session(syd, asia, lon, ny etc) and the day(from 00:00) the prompt will be written in the same
+style as 4H and 30m - or you can change it where you see fit since its a different time horizon and
+other things may be important. the difference is that the session one will be auto generated when a
+new session starts and the day one will only be generated on command. lets chat first about what
+this might look like and what potential changes need to be made to the prompts"
+
+**Second message:** "1. when the market opens, 2. recommendation is fine 3. yes but the facts
+supporting may change? for daily it may need to refer to the sessions that have passed 4. what
+events fact? we are still chatting"
+
+**Third message:** "oh okay: your recommendations look good for whats still open. you can begin
+implementation here in the main thread lets go"
+<!-- vale on -->
+
+What is ruled:
+
+- **Two new frames on the BIAS card, beside 30m and 4H.** The session frame (Sydney, Asia, London,
+  New York) is generated automatically when a session starts. The day frame is generated only on
+  command.
+- **The day starts when the market opens**, the 18:00 New York open of the trading day. That
+  replaces the "from 00:00" of the first message.
+- **The answer keeps its shape and the supporting facts change.** The day frame refers to the
+  sessions that have passed.
+- **The prompts may depart from the 30m and 4H wording** where the longer horizon calls for it.
+- **A go in words for product code**, and the route for this task is the main thread of this
+  session, with no implementer dispatch. It changes no standing routing.
+
+**The operator went with these recommendations I made; they stay mine (D298):**
+
+- The Generate button stays on the session frame, so a run in the middle of a session reads the
+  session so far.
+- A scheduled-releases fact family (E) is in the first version of both frames: timing only, never
+  a direction. With a high-impact release still ahead inside the frame's horizon, confidence can't
+  be HIGH, and "what would change it" names the release time.
+- The resting book is dropped from the day frame. On the session frame it stays as context and
+  can't raise confidence.
+- Sessions follow the four-session UTC table the product already shows (Asia 00:00, London 07:00,
+  New York 13:00 UTC), except at the edges of the trading day: New York runs to the market close
+  and Sydney starts at the 18:00 New York reopen. No session straddles the maintenance break in
+  winter hours, and the Sydney run also covers Sunday's open.
+- The prompt changes agreed in the chat: flow and prints are reported per completed session, room
+  is measured against stated average ranges, a session candle is sized against the same session on
+  earlier days, the day's levels say which session made the high and the low, "what would change
+  it" cites at least one level fact, and the sentence about the signal system refusing trades is
+  left out of the two new prompts.
+
+**My readings, recorded as mine (D298):**
+
+- The go names no deploy. The outlook is image code and the card is a frontend build, so the change
+  reaches the running system only through `scripts/deploy.ps1`, which waits for its own word.
+- "In the main thread" names where the work runs. Red before green, the gates, the plan's CONTRACT
+  and Premises, and the review need check still apply.
+- The exact wording of the two prompts is text a model reads and the card's new labels are text
+  the trader reads. I write both to the shape agreed in the chat and report them back for the
+  operator to change.
+
+**Destination:** `tasks/intel-session-day-bias-2026-10-07.md` (CONTRACT, Premises, DECIDED).
