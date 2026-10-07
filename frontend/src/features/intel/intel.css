@@ -117,6 +117,13 @@
 .itl-fold .itl-cnt{font-weight:500;letter-spacing:.03em;text-transform:none;color:var(--ink-mid)}
 .itl-fold .itl-act{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--radius2);font-size:var(--fs5)}
 .itl-foldin{display:flex;flex-direction:column;gap:8px;padding:0 2px 2px}
+.itl-more{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--ink-low);font:600 var(--fs5)/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.itl-more:hover{color:var(--ink-mid)}
+.itl-pw{display:flex;flex-direction:column;gap:7px;margin:0;padding:7px 0 0;border-top:1px solid var(--line-soft);list-style:none}
+.itl-pw>li{display:flex;flex-direction:column;gap:3px;min-width:0}
+.itl-pw .itl-tf{display:flex;align-items:center;gap:6px;font:600 var(--fs3)/1 var(--font-mono);color:var(--ink-mid)}
+.itl-pw .itl-pl{font:500 var(--fs4)/1.4 var(--font-mono);color:var(--ink-mid);overflow-wrap:anywhere}
+.itl-pw .itl-none{color:var(--ink-low)}
 .itl-rs{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .itl-rs li{display:grid;grid-template-columns:8px minmax(0,1fr);gap:6px;font-size:var(--fs2);line-height:1.55;color:var(--ink-mid)}
 .itl-rs li::before{content:"";width:5px;height:5px;margin-top:.5em;border-radius:50%;background:var(--ink-mid)}

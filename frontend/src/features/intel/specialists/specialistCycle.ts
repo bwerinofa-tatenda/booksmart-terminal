@@ -45,6 +45,25 @@ export interface CandleCells {
   timeframes: CandleCell[];
 }
 
+/** One window of the large-print study, as stored with the run that produced it. */
+export interface PrintWindow {
+  name: string;
+  buyCount: number | null;
+  sellCount: number | null;
+  buyVolume: number | null;
+  sellVolume: number | null;
+  netVolume: number | null;
+  buyAvgPrice: number | null;
+  sellAvgPrice: number | null;
+  largest: { side: 'BUY' | 'SELL'; volume: number | null; price: number | null } | null;
+}
+
+/** The `large_trades` row's `cells`: its windows and the name of the one that decided. */
+export interface PrintCells {
+  windows: PrintWindow[];
+  deciding: string | null;
+}
+
 export interface SpecialistFinding {
   key: string; // group key (cycle_id ?? panel_id ?? '')
   cycleId: string | null;
@@ -68,6 +87,8 @@ export interface SpecialistFinding {
   deltaCells: DeltaCells | null;
   /** On a `candles` row only; null everywhere else. */
   candleCells: CandleCells | null;
+  /** On a `large_trades` row only; null everywhere else. */
+  printCells: PrintCells | null;
 }
 
 interface FlowVote {
@@ -159,6 +180,35 @@ function candleCellOf(entry: Record<string, unknown>): CandleCell {
   };
 }
 
+function largestOf(raw: unknown): PrintWindow['largest'] {
+  if (!isObject(raw)) return null;
+  const side = str(raw.side);
+  if (side !== 'BUY' && side !== 'SELL') return null;
+  return { side, volume: finiteNumber(raw.volume), price: finiteNumber(raw.price) };
+}
+
+/** The stored `cells` of a `large_trades` row, with the windows that carry no name dropped. */
+function printCellsOf(raw: unknown): PrintCells | null {
+  if (!isObject(raw) || !isArray(raw.windows)) return null;
+  const windows: PrintWindow[] = [];
+  for (const entry of raw.windows) {
+    const name = isObject(entry) ? str(entry.name) : null;
+    if (!isObject(entry) || name === null) continue;
+    windows.push({
+      name,
+      buyCount: finiteNumber(entry.buy_count),
+      sellCount: finiteNumber(entry.sell_count),
+      buyVolume: finiteNumber(entry.buy_volume),
+      sellVolume: finiteNumber(entry.sell_volume),
+      netVolume: finiteNumber(entry.net_volume),
+      buyAvgPrice: finiteNumber(entry.buy_avg_price),
+      sellAvgPrice: finiteNumber(entry.sell_avg_price),
+      largest: largestOf(entry.largest),
+    });
+  }
+  return { windows, deciding: str(raw.deciding) };
+}
+
 export function normalizeFinding(row: Record<string, unknown>): SpecialistFinding {
   const cycleId = str(row.cycle_id);
   const panelId = str(row.panel_id);
@@ -195,6 +245,7 @@ export function normalizeFinding(row: Record<string, unknown>): SpecialistFindin
       cells !== null && specialistKey === 'candles'
         ? { timeframes: cells.timeframes.map(candleCellOf) }
         : null,
+    printCells: specialistKey === 'large_trades' ? printCellsOf(row.cells) : null,
   };
 }
 
