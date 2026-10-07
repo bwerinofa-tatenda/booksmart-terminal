@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from booksmart.core.types import Side
+from booksmart.indicators.large_trades.study import build_study
 from booksmart.indicators.large_trades.types import LargeTradeAlert
 from booksmart.products.registry import get_product
 from booksmart.research.episode_outcomes import Bar, t3_distance
 from scripts.large_trade_study_measure import (
     FALLBACK,
+    Read,
     Stats,
     drift_of,
     prints_from,
     read_times,
     reads_for,
+    report,
     runs_test,
     score,
     select,
@@ -153,6 +157,64 @@ def test_too_few_prints_for_the_cell_is_neither_a_vote_nor_an_out_of_profit_lean
     rows = score(reads, {reads[0].session: "D"}, {("GC", "D"): 0.0}, (5, 0.33))
 
     assert [(row.votes, row.out_of_profit) for row in rows] == [(False, False)]
+
+
+def test_a_print_after_the_read_time_is_not_in_the_study_of_that_read():
+    prints, bars = _three_buys_then_a_rise(4.0)
+    later_sell = _print(BASE + timedelta(minutes=31), Side.SELL, 3399.0, volume=500)
+    reads, _ = _reads([*prints[:3], later_sell], bars)
+
+    rows = score(reads, {reads[0].session: "D"}, {("GC", "D"): 0.0}, FALLBACK)
+
+    assert [(row.sign, row.votes) for row in rows] == [(1, True)], "the read saw a later print"
+
+
+def test_a_print_a_day_before_the_read_time_is_not_in_the_study_of_that_read():
+    prints, bars = _three_buys_then_a_rise(4.0)
+    read_at = BASE + timedelta(minutes=30)
+    day_old = _print(read_at - timedelta(hours=24), Side.SELL, 3399.0)
+
+    reads, _ = _reads([day_old, *prints], bars)
+
+    study = next(read.study for read in reads if read.at == read_at)
+    assert study["seconds_since_sell"] is None, "the read holds a print a day old"
+
+
+def _lean_read(at: datetime, side: Side, count: int, change: float) -> Read:
+    """A read whose ``count`` prints are all on one side and in profit."""
+    paid = 3399.0 if side is Side.BUY else 3401.0
+    study = build_study(
+        [_print(at - timedelta(minutes=5 + i), side, paid) for i in range(count)],
+        now=at,
+        session_start=at - timedelta(hours=12),
+        last_price=3400.0,
+        floor=20,
+        min_prints=FALLBACK[0],
+        lean_share=FALLBACK[1],
+        burst_gap_seconds=5.0,
+    )
+    return Read("GCZ6", "GC", at, at.date(), study, change, (None, None))
+
+
+def test_the_report_selects_on_the_discovery_half_and_a_passing_pair_sets_the_defaults():
+    """Leans of five prints win in both halves. Leans of three lose in the discovery
+    half and win in the holdout, where they give the smaller pairs the higher z."""
+    monday = datetime(2026, 8, 3, 13, 0, tzinfo=timezone.utc)
+    weekdays = [day for day in (monday + timedelta(days=n) for n in range(22)) if day.weekday() < 5]
+    reads = []
+    for index, day in enumerate(weekdays):
+        discovery = index % 2 == 0
+        five = 4.0 + 0.1 * index if discovery else 1.0 + 2.0 * (index // 2 % 2)
+        three = -five if discovery else 4.0
+        arms = [(count, move, side) for count, move in ((5, five), (3, three)) for side in Side]
+        for step, (count, move, side) in enumerate(arms * 2):
+            sign = 1 if side is Side.BUY else -1
+            at = day + timedelta(minutes=30 * step)
+            reads.append(_lean_read(at, side, count, sign * move))
+
+    _, defaults, reading = report(reads, Counter(), {"GC": GC_HOURS})
+
+    assert (defaults, reading) == ((5, 0.50), "pass")
 
 
 def test_drift_is_the_mean_change_of_a_product_in_a_half():

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from booksmart.ai.mech_dimensions import classify_large_trades
 from booksmart.core.types import Side, TradeEvent
 from booksmart.indicators.concentration import ConcentrationConfig
 from booksmart.indicators.large_trades import LargeTradeConfig, LargeTradeTracker
@@ -12,6 +13,7 @@ from booksmart.indicators.large_trades.types import LargeTradeAlert
 NOW = datetime(2026, 10, 6, 15, 0, tzinfo=timezone.utc)
 SESSION_START = datetime(2026, 10, 5, 22, 0, tzinfo=timezone.utc)
 SESSION_MINUTES = 17 * 60
+DAY_OLD = 25 * 60
 
 
 def _print(
@@ -411,3 +413,39 @@ def test_a_seed_into_an_empty_tracker_restores_every_print():
 
     row = _window(_tracker_study(tracker), "1h")
     assert (row["buy_count"], row["sell_count"]) == (2, 1)
+
+
+def _study_a_minute_after_the_day_old_sell(tracker: LargeTradeTracker) -> dict:
+    return tracker.get_state("ESZ6:CME", now=NOW - timedelta(minutes=DAY_OLD - 1))["study"]
+
+
+def test_a_new_print_drops_the_held_prints_a_day_older_than_it():
+    tracker = _tracker()
+    tracker.on_trade(_trade(DAY_OLD, Side.SELL))
+
+    tracker.on_trade(_trade(10))
+
+    study = _study_a_minute_after_the_day_old_sell(tracker)
+    assert study["seconds_since_sell"] is None, "the store still holds the day-old sell"
+
+
+def test_a_new_print_drops_the_seeded_prints_a_day_older_than_it():
+    tracker = _tracker()
+    tracker.seed_prints([_print(DAY_OLD, Side.SELL), _print(60)])
+
+    tracker.on_trade(_trade(10))
+
+    study = _study_a_minute_after_the_day_old_sell(tracker)
+    assert study["seconds_since_sell"] is None, "the store still holds the seeded day-old sell"
+
+
+def test_the_study_takes_no_last_price_from_another_contract():
+    tracker = _tracker()
+    for minutes_ago in (20, 15, 10):
+        tracker.on_trade(_trade(minutes_ago, instrument="ESH7"))
+    tracker.on_trade(_trade(5, volume=5, price=250.0, instrument="ESZ6"))
+
+    state = tracker.get_state("ESH7:CME", now=NOW)
+
+    assert state["study"]["last_price"] is None
+    assert classify_large_trades({"large_trades": state}, None, NOW).bias == "NEUTRAL"

@@ -221,6 +221,22 @@ def test_a_lean_out_of_profit_names_the_side_and_casts_no_vote():
     assert "buy" in f.one_line.lower()
 
 
+@pytest.mark.parametrize(("lean", "other"), [("BUY", "SELL"), ("SELL", "BUY")])
+def test_a_lean_is_judged_at_its_own_average_price_and_not_the_other_sides(lean, other):
+    """Price sits between the two averages, so each side is out of profit."""
+    paid = {"BUY": 3405.0, "SELL": 3395.0}
+    prints = [
+        _print(5, lean, volume=60, price=paid[lean]),
+        _print(6, lean, volume=60, price=paid[lean]),
+        _print(7, other, price=paid[other]),
+    ]
+
+    f = _classify(prints, last_price=3400.0)
+
+    assert f.state == "LEANING"
+    assert f.bias == "NEUTRAL"
+
+
 def test_both_sides_inside_the_lean_floor_are_balanced():
     f = _classify(_two_sided(44, 40))
 

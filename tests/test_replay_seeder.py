@@ -1163,6 +1163,30 @@ async def test_the_seed_restores_the_day_of_large_prints_and_not_only_the_last_t
         await engine.dispose()
 
 
+async def test_the_seed_leaves_a_print_older_than_a_day_in_the_database():
+    engine, session_factory = await _make_session_factory()
+    try:
+        await _insert_large_trade_alert(
+            session_factory,
+            ts=NOW - timedelta(hours=25),
+            side="SELL",
+            trade_id="lt-yesterday",
+        )
+        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        an_hour_after_it = bundle.large_trades.get_state(now=NOW - timedelta(hours=24))
+        assert an_hour_after_it["study"]["last_print"] is None, "the seed held a day-old print"
+    finally:
+        await engine.dispose()
+
+
 async def test_reseed_svi_holds_seeding_active_for_the_whole_replay():
     """Otherwise the replay broadcasts and persists ~20 bucket closes as if live.
 
