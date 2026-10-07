@@ -11954,3 +11954,45 @@ What is ruled:
 **Destination:** `tasks/outlook-4h-relation-wording-2026-10-07.md` (the fix) and D641 in
 `docs/work-inventory.md`; `tasks/desktop-app-2026-10-07.md`, D-64 (the alert); the OPEN section of
 `tasks/intel-session-day-bias-2026-10-07.md` (the candles check).
+
+## 2026-10-07, the large-prints vote goes live with no measured edge, and its deploy waits for the Intel tab session
+
+Recorded 2026-10-07T13:36:52Z by the session that built the study.
+
+<!-- vale off -->
+**The operator's words:** "1. yes, 2. we'll deploy when intel tab session is also done, 3. its
+fine, 4. let me see that wording, 5. a longer card for which frame?"
+<!-- vale on -->
+
+It answers the five questions I put at the close of `tasks/large-trades-study-2026-10-07.md`, in
+the order I asked them.
+
+What is ruled:
+
+- **1. The vote goes live although the measurement found no edge in it.** I asked whether a vote
+  with no measured edge goes live or the dimension ships as a read with a NEUTRAL bias; the answer
+  is yes, it votes. The merged code already does this, so nothing changes in the tree.
+- **2. No deploy now. The study deploys when the Intel tab session's work is also done.** This sets
+  the order and is not the deploy's own word; `scripts/deploy.ps1` still waits for that word when
+  both are ready.
+- **3. A session-window vote that rests on old prints is accepted as it is.** No bound on the age
+  of the newest print is added.
+
+Not ruled yet:
+
+- **4. The wording.** The operator asked to see the one-line read and the four evidence sentences.
+  They were shown in the reply to this message; they stay my drafts until the operator rules.
+- **5. The longer card.** The operator asked which frame it is for. It is no BIAS frame: it is the
+  LARGE-PRINTS card on the Intel page, with a row per window. Whether to build it is still open.
+
+**My readings, recorded as mine (D298):**
+
+- "Yes" answers the first half of an either-or question. I read it as "the vote goes live", which
+  is what the question asked first and what the merged code does.
+- "When intel tab session is also done" names the session that builds the BIAS card's session and
+  day frames (`tasks/intel-session-day-bias-2026-10-07.md`). One deploy then carries both.
+- The measurement's finding doesn't change with the ruling: the vote has no measured edge, and
+  D642's gate on the next discovery round stands.
+
+**Destination:** the `## Open` section of `tasks/large-trades-study-2026-10-07.md`, and the gates of
+D642 in `docs/work-inventory.md`.

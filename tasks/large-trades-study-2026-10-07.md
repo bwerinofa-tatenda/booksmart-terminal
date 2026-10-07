@@ -1,9 +1,10 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
 STATUS: closed. Merged into `main` as `09c98775` on 2026-10-07; the decision row is D642. The
-measurement found no edge in the vote, and the defaults stay at 3 and 0.33. **Not deployed**: the
-deploy needs the operator's word, and D642 carries the gates.
-LAST UPDATED: 2026-10-07T13:31:39Z (pasted from `date -u`)
+measurement found no edge in the vote, and the defaults stay at 3 and 0.33. **Not deployed**: by
+the operator's ruling the vote goes live as merged, and the deploy waits for the Intel tab session
+and then for the operator's word. D642 carries the gates.
+LAST UPDATED: 2026-10-07T13:36:52Z (pasted from `date -u`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -648,19 +649,21 @@ with the state and the vote. The four windows are the operator's own.
 
 - **Premise 18 is answered: the lean doesn't predict the next hour.** See "The measurement's
   result". The vote ships with no measured edge, which is what rule M7 set down before the run,
-  and it adds a voice at weight 1.0 to the fusion. Whether it should vote at all on that result is
-  the operator's, and it is put to them with the deploy.
-- **For the operator, after the work:** the wording of the four evidence sentences and of the
-  one-line read (text a trader reads); a long LARGE-PRINTS card with a row per window; and the
-  deploy.
+  and it adds a voice at weight 1.0 to the fusion. **Answered 2026-10-07: the operator ruled that
+  the vote goes live** (`tasks/operator-rulings.md`, 2026-10-07, the third large-trades entry).
+- **The deploy waits for the Intel tab session** (same ruling), so one deploy carries both, and it
+  still needs the operator's word when both are ready.
+- **Still the operator's:** the wording of the four evidence sentences and of the one-line read
+  (shown to them 2026-10-07, no ruling yet), and whether to build a long LARGE-PRINTS card with a
+  row per window.
 - **The profit gate keeps the weaker half of the leans on this sample** (review F1; the M8 table).
   Not acted on: it was never a tested comparison. It goes to the next discovery round with its own
   held-out days.
 - **A session-window vote can rest on old prints** (review F9). Three buys just after the evening
   open and none since still decide the next afternoon, about 23 hours later, and vote LONG if price
-  is above their average. This is DECIDED 2 as written and it is what the measurement scored. A
-  bound on the age of the newest print is a design choice for the operator; `seconds_since_buy` and
-  `seconds_since_sell` are already in the study.
+  is above their average. This is DECIDED 2 as written and it is what the measurement scored.
+  **Answered 2026-10-07: the operator accepts it as it is**, so no bound on the newest print's age
+  is added (same ruling).
 - **`scripts/specialist_scenarios.py` still names the old states** for large trades (review F10).
   It holds the scenarios that grade the LLM prompt `skills/specialists/large_trades.md`, which
   DECIDED 8 left as written, so the two are stale together and move together. Its tests pass.
