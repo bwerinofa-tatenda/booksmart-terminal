@@ -11710,3 +11710,20 @@ waited for the operator.
   set to `half`.
 
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (NEXT, and "L8, the second run").
+
+## 2026-10-07, the replay runs like MetaTrader's tester, for the chart and Flow only
+
+> back to the backtesting feature. i want to be able to run the backtester the way you can in
+> metatrader, with play pause fast forward etc, mostly for the main chart and all its features and
+> for flow, the rest of the tabs arent importnt
+
+What is ruled: **the replay is a playback with transport controls** (play, pause, fast forward),
+not a static "as of T" view, and **its scope is the main chart with all its features and the Flow
+tab**. The other tabs are out.
+
+**My readings, recorded as mine (D298):**
+
+- It is still route A, a playback of recorded data, not a re-run of the pipeline.
+- Nothing here starts a plan or a build.
+
+**Destination:** `tasks/replay-view-2026-09-25.md` (STATUS, DECIDED, OPEN).

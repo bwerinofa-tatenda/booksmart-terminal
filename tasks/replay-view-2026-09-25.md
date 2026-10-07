@@ -2,13 +2,18 @@
 
 STATUS: scoping answered; no plan written, nothing built. A plan needs its own go, and product code
 needs a go in words after it (2026-09-22).
-LAST UPDATED: 2026-09-25
+LAST UPDATED: 2026-10-07
 DONE: this note.
-NEXT: on the operator's go, `opus-planner` writes the plan for route A's recording half from the
-Premises below.
-DECIDED: route A (a recorded "as of T" view), not route B (re-running the pipeline); the replay window
-is 7 days (operator ruling, `tasks/operator-rulings.md` 2026-09-25); no raw order-book recording.
-OPEN: none.
+NEXT: on the operator's go, `opus-planner-xhigh` (the phase count isn't known) writes the plan. Its
+first step is an inventory of every data source the main chart and the Flow tab read, with each one
+marked stored or lost, because the Premises below predate the 2026-10-07 scope and are 12 days old.
+DECIDED: route A (a playback of recorded data), not route B (re-running the pipeline); the replay
+window is 7 days (operator ruling, `tasks/operator-rulings.md` 2026-09-25); no raw order-book
+recording. **2026-10-07 ruling: a playback with play, pause and fast forward, like MetaTrader's
+tester, scoped to the main chart with all its features and the Flow tab; the other tabs are out.**
+OPEN: the playback step (one minute, or tick by tick from `public.trades`, which has holes in the
+cash session); whether replay is a mode of the live dashboard or its own page. Both are the
+operator's.
 
 ## The question
 
