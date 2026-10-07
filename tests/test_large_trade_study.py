@@ -3,7 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from booksmart.core.types import Side
+from booksmart.core.types import Side, TradeEvent
+from booksmart.indicators.concentration import ConcentrationConfig
+from booksmart.indicators.large_trades import LargeTradeConfig, LargeTradeTracker
 from booksmart.indicators.large_trades.study import build_study
 from booksmart.indicators.large_trades.types import LargeTradeAlert
 
@@ -263,3 +265,149 @@ def test_the_floor_the_thresholds_and_the_last_price_travel_with_the_study():
     assert study["min_prints"] == 5
     assert study["lean_share"] == 0.5
     assert study["last_price"] == 4512.25
+
+
+def _trade(
+    minutes_ago: float,
+    side: Side = Side.BUY,
+    volume: int = 30,
+    price: float = 100.0,
+    instrument: str = "ESZ6",
+) -> TradeEvent:
+    return TradeEvent(
+        instrument=instrument,
+        exchange_timestamp=NOW - timedelta(minutes=minutes_ago),
+        price=price,
+        volume=volume,
+        side=side,
+        trade_id=f"t-{minutes_ago}",
+    )
+
+
+def _tracker(**config) -> LargeTradeTracker:
+    return LargeTradeTracker(LargeTradeConfig(threshold_contracts=25, **config))
+
+
+def _tracker_study(tracker: LargeTradeTracker, instrument: str = "ESZ6:CME") -> dict:
+    return tracker.get_state(instrument, now=NOW)["study"]
+
+
+def test_the_tracker_studies_its_prints_at_its_floor_and_its_last_price():
+    tracker = _tracker()
+    tracker.on_trade(_trade(20, volume=40))
+    tracker.on_trade(_trade(10, volume=5, price=101.25))
+
+    study = _tracker_study(tracker)
+
+    assert _window(study, "30m")["buy_count"] == 1
+    assert study["floor"] == 25
+    assert study["last_price"] == 101.25
+
+
+def test_the_study_counts_a_print_the_last_ten_list_has_dropped():
+    tracker = _tracker()
+    for minutes_ago in (200, *range(25, 15, -1)):
+        tracker.on_trade(_trade(minutes_ago))
+
+    state = tracker.get_state("ESZ6:CME", now=NOW)
+
+    assert _window(state["study"], "4h")["buy_count"] == 11
+    assert len(state["recent_alerts"]) == 10
+
+
+def test_a_session_reset_leaves_the_study_of_the_prints():
+    tracker = _tracker()
+    tracker.on_trade(_trade(50, Side.SELL, 60))
+    tracker.on_trade(_trade(10, volume=40))
+
+    tracker.reset_session()
+
+    state = tracker.get_state("ESZ6:CME", now=NOW)
+    row = _window(state["study"], "1h")
+    assert (row["buy_count"], row["sell_count"], row["net_volume"]) == (1, 1, -20)
+    assert state["recent_alerts"] == []
+
+
+@pytest.mark.parametrize(("minutes_ago", "kept"), [(24 * 60 - 1, True), (24 * 60, False)])
+def test_the_study_forgets_a_print_once_it_is_a_day_old(minutes_ago, kept):
+    tracker = _tracker()
+    tracker.on_trade(_trade(minutes_ago))
+
+    assert (_tracker_study(tracker)["last_print"] is not None) is kept
+
+
+def test_the_tracker_opens_the_session_window_at_the_evening_open_in_new_york():
+    tracker = _tracker()
+    tracker.on_trade(_trade(SESSION_MINUTES + 1))
+    tracker.on_trade(_trade(SESSION_MINUTES))
+
+    row = _window(_tracker_study(tracker), "session")
+
+    assert row["buy_count"] == 1
+    assert row["seconds"] == SESSION_MINUTES * 60
+
+
+def test_the_study_holds_only_the_contract_asked_for():
+    tracker = _tracker()
+    tracker.on_trade(_trade(20, instrument="ESZ6"))
+    tracker.on_trade(_trade(15, Side.SELL, instrument="ESH7"))
+    tracker.on_trade(_trade(10, Side.SELL, instrument="ESH7"))
+
+    assert _window(_tracker_study(tracker, "ESZ6:CME"), "30m")["sell_count"] == 0
+    assert _window(_tracker_study(tracker, "ESH7:CME"), "30m")["sell_count"] == 2
+
+
+def test_a_floor_update_keeps_the_prints_and_the_study_thresholds():
+    tracker = _tracker(study_min_prints=5, study_lean_share=0.5)
+    tracker.on_trade(_trade(10))
+
+    tracker.set_threshold_contracts(15)
+
+    study = _tracker_study(tracker)
+    assert (study["floor"], study["min_prints"], study["lean_share"]) == (15, 5, 0.5)
+    assert _window(study, "30m")["buy_count"] == 1
+
+
+def test_a_raised_floor_drops_the_smaller_prints_from_the_study():
+    tracker = _tracker()
+    tracker.on_trade(_trade(20, volume=30))
+    tracker.on_trade(_trade(10, volume=60))
+
+    tracker.set_threshold_contracts(50)
+
+    row = _window(_tracker_study(tracker), "30m")
+    assert row["buy_count"] == 1
+    assert row["largest"]["floor_multiple"] == pytest.approx(1.2)
+
+
+@pytest.mark.parametrize(("gap_seconds", "orders"), [(5.0, 1), (2.0, 2)])
+def test_the_tracker_joins_bursts_at_its_clusterer_gap(gap_seconds, orders):
+    tracker = LargeTradeTracker(
+        LargeTradeConfig(threshold_contracts=25),
+        ConcentrationConfig(burst_timeout_seconds=gap_seconds),
+    )
+    tracker.on_trade(_trade(10))
+    tracker.on_trade(_trade(10 - 3 / 60))
+
+    assert _window(_tracker_study(tracker), "30m")["buy_orders"] == orders
+
+
+def test_a_seed_adds_only_the_stored_prints_older_than_the_ones_already_held():
+    tracker = _tracker()
+    tracker.on_trade(_trade(5, volume=40))
+
+    tracker.seed_prints([_print(50, Side.SELL), _print(5, volume=40)])
+
+    study = _tracker_study(tracker)
+    row = _window(study, "1h")
+    assert (row["buy_count"], row["sell_count"]) == (1, 1)
+    assert study["last_print"]["side"] == "BUY"
+
+
+def test_a_seed_into_an_empty_tracker_restores_every_print():
+    tracker = _tracker()
+
+    tracker.seed_prints([_print(50, Side.SELL), _print(20), _print(5)])
+
+    row = _window(_tracker_study(tracker), "1h")
+    assert (row["buy_count"], row["sell_count"]) == (2, 1)

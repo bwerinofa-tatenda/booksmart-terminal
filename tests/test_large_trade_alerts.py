@@ -447,6 +447,9 @@ def test_reset_session_clears_all_state():
         {"followthrough_5m_threshold": 0},
         {"followthrough_1m_window_seconds": 0},
         {"followthrough_5m_window_seconds": 0},
+        {"study_min_prints": 0},
+        {"study_lean_share": 0},
+        {"study_lean_share": 1.01},
     ],
 )
 def test_invalid_config_values_fail_fast(kwargs):
