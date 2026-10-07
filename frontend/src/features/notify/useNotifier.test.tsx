@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { useLocation } from 'react-router';
+import { useNotificationsStore, withNotificationDefaults } from '../../store/notifications';
+import { createFakeDataSource, renderShell, type FakeDataSource } from '../../test/shellHarness';
+import { OPEN_EVENT } from './channel';
+import { useNotifier } from './useNotifier';
+
+function Probe() {
+  useNotifier();
+  return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
+let ds: FakeDataSource;
+let notify: ReturnType<typeof vi.fn>;
+
+function mount(patch: Record<string, unknown> = {}) {
+  useNotificationsStore.setState({ settings: withNotificationDefaults({ gapS: 0, ...patch }) });
+  return renderShell(<Probe />, { ds });
+}
+
+function trade(id: string, product: 'gc' | 'es' = 'gc') {
+  act(() => {
+    ds.emit(product, 'LARGE_TRADE', {
+      ts: Math.floor(Date.now() / 1000),
+      trade_id: id,
+      price: 4012.3,
+      volume: 120,
+      side: 'BUY',
+      threshold: 50,
+    });
+  });
+}
+
+function open(route: unknown) {
+  act(() => {
+    window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { route } }));
+  });
+}
+
+beforeEach(() => {
+  ds = createFakeDataSource();
+  notify = vi.fn();
+  window.__BOOKSMART_DESKTOP__ = { version: 1, notify };
+});
+
+afterEach(() => {
+  delete window.__BOOKSMART_DESKTOP__;
+  useNotificationsStore.setState({ settings: withNotificationDefaults(undefined) });
+});
+
+describe('the notifier in the shell', () => {
+  it('delivers nothing while notifications are off', () => {
+    mount();
+    trade('T1');
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('delivers an alert for every product, not only the one on screen', () => {
+    mount({ enabled: true });
+    trade('T1', 'gc');
+    trade('T2', 'es');
+    expect(notify.mock.calls.map((c) => (c[0] as { title: string }).title)).toEqual([
+      'GC · Large buy 120 @ 4012.3',
+      'ES · Large buy 120 @ 4012.3',
+    ]);
+  });
+
+  it('delivers silently when the sound switch is off', () => {
+    mount({ enabled: true, sound: false });
+    trade('T1');
+    expect(notify.mock.calls[0][0]).toMatchObject({ silent: true });
+  });
+
+  it('starts when the switch goes on and stops when it goes off', () => {
+    mount();
+    act(() => useNotificationsStore.getState().set({ enabled: true }));
+    trade('T1');
+    expect(notify).toHaveBeenCalledTimes(1);
+    act(() => useNotificationsStore.getState().set({ enabled: false }));
+    trade('T2');
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the page a clicked notification names', () => {
+    mount({ enabled: true });
+    expect(screen.getByTestId('path').textContent).toBe('/');
+    open('/es/intel');
+    expect(screen.getByTestId('path').textContent).toBe('/es/intel');
+  });
+
+  it('opens nothing for a route that is not a product page', () => {
+    mount({ enabled: true });
+    open('/es/intel');
+    for (const junk of ['//evil.example/x', 'https://evil.example', '/es/intel/../x', '/es', '', null, 7]) {
+      open(junk);
+    }
+    expect(screen.getByTestId('path').textContent).toBe('/es/intel');
+  });
+});

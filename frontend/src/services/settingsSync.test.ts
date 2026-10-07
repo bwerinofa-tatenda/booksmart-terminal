@@ -4,6 +4,7 @@ import { useCollapseStore } from '../store/collapse';
 import { migrateDrawings, useDrawingsStore } from '../store/drawings';
 import { EVENT_FILTERS_VERSION, migrateEventFilters, useEventFiltersStore } from '../store/eventFilters';
 import { TAPE_KINDS } from '../features/orderflow/tapeEvent';
+import { NOTIFICATION_DEFAULTS, useNotificationsStore, withNotificationDefaults } from '../store/notifications';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
 import { useThemeStore } from '../store/theme';
@@ -34,6 +35,7 @@ function resetStores(): void {
     byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
   });
   useEventFiltersStore.setState(migrateEventFilters(undefined) as never);
+  useNotificationsStore.setState({ settings: withNotificationDefaults(undefined) });
   useDrawingsStore.setState(migrateDrawings(undefined) as never);
 }
 
@@ -166,6 +168,32 @@ describe('collectBlob / applyBlob', () => {
 
     it('a pushed blob carries the rev, so the next reader knows what it was written at', () => {
       expect(collectBlob().eventFiltersRev).toBe(EVENT_FILTERS_VERSION);
+    });
+  });
+
+  describe('the notification settings slice', () => {
+    it('travels in the blob as the store holds it', () => {
+      useNotificationsStore.getState().set({ enabled: true, gapS: 60, largeTradeMin: { gc: 80, es: 0, nq: 0 } });
+      expect(collectBlob().notifications).toEqual(useNotificationsStore.getState().settings);
+      expect(collectBlob().notifications).toMatchObject({ enabled: true, gapS: 60, largeTradeMin: { gc: 80 } });
+    });
+
+    it('is coerced on the way in, so junk from the server never reaches the notifier', () => {
+      applyBlob({
+        version: 1,
+        notifications: { enabled: true, gapS: 16, kinds: { sweep: true, bias: 'yes' }, newsImpact: 'low' },
+      } as unknown as UiSettingsV1);
+      expect(useNotificationsStore.getState().settings).toEqual({
+        ...NOTIFICATION_DEFAULTS,
+        enabled: true,
+        kinds: { ...NOTIFICATION_DEFAULTS.kinds, sweep: true },
+      });
+    });
+
+    it('keeps the local value for a blob written before the slice existed', () => {
+      useNotificationsStore.getState().set({ enabled: true });
+      applyBlob({ version: 1, theme: { accent: 'ice' } } as unknown as UiSettingsV1);
+      expect(useNotificationsStore.getState().settings.enabled).toBe(true);
     });
   });
 
@@ -314,6 +342,21 @@ describe('SettingsSync — live mode', () => {
     expect(sets).toHaveLength(1);
     const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
     expect(entries['ui.v1'].overlaySettings?.gc?.pins).toBe(true);
+    sync.stop();
+    vi.useRealTimers();
+  });
+
+  it('start() subscribes the notification settings too', async () => {
+    vi.useFakeTimers();
+    const ds = new FakeDataSource();
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    sync.start();
+    useNotificationsStore.getState().set({ enabled: true });
+    await vi.advanceTimersByTimeAsync(1000);
+    const sets = ds.requests.filter((r) => r.action === 'set_settings');
+    expect(sets).toHaveLength(1);
+    const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
+    expect(entries['ui.v1'].notifications?.enabled).toBe(true);
     sync.stop();
     vi.useRealTimers();
   });

@@ -19,9 +19,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BASE_TOPICS,
   HEAT_TOPIC,
+  PEEK_TOPICS,
+  WATCHLIST_TOPICS,
   activeProductTopics,
   liveHeatRequested,
   topicsForSection,
+  withExtraTopics,
 } from './topics';
 
 describe('the live column opt-in', () => {
@@ -116,5 +119,42 @@ describe('the active product topic set', () => {
     expect(all).not.toContain('SIGNAL_UPDATED');
     // The control: the same sweep does see a topic that is subscribed.
     expect(all).toContain('OUTLOOK');
+  });
+});
+
+describe('the topics a setting adds to a connection', () => {
+  it('leaves a set as it is when nothing is added', () => {
+    // The control, and the default: with notifications off every connection asks
+    // the server for exactly what it asked for before the setting existed.
+    expect(withExtraTopics(WATCHLIST_TOPICS, [])).toEqual(WATCHLIST_TOPICS);
+    expect(withExtraTopics(PEEK_TOPICS, [])).toEqual(PEEK_TOPICS);
+    expect(activeProductTopics('flow', { extra: [] })).toEqual(topicsForSection('flow'));
+  });
+
+  it('adds the extras to a watchlist and a peek connection', () => {
+    expect(withExtraTopics(WATCHLIST_TOPICS, ['LARGE_TRADE', 'OUTLOOK'])).toEqual([
+      'PRICE_TICK',
+      'LARGE_TRADE',
+      'OUTLOOK',
+    ]);
+    expect(withExtraTopics(PEEK_TOPICS, ['NEWS_STATE'])).toEqual(['PRICE_TICK', 'DELTA', 'SVI', 'NEWS_STATE']);
+  });
+
+  it('adds the extras to the active section and keeps the section set whole', () => {
+    const topics = activeProductTopics('flow', { extra: ['LARGE_TRADE', 'NEWS_STATE'] });
+    expect(topics).toContain('LARGE_TRADE');
+    expect(topics).toContain('NEWS_STATE');
+    for (const topic of topicsForSection('flow')) expect(topics).toContain(topic);
+  });
+
+  it('sends a topic once when the section already carries it', () => {
+    const topics = activeProductTopics('chart', { extra: ['LARGE_TRADE', 'OUTLOOK'], heat: true });
+    expect(topics.filter((t) => t === 'LARGE_TRADE')).toHaveLength(1);
+    expect(topics).toContain('OUTLOOK');
+    expect(topics).toContain(HEAT_TOPIC);
+  });
+
+  it('adds the extras with no section in the route', () => {
+    expect(activeProductTopics(undefined, { extra: ['OUTLOOK'] })).toEqual([...BASE_TOPICS, 'OUTLOOK']);
   });
 });

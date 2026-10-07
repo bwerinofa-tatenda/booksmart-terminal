@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ContractEventType } from '../types/events';
 import { MockDataSource } from '../services/datasource/MockDataSource';
+import { useNotificationsStore, withNotificationDefaults } from '../store/notifications';
 import { usePeekStore } from '../store/peek';
 import { AppRoutes } from './router';
 
@@ -32,7 +33,33 @@ function renderAt(path: string) {
 }
 
 describe('DataSourceProvider boot topic arming (route → section)', () => {
-  beforeEach(() => usePeekStore.setState({ show: false, position: 'bottom' }));
+  beforeEach(() => {
+    usePeekStore.setState({ show: false, position: 'bottom' });
+    useNotificationsStore.setState({ settings: withNotificationDefaults(undefined) });
+  });
+
+  it('arms what the notifier needs at boot, so the connect replay is not culled of it', async () => {
+    // The server filters its connect replay by the topics armed BEFORE it. A boot set
+    // without the news stream loses the one latest-only frame the heads-up reads.
+    useNotificationsStore.setState({ settings: withNotificationDefaults({ enabled: true }) });
+    const spy = vi.spyOn(MockDataSource.prototype, 'replaceTopics');
+    renderAt('/gc/flow');
+    await screen.findByText(/BOOKSMART/);
+    const boot = firstBootTopics(spy.mock.calls);
+    expect(boot).toContain('NEWS_STATE');
+    expect(boot).toContain('OUTLOOK');
+    expect(boot).toContain('LARGE_TRADE');
+    useNotificationsStore.setState({ settings: withNotificationDefaults(undefined) });
+  });
+
+  it('arms nothing extra at boot while notifications are off', async () => {
+    const spy = vi.spyOn(MockDataSource.prototype, 'replaceTopics');
+    renderAt('/gc/flow');
+    await screen.findByText(/BOOKSMART/);
+    const boot = firstBootTopics(spy.mock.calls);
+    expect(boot).not.toContain('NEWS_STATE');
+    expect(boot).not.toContain('OUTLOOK');
+  });
 
   it('arms the CURRENT route section on a direct /gc/flow load (flow-only topics present)', async () => {
     const spy = vi.spyOn(MockDataSource.prototype, 'replaceTopics');

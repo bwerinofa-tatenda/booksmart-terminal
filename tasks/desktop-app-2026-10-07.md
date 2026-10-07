@@ -1,13 +1,26 @@
 # Desktop app and notification settings (2026-10-07)
 
-STATUS: in progress. Plan written; no code yet.
-LAST UPDATED: 2026-10-07T11:02:54Z
+STATUS: in progress. F1 done (red tests committed); F2 is next. No product code yet.
+LAST UPDATED: 2026-10-07T11:31:19Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
-NEXT: write the frontend red tests (the notification store, the rules, the engine, the channel, the
-topic extras, the settings slice, the card), run them with `npx vitest run` on those files to show
-them failing, and commit them alone.
+- `887f1500` the plan and the ruling.
+- `44c145c5` prefactor: `PERMISSION_HEADS` and `frameLabel` exported from
+  `frontend/src/features/intel/wording.ts`. No test file moved.
+- F1, the red tests, in the commit that carries this line (`git log --oneline -1 --
+  frontend/src/features/notify/rules.test.ts`). Ten files: nine fail on the import of a module
+  that doesn't exist yet, and `topics.test.ts` fails five cases on `withExtraTopics` and `extra`.
+  `npx tsc -b` is red until F2 lands, by construction.
+NEXT: F2. Write `frontend/src/store/notifications.ts`, then
+`frontend/src/features/notify/{rules,NotifierEngine,channel,useNotifier}.ts` and
+`NotificationsCard.tsx`, then `withExtraTopics` and the `extra` option in
+`frontend/src/services/ws/topics.ts`, then the wiring (`ProductProvider.tsx`, `providers.tsx`,
+`App.tsx`, `SettingsPage.tsx`, `settingsSync.ts`, `types/settings.ts`). The check is
+`cd frontend && npx vitest run src/store/notifications.test.ts src/features/notify
+src/services/ws/topics.test.ts src/services/settingsSync.test.ts
+src/products/ProductProvider.test.tsx src/app/providers.test.tsx`, all green. The tests are the
+specification: every label, title and rule the code needs is asserted in them.
 DECIDED: see `## DECIDED`. Every entry there is a recommendation of mine that the operator
 delegated ("where you need my input go with your recommendations and make a record of it
 somewhere", `tasks/operator-rulings.md` 2026-10-07). None of them is the operator's decision.
@@ -175,6 +188,29 @@ All mine, delegated by the operator on 2026-10-07.
   changes rarely and the frontend updates through the server.
 - D-32. Release profile only, built to `D:\rust\target\booksmart-desktop`, one job at a time and at
   below-normal priority, because the live stack shares this host.
+
+Taken while writing the red tests (2026-10-07), on the same footing: mine, delegated.
+
+- D-33. A release or a headline raises only within 30 minutes of its own time. Past that it is
+  history, whatever the reason it was seen late.
+- D-34. The first news snapshot is a silent baseline, with one exception: a print or a headline
+  whose time is at or after the moment the notifier started still raises, because it happened
+  while the notifier was running and only the frame was late.
+- D-35. The notifier restarts when the bias plan changes (the bias kind, or which products are on),
+  so a product switched on mid-session takes a fresh silent baseline instead of an alert.
+- D-36. The news stream rides every connected product whatever the per-product switch, because
+  news isn't a product's event. A release raises once across products.
+- D-37. The first answer a frame ever has raises nothing, including after an empty first read.
+  A change needs something to have changed from.
+- D-38. The card's wording is fixed by `NotificationsCard.test.tsx`: the labels, the five status
+  lines, the test alert's title `BookSmart`, and the failure toast. An empty minimum size means no
+  minimum.
+- D-39. The master switch asks a browser for permission only while its permission is `default`. A
+  browser that already answered isn't asked again.
+- D-40. The notifier's topics are armed on the boot connection too, because the server filters its
+  connect replay by the topics armed before it. Known limit: in the session where notifications
+  are first switched on with no cached news frame, a heads-up can't fire until the next news change
+  or reconnect.
 
 ## Steps
 
