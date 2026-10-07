@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from fakes.outlook_inputs import horizon_inputs, release
 from sqlalchemy import select
 
 from booksmart.core.booksmart_data_models import OutlookRunModel
@@ -21,6 +22,8 @@ from booksmart.products.registry import get_product_by_root
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "outlook"
 NOW = datetime(2026, 10, 2, 14, 2, 31, tzinfo=timezone.utc)
 CLOSE = datetime(2026, 10, 2, 14, 0, tzinfo=timezone.utc)
+SESSION_OPEN = datetime(2026, 10, 1, 13, 0, tzinfo=timezone.utc)
+SESSION_NOW = datetime(2026, 10, 1, 13, 2, 30, tzinfo=timezone.utc)
 MH = get_product_by_root("GC").market_hours
 VALID = {
     "permission": "LONG",
@@ -306,6 +309,73 @@ async def test_the_fact_sheet_is_built_and_rendered_off_the_event_loop(
     assert set(threads) == {"build", "render"}, f"a step never ran: {sorted(threads)}"
     for step, thread in threads.items():
         assert thread != loop_thread, f"{step} of the fact sheet ran on the event loop's thread"
+
+
+class _CheckedAsk:
+    """Records the keyword arguments it was asked with."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[tuple, dict]] = []
+
+    def __call__(self, *args, **checks):
+        self.calls.append((args, checks))
+        return ANSWERED
+
+
+class _Horizon:
+    """Synthetic session and day inputs for the moment a run asks about."""
+
+    def __init__(self, events=None) -> None:
+        self.events = events
+
+    async def __call__(self, **kwargs):
+        if kwargs["frame"] in ("30m", "4h"):
+            return _load({"30m": "gc_30m", "4h": "gc_4h"}[kwargs["frame"]])[1]
+        return horizon_inputs(int(kwargs["as_of"].timestamp()), events=self.events)
+
+
+@pytest.mark.parametrize("frame", ("session", "day"))
+async def test_a_session_or_day_run_is_stored_under_its_own_frame(bd_session, rig, frame):
+    clock = lambda: SESSION_NOW  # noqa: E731
+    accepted = rig.service(load=_Horizon(), ask=_CheckedAsk(), clock=clock).request_run(frame)
+    await rig.completion()
+    assert accepted == (True, None)
+    (row,) = await _rows(bd_session)
+    assert row.frame == frame
+    assert row.status == "answered"
+    assert rig.events[0].frame == frame
+
+
+async def test_the_sheets_answer_checks_reach_the_model_call(bd_session, rig):
+    ask = _CheckedAsk()
+    releases = [release(int(SESSION_NOW.timestamp()) + 3600, "ISM Manufacturing PMI")]
+    service = rig.service(load=_Horizon(releases), ask=ask, clock=lambda: SESSION_NOW)
+    await service.run_scheduled("session", SESSION_OPEN)
+    ((args, checks),) = ask.calls
+    assert args[0] == "GC" and args[3] == "session"
+    assert checks["change_family"] == "L"
+    (ahead,) = checks["ahead"]
+    assert "ISM Manufacturing PMI" in next(
+        line for line in args[1].splitlines() if line.startswith(f"{ahead} ")
+    )
+
+
+async def test_a_candle_frame_run_passes_no_answer_check(bd_session, rig, gc_30m):
+    ask = _CheckedAsk()
+    await rig.service(load=_Load(gc_30m[1]), ask=ask).run_scheduled("30m", CLOSE)
+    ((_, checks),) = ask.calls
+    assert checks == {}
+
+
+async def test_a_tick_at_a_session_open_runs_the_session_frame_too(bd_session, rig):
+    service = rig.service(load=_Horizon(), ask=_CheckedAsk())
+    await service.tick(T("2026-10-01T12:50:00Z"))
+    wake = await service.tick(T("2026-10-01T13:02:30Z"))
+    assert [event.frame for event in rig.events] == ["30m", "session"]
+    assert wake == T("2026-10-01T13:32:30Z")
+    session_row = (await _rows(bd_session))[-1]
+    assert session_row.trigger == "scheduled"
+    assert session_row.close_at.replace(tzinfo=None) == datetime(2026, 10, 1, 13, 0, 0)
 
 
 def T(text: str) -> datetime:

@@ -1,15 +1,23 @@
 # Session and day frames on the Intel BIAS card (2026-10-07)
 
-STATUS: in progress. The plan is written; no product code has changed yet. Nothing is deployed and
-the go names no deploy.
-LAST UPDATED: 2026-10-07T12:05:19Z
+STATUS: in progress. The backend's red tests are committed; its green code is written and sits
+uncommitted in the working tree. Nothing is deployed and the go names no deploy.
+LAST UPDATED: 2026-10-07T12:35:03Z
 DONE:
 - `56122271` the ruling, in `tasks/operator-rulings.md`.
-- The plan, in the commit that carries this line
-  (`git log --oneline -1 -- tasks/intel-session-day-bias-2026-10-07.md`).
-NEXT: step B1, the prefactor. Record `sha256(system_prompt('30m'))` and `sha256(system_prompt('4h'))`
-with the command in B1, then edit `src/booksmart/outlook/facts.py`, `prompt.py` and `schedule.py`
-as B1 lists, touching no test file, and run `PYTHONPATH=src python -m pytest tests/outlook -q`.
+- `9fca611b` the plan.
+- `6f5b1b04` B1, the prefactor. Prompt hashes before and after: 30m `8b54d9e1...22fe20`, 4h
+  `de7d2787...1eac7`.
+- B2, the red tests, in the commit that carries this line
+  (`git log --oneline -1 -- tests/outlook/test_outlook_horizon_facts.py`). The green code was
+  written first and held back, so red is shown from an export of that commit:
+  `git archive <sha> src tests pyproject.toml | tar -x -C <empty dir>`, then
+  `PYTHONPATH=src python -m pytest tests/outlook tests/websocket -q` inside it.
+NEXT: step B3. Commit the green code that is in the working tree, path-scoped:
+`src/booksmart/outlook/{sessions,facts,loader,validate,models,service,schedule,prompt}.py` and
+`src/booksmart/websocket/server.py`. Before the commit run
+`PYTHONPATH=src python -m pytest tests/outlook tests/websocket -q` (564 pass with it) and the two
+prompt hashes. Then the full suite and ruff, then F1.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
 that the operator went with (`tasks/operator-rulings.md`, 2026-10-07); they stay mine. The rest are
 coding decisions I took for this task.

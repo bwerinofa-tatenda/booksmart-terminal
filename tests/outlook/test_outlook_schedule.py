@@ -179,3 +179,75 @@ def test_a_late_tick_answers_the_newest_close_once():
     runs, after = schedule.due_runs(utc(2026, 10, 2, 14, 40), armed, MH)
     assert runs == [("30m", utc(2026, 10, 2, 14, 30))]
     assert after == {"30m": utc(2026, 10, 2, 15, 2, 30), "4h": four_hour}
+
+
+def test_the_session_frame_is_scheduled_and_the_day_frame_is_not():
+    assert schedule.SCHEDULED == ("30m", "4h", "session")
+    assert schedule.frame_of(" Session ") == "session"
+    assert schedule.frame_of("day") == "30m", "the day frame runs only on request"
+
+
+def test_the_session_frame_refreshes_after_each_session_open():
+    """Asia, London and New York open on the UTC clock; Sydney opens with the trading day."""
+    moment = utc(2026, 10, 1, 0, 0)
+    seen = []
+    for _ in range(5):
+        moment = schedule.next_refresh(moment, "session", tz=NY)
+        seen.append(moment)
+    assert seen == [
+        utc(2026, 10, 1, 0, 2, 30),
+        utc(2026, 10, 1, 7, 2, 30),
+        utc(2026, 10, 1, 13, 2, 30),
+        utc(2026, 10, 1, 22, 2, 30),  # 18:00 New York on daylight time
+        utc(2026, 10, 2, 0, 2, 30),
+    ]
+
+
+def test_the_sydney_open_follows_new_york_through_daylight_saving():
+    winter = schedule.next_refresh(utc(2026, 11, 3, 13, 2, 30), "session", tz=NY)
+    assert winter == utc(2026, 11, 3, 23, 2, 30), "18:00 New York is 23:00 UTC on standard time"
+
+
+def test_the_newest_session_open_is_the_one_whose_settle_has_passed():
+    assert schedule.latest_close(utc(2026, 10, 1, 13, 2, 30), "session", tz=NY) == (
+        utc(2026, 10, 1, 13, 0)
+    )
+    assert schedule.latest_close(utc(2026, 10, 1, 13, 2, 29), "session", tz=NY) == (
+        utc(2026, 10, 1, 7, 0)
+    )
+    assert schedule.latest_close(utc(2026, 10, 1, 0, 2, 30), "session", tz=NY) == (
+        utc(2026, 10, 1, 0, 0)
+    )
+
+
+def test_a_session_open_is_scheduled_only_into_an_open_market():
+    marks = {
+        "Friday 18:00 New York, after the week's close": (utc(2026, 10, 2, 22, 0), False),
+        "Saturday 00:00 UTC": (utc(2026, 10, 3, 0, 0), False),
+        "Sunday 13:00 UTC, before the reopen": (utc(2026, 10, 4, 13, 0), False),
+        "Sunday 18:00 New York, the reopen": (utc(2026, 10, 4, 22, 0), True),
+        "Monday 00:00 UTC": (utc(2026, 10, 5, 0, 0), True),
+    }
+    for label, (mark, scheduled) in marks.items():
+        got = schedule.is_scheduled_mark("session", mark, MH)
+        assert got is scheduled, f"{label}: expected scheduled={scheduled}, got {got}"
+
+
+def test_a_candle_frames_mark_is_still_judged_by_the_candle_that_closed():
+    in_break = utc(2026, 10, 1, 21, 30)
+    assert not schedule.is_scheduled_mark("30m", in_break, MH)
+    assert schedule.is_scheduled_mark("4h", utc(2026, 10, 1, 21, 0), MH)
+
+
+def test_a_due_session_open_runs_once_and_rearms_for_the_next_open():
+    now = utc(2026, 10, 1, 13, 2, 30)
+    runs, armed = schedule.due_runs(now, {"session": now}, MH)
+    assert runs == [("session", utc(2026, 10, 1, 13, 0))]
+    assert armed == {"session": utc(2026, 10, 1, 22, 2, 30)}
+
+
+def test_fridays_sydney_open_rearms_without_a_run():
+    now = utc(2026, 10, 2, 22, 2, 30)
+    runs, armed = schedule.due_runs(now, {"session": now}, MH)
+    assert runs == []
+    assert armed == {"session": utc(2026, 10, 3, 0, 2, 30)}

@@ -60,6 +60,32 @@ def test_the_frame_reaches_both_messages(monkeypatch):
     assert user["content"].startswith("Bias 4H ES")
 
 
+def test_the_sheets_checks_reach_the_validator_with_the_session_prompt(monkeypatch):
+    sent, seen = [], []
+
+    def fake_chat(model, messages, key, session):
+        sent.append(messages)
+        return "{}"
+
+    def fake_validate(raw, facts, leans, **checks):
+        seen.append(checks)
+        return _answer(), []
+
+    monkeypatch.setenv(models.API_KEY_ENV, "test-key")
+    monkeypatch.setattr(models, "_chat", fake_chat)
+    monkeypatch.setattr(models, "validate", fake_validate)
+
+    result = models.ask(
+        "ES", "FACTS", {"S1": "NONE"}, "session", change_family="L", ahead=("E1",)
+    )
+
+    assert result["answer"] is not None
+    assert seen == [{"change_family": "L", "ahead": ("E1",)}]
+    system, user = sent[0]
+    assert "last closed session candle is the main input" in system["content"]
+    assert user["content"].startswith("Bias session ES")
+
+
 
 def test_only_plain_chat_completions_parameters_are_sent():
     for model in models.MODELS:
