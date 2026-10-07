@@ -299,7 +299,8 @@
     "primary_p": 0.4,
     "regime": "REVERSAL_BOTTOM",
     "rules_fired": [
-      "R7 sweep into emptiness, no book confirmation \u2014 cap WEAK, block continuation"
+      "R7 sweep into emptiness, no book confirmation \u2014 cap WEAK, block continuation",
+      "R3/R8 suspended (reversal candidate)"
     ],
     "squeeze_watch": "LONG"
   },
@@ -336,7 +337,9 @@
     "invalidation": "SVI_REGIME:TRENDING_LONG",
     "primary_p": 0.7,
     "regime": "REVERSAL_TOP",
-    "rules_fired": [],
+    "rules_fired": [
+      "R3/R8 suspended (reversal candidate)"
+    ],
     "squeeze_watch": "SHORT"
   },
   "vr_active": {

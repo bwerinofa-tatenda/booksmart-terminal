@@ -53,7 +53,7 @@ def _all_long(**overrides):
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0),
         "options": _f("options", "LONG", "CONTINUATION"),
-        "large_trades": _f("large_trades", "LONG", "CONTINUATION"),
+        "large_trades": _f("large_trades", "LONG", "ONE_SIDED"),
         "volume_profile": _f("volume_profile", "LONG", "CONTINUATION", primary_level=2350.5),
     }
     base.update(overrides)
@@ -120,7 +120,7 @@ def test_opposing_dims_count_only_the_dominant_side():
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2400.0),
         "options": _f("options", "SHORT", "REVERSAL"),
-        "large_trades": _f("large_trades", "SHORT", "CONTINUATION"),
+        "large_trades": _f("large_trades", "SHORT", "ONE_SIDED"),
     }
     fusion = fuse_panel(_panel(findings))
     assert fusion.alignment_score == 2.0
@@ -138,7 +138,7 @@ def test_dominant_long_side_wins_when_unbalanced():
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2400.0),
         "options": _f("options", "LONG", "CONTINUATION"),
-        "large_trades": _f("large_trades", "SHORT", "CONTINUATION"),
+        "large_trades": _f("large_trades", "SHORT", "ONE_SIDED"),
     }
     fusion = fuse_panel(_panel(findings))
     assert fusion.alignment_score == 3.0

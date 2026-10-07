@@ -37,7 +37,7 @@ def _fusion_with_count_4():
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0),
         "options": _f("options", "LONG", "CONTINUATION"),
-        "large_trades": _f("large_trades", "LONG", "CONTINUATION"),
+        "large_trades": _f("large_trades", "LONG", "ONE_SIDED"),
         "volume_profile": _f("volume_profile", "LONG", "CONTINUATION", primary_level=2350.5),
     }
     panel = SpecialistPanel(findings=findings, generated_at=time.time(), cycle_id="c1")

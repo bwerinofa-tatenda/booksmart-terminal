@@ -282,8 +282,8 @@ def test_a_lone_flow_leg_still_reverses_when_other_dimensions_carry_the_side():
     findings = {
         "svi": _f("svi", "LONG", "DRIFT_LONG"),
         "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-        "liquidity": _f("liquidity", "LONG", "BREAKOUT"),
-        "large_trades": _f("large_trades", "LONG", "ABSORBED"),
+        "liquidity": _f("liquidity", "LONG", "ABSORPTION_WALL"),
+        "large_trades": _f("large_trades", "LONG", "ONE_SIDED"),
     }
     fusion, directive = _directive(findings, trend_1h="TRENDING_DOWN")
     assert fusion.long_dimensions_aligned == 3

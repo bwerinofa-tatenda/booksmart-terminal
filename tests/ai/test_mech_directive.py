@@ -134,7 +134,7 @@ def continuation_down(n=3):
 
 
 def reversal_bottom():
-    # July-8-style: long dominant, prior downtrend, absorbed climax under longs.
+    # July-8-style: long dominant, prior downtrend, selling absorbed under longs.
     return base_inputs(
         dominant_side="LONG",
         long_dims=3,
@@ -142,10 +142,9 @@ def reversal_bottom():
         flow_agreement="COHERENT",
         flow_direction="LONG",
         findings={
-            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "svi": mkf("svi", bias="LONG", state="ABSORBING"),
             "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
             "options": mkf("options", bias="LONG", state="CONTINUATION"),
-            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
             "volume_profile": mkf("volume_profile", bias="NEUTRAL", state="REVERSAL"),
         },
         price=2328.0,
@@ -158,8 +157,8 @@ def reversal_bottom():
 
 
 def reversal_top():
-    # Short dominant, prior uptrend, climax print — reversal precedence over
-    # the continuation conditions (svi DRIFT_SHORT + coherent flow).
+    # Short dominant, prior uptrend, buying absorbed: the reversal read takes
+    # precedence over continuation on coherent flow.
     return base_inputs(
         dominant_side="SHORT",
         long_dims=0,
@@ -167,9 +166,8 @@ def reversal_top():
         flow_agreement="COHERENT",
         flow_direction="SHORT",
         findings={
-            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "svi": mkf("svi", bias="SHORT", state="ABSORBING"),
             "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
-            "large_trades": mkf("large_trades", bias="SHORT", state="CLIMAX"),
         },
         price=2360.0,
         trend_1h="TRENDING_UP",
@@ -284,14 +282,13 @@ def r7_cap_on_reversal():
         flow_agreement="COHERENT",
         flow_direction="LONG",
         findings={
-            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "svi": mkf("svi", bias="LONG", state="ABSORBING"),
             "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
-            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
             "liquidity": mkf("liquidity", bias="LONG", state="BREAKOUT"),
         },
         price=2330.0,
         sweep_events=(SweepEvent(age_seconds=100.0, price=2330.0),),
-        trend_1h="TRENDING_DOWN",  # reversal candidate (REV from ABSORBED)
+        trend_1h="TRENDING_DOWN",  # reversal candidate (REV from svi ABSORBING)
     )
 
 
@@ -453,11 +450,11 @@ def test_reversal_requires_pt_and_rev():
     no_pt = SynthInputs(**{**no_pt.__dict__, "trend_1h": None, "trend_30m": None})
     assert synth(no_pt).regime != "REVERSAL_BOTTOM"
 
-    # reversal_bottom minus the REV evidence (large_trades no longer ABSORBED)
+    # reversal_bottom minus the REV evidence (svi no longer ABSORBING)
     # → |REV| == 0 → not a reversal.
     no_rev = reversal_bottom()
     findings = dict(no_rev.findings)
-    findings["large_trades"] = mkf("large_trades", bias="LONG", state="CONTINUATION")
+    findings["svi"] = mkf("svi", bias="LONG", state="DRIFT_LONG")
     no_rev = SynthInputs(**{**no_rev.__dict__, "findings": findings})
     assert synth(no_rev).regime != "REVERSAL_BOTTOM"
 
@@ -544,7 +541,7 @@ def test_july8_reversal_bottom_vector():
 
 
 def test_reversal_candidate_suspends_r8_but_r1_still_waits():
-    # reversal_candidate True (long dominant, prior downtrend, absorbed climax)
+    # reversal_candidate True (long dominant, prior downtrend, svi ABSORBING)
     # AND R1 fires (flow long into a HELD resistance near price). R1 is WAIT-class
     # and is NOT suspended → WAIT, proving the R3/R8 suspension cannot mask a
     # genuine conflict.
@@ -554,9 +551,8 @@ def test_reversal_candidate_suspends_r8_but_r1_still_waits():
         flow_agreement="COHERENT",
         flow_direction="LONG",
         findings={
-            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "svi": mkf("svi", bias="LONG", state="ABSORBING"),
             "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
-            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
         },
         price=2345.0,
         absorption_events=(
@@ -736,7 +732,6 @@ def test_r7_caps_conviction_and_blocks_continuation():
             findings={
                 "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
                 "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
-                "large_trades": mkf("large_trades", bias="LONG", state="NEUTRAL"),
                 "liquidity": mkf("liquidity", bias="LONG", state="BREAKOUT"),
             },
             price=2345.0,
@@ -1024,7 +1019,7 @@ def test_r3b_leaves_a_reversal_alone():
 def test_squeeze_arm_long():
     inp = base_inputs(
         dominant_side="NONE",
-        findings={"large_trades": mkf("large_trades", bias="LONG", state="ABSORBED")},
+        findings={"svi": mkf("svi", bias="LONG", state="ABSORBING")},
         trend_1h="TRENDING_DOWN",
     )
     assert synth(inp, carry=None).squeeze_watch == "LONG"
@@ -1033,7 +1028,7 @@ def test_squeeze_arm_long():
 def test_squeeze_arm_short():
     inp = base_inputs(
         dominant_side="NONE",
-        findings={"large_trades": mkf("large_trades", bias="SHORT", state="CLIMAX")},
+        findings={"svi": mkf("svi", bias="SHORT", state="ABSORBING")},
         trend_1h="TRENDING_UP",
     )
     assert synth(inp, carry=None).squeeze_watch == "SHORT"
@@ -1048,7 +1043,7 @@ def test_squeeze_carry_forward():
 def test_squeeze_new_arm_supersedes_opposite_carry():
     inp = base_inputs(
         dominant_side="NONE",
-        findings={"large_trades": mkf("large_trades", bias="LONG", state="ABSORBED")},
+        findings={"svi": mkf("svi", bias="LONG", state="ABSORBING")},
         trend_1h="TRENDING_DOWN",  # arms LONG
     )
     assert synth(inp, carry=SqueezeCarry("SHORT")).squeeze_watch == "LONG"
@@ -1444,7 +1439,7 @@ def test_r4_suspended_by_archetype_d():
     """
 
     def r4_reversal(options_regime=None):
-        # dir==LONG, PT down, |REV| >= 1 (large_trades ABSORBED) ⇒ reversal
+        # dir==LONG, PT down, |REV| >= 1 (svi ABSORBING) ⇒ reversal
         # candidate (:114). flow_direction LONG matches the carry, so MOMENTUM
         # is the only remaining archetype_d term (:104).
         return base_inputs(
@@ -1453,8 +1448,7 @@ def test_r4_suspended_by_archetype_d():
             flow_agreement="INTERNAL_DISAGREE",
             flow_direction="LONG",
             findings={
-                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
-                "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
+                "svi": mkf("svi", bias="LONG", state="ABSORBING"),
             },
             price=2345.0,
             trend_1h="TRENDING_DOWN",

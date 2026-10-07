@@ -1,8 +1,8 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
 STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
-`large-trades-study`. S0, S1 and S2 are done; S3 is next. Nothing is merged and nothing is deployed.
-LAST UPDATED: 2026-10-07T12:11:15Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
+`large-trades-study`. S0 to S3 are done; S4 is next. Nothing is merged and nothing is deployed.
+LAST UPDATED: 2026-10-07T12:30:02Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -13,11 +13,17 @@ DONE:
   (`git log --oneline -1 -- src/booksmart/indicators/large_trades/tracker.py`). The tracker keeps
   the day's prints and returns the study under `get_state(...)["study"]`; the seeder restores the
   day; `LargeTradeConfig` has `study_min_prints` and `study_lean_share`.
-NEXT: step S3 in the worktree. First the census of `tests/ai/test_mech_dimensions_large_trades.py`
-(which tests describe behaviour that is being replaced), then the red tests for
-`classify_large_trades` reading `ctx["large_trades"]["study"]`, committed alone.
+- S3: `b9bb85a5` red (59 failing); the green is the commit that carries this line
+  (`git log --oneline -1 -- src/booksmart/ai/specialists/contract.py`). `read_study` in
+  `study.py` picks the deciding window, the state and the vote; `classify_large_trades` reads it and
+  builds the sentence; the enum, the defer state, the four evidence sentences and the three
+  directive rules follow. `tests/ai` is 1885 passed.
+NEXT: step S4 in the worktree. The red test first, committed alone: `build_cells` in
+`src/booksmart/ai/specialist_cells.py` returns a `large_trades` entry with one row per window of
+the study, and no entry when the context has no study.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
-O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2.
+O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
+and 17 during S3.
 OPEN: see `## Open`.
 
 ## CONTRACT
@@ -112,7 +118,7 @@ Anti-goals:
 | 16 | The frontend names the old states only in its mock data and its test fixtures | measured | `Grep "CONTINUATION\|ABSORBED\|CLIMAX\|TWO_SIDED" frontend/src`, re-run in the worktree at step S5 | 2026-10-07 |
 | 17 | The highest decision number is D639 | measured | `grep -o '\*\*D[0-9]\{3,4\}\*\*' docs/work-inventory.md \| sort` at `a3754434`; re-read immediately before the row is added | 2026-10-07 |
 | 18 | The lean of the large prints predicts forward price | not measured | step S6 measures it; see OPEN | |
-| 19 | A stored sentence of two clauses fits the `one_line` column | not measured | step S4 reads the model's column type before the sentence builder is written | |
+| 19 | A stored sentence of two clauses fits the `one_line` column | measured | the column is `Text`, with no length limit: `Grep "one_line" src/booksmart/core/booksmart_data_models.py` | 2026-10-07 |
 
 ## DECIDED
 
@@ -184,6 +190,16 @@ Working choices, all mine:
 15. **The two thresholds are in the golden config fixture** (S2), as entry 10 of
     `docs/golden-config-provenance.md`: two new keys, no moved value. If S6 selects another pair,
     that move is its own entry there, with the measurement behind it.
+16. **The directive's reversal fixtures now take their evidence from `svi` ABSORBING** (S3). They
+    used large-trades ABSORBED and CLIMAX, which no longer exist. `svi` ABSORBING is the one state
+    left that both counts toward a reversal and arms the squeeze watch, so the decisions the
+    fixtures pin stay the same. It also makes R3 fire and be suspended, so two entries of
+    `tests/fixtures/mech_directive_golden_df7beb31.json` (`reversal_top` and `r7_cap`) gain the
+    line `R3/R8 suspended (reversal candidate)` in `rules_fired`. That is a change of the test's
+    input, not of the directive. The two entries were edited by hand and the file's `_meta` still
+    names the first capture.
+17. **The wording of the card's sentence and of the four evidence sentences is mine and open to
+    the operator** (S3). They are text a trader reads, so they are listed in `## Open`.
 
 ## Steps
 
@@ -317,7 +333,6 @@ Written 2026-10-07, before the script exists and before any forward-price number
 - **Premise 18.** Whether the lean predicts forward price. Step S6 closes it. The diagnosis of
   2026-09-20 found no mechanical dimension better than a coin on the side at 60 minutes, so the
   likelier result is the fallback pair of M7 and a vote with no measured edge.
-- **Premise 19.** The width of `one_line`. Step S4 closes it.
 - **For the operator, after the work:** the wording of the four evidence sentences and of the
   one-line read (text a trader reads); a long LARGE-PRINTS card with a row per window; and the
   deploy.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -176,3 +177,50 @@ def build_study(
         "seconds_since_sell": since(Side.SELL),
         "run": _run(ordered, now),
     }
+
+
+@dataclass(frozen=True)
+class StudyRead:
+    """What the study's deciding window says; ``window`` is None when no window holds a print."""
+
+    window: dict[str, Any] | None
+    state: str
+    side: str | None
+    enough: bool
+    in_profit: bool | None
+
+    @property
+    def votes(self) -> bool:
+        return self.side is not None and self.enough and self.in_profit is True
+
+
+def _count(window: dict[str, Any]) -> int:
+    return window["buy_count"] + window["sell_count"]
+
+
+def read_study(study: dict[str, Any]) -> StudyRead:
+    """The first window holding the print floor decides, else the first holding any print."""
+    windows = study["windows"]
+    min_prints = study["min_prints"]
+    window = next(
+        (w for w in windows if _count(w) >= min_prints),
+        next((w for w in windows if _count(w) > 0), None),
+    )
+    if window is None:
+        return StudyRead(None, "QUIET", None, False, None)
+
+    if not window["sell_count"] or not window["buy_count"]:
+        state, side = "ONE_SIDED", "BUY" if window["buy_count"] else "SELL"
+    elif abs(window["net_share"]) >= study["lean_share"]:
+        state, side = "LEANING", "BUY" if window["net_volume"] > 0 else "SELL"
+    else:
+        return StudyRead(window, "BALANCED", None, False, None)
+
+    last_price = study["last_price"]
+    if last_price is None:
+        in_profit = None
+    elif side == "BUY":
+        in_profit = last_price >= window["buy_avg_price"]
+    else:
+        in_profit = last_price <= window["sell_avg_price"]
+    return StudyRead(window, state, side, _count(window) >= min_prints, in_profit)

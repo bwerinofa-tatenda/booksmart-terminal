@@ -100,9 +100,7 @@ STATE_ENUMS: dict[str, frozenset[str]] = {
     ),
     "cumulative_delta": frozenset({"TRENDING", "DIVERGENT", "UNREWARDED", "BALANCED"}),
     "liquidity": frozenset({"CONTINUATION", "ABSORPTION_WALL", "BREAKOUT", "TWO_SIDED"}),
-    "large_trades": frozenset(
-        {"CONTINUATION", "ABSORBED", "CLIMAX", "TWO_SIDED", "NEUTRAL"}
-    ),
+    "large_trades": frozenset({"QUIET", "ONE_SIDED", "LEANING", "BALANCED"}),
     "options": frozenset({"CONTINUATION", "REVERSAL", "BALANCE"}),
     "candles": frozenset(
         {
@@ -126,7 +124,7 @@ DEFER_STATE: dict[str, str] = {
     "svi": "NEUTRAL",
     "cumulative_delta": "BALANCED",
     "liquidity": "TWO_SIDED",
-    "large_trades": "NEUTRAL",
+    "large_trades": "QUIET",
     "options": "BALANCE",
     "candles": "NO_CONTROL",
 }
@@ -195,8 +193,8 @@ def parse_finding(key: str, text: str) -> Finding | None:
 
     # Identity guard: when the response carries a SPECIALIST: label, it MUST name
     # the requested key. Several keys share overlapping STATE enums (e.g.
-    # liquidity / large_trades both emit CONTINUATION), so a misrouted
-    # liquidity response could otherwise be silently accepted as large_trades. A
+    # liquidity / options both emit CONTINUATION), so a misrouted
+    # liquidity response could otherwise be silently accepted as options. A
     # mismatched emitted label ⇒ degenerate (None). An ABSENT label is tolerated —
     # the STATE-enum check below remains the backstop and not every contract sample
     # emits the label.
