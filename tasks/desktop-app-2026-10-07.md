@@ -1,10 +1,11 @@
 # Desktop app and notification settings (2026-10-07)
 
-STATUS: in progress. The frontend half is committed with its gates green (F1 to F3) and its
-review is back with no blocker. The shell is written, compiled and committed with its tests
-passing (S1 to S3); the binary hasn't been run yet. Nothing is deployed: the live web app is
-unchanged until the frontend deploy in OPEN.
-LAST UPDATED: 2026-10-07T12:35:07Z
+STATUS: in progress. The desktop app is built, installed and running against the live terminal
+(S1 to S6, one check left to the operator in OPEN). The frontend half is committed with its gates
+green (F1 to F3); its review came back with no blocker and its fixes are decided (D-55 to D-64)
+and not yet written. Nothing is deployed: the live web app is unchanged until the frontend deploy
+in OPEN, and until then the app shows the terminal and raises only the tray's test notification.
+LAST UPDATED: 2026-10-07T13:14:35Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -42,20 +43,60 @@ DONE:
   29 passed, 0 failed (log `D:\rust\test-green.log`). `cargo build --release`: `Finished` in
   3m 21s with 0 warnings (log `D:\rust\build-app.log`), binary
   `D:\rust\target\booksmart-desktop\release\booksmart-desktop.exe`. The binary hasn't been run.
-NEXT: the review fixes, one batch, red then green, in `frontend/src/features/notify/` and
-`frontend/src/store/notifications.ts`. Read M1, M2, m1 and m2 and the test-strength section of the
-report, write each decision into `## DECIDED` from D-55, then pin m3 to m7 and the fixes in a red
-commit before the code. M2's likely fix (the master switch kept per device, out of the `ui.v1`
-blob) departs from CONTRACT deliverable 1, so it needs an `**AMENDED:** Dnnn <reason>` line
-inside the block in the same commit. Then re-run the four frontend gates. After that S4:
-`npx tauri build` in `desktop/` for the installer.
+- S4, the installer: `npx tauri build` in `desktop/`, `Finished 1 bundle`,
+  `D:\rust\target\booksmart-desktop\release\bundle\nsis\BookSmart_0.1.0_x64-setup.exe`, 2.03 MiB
+  (log `D:\rust\tauri-build.log`). About 1.1 GB of RAM stayed free during it.
+- S5: the address was read from the caddy container's `CADDY_DOMAIN` and is `localhost`, so the
+  app's `config.json` holds `https://localhost/`. The installer ran silently (`/S`, exit 0) into
+  `%LOCALAPPDATA%\BookSmart`, with a Start menu shortcut that carries the app's identity
+  (`System.AppUserModel.ID` is `com.booksmart.terminal`).
+- S6, measured on the installed app against `https://localhost`, through a WebView2 debug port
+  that was closed again afterwards:
+  - The window opens on the terminal, logs in and shows moving prices. With no WebView2 left over
+    from an earlier run the window is on screen 0.9 to 1.4 s after launch.
+  - The page finds `window.__BOOKSMART_DESKTOP__` and can't change it. From the terminal's page
+    `get_server` and `set_server` are refused and `notify` is allowed.
+  - A `notify` from the page shows a Windows toast under the app's name and lands in the Action
+    Center. The page's call reaches the shell under the production CSP through the fallback of
+    premise 17, at the cost of one console warning and two CSP error lines per page load.
+  - A second launch starts no second process and brings the running window forward.
+  - A browser stays connected beside the app (premise 18).
+  - Memory on the live chart: the shell 27 to 29 MB, its WebView2 processes about 587 MB.
+  - Not measured by a script: a click on a toast. Three UI Automation attempts found no banner to
+    click. It is the operator's check, in OPEN.
+- The window state was never written, found on those runs: no `window-state.json` after several
+  starts, so every start counted as the first and opened maximized. The plugin writes its file
+  only when the app exits (`tauri-plugin-window-state-2.5.0/src/lib.rs:528`), and a tray app is
+  ended by Windows or a kill instead. Fixed in the commit that carries this line (D-65), rebuilt
+  (`Finished 1 bundle`, log `D:\rust\tauri-build-2.log`), reinstalled and measured: a `WM_CLOSE`
+  hides the window and the process lives on; with the window restored to normal size, closed, the
+  process killed and the app started again, the window came back not maximized 0.9 s after launch,
+  where the build before it opened maximized every time. The file then exists, written at
+  2026-10-07T13:10:36Z. The wiring is in `main.rs` and has no unit-test seam.
+- A test-instrument incident, nothing in the repo: headless Edge, started with an empty profile
+  directory for the two-client check, signed itself in to the Windows Microsoft account and began
+  syncing into that directory. It was killed and the directory deleted. The check ran on headless
+  Chrome with sync off, and that profile is deleted too.
+NEXT: the review fixes, in `frontend/src/features/notify/`, `frontend/src/store/notifications.ts`,
+`frontend/src/services/settingsSync.ts` and `frontend/src/types/settings.ts`, as three commits.
+(1) Tests that pass on the code as it stands and pin what the review found unpinned (m3 to m7),
+each shown to fail under the mutant the review names. (2) The red tests for D-55 to D-59 and D-64.
+(3) The code, with the `**AMENDED:**` line for D-55 inside the CONTRACT block and the `Dnnn` row
+allocated in `docs/work-inventory.md` just before it. Then the four frontend gates, then C1.
+The other session also commits under `frontend/src/features/notify/` (`81fd0863`, `b321c1a6`), so
+check `git status` and `git log` on a file there before editing it.
 Judge a cargo run by its log's last lines, not by the exit code
 of the `cmd /c "start /belownormal /b /wait ..."` wrapper, which reads 0 on a failed compile.
 Every cargo command in a shell opened before the toolchain install needs
 `$env:RUSTUP_HOME='D:\rust\rustup'` and `$env:CARGO_HOME='D:\rust\cargo'`, and calls
 `D:\rust\cargo\bin\cargo.exe`; build with `$env:CARGO_TARGET_DIR='D:\rust\target\booksmart-desktop'`
-and `$env:CARGO_BUILD_JOBS='1'`.
-RUNNING: nothing outside the tree. No agent is dispatched and no build is in flight.
+and `$env:CARGO_BUILD_JOBS='1'`. `npx tauri build` also needs `D:\rust\cargo\bin` on `PATH`.
+A killed app can leave its WebView2 processes alive for a while (0.6 s to more than 114 s
+measured), and a start during that time waits with no window. Before reinstalling, stop the app
+and then every `msedgewebview2.exe` whose command line names `com.booksmart.terminal`.
+RUNNING: nothing outside the tree. No agent is dispatched and no build is in flight. The installed
+app is running as an ordinary process with no debug port (`Test-NetConnection 127.0.0.1 -Port
+9223` is false).
 DECIDED: see `## DECIDED`. Every entry there is a recommendation of mine that the operator
 delegated ("where you need my input go with your recommendations and make a record of it
 somewhere", `tasks/operator-rulings.md` 2026-10-07). None of them is the operator's decision.
@@ -126,14 +167,16 @@ Anti-goals:
 | 14 | `scripts/deploy.ps1` has no frontend-only mode | observed | its parameters are `-Rollback`, `-Force`, `-SkipAIRoutePreflight` | 2026-10-07 |
 | 15 | A `desktop/` directory doesn't enter the Docker image | measured | the `COPY` lines of `Dockerfile` name `pyproject.toml`, `src/`, `alembic/`, `alembic.ini`, `skills/`, `config/`, `scripts/` | 2026-10-07 |
 | 16 | The Tauri 2 API names the shell uses exist with the signatures it calls | observed | read in the fetched sources under `D:\rust\cargo\registry\src\index.crates.io-1949cf8c6b5b557f`: `tauri-2.12.1/src/webview/webview_window.rs` (builder at 266, 315, 1008, 1080, 1248; window at 2506 to 2576), `tauri-2.12.1/src/tray/mod.rs:203`, `tauri-2.12.1/src/ipc/capability_builder.rs:27`, `tauri-plugin-autostart-2.7.0/src/lib.rs:73`, `tauri-plugin-window-state-2.5.0/src/lib.rs:360`, `tauri-plugin-single-instance-2.5.2/src/lib.rs:49`, `tauri-winrt-notification-0.7.3/src/lib.rs:340`. The compile in S4 is what measures it | 2026-10-07 |
-| 17 | Tauri's page-to-host call falls back from `fetch` to `postMessage` when the page's CSP refuses the `fetch` | mechanism | `tauri-2.12.1/scripts/ipc-protocol.js:55` to `:68`: the rejection handler sets `customProtocolIpcFailed` and resends through `window.ipc.postMessage`. That it works under the CSP of row 5 is not measured; step S6 runs it | 2026-10-07 |
+| 17 | Tauri's page-to-host call falls back from `fetch` to `postMessage` when the page's CSP refuses the `fetch`, and it does so under the CSP of row 5 | measured | On the installed app at `https://localhost`, a `notify` from the page showed a toast, and the console held one Tauri fallback warning and two CSP lines naming `http://ipc.localhost`. The mechanism is `tauri-2.12.1/scripts/ipc-protocol.js:55` to `:68` | 2026-10-07 |
 | 20 | A remote page reaches a shell command only through a capability whose remote URL matches it, with or without an app manifest | observed | `tauri-2.12.1/src/webview/mod.rs:2080` (`plugin_command.is_some() \|\| has_app_acl_manifest \|\| !is_local`), and the test at `:2782` | 2026-10-07 |
 | 21 | The navigation hook fires for the main frame only | observed | `wry-0.57.0/src/webview2/mod.rs:742` registers `NavigationStarting` and no frame handler | 2026-10-07 |
 | 22 | The frontend's source holds no `window.open(`, `_blank`, `createObjectURL`, `visibilitychange`, `document.hidden` or `visibilityState` | measured | `Grep` for that alternation over `frontend/src` returns no file. It says nothing about what a dependency does | 2026-10-07 |
-| 18 | The browser and the desktop app stay connected at the same time | not measured | row 12 supports it; step S6 measures it | |
-| 19 | A release build of the shell fits in the host's free memory beside the live stack | not measured | 1.6 GB of RAM was free at 2026-10-07T11:10Z; step S4 measures free memory first and builds with one job | |
+| 18 | The browser and the desktop app stay connected at the same time | measured | At 2026-10-07T12:56Z the app on `/gc/intel` and a headless Chrome on `/gc/chart`, both logged in at `https://localhost`, were read three times about 7 s apart. The last price moved in both on every read: 4106.6 and 4106.8, 4107.3 and 4107.4, 4109.1 and 4109.6 | 2026-10-07 |
+| 19 | A release build of the shell fits in the host's free memory beside the live stack | measured | Four builds finished with one job at below-normal priority: the dependencies in 19m 56s, the app crate in 3m 21s, and two `tauri build` runs. Free RAM was 1.05 GB at the start of the last one and 1.44 GB after it | 2026-10-07 |
+| 23 | The window-state plugin writes its file only when the app exits | observed | `tauri-plugin-window-state-2.5.0/src/lib.rs:528` to `:531` (`RunEvent::Exit`); `:473` to `:479` updates memory only on a close request; `:129` to `:163` is `save_window_state`, which writes on demand | 2026-10-07 |
 
-Rows 16 to 19 are the blockers the build steps close. They are also in OPEN.
+Rows 16 to 19 were the blockers the build steps had to close. The compile closed 16, and 17 to 19
+are measured above.
 
 ## DECIDED
 
@@ -294,6 +337,62 @@ Taken while writing the shell (2026-10-07), on the same footing: mine, delegated
 - D-54. A toast's title caps at 80 characters and its body at 240, cut with `...`. Line breaks and
   control characters become spaces. An empty title reads `BookSmart`.
 
+Taken after the review and the first runs of the app (2026-10-07), on the same footing: mine,
+delegated. The review is `docs/desktop-notify-code-review-2026-10-07.md`; its finding is named
+beside each decision it caused.
+
+- D-55. **The master switch stays on the device it was set on** (M2). `enabled` lives in
+  `bs.notifications.v1` only. It is left out of the `ui.v1` blob, a blob that arrives keeps this
+  device's switch, and a change to the switch alone pushes nothing. Two reasons: a client loaded
+  before the switch went on would otherwise write it off for every client with its next push, and
+  a notification belongs to one machine, so switching it on in the desktop app shouldn't make a
+  browser elsewhere ask for permission. Every other notification setting still travels, and the
+  last writer wins, as with the other slices. This departs from CONTRACT deliverable 1 and is the
+  `**AMENDED:**` line there.
+- D-56. **The switch goes on only where an alert can be shown** (m2). In the desktop app, and in a
+  browser that has granted permission, it goes on at once. A browser that hasn't answered is asked
+  first, and the switch goes on only on a yes; this replaces the order in D-39, which switched on
+  and then asked. A browser that blocks notifications, or has none, shows the switch locked off
+  under the line that says why. A device that holds the switch on and can no longer show an alert
+  has it switched off when the page loads. So the notifier and its extra topics never run where
+  nothing can be delivered.
+- D-57. **An alert carries a tag built from its event's own identity** (M1), and a browser
+  notification is raised with it, so two tabs of one browser show one notification for one event.
+  A heads-up and its release carry different tags, or the release would replace the heads-up
+  without a sound. The desktop app has one window and needs none. Two devices with the switch on,
+  or the app and a browser, still show a copy each; D-55 is how the operator chooses where alerts
+  appear.
+- D-58. A heads-up is raised once per page load, not once per run of the notifier, so a settings
+  change that restarts the notifier inside the lead doesn't repeat it (m1).
+- D-59. Stored bias answers are read, and `OUTLOOK` is asked for, only while the bias kind, the
+  product and at least one frame switch are on (m2). Switching a frame back on after all were off
+  restarts the notifier for a fresh silent baseline, as D-35 does for a product.
+- D-60. Stacking and pulling stays filtered in the page (m2). The server has no key-level filter
+  and adding one is an anti-goal, so with that kind on every liquidity marker of an enabled
+  product reaches the page and most are dropped there.
+- D-61. SEND TEST reports only a refusal it can see at the call. One that the shell or Windows
+  makes afterwards isn't reported, and the usual cause (notifications switched off in Windows, or
+  Do Not Disturb) returns success from Windows anyway, so the page has nothing to show. The bridge
+  stays as it is.
+- D-62. The heads-up body leads with the release time: `08:30 NY · Forecast 0.3% · Previous 0.2%`.
+  It was built and tested that way in `d50124b6` without a record, and it departs from D-23, which
+  gave the forecast and previous only.
+- D-63. The review's m8 stands as written. The tests assert whole titles because the titles are
+  the wording D-21 to D-23 fix.
+- D-64. **The notifier covers the session and day frames**, which the other plan left to this one
+  (`tasks/intel-session-day-bias-2026-10-07.md`, "the notifier's frame list belongs to the desktop
+  task"). Each has a switch, on by default like 30m and 4H. The rule is D-15's: the newest answered
+  run of the frame against the one before it, so a session alert compares this session's answer
+  with the last session answer, whichever session gave it. A session alert names its session the
+  way the card does, `GC London session bias · Shorts only`; a day alert reads `GC Day bias · Longs
+  only`. The day frame runs only on demand, so it alerts only after someone asks for a day read.
+- D-65. The window's size and position are written when the window hides to the tray and when it
+  loses focus, not only at Quit (premise 23). A size changed and never followed by either is lost
+  if the process is killed, which is the plugin's own limit.
+- D-66. This plan names the live address, `https://localhost`. Deliverable 7 kept it unprinted
+  because it could have been a private host name; it is this machine's name for itself, and the
+  measurements read better with it.
+
 ## Steps
 
 **Frontend**
@@ -322,18 +421,20 @@ Taken while writing the shell (2026-10-07), on the same footing: mine, delegated
 
 ## OPEN
 
-- Premises 16 to 19, each until its step measures it.
-- **The session and day bias frames.** Another session is adding them to the BIAS card
-  (`tasks/intel-session-day-bias-2026-10-07.md`). The notifier covers 30m and 4H only. Nothing
-  breaks silently: when `BiasFrame` widens, `npx tsc -b` fails in `NotifierEngine.applyBias`, and
-  until then an unknown frame's switch reads as off. Trigger: that `tsc` failure, or the merge of
-  that plan's frontend step, whichever comes first. The change is `NOTIFY_FRAMES`, the defaults in
-  `store/notifications.ts` and two switches on the card.
+- **A click on a toast, the operator's check.** Minimise the app, choose "Send test notification"
+  from the tray icon's menu, and click the toast: the window should come forward. A script
+  couldn't click it (three UI Automation attempts found no banner), so the last done check of the
+  CONTRACT is measured only up to the toast showing. After the frontend deploy, a click on a bias
+  or order-flow alert should also open that product's page.
+- **The session and day bias frames.** Triggered: the other plan's frontend step merged as
+  `b321c1a6`, with a line in `NotifierEngine.applyBias` that skips both frames and two tests that
+  pin the skip. D-64 replaces them in the review-fix commits.
 - **A server that stops answering after the terminal has loaded.** The connect page covers the
   start. A reload during a deploy lands on WebView2's own error page; the tray's Reload or Change
   server recovers. No hook exists in wry 0.57 for a failed navigation, so this stays a known limit.
 - **The deploy of the frontend half.** `scripts/deploy.ps1` recreates the product containers, so it
   runs outside market hours and on the operator's word. Until it runs, the desktop app shows the
   live terminal and raises no notification.
-- Whether the Start menu shortcut the installer writes carries the app's identity, which decides
-  whether a toast shows the app's name and icon.
+- **The Microsoft account's device list.** The headless Edge run in DONE signed in to the Windows
+  account for under ten minutes before it was killed. If a sync device entry was created, it is on
+  the operator's Microsoft account page and only the operator can remove it.

@@ -18,7 +18,7 @@ use tauri::{
     AppHandle, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_window_state::StateFlags;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use nav::Decision;
 
@@ -166,6 +166,16 @@ fn decide(app: &AppHandle, url: &Url) -> Decision {
     nav::decide(url, server.as_ref())
 }
 
+fn window_flags() -> StateFlags {
+    StateFlags::all() & !StateFlags::VISIBLE
+}
+
+// The plugin writes its file only when the app exits, and an app that lives in the
+// tray usually ends with Windows instead, so the size and position are written here.
+fn save_window(app: &AppHandle) {
+    let _ = app.save_window_state(window_flags());
+}
+
 fn open_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let on_navigation = app.clone();
     let on_new_window = app.clone();
@@ -215,18 +225,23 @@ fn main() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_filename(WINDOW_STATE_FILE)
-                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .with_state_flags(window_flags())
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
             get_server, set_server, connect, notify
         ])
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing the window keeps the app, and its alerts, running in the tray.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                save_window(window.app_handle());
                 let _ = window.hide();
             }
+            WindowEvent::Focused(false) if window.is_visible().unwrap_or(false) => {
+                save_window(window.app_handle());
+            }
+            _ => {}
         })
         .setup(|app| {
             let handle = app.handle().clone();
