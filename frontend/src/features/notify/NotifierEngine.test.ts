@@ -12,6 +12,7 @@ const nowS = () => Math.floor(Date.now() / 1000);
 let ds: FakeDataSource;
 let settings: NotificationSettings;
 let sent: Alert[];
+let tags: string[];
 let focused: boolean;
 let engine: NotifierEngine | null;
 
@@ -22,7 +23,10 @@ function start(patch: Record<string, unknown> = {}, products: ProductId[] = ['gc
     ds,
     products,
     settings: () => settings,
-    send: (alert) => sent.push(alert),
+    send: (alert, tag) => {
+      sent.push(alert);
+      tags.push(tag);
+    },
     decimals: () => 1,
     focused: () => focused,
   });
@@ -37,6 +41,7 @@ beforeEach(() => {
   useConnectionStore.getState().reset();
   ds = createFakeDataSource();
   sent = [];
+  tags = [];
   focused = false;
   engine = null;
 });
@@ -380,11 +385,46 @@ describe('bias alerts', () => {
     expect(titles()).toEqual(['GC 30m bias · Shorts only']);
   });
 
-  it.each(['session', 'day'])('raises nothing for a change on the %s frame', async (frame) => {
-    stored(run(1, { frame }));
+  // The session opens of 2026-10-07 on UTC: Asia at 00:00, London at 07:00.
+  const ASIA_OPEN_S = Date.UTC(2026, 9, 7, 0, 0, 0) / 1000;
+  const LONDON_OPEN_S = Date.UTC(2026, 9, 7, 7, 0, 0) / 1000;
+  const atOpen = (openS: number) => ({ frame: 'session', close_at: openS, as_of: openS - 10 });
+  const dayRun = (id: number, permission: string) =>
+    run(id, { frame: 'day', trigger: 'on_demand', close_at: null, permission });
+
+  it('raises a session change under the name of the session it opened', async () => {
+    stored(run(1, atOpen(ASIA_OPEN_S)));
     start();
     await flush();
-    await nextRun(run(1, { frame }), run(2, { frame, permission: 'SHORT' }));
+    await nextRun(run(1, atOpen(ASIA_OPEN_S)), run(2, { ...atOpen(LONDON_OPEN_S), permission: 'SHORT' }));
+    expect(titles()).toEqual(['GC London session bias · Shorts only']);
+    expect(sent[0].route).toBe('/gc/intel');
+  });
+
+  it('names a session run made on demand by the time it read, not by the open it carries', async () => {
+    stored(run(1, atOpen(ASIA_OPEN_S)));
+    start();
+    await flush();
+    const onDemand = { frame: 'session', trigger: 'on_demand', close_at: ASIA_OPEN_S, as_of: nowS() - 600 };
+    await nextRun(run(1, atOpen(ASIA_OPEN_S)), run(2, { ...onDemand, permission: 'SHORT' }));
+    expect(titles()).toEqual(['GC London session bias · Shorts only']);
+  });
+
+  it('raises a change on the day frame', async () => {
+    stored(dayRun(1, 'LONG'));
+    start();
+    await flush();
+    await nextRun(dayRun(1, 'LONG'), dayRun(2, 'SHORT'));
+    expect(titles()).toEqual(['GC Day bias · Shorts only']);
+  });
+
+  it.each(['session', 'day'])('raises nothing on the %s frame while its switch is off', async (frame) => {
+    const row = (id: number, permission: string) =>
+      frame === 'day' ? dayRun(id, permission) : run(id, { ...atOpen(LONDON_OPEN_S), permission });
+    stored(row(1, 'LONG'));
+    start({ biasFrames: { [frame]: false } });
+    await flush();
+    await nextRun(row(1, 'LONG'), row(2, 'SHORT'));
     expect(sent).toEqual([]);
   });
 
@@ -393,5 +433,56 @@ describe('bias alerts', () => {
     start({ products: { gc: true, es: false, nq: true } }, ['gc', 'es']);
     await flush();
     expect(new Set(reads())).toEqual(new Set(['gc']));
+  });
+
+  it('reads no stored answers while every frame is switched off', async () => {
+    stored(run(1));
+    start({ biasFrames: { '30m': false, '4h': false, session: false, day: false } });
+    await flush();
+    expect(ds.requests.filter((r) => r.action === 'get_history')).toEqual([]);
+  });
+});
+
+describe('the tag an alert carries', () => {
+  it('is the same for one event in two pages, and differs from one event to the next', async () => {
+    stored(run(1));
+    start({ newsLeadMin: 5, kinds: { absorption: true, newsHeadline: true } });
+    // A second page on the same streams, the way a second tab is.
+    const twin: string[] = [];
+    const other = new NotifierEngine({
+      ds,
+      products: ['gc'],
+      settings: () => settings,
+      send: (_alert, tag) => twin.push(tag),
+      decimals: () => 1,
+      focused: () => false,
+    });
+    other.start();
+    await flush();
+
+    ds.emit('gc', 'LARGE_TRADE', trade('T1'));
+    ds.emit('gc', 'LARGE_TRADE', trade('T2'));
+    ds.emit('gc', 'ABSORPTION', absorption());
+    await nextRun(run(1), run(2, { permission: 'SHORT' }));
+    await nextRun(run(1), run(2, { permission: 'SHORT' }), run(3));
+    const ts = nowS() + 120;
+    ds.emit('gc', 'NEWS_STATE', news([cpi({ ts })]));
+    await vi.advanceTimersByTimeAsync(180_000);
+    ds.emit('gc', 'NEWS_STATE', news([cpi({ ts, actual: '0.4%' })], [{ key: 'h', title: 'Fed holds', ts: nowS() }]));
+    other.stop();
+
+    expect(titles()).toEqual([
+      'GC · Large buy 120 @ 4012.3',
+      'GC · Large buy 120 @ 4012.3',
+      'GC · Absorption, sell side @ 4012.3',
+      'GC 30m bias · Shorts only',
+      'GC 30m bias · Longs only',
+      'USD CPI m/m in 2 min',
+      'USD CPI m/m: 0.4%',
+      'News',
+    ]);
+    expect(tags.every((tag) => typeof tag === 'string' && tag.length > 0)).toBe(true);
+    expect(new Set(tags).size).toBe(tags.length);
+    expect(twin).toEqual(tags);
   });
 });

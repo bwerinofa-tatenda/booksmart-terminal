@@ -16,7 +16,7 @@ describe('notification settings', () => {
       stackPull: false,
     });
     expect(d.products).toEqual({ gc: true, es: true, nq: true });
-    expect(d.biasFrames).toEqual({ '30m': true, '4h': true });
+    expect(d.biasFrames).toEqual({ '30m': true, '4h': true, session: true, day: true });
     expect(d.largeTradeMin).toEqual({ gc: 0, es: 0, nq: 0 });
     expect([d.newsImpact, d.newsLeadMin, d.gapS, d.sound, d.focusMode]).toEqual([
       'high',
@@ -32,7 +32,7 @@ describe('notification settings', () => {
       enabled: true,
       products: { gc: true, es: false, nq: true },
       kinds: { ...NOTIFICATION_DEFAULTS.kinds, sweep: true, bias: false },
-      biasFrames: { '30m': false, '4h': true },
+      biasFrames: { '30m': false, '4h': true, session: false, day: true },
       newsImpact: 'medium',
       newsLeadMin: 15,
       largeTradeMin: { gc: 80, es: 0, nq: 250 },

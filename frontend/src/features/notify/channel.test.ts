@@ -45,7 +45,8 @@ describe('inside the desktop app', () => {
     const { made } = stubNotification('granted');
     const notify = stubBridge();
     expect(channelStatus()).toBe('desktop');
-    expect(deliver(ALERT, { silent: true })).toBe(true);
+    // The shell shows what it is handed and needs no tag: it is one process, never two tabs.
+    expect(deliver(ALERT, { silent: true, tag: 'gc:largeTrade:T1' })).toBe(true);
     expect(notify).toHaveBeenCalledWith({
       title: ALERT.title,
       body: ALERT.body,
@@ -92,6 +93,12 @@ describe('in a browser', () => {
     expect(made).toHaveLength(1);
     expect(made[0].title).toBe(ALERT.title);
     expect(made[0].options).toMatchObject({ body: ALERT.body, silent: true });
+  });
+
+  it('tags the notification, so two tabs that raise one event show it once', () => {
+    const { made } = stubNotification('granted');
+    deliver(ALERT, { silent: false, tag: 'gc:largeTrade:T1' });
+    expect(made[0].options).toMatchObject({ tag: 'gc:largeTrade:T1' });
   });
 
   it('builds nothing until the browser has granted permission', () => {

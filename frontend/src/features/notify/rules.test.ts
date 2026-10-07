@@ -94,6 +94,15 @@ describe('the topics a notification setting asks for', () => {
     expect(notifyTopics(on({ kinds: noNews, newsLeadMin: 0 }), 'gc')).not.toContain('NEWS_STATE');
   });
 
+  it('asks for no bias stream while every frame is switched off', () => {
+    const frames = (on30m: boolean) => ({ '30m': on30m, '4h': false, session: false, day: false });
+    const only = (biasFrames: Record<string, boolean>) =>
+      notifyTopics(on({ kinds: { ...ALL_KINDS, largeTrade: false }, newsLeadMin: 0, biasFrames }), 'gc');
+    expect(only(frames(false))).not.toContain('OUTLOOK');
+    // The control: one frame on is enough to ask for it.
+    expect(only(frames(true))).toContain('OUTLOOK');
+  });
+
   it('leaves a switched-off product with the news stream only', () => {
     const settings = on({ kinds: ALL_KINDS, products: { gc: true, es: false, nq: true } });
     expect(notifyTopics(settings, 'es')).toEqual(['NEWS_STATE']);
@@ -219,8 +228,11 @@ describe('a bias alert', () => {
   // 2026-10-07 09:30 in New York.
   const asOf = NY_0830 + 3600;
 
+  // The London session opens at 07:00 UTC and the New York session at 13:00 UTC.
+  const inLondon = Date.UTC(2026, 9, 7, 7, 0) / 1000;
+
   it('leads with the frame and the new verdict, and says what it turned from', () => {
-    expect(biasAlert('gc', '30m', 'LONG', 'SHORT', asOf, 'HIGH')).toEqual({
+    expect(biasAlert('gc', '30m', 'LONG', 'SHORT', asOf, 'HIGH', inLondon)).toEqual({
       title: 'GC 30m bias · Longs only',
       body: 'Turned from Shorts only · 09:30 NY · HIGH confidence',
       route: '/gc/intel',
@@ -228,10 +240,25 @@ describe('a bias alert', () => {
   });
 
   it('spells the four-hour frame and a stand-aside the way the page does', () => {
-    expect(biasAlert('es', '4h', 'NONE', 'LONG', asOf, null)).toEqual({
+    expect(biasAlert('es', '4h', 'NONE', 'LONG', asOf, null, inLondon)).toEqual({
       title: 'ES 4H bias · Stand aside',
       body: 'Turned from Longs only · 09:30 NY',
       route: '/es/intel',
     });
+  });
+
+  it('names the session of a session change, from the instant it is handed', () => {
+    expect(biasAlert('gc', 'session', 'SHORT', 'LONG', asOf, 'HIGH', inLondon)).toEqual({
+      title: 'GC London session bias · Shorts only',
+      body: 'Turned from Longs only · 09:30 NY · HIGH confidence',
+      route: '/gc/intel',
+    });
+    expect(biasAlert('gc', 'session', 'SHORT', 'LONG', asOf, 'HIGH', inLondon + 6 * 3600).title).toBe(
+      'GC New York session bias · Shorts only',
+    );
+  });
+
+  it('reads a day change as the day', () => {
+    expect(biasAlert('nq', 'day', 'LONG', 'NONE', asOf, null, inLondon).title).toBe('NQ Day bias · Longs only');
   });
 });

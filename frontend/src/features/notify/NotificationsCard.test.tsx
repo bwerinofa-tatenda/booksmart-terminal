@@ -85,7 +85,11 @@ describe('the NOTIFICATIONS card', () => {
     fireEvent.click(screen.getByLabelText('ES'));
     expect(settings().products).toEqual({ gc: true, es: false, nq: true });
     fireEvent.click(screen.getByLabelText('4H'));
-    expect(settings().biasFrames).toEqual({ '30m': true, '4h': false });
+    expect(settings().biasFrames).toEqual({ '30m': true, '4h': false, session: true, day: true });
+    fireEvent.click(screen.getByLabelText('Session'));
+    fireEvent.click(screen.getByLabelText('Day'));
+    fireEvent.click(screen.getByLabelText('30m'));
+    expect(settings().biasFrames).toEqual({ '30m': false, '4h': false, session: false, day: false });
   });
 
   it('writes the four segmented choices to the store', () => {
@@ -160,14 +164,51 @@ describe('delivery', () => {
     expect(await screen.findByText('The notification could not be shown')).toBeInTheDocument();
   });
 
-  it('asks a browser for permission when notifications are switched on', async () => {
+  it('asks a browser first, and switches on only once it has said yes', async () => {
     delete window.__BOOKSMART_DESKTOP__;
     const ask = stubNotification('default', 'granted');
     renderCard();
     expect(screen.getByText('This browser has not been asked for permission yet.')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Desktop notifications'));
     expect(ask).toHaveBeenCalledTimes(1);
+    expect(settings().enabled).toBe(false);
     expect(await screen.findByText('Delivered by this browser while the page is open.')).toBeInTheDocument();
+    expect(settings().enabled).toBe(true);
+    expect(screen.getByLabelText('Desktop notifications')).toBeChecked();
+  });
+
+  it('stays off when the browser says no, and locks the switch', async () => {
+    delete window.__BOOKSMART_DESKTOP__;
+    stubNotification('default', 'denied');
+    renderCard();
+    fireEvent.click(screen.getByLabelText('Desktop notifications'));
+    expect(
+      await screen.findByText('This browser blocks notifications for this site. Allow them in the site settings.'),
+    ).toBeInTheDocument();
+    expect(settings().enabled).toBe(false);
+    expect(screen.getByLabelText('Desktop notifications')).not.toBeChecked();
+    expect(screen.getByLabelText('Desktop notifications')).toBeDisabled();
+  });
+
+  it('locks the switch off where the browser blocks notifications or has none', () => {
+    delete window.__BOOKSMART_DESKTOP__;
+    stubNotification('denied');
+    const blocked = renderCard();
+    expect(screen.getByLabelText('Desktop notifications')).toBeDisabled();
+    blocked.unmount();
+
+    vi.stubGlobal('Notification', undefined);
+    renderCard();
+    expect(screen.getByLabelText('Desktop notifications')).toBeDisabled();
+  });
+
+  it('leaves the switch free to turn off on a device that holds it on and can show nothing', () => {
+    delete window.__BOOKSMART_DESKTOP__;
+    stubNotification('denied');
+    renderCard({ enabled: true });
+    expect(screen.getByLabelText('Desktop notifications')).toBeEnabled();
+    fireEvent.click(screen.getByLabelText('Desktop notifications'));
+    expect(settings().enabled).toBe(false);
   });
 
   it('says where to allow notifications when the browser blocks them', () => {

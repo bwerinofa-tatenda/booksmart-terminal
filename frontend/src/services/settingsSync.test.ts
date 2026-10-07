@@ -172,22 +172,29 @@ describe('collectBlob / applyBlob', () => {
   });
 
   describe('the notification settings slice', () => {
-    it('travels in the blob as the store holds it', () => {
+    it('travels in the blob without the master switch, which belongs to the device', () => {
       useNotificationsStore.getState().set({ enabled: true, gapS: 60, largeTradeMin: { gc: 80, es: 0, nq: 0 } });
-      expect(collectBlob().notifications).toEqual(useNotificationsStore.getState().settings);
-      expect(collectBlob().notifications).toMatchObject({ enabled: true, gapS: 60, largeTradeMin: { gc: 80 } });
+      const { enabled, ...shared } = useNotificationsStore.getState().settings;
+      expect(enabled).toBe(true);
+      expect(collectBlob().notifications).toEqual(shared);
+      expect(collectBlob().notifications).toMatchObject({ gapS: 60, largeTradeMin: { gc: 80 } });
     });
 
     it('is coerced on the way in, so junk from the server never reaches the notifier', () => {
       applyBlob({
         version: 1,
-        notifications: { enabled: true, gapS: 16, kinds: { sweep: true, bias: 'yes' }, newsImpact: 'low' },
+        notifications: { gapS: 16, kinds: { sweep: true, bias: 'yes' }, newsImpact: 'low' },
       } as unknown as UiSettingsV1);
       expect(useNotificationsStore.getState().settings).toEqual({
         ...NOTIFICATION_DEFAULTS,
-        enabled: true,
         kinds: { ...NOTIFICATION_DEFAULTS.kinds, sweep: true },
       });
+    });
+
+    it.each([true, false])("keeps this device's switch (%s) whatever an arriving blob carries", (mine) => {
+      useNotificationsStore.getState().set({ enabled: mine });
+      applyBlob({ version: 1, notifications: { enabled: !mine, gapS: 60 } } as unknown as UiSettingsV1);
+      expect(useNotificationsStore.getState().settings).toMatchObject({ enabled: mine, gapS: 60 });
     });
 
     it('keeps the local value for a blob written before the slice existed', () => {
@@ -351,12 +358,33 @@ describe('SettingsSync — live mode', () => {
     const ds = new FakeDataSource();
     const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
     sync.start();
-    useNotificationsStore.getState().set({ enabled: true });
+    useNotificationsStore.getState().set({ gapS: 60 });
     await vi.advanceTimersByTimeAsync(1000);
     const sets = ds.requests.filter((r) => r.action === 'set_settings');
     expect(sets).toHaveLength(1);
     const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
-    expect(entries['ui.v1'].notifications?.enabled).toBe(true);
+    expect(entries['ui.v1'].notifications?.gapS).toBe(60);
+    sync.stop();
+    vi.useRealTimers();
+  });
+
+  it('pushes nothing for a change to the master switch alone', async () => {
+    vi.useFakeTimers();
+    const ds = new FakeDataSource();
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    sync.start();
+    useNotificationsStore.getState().set({ enabled: true });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(ds.requests.filter((r) => r.action === 'set_settings')).toEqual([]);
+
+    // The control: the next shared change still goes out, and without the switch.
+    useNotificationsStore.getState().set({ sound: false });
+    await vi.advanceTimersByTimeAsync(1000);
+    const sets = ds.requests.filter((r) => r.action === 'set_settings');
+    expect(sets).toHaveLength(1);
+    const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
+    expect(entries['ui.v1'].notifications).toMatchObject({ sound: false });
+    expect(entries['ui.v1'].notifications).not.toHaveProperty('enabled');
     sync.stop();
     vi.useRealTimers();
   });

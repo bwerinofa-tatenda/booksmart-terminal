@@ -3,10 +3,11 @@
 STATUS: in progress. The desktop app is built, installed and running against the live terminal
 (S1 to S6, one check left to the operator in OPEN). The frontend half is committed with its gates
 green (F1 to F3); its review came back with no blocker, the gaps it found in the tests are pinned,
-and its fixes are decided (D-55 to D-64) and not yet written. Nothing is deployed: the live web app
+and its fixes (D-55 to D-64) have their failing tests committed and no code yet, so the notifier's
+test files are red on purpose until the next commit. Nothing is deployed: the live web app
 is unchanged until the frontend deploy in OPEN, and until then the app shows the terminal and
 raises only the tray's test notification.
-LAST UPDATED: 2026-10-07T13:24:39Z
+LAST UPDATED: 2026-10-07T13:34:35Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -87,11 +88,30 @@ DONE:
   the route check not anchored at its start. The source files are unchanged.
   A test of a bias read must page as the server pages: `pageRange` asks for a second page, so a
   fake that answers every request with one fixed list hands a row added mid-read to that same read.
-NEXT: the review fixes, in `frontend/src/features/notify/`, `frontend/src/store/notifications.ts`,
-`frontend/src/services/settingsSync.ts` and `frontend/src/types/settings.ts`, as two more commits.
-(1) The red tests for D-55 to D-59 and D-64, committed alone.
-(2) The code, with the `**AMENDED:**` line for D-55 inside the CONTRACT block and the `Dnnn` row
-allocated in `docs/work-inventory.md` just before it. Then the four frontend gates, then C1.
+- The red tests for D-55 to D-59 and D-64, in the commit that carries this line: seven test files
+  and no source file. On the code as it stands 22 tests fail and 116 pass. The 22, by decision:
+  D-55 four (the blob carries the master switch; an arriving blob overwrites this device's switch,
+  both ways; a change to the switch alone pushes), D-56 five (the card switches on before the
+  browser has answered, stays on after a no, and doesn't lock where nothing can be shown; the
+  notifier stays on under a denied or an unasked browser), D-57 three (no tag reaches the browser
+  notification, the engine or the hook), D-58 one (three heads-ups for one release across two
+  restarts), D-59 two (the bias stream is asked for and the stored answers read with every frame
+  off), D-64 seven (two frames in the defaults, the stored value, and the card; no alert for a
+  session or a day change; no session name in the wording). Seven tests written or changed here
+  pass before the code by design, as controls or as pins of behaviour the fix must keep: the shell
+  message carries no tag, a frame switched back on takes a baseline, a granted browser stays on,
+  the day wording, each new frame silent while its switch is off, and a device held on can still
+  be switched off.
+  `npx tsc -b` fails on this commit too, on the seventh argument to `biasAlert` and the `tag`
+  option to `deliver`.
+NEXT: the code for D-55 to D-59 and D-64, in `frontend/src/features/notify/`,
+`frontend/src/store/notifications.ts`, `frontend/src/services/settingsSync.ts` and
+`frontend/src/types/settings.ts`, as one commit that also carries the `**AMENDED:**` line for D-55
+inside the CONTRACT block. Allocate its `Dnnn` row in `docs/work-inventory.md` just before it: D642
+went to another session at `f8cf6ff7`, so grep for the highest number first. The check that it
+worked: `npx vitest run src/features/notify src/store/notifications.test.ts
+src/services/settingsSync.test.ts` in `frontend/` goes from 22 failed to 0. Then the four frontend
+gates, then C1.
 The other session also commits under `frontend/src/features/notify/` (`81fd0863`, `b321c1a6`), so
 check `git status` and `git log` on a file there before editing it.
 Judge a cargo run by its log's last lines, not by the exit code

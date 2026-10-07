@@ -38,6 +38,24 @@ function open(route: unknown) {
   });
 }
 
+/** A browser with no shell around the page; returns what it was asked to show. */
+function inBrowser(permission: 'granted' | 'default' | 'denied') {
+  delete window.__BOOKSMART_DESKTOP__;
+  const made: { title: string; options: NotificationOptions | undefined }[] = [];
+  class FakeNotification {
+    static permission = permission;
+    onclick: (() => void) | null = null;
+    constructor(title: string, options?: NotificationOptions) {
+      made.push({ title, options });
+    }
+  }
+  vi.stubGlobal('Notification', FakeNotification);
+  return made;
+}
+
+const isOn = () => useNotificationsStore.getState().settings.enabled;
+const shownTitles = () => notify.mock.calls.map((c) => (c[0] as { title: string }).title);
+
 beforeEach(() => {
   ds = createFakeDataSource();
   notify = vi.fn();
@@ -46,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.__BOOKSMART_DESKTOP__;
+  vi.unstubAllGlobals();
   useNotificationsStore.setState({ settings: withNotificationDefaults(undefined) });
 });
 
@@ -112,6 +131,52 @@ describe('the notifier in the shell', () => {
     expect(notify.mock.calls.map((c) => (c[0] as { title: string }).title)).toEqual(['ES 30m bias · Shorts only']);
   });
 
+  it('takes a baseline when a frame is switched back on after every frame was off', async () => {
+    const at = Math.floor(Date.now() / 1000) - 600;
+    const answer = (id: number, permission: string) => ({
+      id,
+      frame: '30m',
+      status: 'answered',
+      trigger: 'scheduled',
+      generated_at: at + id,
+      as_of: at,
+      close_at: at,
+      permission,
+      confidence: 'HIGH',
+      model: 'm',
+    });
+    let rows = [answer(1, 'LONG')];
+    ds.setHistoryReply('outlook_runs', (params) => ({
+      rows: rows.filter((r) => r.generated_at < Number(params?.before)),
+    }));
+    const allOff = { '30m': false, '4h': false, session: false, day: false };
+    mount({ enabled: true, products: { gc: true, es: false, nq: false }, biasFrames: allOff });
+    act(() => useNotificationsStore.getState().set({ biasFrames: { ...allOff, '30m': true } }));
+    await waitFor(() => expect(ds.requests.some((r) => r.action === 'get_history')).toBe(true));
+
+    rows = [answer(1, 'LONG'), answer(2, 'SHORT')];
+    act(() => {
+      ds.emit('gc', 'OUTLOOK', { eventType: 'OUTLOOK', id: 2, frame: '30m', trigger: 'scheduled', status: 'answered' });
+    });
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(shownTitles()).toEqual(['GC 30m bias · Shorts only']);
+  });
+
+  it('raises a heads-up once in a page load, however often the notifier restarts', () => {
+    const ts = Math.floor(Date.now() / 1000) + 120;
+    ds.prime('gc', 'NEWS_STATE', {
+      eventType: 'NEWS_STATE',
+      events: [{ key: 'cpi', name: 'CPI m/m', country: 'USD', ts, actual: null, forecast: '0.3%', impact: 3 }],
+      headlines: [],
+    });
+    mount({ enabled: true, newsLeadMin: 5 });
+    expect(shownTitles()).toEqual(['USD CPI m/m in 2 min']);
+    // Switching a product's bias off restarts the notifier, which reads the same snapshot again.
+    act(() => useNotificationsStore.getState().set({ products: { gc: true, es: false, nq: true } }));
+    act(() => useNotificationsStore.getState().set({ products: { gc: true, es: true, nq: true } }));
+    expect(shownTitles()).toEqual(['USD CPI m/m in 2 min']);
+  });
+
   it('opens the page a clicked notification names', () => {
     mount({ enabled: true });
     expect(screen.getByTestId('path').textContent).toBe('/');
@@ -134,5 +199,35 @@ describe('the notifier in the shell', () => {
     ];
     for (const route of junk) open(route);
     expect(screen.getByTestId('path').textContent).toBe('/es/intel');
+  });
+});
+
+describe('the notifier in a browser', () => {
+  it('tags each notification with its event, so a second tab replaces it instead of adding one', () => {
+    const made = inBrowser('granted');
+    mount({ enabled: true });
+    trade('T1');
+    trade('T2');
+    const shown = made.map((n) => n.options?.tag);
+    expect(shown).toHaveLength(2);
+    expect(shown.every((tag) => typeof tag === 'string' && tag.length > 0)).toBe(true);
+    expect(shown[0]).not.toBe(shown[1]);
+  });
+
+  it.each(['denied', 'default'] as const)(
+    'switches itself off where the browser (%s) can show no alert',
+    (permission) => {
+      const made = inBrowser(permission);
+      mount({ enabled: true });
+      expect(isOn()).toBe(false);
+      trade('T1');
+      expect(made).toEqual([]);
+    },
+  );
+
+  it('stays on where the browser has granted permission', () => {
+    inBrowser('granted');
+    mount({ enabled: true });
+    expect(isOn()).toBe(true);
   });
 });
