@@ -8,6 +8,7 @@ from ..indicators.candles.model import TIMEFRAMES as CANDLE_TIMEFRAMES
 from ..indicators.candles.model import lean_of
 from ..indicators.delta.reward import axis_r_verdict
 from ..indicators.delta.tracker import TIMEFRAMES as DELTA_TIMEFRAMES
+from ..indicators.large_trades.study import read_study
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,16 @@ def _candle_cells(payload: dict) -> list[dict]:
     return cells
 
 
+def _large_trade_cells(study: dict) -> dict:
+    deciding = read_study(study).window
+    return {
+        "windows": [dict(window) for window in study["windows"]],
+        "deciding": deciding["name"] if deciding else None,
+        "floor": study["floor"],
+        "last_price": study["last_price"],
+    }
+
+
 def build_cells(ctx: dict, *, session_points: float | None = None) -> dict[str, dict]:
     """Cells keyed by specialist key. Never raises: a fault gives no cells."""
     try:
@@ -62,6 +73,9 @@ def build_cells(ctx: dict, *, session_points: float | None = None) -> dict[str, 
             timeframes = _candle_cells(candles)
             if timeframes:
                 cells["candles"] = {"timeframes": timeframes}
+        study = (ctx.get("large_trades") or {}).get("study")
+        if isinstance(study, dict) and isinstance(study.get("windows"), list):
+            cells["large_trades"] = _large_trade_cells(study)
         return cells
     except Exception:
         logger.exception("specialist.cells_failed")

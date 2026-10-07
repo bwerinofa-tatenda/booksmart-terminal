@@ -1,8 +1,8 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
 STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
-`large-trades-study`. S0 to S3 are done; S4 is next. Nothing is merged and nothing is deployed.
-LAST UPDATED: 2026-10-07T12:30:02Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
+`large-trades-study`. S0 to S4 are done; S5 is next. Nothing is merged and nothing is deployed.
+LAST UPDATED: 2026-10-07T12:33:54Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -18,9 +18,17 @@ DONE:
   `study.py` picks the deciding window, the state and the vote; `classify_large_trades` reads it and
   builds the sentence; the enum, the defer state, the four evidence sentences and the three
   directive rules follow. `tests/ai` is 1885 passed.
-NEXT: step S4 in the worktree. The red test first, committed alone: `build_cells` in
-`src/booksmart/ai/specialist_cells.py` returns a `large_trades` entry with one row per window of
-the study, and no entry when the context has no study.
+- S4: `9a95b7b7` red (2 failing); the green is the commit that carries this line
+  (`git log --oneline -1 -- src/booksmart/ai/specialist_cells.py`). `build_cells` returns a
+  `large_trades` entry: the four window rows as the study has them, the floor, the last price, and
+  `deciding`, the name of the window the read was taken from. `tests/ai` is 1888 passed.
+- A full `pytest tests -q` run on the S3 tree was started in the background and its output goes
+  to `D:/bs-worktrees/s3_full.txt`; its last line is `exit=<code>`. It was not finished when S4
+  was committed, so the full gate is still owed at S7.
+NEXT: step S5 in the worktree. Re-run the Premise 16 grep
+(`Grep "CONTINUATION|ABSORBED|CLIMAX|TWO_SIDED" frontend/src`), then change the large-trades state
+list in `frontend/src/services/mock/history.ts` and any fixture that names an old state, and check
+with `npx tsc -b` and `npx vitest run` in `frontend/`.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
