@@ -1,13 +1,16 @@
 # Desktop app and notification settings (2026-10-07)
 
-STATUS: in progress. The desktop app is built, installed and running against the live terminal
-(S1 to S6, one check left to the operator in OPEN). The frontend half is committed with its gates
-green (F1 to F3); its review came back with no blocker, the gaps it found in the tests are pinned,
-and its fixes (D-55 to D-64, with D-67 to D-69 taken while writing them) are committed with the
-gates green. Left: a look at the new settings card inside the app, then C1. Nothing is deployed:
-the live web app is unchanged until the frontend deploy in OPEN, and until then the app shows the
-terminal and raises only the tray's test notification.
-LAST UPDATED: 2026-10-07T13:58:21Z
+STATUS: done. The desktop app is built, installed and running against the live terminal (S1 to
+S6, one check left to the operator in OPEN). The frontend half is committed with its gates green
+(F1 to F3); its review found no blocker, its test gaps are pinned, and its fixes (D-55 to D-64,
+with D-67 to D-69 taken while writing them) are committed with the gates green. The in-app look
+at the new settings card is done too (2026-10-07, a later session the operator sent to finish
+this plan): the four frame switches lay out on one row inside the card, the master switch goes
+on at once and persists with every decided default, and a mock large trade raises a Windows
+toast under the app's name. C1's records (D643, the D-3 review) stand, and the deploy is handed
+over as a time-bound step in OPEN. Nothing is deployed: the live web app is unchanged until that
+deploy, and until then the app shows the terminal and raises only the tray's test notification.
+LAST UPDATED: 2026-10-07T20:04:14Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -102,8 +105,6 @@ DONE:
   message carries no tag, a frame switched back on takes a baseline, a granted browser stays on,
   the day wording, each new frame silent while its switch is off, and a device held on can still
   be switched off.
-  `npx tsc -b` fails on this commit too, on the seventh argument to `biasAlert` and the `tag`
-  option to `deliver`.
 - `6c76f778` the decision row, D643 in `docs/work-inventory.md`. Another session had an edit of
   its own in that file, so the row was staged as one hunk and its edit stayed in the tree.
 - The code for D-55 to D-59 and D-64, in the commit that carries this line, with the
@@ -116,15 +117,43 @@ DONE:
   a parameter type. `21432505` left `npx tsc -b` failing on two of them (TS7006), because that
   commit was gated with vitest alone and vitest doesn't check types. Run `npx tsc -b` after a test
   edit as well as after a source edit.
-NEXT: a look at the new frontend inside the app, which the live address can't give until the
-deploy. In `frontend/`, start `npx vite` with `VITE_USE_MOCK=true` (port 5173, no login). Stop the
-app, set `server` in `%APPDATA%\com.booksmart.terminal\config.json` to `http://localhost:5173/`,
-and start the app with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223`. On
-the settings page, check that the NOTIFICATIONS card lays out its four frame switches cleanly,
-that the master switch goes on, and that a mock large trade raises a Windows toast. Then put
-`server` back to `https://localhost/`, stop Vite, start the app with the variable cleared, and
-confirm `Test-NetConnection 127.0.0.1 -Port 9223` is false. Then C1: the deploy handed over as a
-time-bound step.
+- The in-app look at the new settings card, in the commit that carries this line (2026-10-07, a
+  later session the operator sent to finish this plan). `npx vite` with `VITE_USE_MOCK=true` and
+  `VITE_MOCK_DEMO_MODE=true` on `127.0.0.1:5173`, the app pointed at it with the debug port 9223
+  open, the page driven over CDP:
+  - The card on `/gc/settings`: the status line reads `Delivered by the BookSmart desktop
+    app.`, and the four frame switches are present (`30m`, `4H`, `Session`, `Day`), on by
+    default and locked while the master switch is off.
+  - Layout measured by DOM geometry, not by eye (the finishing session's model reads no
+    images): the four frame inputs sit on one row, every switch, label, the status line and
+    SEND TEST fully inside the card, nothing overlapping. The captures `card-off.png` and
+    `card-on.png`, in that session's temp dir, are the operator's own look.
+  - The master switch clicked: on at once (D-56), the frame switches unlocked, SEND TEST
+    enabled, and `bs.notifications.v1` persisted with every default of D-6 and D-64.
+  - A mock large trade raises a Windows toast: the app's toast history (WinRT,
+    `com.booksmart.terminal`) was cleared and grew from 0 to 3 in 25 s; banners are allowed for
+    the app (no `Enabled=0` in its notification settings); and the primary display's
+    bottom-right corner, where banners show, changed between two captures 9 s apart (6.4% of
+    the sampled corner). The bridge refuses a page-side patch (not writable), so no script read
+    a toast title; the wording is pinned by the tests (D-38, D-63) and the captures
+    `toast-1.png`, `toast-2.png` are on disk. In this mock setup large trades are the only
+    kind that can alert, so the three toasts are its.
+  - Restored: the app back on `https://localhost/`, Vite stopped, `Test-NetConnection
+    127.0.0.1 -Port 9223` false, the app running with no debug port. Three mock large-trade
+    toasts sit in the Action Center for the operator to see.
+  - An environment incident on the way in, nothing in the repo: `frontend/node_modules` was
+    found emptied at 19:28 UTC. Every Claude session had died by 14:41 UTC (the subscription
+    access cut), the day's npm calls were read-only `list --global`, and the Recycle Bin holds
+    no `node_modules`, so the emptying was a host-side deletion outside npm and outside every
+    session, bounded to between 14:41 and 19:28 UTC and not named further than that. Restored
+    with `npm install` (224 packages, `package-lock.json` unchanged), and the notify tests
+    re-run green (6 files, 102 tests) before the app check.
+  - Gates re-run by the finishing session on the tree as it stood (no product code changed in
+    it): `python -m ruff check --no-cache src scripts tests` clean, and `PYTHONPATH=src python
+    -m pytest tests -q` 9675 passed, 1 skipped, 26 deselected in 7m15s.
+NEXT: none of this plan's own. The deploy and the toast-click check are the operator's, in OPEN.
+The deploy is the only step that makes the notification frontend live, and it runs outside
+market hours on the operator's word.
 The other session also commits under `frontend/src/features/notify/` (`81fd0863`, `b321c1a6`), so
 check `git status` and `git log` on a file there before editing it.
 Judge a cargo run by its log's last lines, not by the exit code
