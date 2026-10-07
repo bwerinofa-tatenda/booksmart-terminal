@@ -372,12 +372,11 @@ def _add_forming(ctx: Context, label: str, forming: list[Bar]) -> None:
 
 
 def _relation(ctx: Context, name: str, big: str, small: str, lean_big: str, lean_small: str) -> None:
-    """One 'X and Y relation' fact, with the ported wording retimed to this view's frames."""
+    """One 'X and Y relation' fact, worded for this view's two frames."""
     if not lean_big or not lean_small:
         return
     state, words = cm.RELATION[(lean_big, lean_small)]
-    words = words.replace("the 4h", f"the {big}").replace("the 30m", f"the {small}")
-    ctx.sheet.add("C", "NONE", f"{name} relation: {state}, {words}.")
+    ctx.sheet.add("C", "NONE", f"{name} relation: {state}, {words.format(big=big, small=small)}.")
 
 
 def _candles_30m(ctx: Context) -> None:

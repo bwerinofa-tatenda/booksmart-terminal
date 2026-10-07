@@ -25,15 +25,15 @@ __all__ = [
 ]
 
 RELATION = {
-    ("UP", "UP"): ("BUYERS_HOLD_BOTH", "buyers hold both the 4h and the 30m candle"),
-    ("DOWN", "DOWN"): ("SELLERS_HOLD_BOTH", "sellers hold both the 4h and the 30m candle"),
-    ("UP", "DOWN"): ("CORRECTION_AGAINST_BUYERS", "a down 30m candle inside an up 4h candle"),
-    ("DOWN", "UP"): ("CORRECTION_AGAINST_SELLERS", "an up 30m candle inside a down 4h candle"),
-    ("UP", "NONE"): ("PAUSE_UNDER_BUYERS", "the 30m candle paused inside an up 4h candle"),
-    ("DOWN", "NONE"): ("PAUSE_UNDER_SELLERS", "the 30m candle paused inside a down 4h candle"),
-    ("NONE", "UP"): ("BUYERS_STEPPING_IN", "buyers took the 30m candle; the 4h has no side"),
-    ("NONE", "DOWN"): ("SELLERS_STEPPING_IN", "sellers took the 30m candle; the 4h has no side"),
-    ("NONE", "NONE"): ("NO_CONTROL", "neither the 4h nor the 30m candle has a side"),
+    ("UP", "UP"): ("BUYERS_HOLD_BOTH", "buyers hold both the {big} and the {small} candle"),
+    ("DOWN", "DOWN"): ("SELLERS_HOLD_BOTH", "sellers hold both the {big} and the {small} candle"),
+    ("UP", "DOWN"): ("CORRECTION_AGAINST_BUYERS", "a down {small} candle inside an up {big} candle"),
+    ("DOWN", "UP"): ("CORRECTION_AGAINST_SELLERS", "an up {small} candle inside a down {big} candle"),
+    ("UP", "NONE"): ("PAUSE_UNDER_BUYERS", "the {small} candle paused inside an up {big} candle"),
+    ("DOWN", "NONE"): ("PAUSE_UNDER_SELLERS", "the {small} candle paused inside a down {big} candle"),
+    ("NONE", "UP"): ("BUYERS_STEPPING_IN", "buyers took the {small} candle; the {big} has no side"),
+    ("NONE", "DOWN"): ("SELLERS_STEPPING_IN", "sellers took the {small} candle; the {big} has no side"),
+    ("NONE", "NONE"): ("NO_CONTROL", "neither the {big} nor the {small} candle has a side"),
 }
 
 
