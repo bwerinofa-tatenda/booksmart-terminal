@@ -281,6 +281,8 @@
     "followthrough_5m_threshold": 250,
     "followthrough_5m_window_seconds": 300.0,
     "recent_alert_limit": 10,
+    "study_lean_share": 0.33,
+    "study_min_prints": 3,
     "threshold_contracts": 20
   },
   "load_svi_config": {

@@ -233,3 +233,18 @@ deterministic under clean env): ``WebSocketAuthConfig``, ``AIConfig``,
    default, so a template that predates this move still loads. Pinned by
    `tests/options/test_short_dated_severity.py::test_short_dated_severity_ladder`.
 
+10. 2026-10-07, `load_large_trade_config` gains `study_min_prints` 3 and
+    `study_lean_share` 0.33 (`tasks/large-trades-study-2026-10-07.md`, DECIDED
+    5). Two new fields, not moved values: nothing already in the fixture
+    changed. They are the two floors under the LARGE-PRINTS vote: the number of
+    large prints a window must hold, and the share of the window's volume its
+    net must reach, before a lean counts. One pair serves all three products,
+    so no template carries either key and the loader falls back to the
+    dataclass default. Both values are provisional. 3 and 0.33 are the pair
+    that plan's rule M7 falls back to, and the measurement in its step S6 may
+    move them, which would be its own entry here. That the tracker hands both
+    to the study is pinned by
+    `tests/test_large_trade_study.py::test_a_floor_update_keeps_the_prints_and_the_study_thresholds`,
+    and the bounds by
+    `tests/test_large_trade_alerts.py::test_invalid_config_values_fail_fast`.
+

@@ -1,16 +1,23 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
-STATUS: plan written and frozen; implementation starts. No product code yet.
-LAST UPDATED: 2026-10-07T11:54:01Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
+STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
+`large-trades-study`. S0, S1 and S2 are done; S3 is next. Nothing is merged and nothing is deployed.
+LAST UPDATED: 2026-10-07T12:11:15Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
-- The plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second ruling, in
-  the commit that carries this line (`git log --oneline -1 -- tasks/large-trades-study-2026-10-07.md`).
-NEXT: step S0. `git worktree add -b large-trades-study D:/bs-worktrees/bs-large-trades <the commit
-above>`, then the baseline in that worktree: `PYTHONPATH=src python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests`, counts written under S0 below.
+- `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
+  ruling, on `main`. The branch starts there.
+- S0: the baseline, recorded under S0 below. Both gates clean.
+- S1: `d8d2f94a` red, `2560989f` green. `indicators/large_trades/study.py`, `build_study`.
+- S2: `fd76a0d7` red; the green is the commit that carries this line
+  (`git log --oneline -1 -- src/booksmart/indicators/large_trades/tracker.py`). The tracker keeps
+  the day's prints and returns the study under `get_state(...)["study"]`; the seeder restores the
+  day; `LargeTradeConfig` has `study_min_prints` and `study_lean_share`.
+NEXT: step S3 in the worktree. First the census of `tests/ai/test_mech_dimensions_large_trades.py`
+(which tests describe behaviour that is being replaced), then the red tests for
+`classify_large_trades` reading `ctx["large_trades"]["study"]`, committed alone.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
-O2 and the route are the operator's.
+O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2.
 OPEN: see `## Open`.
 
 ## CONTRACT
@@ -162,6 +169,21 @@ Working choices, all mine:
 11. **The merge.** The branch is merged to `main` after the review's fixes and the measurement,
     unless the holdout shows the vote pointing the wrong way (rule M7 below). In that case the
     branch stays unmerged and the result goes to the operator first.
+12. **The seed has its own entry point** (S2). `seed_recent_alerts` and its last-10 query are
+    unchanged, so the other readers of the last-10 list see what they saw before. A second query
+    selects the prints of the last 24 hours, oldest first, and `seed_prints` adds only those older
+    than the first print the tracker already holds. The feed runs while the seed waits on the
+    database, so a print can be both in the tracker and in the table, and this rule counts it once.
+13. **The study counts the prints at or above the current floor** (S2). A floor raised at run time
+    (`set_threshold_contracts`, the operator's threshold command) would otherwise leave prints in
+    the study that are below the floor it states. A lowered floor can't recover the prints it never
+    recorded.
+14. **Reading the state doesn't empty the store** (S2). `get_state` filters the prints by age; only
+    `on_trade` drops old ones. A caller that passes a late `now` can't erase prints a later read
+    with the right `now` needs.
+15. **The two thresholds are in the golden config fixture** (S2), as entry 10 of
+    `docs/golden-config-provenance.md`: two new keys, no moved value. If S6 selects another pair,
+    that move is its own entry there, with the measurement behind it.
 
 ## Steps
 
@@ -172,6 +194,10 @@ returned study, a returned finding, a returned state dict. STATUS is updated at 
 
 `D:/bs-worktrees/bs-large-trades`, branch `large-trades-study`. Record the baseline counts of the
 two gates here before any edit. A test that already fails is a STOP condition.
+
+Baseline at `a5fdb344`, 2026-10-07: `PYTHONPATH=src python -m pytest tests -q` gave 9519 passed, 1
+skipped, 26 deselected, exit code 0, in 476 s. `python -m ruff check --no-cache src scripts tests`
+gave "All checks passed!". No test was failing before the first edit.
 
 ### S1. The study module
 
