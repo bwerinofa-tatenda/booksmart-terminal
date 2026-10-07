@@ -147,6 +147,29 @@ def test_large_prints_are_netted_per_session(session):
     _has(forming, "so far, since 03:00", "1 seller-initiated for 40 contracts", "net -40")
 
 
+def test_each_side_of_the_large_prints_is_placed_against_the_last_price(session):
+    closed = _fact(session, "P", "Large prints (single trades of 20 contracts or more) in the Asia")
+    forming = _fact(session, "P", "Large prints (single trades of 20 contracts or more) in the Lon")
+    _has(closed, "net +75. Large buys average 4010.0, out of profit at the last price.")
+    _has(forming, "net -40. Large sells average 4000.5, in profit at the last price.")
+    assert "Large sells" not in closed.text, f"a side with no print has no average: {closed.text}"
+    assert "Large buys" not in forming.text, f"a side with no print has no average: {forming.text}"
+
+
+def test_both_sides_of_the_large_prints_are_placed_when_both_traded(day):
+    whole = _fact(day, "P", "Large prints (single trades of 20 contracts or more) in this trad")
+    _has(
+        whole,
+        "Large buys average 4010.0, out of profit at the last price.",
+        "Large sells average 4000.5, in profit at the last price.",
+    )
+
+
+def test_a_net_share_under_a_third_gives_the_prints_no_lean(day):
+    whole = _fact(day, "P", "Large prints (single trades of 20 contracts or more) in this trad")
+    assert whole.lean == "NONE", f"a net of +35 in 115 contracts is a 0.30 share, it leans {whole.lean}"
+
+
 def test_the_levels_are_the_closed_session_the_day_and_the_prior_day(session):
     last = _fact(session, "L", "Last closed session (Asia)")
     _has(last, "high 4042.0", "low 4000.0", "close 4042.0", "Price is inside its range")
