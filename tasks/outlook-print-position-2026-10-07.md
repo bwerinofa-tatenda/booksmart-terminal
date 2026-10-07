@@ -1,11 +1,22 @@
 # The bias frames' print facts say which side is in profit (2026-10-07)
 
-STATUS: in progress.
-LAST UPDATED: 2026-10-07T13:48:45Z
+STATUS: implemented and pushed; waiting for the operator. Every gate in the CONTRACT passes.
+Nothing is deployed and the go names no deploy.
+LAST UPDATED: 2026-10-07T14:52Z
 DONE:
-- The ruling, in `tasks/operator-rulings.md` (2026-10-07), in the commit that carries this file.
-NEXT: write the red tests in `tests/outlook/test_outlook_horizon_facts.py`, commit them alone,
-then the code in `src/booksmart/outlook/facts.py` and the three fixtures' print lines.
+- `e10b0b25` the ruling, in `tasks/operator-rulings.md`, and this plan.
+- `cb1a5bd6` the red tests in `tests/outlook/test_outlook_horizon_facts.py`; they fail for the
+  missing sentence and the old share.
+- `3363eb68` the green code in `src/booksmart/outlook/facts.py` and the three fixtures' two net
+  lines each; no prompt file is in the diff.
+- The full suite, quiet host at `0644ee16` whose Python is `3363eb68`: 9,675 passed, 1 skipped,
+  26 deselected, exit 0; ruff clean. An earlier run at `3363eb68`, with two sessions active, took
+  851 s against 363 s and showed 4 failures that did not reproduce; the two its tail names pass in
+  isolation.
+- `D644` in `docs/work-inventory.md`.
+- The writing session was cut off by an access revocation after the run reported; the row, this
+  status and the push were finished by the next session.
+NEXT: none. Waiting for the operator on the OPEN wording and on any deploy.
 DECIDED:
 - The operator went with a recommendation I made (option A of item 7,
   `tasks/intel-session-day-bias-2026-10-07.md`, plus the lean share); it stays mine (D298).
