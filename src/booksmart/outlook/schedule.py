@@ -1,9 +1,11 @@
-"""When each frame's outlook is due: candle closes on the exchange clock, plus a settle delay."""
+"""When each frame's outlook is due: a candle close or a session open, plus a settle delay."""
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING
+
+from .sessions import UTC_OPEN_HOURS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -21,18 +23,33 @@ CLOSES = {
 # A candle counts as closed this long after its end, so its closing minute bar is written.
 SETTLE_SECONDS = 150
 
+# The session frame's marks are session opens, not candle closes. The day frame has no marks:
+# it runs only on request.
+SESSION = "session"
+SCHEDULED = (*CLOSES, SESSION)
+SESSION_OPEN = time(18, 0)  # Sydney opens with the trading day, on the exchange clock
+
 
 def frame_of(value: object) -> str:
-    """The supported frame a caller asked for; anything else is the 30m frame."""
+    """The scheduled frame a caller asked for; anything else is the 30m frame."""
     text = str(value or "").strip().lower()
-    return text if text in CLOSES else "30m"
+    return text if text in SCHEDULED else "30m"
 
 
 def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
     """The frame's marks that fall on one exchange date, oldest first."""
+    frame = frame_of(frame)
+    if frame == SESSION:
+        # 00:00 UTC is the evening before on the exchange clock, so it is read off the next date.
+        utc_opens = [
+            datetime.combine(date + timedelta(days=hour == 0), time(hour), tzinfo=timezone.utc)
+            for hour in UTC_OPEN_HOURS
+        ]
+        marks = [mark.astimezone(tz) for mark in utc_opens]
+        return sorted([*marks, datetime.combine(date, SESSION_OPEN, tzinfo=tz)])
     return [
         datetime.combine(date, time(minute // 60, minute % 60), tzinfo=tz)
-        for minute in CLOSES[frame_of(frame)]
+        for minute in CLOSES[frame]
     ]
 
 
@@ -76,6 +93,13 @@ def is_scheduled_close(close_at: datetime, market_hours: MarketHoursSpec) -> boo
     return market_hours.is_open(close_at - timedelta(seconds=1))
 
 
+def is_scheduled_mark(frame: str, mark: datetime, market_hours: MarketHoursSpec) -> bool:
+    """True when the frame runs for ``mark``: a session opened into an open market, or a candle traded."""
+    if frame == SESSION:
+        return market_hours.is_open(mark)
+    return is_scheduled_close(mark, market_hours)
+
+
 def due_runs(
     now: datetime, armed: Mapping[str, datetime], market_hours: MarketHoursSpec
 ) -> tuple[list[tuple[str, datetime]], dict[str, datetime]]:
@@ -83,11 +107,11 @@ def due_runs(
     tz = market_hours.tz
     runs: list[tuple[str, datetime]] = []
     after = dict(armed)
-    for frame in CLOSES:
+    for frame in armed:
         if now < armed[frame]:
             continue
         close = latest_close(now, frame, tz=tz)
-        if is_scheduled_close(close, market_hours):
+        if is_scheduled_mark(frame, close, market_hours):
             runs.append((frame, close))
         after[frame] = next_refresh(now, frame, tz=tz)
     return runs, after

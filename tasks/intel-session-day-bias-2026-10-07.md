@@ -8,16 +8,18 @@ DONE:
 - `9fca611b` the plan.
 - `6f5b1b04` B1, the prefactor. Prompt hashes before and after: 30m `8b54d9e1...22fe20`, 4h
   `de7d2787...1eac7`.
-- B2, the red tests, in the commit that carries this line
-  (`git log --oneline -1 -- tests/outlook/test_outlook_horizon_facts.py`). The green code was
-  written first and held back, so red is shown from an export of that commit:
-  `git archive <sha> src tests pyproject.toml | tar -x -C <empty dir>`, then
-  `PYTHONPATH=src python -m pytest tests/outlook tests/websocket -q` inside it.
-NEXT: step B3. Commit the green code that is in the working tree, path-scoped:
-`src/booksmart/outlook/{sessions,facts,loader,validate,models,service,schedule,prompt}.py` and
-`src/booksmart/websocket/server.py`. Before the commit run
-`PYTHONPATH=src python -m pytest tests/outlook tests/websocket -q` (564 pass with it) and the two
-prompt hashes. Then the full suite and ruff, then F1.
+- `7cc9ade4` and `dc197f80` B2, the red tests. The green code was written first and held back, so
+  red was shown from an export of `dc197f80`
+  (`git archive dc197f80 src tests pyproject.toml frontend/contract | tar -x -C <empty dir>`, then
+  `PYTHONPATH=src python -m pytest tests/outlook tests/websocket -q --continue-on-collection-errors`
+  inside it): 48 failed, 24 errors, 489 passed. The 489 are the 486 of the baseline and three new
+  tests that pin what the candle frames keep.
+- B3, the green code, in the commit that carries this line
+  (`git log --oneline -1 -- src/booksmart/outlook/sessions.py`). 564 pass in `tests/outlook` and
+  `tests/websocket`; the two prompt hashes are unchanged.
+NEXT: the full backend gates (`PYTHONPATH=src python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`), then step F1: the frontend's failing tests
+for the four-frame switch, in `frontend/src/features/intel/`.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
 that the operator went with (`tasks/operator-rulings.md`, 2026-10-07); they stay mine. The rest are
 coding decisions I took for this task.

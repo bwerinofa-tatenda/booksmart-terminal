@@ -1,11 +1,12 @@
 """The system prompt and the user message for the bias model.
 
-Two frames are supported, ``"30m"`` and ``"4h"``. Rules that never name a timeframe are shared;
-the reading order, the veto candle and the flow and print emphasis are written per frame in
-``GUIDE`` and selected by :func:`system_prompt`.
+Four frames are supported. Rules that never name a timeframe are shared. The candle frames,
+``"30m"`` and ``"4h"``, write their reading order, veto candle and flow and print emphasis in
+``GUIDE``. The ``"session"`` and ``"day"`` frames read other facts, so each writes its whole
+channel list in ``HORIZON``. :func:`system_prompt` selects by frame.
 """
 
-TIMEFRAMES = ("30m", "4h")
+TIMEFRAMES = ("30m", "4h", "session", "day")
 
 # Per-frame wording: how the trader asks, the candle that carries the permission, the
 # reading-order item, the veto candle, the flow emphasis and the print windows.
@@ -43,7 +44,12 @@ GUIDE: dict[str, dict[str, str]] = {
 }
 
 # The request line the trader would have typed, per frame.
-REQUESTS: dict[str, str] = {"30m": "Bias {product}", "4h": "Bias 4H {product}"}
+REQUESTS: dict[str, str] = {
+    "30m": "Bias {product}",
+    "4h": "Bias 4H {product}",
+    "session": "Bias session {product}",
+    "day": "Bias day {product}",
+}
 
 _SHARED_HEAD = """\
 You are a bias assistant for a discretionary futures trader. The trader asks for a permission on
@@ -85,6 +91,96 @@ _CANDLE_HIGH = """\
 - HIGH: the {main} and the recent delta both agree with the permission, and
   nothing leaning the other way (book, prints or a level) sits within one T3 of price."""
 _CANDLE_ORDER = "frame, flow, book and prints, location"
+
+# The closing rules the session and day frames add; the validator enforces both.
+_HORIZON_RULES = """\
+- One "would_change" item cites an L fact: name the level whose loss would change the permission.
+- If an E fact says a release is still ahead, one "would_change" item cites that E fact, and
+  confidence is not HIGH.
+"""
+
+# The session and day frames: every per-frame slot of the shared prompt, written out.
+HORIZON: dict[str, dict[str, str]] = {
+    "session": {
+        "ask": '"Bias session <PRODUCT>"',
+        "ids": "S1, C2, F3, B4, P1, L2, E1",
+        "channels": """\
+1. Candles (C facts) set the frame, and here a whole trading session is read as one candle. The
+   last closed session candle is the main input for the permission. The session before it shows
+   whether it continues or reverses. The last closed day candle is the larger context, and the
+   "Day and session relation" fact names how the two leans compare. The last closed 4h and 1h
+   candles show how price came into this session's open. Weigh a session candle by its volume
+   and by its size against the same session on earlier days: a small, thin session says less.
+   The forming session candle is not closed: it can support or weaken a reading, never set it
+   alone.
+2. A last closed 1h candle that is SELLERS_IN_CONTROL is a strong reason not to give LONG, and
+   BUYERS_IN_CONTROL a strong reason not to give SHORT. If you give that side anyway, say why
+   and keep confidence LOW.
+3. Cumulative delta (F facts) says who is aggressive, session by session. Delta agreeing with
+   the session candle strengthens it. Price moving against the delta means the aggressive side
+   is being absorbed: treat that as a warning for the aggressive side, not as a signal for the
+   other side on its own. The last closed session's delta matters more than the trading day
+   total.
+4. The book (B facts) is context only on this frame. Resting size can be pulled long before a
+   session ends, so the book never sets the permission and never raises confidence. Use it to
+   name where price may stall.
+5. Large prints (P facts) show who initiated the big trades in each session and where. Several
+   large prints on one side near price back that side. One or two prints are weak evidence.
+6. Levels (L facts) are location, and room is measured in session ranges. The S facts give the
+   average range of this session and a quarter of it. A level leaning against the permission
+   that sits closer to price than that quarter limits the room: say so. If the S facts give no
+   average, compare the distance in T3 and say that the average is missing.
+7. Scheduled releases (E facts) are timing, never direction. Do not read a side from a release
+   or from its name. A release still ahead in this session can undo any reading, so name its
+   time in "would_change".""",
+        "high": """\
+- HIGH: the last closed session candle and its delta both agree with the permission, nothing
+  leaning the other way (prints or a level) sits within a quarter of the session's average
+  range, and no high-impact release is still ahead in this session.""",
+        "order": "frame, flow, prints, location, then any release ahead",
+        "rules": _HORIZON_RULES,
+    },
+    "day": {
+        "ask": '"Bias day <PRODUCT>"',
+        "ids": "S1, C2, F3, P1, L2, E1",
+        "channels": """\
+1. Candles (C facts) set the frame, and here the trading day is read through its sessions. The
+   completed sessions of this trading day, in order, are the main input for the permission:
+   sessions that agree build a day, and a later session that reverses an earlier one weakens
+   it. Weigh each session candle by its volume and by its size against the same session on
+   earlier days. The last closed day candle is the larger context, and the last closed 4h
+   candle is the near-term. The forming session and the forming day candle are not closed: they
+   can support or weaken a reading, never set it alone. If no session of this trading day has
+   completed, the day has little evidence of its own: prefer NONE, or keep confidence LOW.
+2. A last closed 4h candle that is SELLERS_IN_CONTROL is a strong reason not to give LONG, and
+   BUYERS_IN_CONTROL a strong reason not to give SHORT. If you give that side anyway, say why
+   and keep confidence LOW.
+3. Cumulative delta (F facts) says who is aggressive, for the trading day and for each session.
+   Delta agreeing with the session candles strengthens them. Price moving against the delta
+   means the aggressive side is being absorbed: treat that as a warning for the aggressive
+   side, not as a signal for the other side on its own. Sessions whose deltas disagree lower
+   confidence.
+4. Large prints (P facts) show who initiated the big trades in each session and over the day,
+   and where. Several large prints on one side near price back that side. One or two prints
+   are weak evidence.
+5. Levels (L facts) are location, and room is measured in day ranges. The S facts give the
+   average day range, a quarter of it, and the share of it this day has already used. A day
+   that has used most of its average range has little room left in the direction it has
+   travelled. A level leaning against the permission that sits closer to price than that
+   quarter limits the room: say so. The L facts name the session that made the day's high and
+   the day's low. If the S facts give no average, compare the distance in T3 and say that the
+   average is missing.
+6. Scheduled releases (E facts) are timing, never direction. Do not read a side from a release
+   or from its name. A release still ahead in this trading day can undo any reading, so name
+   its time in "would_change".""",
+        "high": """\
+- HIGH: the completed sessions and the trading day's delta agree with the permission, nothing
+  leaning the other way (prints or a level) sits within a quarter of the average day range, and
+  no high-impact release is still ahead in this trading day.""",
+        "order": "sessions in order, flow, prints, location, then any release ahead",
+        "rules": _HORIZON_RULES,
+    },
+}
 
 _SHARED_TAIL = """
 PERMISSION
@@ -130,6 +226,8 @@ def timeframe(value: object) -> str:
 
 def _slots(frame: str) -> dict[str, str]:
     """The text that fills the shared prompt's per-frame slots."""
+    if frame in HORIZON:
+        return HORIZON[frame]
     guide = GUIDE[frame]
     return {
         "ask": guide["ask"],

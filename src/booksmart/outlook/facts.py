@@ -1,16 +1,18 @@
 """Builds the numbered fact sheet the bias model reads. Deterministic; no model involved.
 
-Two views share one pipeline: ``"30m"`` (the Bias page) weighs the last closed 30m candle
-with 15m/1h/4h context, and ``"4h"`` (the 4H page) weighs the last closed 4h candle with
-1h/day context and longer flow and print windows.
+Four views share one pipeline. ``"30m"`` weighs the last closed 30m candle with 15m/1h/4h
+context, and ``"4h"`` the last closed 4h candle with 1h/day context and longer flow and print
+windows. ``"session"`` reads the session that just closed as one candle, and ``"day"`` reads the
+trading day through its completed sessions; both add the scheduled releases (E facts).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import candles as cm
+from .sessions import Session, sessions_of
 
 if TYPE_CHECKING:
     from .loader import SheetInputs
@@ -23,13 +25,17 @@ PRODUCTS = {
     "GC": {"tick": 0.10, "t3": 9.0, "cash": (8 * 60 + 20, 13 * 60 + 30), "decimals": 1},
 }
 
-VIEWS = ("30m", "4h")
+# The views read off sessions and the trading day; they also read the calendar.
+HORIZON_VIEWS = ("session", "day")
+VIEWS = ("30m", "4h", *HORIZON_VIEWS)
 # Minute-bar history fetched per view: the 4h view reads a longer day series.
-BARS_LOOKBACK = {"30m": 5 * 86400, "4h": 10 * 86400}
+BARS_LOOKBACK = {"30m": 5 * 86400, "4h": 10 * 86400, "session": 10 * 86400, "day": 10 * 86400}
 # Cumulative-delta windows per view; the fact text names the minutes.
-FLOW_WINDOWS = {"30m": (60, 30, 15), "4h": (240, 120, 60)}
+FLOW_WINDOWS = {"30m": (60, 30, 15), "4h": (240, 120, 60), "session": (60,)}
 # Large-print windows per view; the first value is how much history the query fetches.
-PRINTS_WINDOWS = {"30m": (60, 15), "4h": (240, 60)}
+# 72 hours on the session view, so Sunday's open still reads Friday's New York prints.
+PRINTS_WINDOWS = {"30m": (60, 15), "4h": (240, 60), "session": (4320,), "day": (1440,)}
+AVERAGE_MIN_SAMPLES = 3  # an average range over fewer earlier sessions or days isn't stated
 
 STALE_BAR_S = 600  # newest minute bar older than this: market closed or feed down, no model call
 STALE_BOOK_S = 900  # book snapshot older than this: book facts are left out
@@ -59,6 +65,8 @@ class FactSheet:
     as_of_ny: str
     timeframe: str = "30m"
     facts: list[Fact] = field(default_factory=list)
+    # Extra answer checks for this sheet, passed to the validator as keyword arguments.
+    checks: dict[str, Any] = field(default_factory=dict)
 
     def add(self, prefix: str, lean: str, text: str) -> None:
         n = sum(1 for f in self.facts if f.id[0] == prefix) + 1
@@ -642,7 +650,12 @@ def build(product: str, inputs: SheetInputs, timeframe: str = "30m") -> FactShee
     timeframe = timeframe if timeframe in VIEWS else VIEWS[0]
     ctx = _context(product, inputs, timeframe)
     _status_fact(ctx)
-    _candle_sheet(ctx, timeframe)
+    if timeframe == "session":
+        _session_sheet(ctx)
+    elif timeframe == "day":
+        _day_sheet(ctx)
+    else:
+        _candle_sheet(ctx, timeframe)
     return ctx.sheet
 
 
@@ -657,3 +670,341 @@ def _candle_sheet(ctx: Context, timeframe: str) -> None:
     _book_facts(ctx)
     _prints_facts(ctx, PRINTS_WINDOWS[timeframe])
     _level_facts(ctx)
+
+
+# ---------- the session and day views ----------
+
+
+@dataclass(frozen=True)
+class Span:
+    """One session's window, the minute bars inside it and the candle they make."""
+
+    name: str
+    start: int
+    end: int
+    bars: list[Bar]
+    candle: cm.Candle
+
+
+@dataclass(frozen=True)
+class Horizon:
+    """The sessions around the request."""
+
+    closed: list[Span]  # every whole closed session in the loaded bars, oldest first
+    done: list[Span]  # the closed sessions of this trading day
+    forming: Span | None  # the open session's bars so far
+    window: Session | None  # the open session's window, known before its first bar is stored
+
+
+def _ny_hm(anchor: Bar, epoch: int) -> str:
+    """'HH:MM' on the New York clock for an epoch in the same trading week as ``anchor``."""
+    return _add_minutes(anchor.ny[11:], (epoch - anchor.epoch) // 60)
+
+
+def _session_spans(ctx: Context) -> list[Span]:
+    """Every session the loaded bars reach, oldest first."""
+    out = []
+    for day_start, day_end in sorted({(b.sess_start, b.sess_end) for b in ctx.bars}):
+        for s in sessions_of(day_start, day_end):
+            sel = _window(ctx.bars, s.start, s.end)
+            if not sel:
+                continue
+            start_ny = _add_minutes(sel[0].ny[11:], -((sel[0].epoch - s.start) // 60))
+            minutes = (s.end - s.start) // 60
+            candle = _aggregate(sel, start_ny, _add_minutes(start_ny, minutes), minutes)
+            out.append(Span(s.name, s.start, s.end, sel, candle))
+    return out
+
+
+def _horizon(ctx: Context) -> Horizon:
+    ref, first = ctx.ref_epoch, ctx.bars[0].epoch
+    spans = _session_spans(ctx)
+    # A session the load cut short, or one with thin coverage, is no candle and no sample.
+    closed = [
+        s
+        for s in spans
+        if s.end <= ref
+        and s.start >= first
+        and len(s.bars) >= cm.MIN_COVERAGE * s.candle.expected_bars
+    ]
+    return Horizon(
+        closed=closed,
+        done=[s for s in closed if s.start >= ctx.sess_start],
+        forming=next((s for s in spans if s.start <= ref < s.end), None),
+        window=next(
+            (s for s in sessions_of(ctx.sess_start, ctx.last.sess_end) if s.start <= ref < s.end),
+            None,
+        ),
+    )
+
+
+def _average(ranges: list[float]) -> float | None:
+    if len(ranges) < AVERAGE_MIN_SAMPLES:
+        return None
+    return sum(ranges) / len(ranges) or None
+
+
+def _room_fact(
+    ctx: Context, subject: str, plural: str, ranges: list[float], used: float | None
+) -> None:
+    """The average range of the earlier sessions or days, a quarter of it and the share used."""
+    avg = _average(ranges)
+    if avg is None:
+        text = (
+            f"There is no average range for {subject}: fewer than {AVERAGE_MIN_SAMPLES} "
+            f"earlier {plural} are loaded."
+        )
+    else:
+        quarter = avg / 4
+        text = (
+            f"The range of {subject} averaged {_px(avg, ctx.d)} points over the {len(ranges)} "
+            f"{plural} before this one. A quarter of that average is {_px(quarter, ctx.d)} "
+            f"points ({quarter / ctx.t3:.2f} T3)."
+        )
+    if used is not None:
+        share = f", {_pct(used, avg)} of that average" if avg else ""
+        text += f" The range so far is {_px(used, ctx.d)} points{share}."
+    ctx.sheet.add("S", "NONE", text)
+
+
+def _same_session_ranges(hz: Horizon, name: str, before: int) -> list[float]:
+    return [
+        s.candle.high - s.candle.low for s in hz.closed if s.name == name and s.start < before
+    ]
+
+
+def _session_candle(ctx: Context, hz: Horizon, label: str, span: Span) -> str:
+    """One closed session as a candle, sized against the same session on earlier days."""
+    ranges = _same_session_ranges(hz, span.name, span.start)
+    avg = _average(ranges)
+    size = (
+        f" Range {(span.candle.high - span.candle.low) / avg:.1f}x the average of the "
+        f"{len(ranges)} {span.name} sessions before it."
+        if avg
+        else ""
+    )
+    return _add_candle(ctx, label, span.candle, span.start, size)
+
+
+def _when(ctx: Context, span: Span, forming: bool) -> str:
+    if forming:
+        return f"so far, since {span.candle.start}"
+    prior = ", prior trading day" if span.start < ctx.sess_start else ""
+    return f"{span.candle.start}-{span.candle.end}{prior}"
+
+
+def _span_flow(ctx: Context, span: Span, forming: bool = False) -> None:
+    """One session's delta and the move from its open."""
+    c = span.candle
+    move = c.close - c.open
+    lean = _flow_lean(c.delta, c.volume)
+    ctx.sheet.add(
+        "F",
+        lean,
+        f"{span.name} session ({_when(ctx, span, forming)}): delta {_signed(c.delta)} of "
+        f"{c.volume} contracts ({_pct(c.delta, c.volume)}), price {_signed(move, ctx.d)} points "
+        f"from its open {_px(c.open, ctx.d)}; {_agreement(lean, move, c.delta)}.",
+    )
+
+
+def _span_prints(ctx: Context, span: Span, minutes: int, forming: bool = False) -> None:
+    """The net of one session's large prints; nothing when the prints read starts inside it."""
+    if span.start <= ctx.ref_epoch - minutes * 60:
+        return
+    sel = [p for p in ctx.inputs.prints if span.start <= int(p["epoch"]) < span.end]
+    _prints_net(ctx, sel, f"in the {span.name} session ({_when(ctx, span, forming)})")
+
+
+def _day_level(ctx: Context) -> None:
+    """The trading day's high and low, each with its time and session, and the day's open."""
+    today = sessions_of(ctx.sess_start, ctx.last.sess_end)
+
+    def made(bar: Bar) -> str:
+        name = next(s.name for s in today if s.start <= bar.epoch < s.end)
+        return f"made at {bar.ny[11:]} in the {name} session"
+
+    top = max(ctx.session, key=lambda b: b.high)
+    bottom = min(ctx.session, key=lambda b: b.low)
+    opened = ctx.session[0].open
+    ctx.sheet.add(
+        "L",
+        "NONE",
+        f"Trading day so far: high {_px(top.high, ctx.d)} ({ctx.dist(top.high)}) {made(top)}, "
+        f"low {_px(bottom.low, ctx.d)} ({ctx.dist(bottom.low)}) {made(bottom)}, "
+        f"open {_px(opened, ctx.d)} ({ctx.dist(opened)}).",
+    )
+
+
+def _event_facts(ctx: Context, lo: int, hi: int, where: str) -> tuple[str, ...]:
+    """The scheduled releases inside one window; returns the IDs of those still ahead."""
+    events = ctx.inputs.events
+    if events is None:
+        ctx.sheet.add(
+            "E",
+            "NONE",
+            "The economic calendar was not read for this request, so scheduled releases are "
+            "unknown.",
+        )
+        return ()
+    by_time: dict[int, list] = {}
+    for event in events:
+        if lo <= int(event["epoch"]) < hi:
+            by_time.setdefault(int(event["epoch"]), []).append(event)
+    if not by_time:
+        ctx.sheet.add(
+            "E", "NONE", f"The stored calendar lists no high-impact USD release inside {where}."
+        )
+        return ()
+    ahead = []
+    for epoch, group in sorted(by_time.items()):
+        side = "after" if epoch >= ctx.ref_epoch else "before"
+        ctx.sheet.add(
+            "E",
+            "NONE",
+            f"High-impact USD release{'s' if len(group) > 1 else ''} at {group[0]['ny_hm']} New "
+            f"York time, {abs(epoch - ctx.ref_epoch) // 60} minutes {side} this request: "
+            f"{'; '.join(event['name'] for event in group)}.",
+        )
+        if epoch >= ctx.ref_epoch:
+            ahead.append(ctx.sheet.facts[-1].id)
+    return tuple(ahead)
+
+
+def _session_sheet(ctx: Context) -> None:
+    """The session view: the session that just closed as one candle, then the one forming."""
+    hz = _horizon(ctx)
+    minutes = PRINTS_WINDOWS["session"][0]
+    last = hz.closed[-1] if hz.closed else None
+    if hz.window:
+        name = hz.window.name
+        ctx.sheet.timeframe = f"{name} session"
+        ctx.sheet.add(
+            "S",
+            "NONE",
+            f"The {name} session runs {_ny_hm(ctx.last, hz.window.start)}-"
+            f"{_ny_hm(ctx.last, hz.window.end)} New York time and opened "
+            f"{(ctx.ref_epoch - hz.window.start) // 60} minutes before the request.",
+        )
+        used = hz.forming.candle.high - hz.forming.candle.low if hz.forming else None
+        ranges = _same_session_ranges(hz, name, hz.window.start)
+        _room_fact(ctx, f"the {name} session", f"{name} sessions", ranges, used)
+    else:
+        ctx.sheet.add("S", "NONE", "No session is open: the trading day has ended.")
+
+    lean_session = None
+    if last:
+        lean_session = _session_candle(ctx, hz, f"Last closed session ({last.name})", last)
+    if len(hz.closed) > 1:
+        previous = hz.closed[-2]
+        _session_candle(ctx, hz, f"Previous closed session ({previous.name})", previous)
+    lean_day = _candle_fact(
+        ctx, "Last closed day", "day", _day_candles(ctx.bars, ctx.cutoff), -1
+    )
+    _candle_fact(ctx, "Last closed 4h", "4h", _candles(ctx.bars, "4h", ctx.cutoff), -1)
+    _candle_fact(ctx, "Last closed 1h", "1h", _candles(ctx.bars, "1h", ctx.cutoff), -1)
+    if lean_day and lean_session:
+        # The ported relation words say one candle sits inside the other; a session that
+        # closed today is outside the last closed day, so this fact states the two leans.
+        state = cm.RELATION[(lean_day, lean_session)][0]
+        ctx.sheet.add(
+            "C",
+            "NONE",
+            f"Day and session relation: {state}, the last closed day candle leans {lean_day} "
+            f"and the last closed session candle leans {lean_session}.",
+        )
+    if hz.forming:
+        _add_forming(ctx, f"{hz.forming.name} session", hz.forming.bars)
+
+    for span in hz.done or hz.closed[-1:]:
+        _span_flow(ctx, span)
+    if hz.forming:
+        _span_flow(ctx, hz.forming, forming=True)
+    if ctx.ref_epoch - ctx.sess_start >= 3600:  # earlier, the window is mostly the daily break
+        _flow_windows(ctx, FLOW_WINDOWS["session"])
+    _day_flow(ctx, "trading day")
+
+    _book_facts(ctx)
+
+    if last:
+        _span_prints(ctx, last, minutes)
+    if hz.forming:
+        _span_prints(ctx, hz.forming, minutes, forming=True)
+    since = last.start if last else ctx.sess_start
+    _prints_clusters(ctx, [p for p in ctx.inputs.prints if int(p["epoch"]) >= since])
+
+    if last:
+        c = last.candle
+        where = (
+            "above its high"
+            if ctx.price > c.high
+            else "below its low"
+            if ctx.price < c.low
+            else "inside its range"
+        )
+        ctx.sheet.add(
+            "L",
+            "NONE",
+            f"Last closed session ({last.name}): high {_px(c.high, ctx.d)} ({ctx.dist(c.high)}), "
+            f"low {_px(c.low, ctx.d)} ({ctx.dist(c.low)}), close {_px(c.close, ctx.d)}. "
+            f"Price is {where}.",
+        )
+    _day_level(ctx)
+    if ctx.prior:
+        _prior_day_level(ctx)
+
+    ahead: tuple[str, ...] = ()
+    if hz.window:
+        ahead = _event_facts(ctx, hz.window.start, hz.window.end, f"the {hz.window.name} session")
+    ctx.sheet.checks = {"change_family": "L", "ahead": ahead}
+
+
+def _day_sheet(ctx: Context) -> None:
+    """The day view: the trading day read through its completed sessions, in order."""
+    hz = _horizon(ctx)
+    minutes = PRINTS_WINDOWS["day"][0]
+    ctx.sheet.timeframe = "day"
+    open_now = f"the {hz.window.name} session is open" if hz.window else "no session is open"
+    ctx.sheet.add(
+        "S",
+        "NONE",
+        f"The trading day opened at {_ny_hm(ctx.last, ctx.sess_start)} New York time, "
+        f"{(ctx.ref_epoch - ctx.sess_start) // 60} minutes before the request; {open_now}.",
+    )
+    days = _day_candles(ctx.bars, ctx.cutoff)
+    first = ctx.bars[0].epoch
+    used = max(b.high for b in ctx.session) - min(b.low for b in ctx.session)
+    ranges = [c.high - c.low for c, start, _ in days if start >= first]
+    _room_fact(ctx, "the trading day", "trading days", ranges, used)
+
+    for span in hz.done:
+        _session_candle(ctx, hz, f"Completed {span.name} session", span)
+    if not hz.done and hz.closed:
+        last = hz.closed[-1]
+        _session_candle(ctx, hz, f"Last closed session ({last.name})", last)
+    if hz.forming:
+        _add_forming(ctx, f"{hz.forming.name} session", hz.forming.bars)
+    _add_forming(ctx, "day", ctx.session)
+    _candle_fact(ctx, "Last closed day", "day", days, -1)
+    _candle_fact(ctx, "Last closed 4h", "4h", _candles(ctx.bars, "4h", ctx.cutoff), -1)
+
+    _day_flow(ctx, "trading day")
+    for span in hz.done:
+        _span_flow(ctx, span)
+    if hz.forming:
+        _span_flow(ctx, hz.forming, forming=True)
+
+    for span in hz.done:
+        _span_prints(ctx, span, minutes)
+    if hz.forming:
+        _span_prints(ctx, hz.forming, minutes, forming=True)
+    today = [p for p in ctx.inputs.prints if int(p["epoch"]) >= ctx.sess_start]
+    if ctx.sess_start > ctx.ref_epoch - minutes * 60:
+        _prints_net(ctx, today, "in this trading day")
+    _prints_clusters(ctx, today)
+
+    _day_level(ctx)
+    if ctx.prior:
+        _prior_day_level(ctx)
+
+    ahead = _event_facts(ctx, ctx.sess_start, ctx.last.sess_end, "this trading day")
+    ctx.sheet.checks = {"change_family": "L", "ahead": ahead}

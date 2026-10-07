@@ -76,7 +76,7 @@ class OutlookService:
         self._tasks: set[asyncio.Task] = set()
 
     async def run_scheduled(self, frame: str, close_at: datetime) -> None:
-        """One run for a candle close. It waits for a run in flight to end first."""
+        """One run for a candle close or a session open. It waits for a run in flight to end."""
         await self._run(frame, "scheduled", close_at)
 
     def request_run(self, frame: str) -> tuple[bool, str | None]:
@@ -98,7 +98,7 @@ class OutlookService:
         if self._armed is None:
             tz = self._market_hours.tz
             self._armed = {
-                frame: schedule.next_refresh(now, frame, tz=tz) for frame in schedule.CLOSES
+                frame: schedule.next_refresh(now, frame, tz=tz) for frame in schedule.SCHEDULED
             }
             logger.info(
                 "outlook.schedule_armed",
@@ -169,7 +169,7 @@ class OutlookService:
             sheet = await asyncio.to_thread(build, self._root, inputs, frame)
             facts_text = await asyncio.to_thread(sheet.render)
             result = await asyncio.to_thread(
-                self._ask, sheet.product, facts_text, sheet.ids(), frame
+                self._ask, sheet.product, facts_text, sheet.ids(), frame, **sheet.checks
             )
             status = "answered" if result["answer"] is not None else "no_answer"
         except OutlookUnavailable as exc:

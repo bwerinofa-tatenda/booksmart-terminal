@@ -41,8 +41,20 @@ def _extract_json(raw: str) -> str:
     return raw[start : end + 1]
 
 
-def validate(raw: str, facts_text: str, leans: dict[str, str]) -> tuple[dict | None, list[str]]:
-    """leans maps fact ID to UP, DOWN or NONE."""
+def validate(
+    raw: str,
+    facts_text: str,
+    leans: dict[str, str],
+    *,
+    change_family: str | None = None,
+    ahead: tuple[str, ...] = (),
+) -> tuple[dict | None, list[str]]:
+    """leans maps fact ID to UP, DOWN or NONE.
+
+    ``change_family`` is a fact-ID prefix that "would_change" must cite once when the sheet has
+    such facts. ``ahead`` holds the IDs of releases still to come: with any, confidence can't be
+    HIGH and "would_change" must cite one of them.
+    """
     try:
         answer = json.loads(_extract_json(raw))
     except (ValueError, json.JSONDecodeError) as exc:
@@ -127,5 +139,27 @@ def validate(raw: str, facts_text: str, leans: dict[str, str]) -> tuple[dict | N
             r["stance"] == "AGAINST" for r in reasons
         ):
             errors.append(f"Facts lean {OPPOSITE[want]} but there is no AGAINST reason.")
+
+    cited = {i for c in changes for i in c["facts"]}
+    if (
+        change_family
+        and any(i.startswith(change_family) for i in leans)
+        and not any(i.startswith(change_family) for i in cited)
+    ):
+        errors.append(
+            f"would_change must cite at least one {change_family} fact, so one item names a "
+            "level whose loss would change the permission."
+        )
+    if ahead:
+        named = ", ".join(ahead)
+        if conf == "HIGH":
+            errors.append(
+                f"confidence can't be HIGH while a high-impact release is still ahead ({named})."
+            )
+        if not cited & set(ahead):
+            errors.append(
+                f"would_change must cite a release that is still ahead ({named}) and say that "
+                "it can undo this reading."
+            )
 
     return (answer if not errors else None), errors

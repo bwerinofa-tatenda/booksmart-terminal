@@ -10,10 +10,12 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import BigInteger, cast, extract, func, select
 
+from booksmart.core.booksmart_data import bd_ready
 from booksmart.core.models import LargeTradeAlertModel, LiquidityKeyLevelModel
 from booksmart.feeds.bars import SOURCE_HISTORY, SOURCE_LIVE
+from booksmart.news.store import fetch_econ_events_between
 
-from .facts import BARS_LOOKBACK, PRINTS_WINDOWS, OutlookUnavailable
+from .facts import BARS_LOOKBACK, HORIZON_VIEWS, PRINTS_WINDOWS, OutlookUnavailable
 
 if TYPE_CHECKING:
     from booksmart.products.base import MarketHoursSpec
@@ -21,6 +23,10 @@ if TYPE_CHECKING:
 BAR_SOURCES = (SOURCE_LIVE, SOURCE_HISTORY)
 BOOK_LOOKBACK_S = 86400
 SNAPSHOT_SPAN_S = 5
+# The calendar is read a day either side of the request, which holds any trading day.
+EVENTS_SPAN_S = 86400
+EVENTS_COUNTRY = "USD"
+EVENTS_IMPACT = 3
 
 
 @dataclass(frozen=True)
@@ -29,6 +35,8 @@ class SheetInputs:
     bars: list[Mapping[str, Any]]
     book: list[Mapping[str, Any]]
     prints: list[Mapping[str, Any]]
+    # High-impact releases around the request; None when the calendar wasn't read.
+    events: list[Mapping[str, Any]] | None = None
 
 
 def session_fields(ts: datetime, market_hours: MarketHoursSpec) -> dict[str, Any]:
@@ -155,6 +163,22 @@ async def _prints(
     ]
 
 
+async def _events(ref: int, market_hours: MarketHoursSpec) -> list[Mapping[str, Any]] | None:
+    # The reader gives an empty list for a store that isn't ready; that is not "no release".
+    if not bd_ready():
+        return None
+    rows = await fetch_econ_events_between(_utc(ref - EVENTS_SPAN_S), _utc(ref + EVENTS_SPAN_S))
+    return [
+        {
+            "epoch": int(row["ts"]),
+            "ny_hm": _utc(int(row["ts"])).astimezone(market_hours.tz).strftime("%H:%M"),
+            "name": row["name"],
+        }
+        for row in rows
+        if row["country"] == EVENTS_COUNTRY and row["impact"] == EVENTS_IMPACT
+    ]
+
+
 def _bar_rows(bars: list[Any], market_hours: MarketHoursSpec) -> list[Mapping[str, Any]]:
     rows = []
     for bar in bars:
@@ -208,10 +232,12 @@ async def load_inputs(
         book = await _book(session, contract, ref)
         prints = await _prints(session, contract, ref, max(PRINTS_WINDOWS[frame]), market_hours)
 
+    events = await _events(ref, market_hours) if frame in HORIZON_VIEWS else None
+
     resolved = {
         "instrument": contract,
         "ref_epoch": ref,
         "ref_ny": session_fields(_utc(ref), market_hours)["ny"],
         "last_bar_epoch": int(bars[-1].epoch),
     }
-    return SheetInputs(resolved=resolved, bars=bar_rows, book=book, prints=prints)
+    return SheetInputs(resolved=resolved, bars=bar_rows, book=book, prints=prints, events=events)
