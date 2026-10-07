@@ -41,11 +41,12 @@ function tape(
   kind: TapeNotifyKind,
   raw: Record<string, unknown>,
   settings: NotificationSettings = on({ kinds: ALL_KINDS }),
-  decimals: number | undefined = 1,
+  // `null` is a product with no decimals yet. Not `undefined`: that takes the default.
+  decimals: number | null = 1,
 ) {
   const ev = normalizeTapeEvent(WIRE[kind], raw);
   if (ev === null) throw new Error(`the ${kind} fixture did not normalize`);
-  return tapeAlert(kind, 'gc', ev, raw, settings, decimals);
+  return tapeAlert(kind, 'gc', ev, raw, settings, decimals ?? undefined);
 }
 
 const TRADE = { ts: 100, trade_id: 'T1', price: 4012.3, volume: 120, side: 'BUY', threshold: 50 };
@@ -153,7 +154,7 @@ describe('an order-flow alert', () => {
 
   it('prints the price as it arrived while the product has no decimals yet', () => {
     const settings = on({ kinds: ALL_KINDS });
-    expect(tape('largeTrade', { ...TRADE, price: 4010 }, settings, undefined)?.title).toBe(
+    expect(tape('largeTrade', { ...TRADE, price: 4010 }, settings, null)?.title).toBe(
       'GC · Large buy 120 @ 4010',
     );
   });

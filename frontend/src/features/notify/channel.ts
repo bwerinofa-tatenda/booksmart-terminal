@@ -1,0 +1,69 @@
+/**
+ * Where an alert is shown: the desktop shell's native toast when the page runs
+ * inside the shell, the browser's Notification otherwise.
+ *
+ * The shell is found through one object it injects before the page's scripts run.
+ * A page in a browser doesn't find it and falls back, so the same build serves both.
+ */
+
+import type { Alert } from './rules';
+
+interface DesktopBridge {
+  version: number;
+  notify: (message: { title: string; body: string; silent: boolean; route: string | null }) => void;
+}
+
+declare global {
+  interface Window {
+    __BOOKSMART_DESKTOP__?: DesktopBridge;
+  }
+}
+
+/** Dispatched on `window` when a clicked notification names a page to open. */
+export const OPEN_EVENT = 'booksmart:open';
+
+export type ChannelStatus = 'desktop' | NotificationPermission | 'unsupported';
+
+function bridge(): DesktopBridge | null {
+  const b = window.__BOOKSMART_DESKTOP__;
+  return b !== undefined && typeof b.notify === 'function' ? b : null;
+}
+
+export function channelStatus(): ChannelStatus {
+  if (bridge() !== null) return 'desktop';
+  if (typeof Notification === 'undefined') return 'unsupported';
+  return Notification.permission;
+}
+
+/** Ask a browser that has not answered yet; every other state is returned as it is. */
+export async function requestPermission(): Promise<ChannelStatus> {
+  const status = channelStatus();
+  if (status !== 'default') return status;
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return channelStatus();
+  }
+}
+
+/** Show one alert. `false` means nothing was shown; it never throws into the caller's stream. */
+export function deliver(alert: Alert, options: { silent: boolean }): boolean {
+  try {
+    const shell = bridge();
+    if (shell !== null) {
+      shell.notify({ title: alert.title, body: alert.body, silent: options.silent, route: alert.route });
+      return true;
+    }
+    if (channelStatus() !== 'granted') return false;
+    const shown = new Notification(alert.title, { body: alert.body, silent: options.silent });
+    shown.onclick = () => {
+      window.focus();
+      if (alert.route !== null) {
+        window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { route: alert.route } }));
+      }
+    };
+    return true;
+  } catch {
+    return false;
+  }
+}

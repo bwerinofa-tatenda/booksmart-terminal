@@ -87,10 +87,23 @@ export function liveHeatRequested(search: string = window.location.search): bool
  */
 export function activeProductTopics(
   section: SectionId | undefined,
-  options: { heat?: boolean } = {},
+  options: { heat?: boolean; extra?: readonly ContractEventType[] } = {},
 ): readonly ContractEventType[] {
   const base = section ? topicsForSection(section) : BASE_TOPICS;
-  return options.heat ? dedupeTopics([...base, HEAT_TOPIC]) : base;
+  const routed = options.heat ? dedupeTopics([...base, HEAT_TOPIC]) : base;
+  return withExtraTopics(routed, options.extra ?? []);
+}
+
+/**
+ * A route's topic set plus what the notifier needs on that connection. The
+ * notifier watches every product on every route, so its topics ride whichever
+ * set the route gave the connection: active, peek or watchlist.
+ */
+export function withExtraTopics(
+  base: readonly ContractEventType[],
+  extra: readonly ContractEventType[],
+): readonly ContractEventType[] {
+  return extra.length === 0 ? base : dedupeTopics([...base, ...extra]);
 }
 
 /** Watchlist (inactive enabled product) connections carry only PRICE_TICK. */

@@ -3,6 +3,7 @@ import { Seg } from '../components/Seg';
 import { useDataSource } from '../app/dataSourceContext';
 import { useToast } from '../components/toastContext';
 import { clearSession } from '../services/auth/session';
+import { NotificationsCard } from '../features/notify/NotificationsCard';
 import { useProduct } from '../products/productContext';
 import { PRODUCTS } from '../products/registry';
 import { useAuthStore } from '../store/auth';
@@ -26,7 +27,7 @@ const ACCENTS: { id: Accent; label: string }[] = [
 
 /**
  * Settings page (D18): route `/{product}/settings`. Single column of stacked mod
- * cards — APPEARANCE / CHART DEFAULTS / PEEK / SESSION / DIAGNOSTICS. Writes the
+ * cards — APPEARANCE / CHART DEFAULTS / PEEK / NOTIFICATIONS / SESSION / DIAGNOSTICS. Writes the
  * SAME persisted slices the popover + toolbar use.
  */
 export function SettingsPage() {
@@ -282,6 +283,8 @@ export function SettingsPage() {
               </div>
             </div>
           </div>
+
+          <NotificationsCard />
 
           {/* SESSION */}
           <div className="mod">

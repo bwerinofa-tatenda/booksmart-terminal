@@ -3,6 +3,7 @@ import { Rail } from '../shell/Rail';
 import { TopBar } from '../shell/TopBar';
 import { AuthGate } from '../shell/AuthGate';
 import { PeekDock } from '../shell/PeekDock';
+import { useNotifier } from '../features/notify/useNotifier';
 import { ProductProvider } from '../products/ProductProvider';
 import { useProduct } from '../products/productContext';
 import { peerOf } from '../products/registry';
@@ -28,6 +29,7 @@ export function App() {
 }
 
 function Shell() {
+  useNotifier();
   const { active } = useProduct();
   const peekTop = usePeekStore((s) => s.show && s.position === 'top');
   // Right-pad the section strips only when the TOP peek is actually visible

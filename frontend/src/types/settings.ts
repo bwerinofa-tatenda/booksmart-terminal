@@ -17,6 +17,7 @@
 import type { ProductChartSettings } from '../store/chartSettings';
 import type { Drawing } from '../store/drawings';
 import type { ProductEventFilter } from '../store/eventFilters';
+import type { NotificationSettings } from '../store/notifications';
 import type { ProductOverlaySettings } from '../store/overlaySettings';
 import type { Accent, ChText, Scheme, ThemePref, UpDown } from '../store/theme';
 
@@ -69,6 +70,9 @@ export interface UiSettingsV1 {
   /** collapse schema rev (store/collapse.ts COLLAPSE_REV) — `collapse` is applied
    *  only when this matches; absent (pre-reset blob) → collapse ignored. */
   collapseRev?: number;
+  /** desktop notification choices. Optional: an older blob lacks it, and the
+   *  applier then leaves the local value standing. */
+  notifications?: NotificationSettings;
 }
 
 /** Current drawings schema version. Any other value → keep local + toast. */

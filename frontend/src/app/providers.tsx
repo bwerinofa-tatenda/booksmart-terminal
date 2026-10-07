@@ -12,8 +12,10 @@ import { MockOrchestrator } from '../services/mock/orchestrator';
 import { SettingsSync } from '../services/settingsSync';
 import { activeProductTopics, liveHeatRequested } from '../services/ws/topics';
 import { heatMailboxes } from '../features/heatmap/heatMailboxes';
+import { notifyTopics } from '../features/notify/rules';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { useConnectionStore } from '../store/connection';
+import { useNotificationsStore } from '../store/notifications';
 import { initTheme } from '../theme/theme';
 import { initUiScale } from '../theme/uiScale';
 import { DataSourceContext } from './dataSourceContext';
@@ -110,8 +112,11 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
     // (§2.2.1). Expected rejections (unknown-topic fallback, transient disconnect) are
     // tolerated; anything unexpected is surfaced (never silently swallowed). P3's
     // ProductProvider then drives topics by route.
+    // The notifier's topics go on the boot set too: the server replays only on
+    // connect, filtered by the topics armed then.
     const bootTopics = activeProductTopics(bootSectionRef.current, {
       heat: bootHeatRef.current,
+      extra: notifyTopics(useNotificationsStore.getState().settings, DEFAULT_PRODUCT),
     });
     void source.replaceTopics(DEFAULT_PRODUCT, bootTopics).catch(tolerateTopicError);
 

@@ -32,6 +32,7 @@ import {
   useEventFiltersStore,
   type ProductEventFilter,
 } from '../store/eventFilters';
+import { useNotificationsStore, withNotificationDefaults } from '../store/notifications';
 import {
   useOverlaySettingsStore,
   withOverlayDefaults,
@@ -93,6 +94,7 @@ export function collectBlob(): UiSettingsV1 {
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
     collapseRev: COLLAPSE_REV,
+    notifications: useNotificationsStore.getState().settings,
   };
 }
 
@@ -159,6 +161,9 @@ export function applyBlob(blob: UiSettingsV1): void {
   // ignored; the next debounced push re-writes the blob under the current rev.
   if (isObject(blob.collapse) && blob.collapseRev === COLLAPSE_REV) {
     useCollapseStore.setState({ collapsed: { ...blob.collapse } });
+  }
+  if (isObject(blob.notifications)) {
+    useNotificationsStore.setState({ settings: withNotificationDefaults(blob.notifications) });
   }
 }
 
@@ -259,6 +264,7 @@ export class SettingsSync {
     this.unsubs.push(useEventFiltersStore.subscribe(onChange));
     this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
+    this.unsubs.push(useNotificationsStore.subscribe(onChange));
     this.unsubs.push(useDrawingsStore.subscribe(() => this.schedulePush('drawings')));
   }
 

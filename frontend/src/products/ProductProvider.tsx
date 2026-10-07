@@ -11,8 +11,11 @@ import {
   WATCHLIST_TOPICS,
   activeProductTopics,
   liveHeatRequested,
+  withExtraTopics,
 } from '../services/ws/topics';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
+import { notifyTopics } from '../features/notify/rules';
+import { useNotificationsStore } from '../store/notifications';
 import { isProductEnabled, peerOf, routeProduct, PRODUCTS, type ProductId } from './registry';
 import { ProductContext, type ProductContextValue } from './productContext';
 import { sessionCloses, tradingDayStartEpoch } from './tradingDay';
@@ -63,17 +66,25 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     setActiveProductForTint(active);
   }, [active]);
 
+  // What the notifier adds per connection, as one string: most settings change no
+  // topic, and a string compares equal where a fresh array would re-send the set.
+  const notifyKey = useNotificationsStore((s) =>
+    connectionSet.map((p) => notifyTopics(s.settings, p).join(',')).join('|'),
+  );
+
   // Route → topic subscribe REPLACE (§2.2.1). Active gets its section topics;
   // other enabled products get watchlist PRICE_TICK; the peer gets peek topics.
   useEffect(() => {
+    const settings = useNotificationsStore.getState().settings;
     for (const product of connectionSet) {
+      const extra = notifyTopics(settings, product);
       let topics;
-      if (product === active) topics = activeProductTopics(section, { heat });
-      else if (peer && product === peer) topics = PEEK_TOPICS;
-      else topics = WATCHLIST_TOPICS;
+      if (product === active) topics = activeProductTopics(section, { heat, extra });
+      else if (peer && product === peer) topics = withExtraTopics(PEEK_TOPICS, extra);
+      else topics = withExtraTopics(WATCHLIST_TOPICS, extra);
       void ds.replaceTopics(product, topics).catch(tolerateTopicError);
     }
-  }, [ds, connectionSet, active, section, peer, heat]);
+  }, [ds, connectionSet, active, section, peer, heat, notifyKey]);
 
   // Seed HELLO facts (get_hello + push) and prior daily closes per connected
   // product; re-seed prior closes on a trading-day roll.

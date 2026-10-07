@@ -7,15 +7,15 @@ import { NotificationsCard } from './NotificationsCard';
 type Permission = 'granted' | 'default' | 'denied';
 
 function stubNotification(permission: Permission, answer: Permission = permission) {
-  class FakeNotification {
-    static permission = permission;
-    static requestPermission = vi.fn(() => {
-      FakeNotification.permission = answer;
+  const fake = {
+    permission,
+    requestPermission: vi.fn(() => {
+      fake.permission = answer;
       return Promise.resolve(answer);
-    });
-  }
-  vi.stubGlobal('Notification', FakeNotification);
-  return FakeNotification.requestPermission;
+    }),
+  };
+  vi.stubGlobal('Notification', fake);
+  return fake.requestPermission;
 }
 
 function stubBridge() {

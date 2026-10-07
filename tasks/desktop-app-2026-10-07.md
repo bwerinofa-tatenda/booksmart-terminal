@@ -1,26 +1,30 @@
 # Desktop app and notification settings (2026-10-07)
 
-STATUS: in progress. F1 done (red tests committed); F2 is next. No product code yet.
-LAST UPDATED: 2026-10-07T11:31:19Z
+STATUS: in progress. The frontend half is written and its gates are green (F1 to F3). The shell
+(S1) is next. Nothing is deployed: the live web app is unchanged until the frontend deploy in OPEN.
+LAST UPDATED: 2026-10-07T11:54:56Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
 - `887f1500` the plan and the ruling.
 - `44c145c5` prefactor: `PERMISSION_HEADS` and `frameLabel` exported from
   `frontend/src/features/intel/wording.ts`. No test file moved.
-- F1, the red tests, in the commit that carries this line (`git log --oneline -1 --
-  frontend/src/features/notify/rules.test.ts`). Ten files: nine fail on the import of a module
-  that doesn't exist yet, and `topics.test.ts` fails five cases on `withExtraTopics` and `extra`.
-  `npx tsc -b` is red until F2 lands, by construction.
-NEXT: F2. Write `frontend/src/store/notifications.ts`, then
-`frontend/src/features/notify/{rules,NotifierEngine,channel,useNotifier}.ts` and
-`NotificationsCard.tsx`, then `withExtraTopics` and the `extra` option in
-`frontend/src/services/ws/topics.ts`, then the wiring (`ProductProvider.tsx`, `providers.tsx`,
-`App.tsx`, `SettingsPage.tsx`, `settingsSync.ts`, `types/settings.ts`). The check is
-`cd frontend && npx vitest run src/store/notifications.test.ts src/features/notify
-src/services/ws/topics.test.ts src/services/settingsSync.test.ts
-src/products/ProductProvider.test.tsx src/app/providers.test.tsx`, all green. The tests are the
-specification: every label, title and rule the code needs is asserted in them.
+- `a3754434` F1, the red tests. Ten files: nine failed on the import of a module that didn't exist
+  yet, and `topics.test.ts` failed five cases on `withExtraTopics` and `extra`.
+- F2 and F3, in the commit that carries this line (`git log --oneline -1 --
+  frontend/src/features/notify/NotifierEngine.ts`). The ten F1 files pass, 136 tests. Gates, run
+  by this session on that tree: `npx tsc -b` exit 0, `npm run lint` exit 0, `npm run knip` exit 0,
+  `npx vitest run --maxWorkers=2` 199 files and 2892 tests passed (the baseline before this task
+  was 192 and 2799). Two F1 test files changed with it, neither in an assertion: the `tape` helper
+  in `rules.test.ts` took `undefined` for "no decimals", which a default parameter turns back into
+  the default, so the case it existed for never ran; and the `Notification` stub in
+  `NotificationsCard.test.tsx` was a class of statics, which the lint gate refuses.
+NEXT: S1. Create `desktop/package.json` (dev dependency `@tauri-apps/cli` ^2) and
+`desktop/src-tauri/` (`Cargo.toml`, `build.rs`, `tauri.conf.json`, `src/main.rs`), add
+`desktop/node_modules/` and `desktop/src-tauri/gen/` to `.gitignore`, then S2: `cargo fetch` and
+read the crate sources for the API names in premise 16. Every cargo command in a shell opened
+before the toolchain install needs `$env:RUSTUP_HOME='D:\rust\rustup'` and
+`$env:CARGO_HOME='D:\rust\cargo'`, and calls `D:\rust\cargo\bin\cargo.exe`.
 DECIDED: see `## DECIDED`. Every entry there is a recommendation of mine that the operator
 delegated ("where you need my input go with your recommendations and make a record of it
 somewhere", `tasks/operator-rulings.md` 2026-10-07). None of them is the operator's decision.
@@ -211,6 +215,19 @@ Taken while writing the red tests (2026-10-07), on the same footing: mine, deleg
   connect replay by the topics armed before it. Known limit: in the session where notifications
   are first switched on with no cached news frame, a heads-up can't fire until the next news change
   or reconnect.
+
+Taken while writing the code (2026-10-07), on the same footing: mine, delegated.
+
+- D-41. The bias read looks back five days, not the three of D-16, so the last answer a frame has
+  is still held after a holiday weekend. An on-demand run counts as an answer like a scheduled one.
+- D-42. An order-flow alert that the gap or the background-only rule holds back is dropped, and it
+  isn't raised later. A release that the impact or the kind setting filters out is consumed the
+  same way: changing the setting afterwards doesn't raise it.
+- D-43. The test alert reads `BookSmart` and `Notifications are working.`
+- D-44. On the card, the frame switches lock while bias is off and the size fields lock while large
+  trades are off, so a locked control always names the switch that would unlock it.
+- D-45. A clicked notification opens only a route of the shape `/gc/intel`: two lowercase letters,
+  one lowercase word. Anything else is ignored, because the route arrives from outside the page.
 
 ## Steps
 

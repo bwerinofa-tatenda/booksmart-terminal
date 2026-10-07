@@ -14,3 +14,20 @@
 .set-logout:hover{border-color:var(--bear)}
 .set-diag pre{background:var(--bg2);border:1px solid var(--line-soft);border-radius:var(--radius4);padding:8px;font-size:var(--fs4);line-height:1.4;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-mid);font-family:var(--font-mono)}
 .set-topics{font-size:var(--fs4);color:var(--ink-mid);font-family:var(--font-mono);word-break:break-word}
+
+/* NOTIFICATIONS card: a master row, then one ruled group per subject. */
+.nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nt-test{border:1px solid var(--line);border-radius:var(--radius3);padding:4px 10px;color:var(--ink-mid);font-size:var(--fs4);font-family:var(--font-mono);letter-spacing:.06em}
+.nt-test:hover:not(:disabled){border-color:var(--accent);color:var(--ink)}
+.nt-test:disabled{opacity:.4;cursor:default}
+.nt-status{margin:6px 0 0;font-size:var(--fs3);line-height:1.4;color:var(--ink-low)}
+.nt-group{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.nt-group .set-field,.nt-group .set-field + .set-field{margin-top:5px}
+.nt-inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.nt-sub{padding-left:21px}
+.nt-size{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs4);letter-spacing:.06em;color:var(--ink-low);font-family:var(--font-mono)}
+.nt-size input{width:4.25rem;padding:3px 6px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius3);color:var(--ink);font-size:var(--fs3);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.nt-size input:focus-visible{outline:none;border-color:var(--accent)}
+.nt-size input:disabled{opacity:.4}
+.nt-inline .seg-note{margin-top:0}
+.nt .set-row input:disabled + label{opacity:.4}
