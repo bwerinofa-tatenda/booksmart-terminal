@@ -266,4 +266,91 @@ describe('cells', () => {
       { tf: '5m', delta: 1, points: 1, verdict: null, belowFloor: false },
     ]);
   });
+
+  const PRINT_CELLS = {
+    windows: [
+      {
+        name: '30m',
+        buy_count: 2,
+        sell_count: 1,
+        buy_volume: 130,
+        sell_volume: 55,
+        net_volume: 75,
+        buy_avg_price: 4010.25,
+        sell_avg_price: 4012.5,
+        largest: { side: 'BUY', volume: 80, price: 4010.5, age_seconds: 240, floor_multiple: 1.6 },
+      },
+      {
+        name: 'session',
+        buy_count: 0,
+        sell_count: 0,
+        buy_volume: 0,
+        sell_volume: 0,
+        net_volume: 0,
+        buy_avg_price: null,
+        sell_avg_price: null,
+        largest: null,
+      },
+    ],
+    deciding: '30m',
+    floor: 50,
+    last_price: 4013.1,
+  };
+
+  it('a large_trades row carries its print windows and the one that decided', () => {
+    const f = normalizeFinding(finding({ specialist_key: 'large_trades', cells: PRINT_CELLS }));
+    expect(f.printCells).toEqual({
+      windows: [
+        {
+          name: '30m',
+          buyCount: 2,
+          sellCount: 1,
+          buyVolume: 130,
+          sellVolume: 55,
+          netVolume: 75,
+          buyAvgPrice: 4010.25,
+          sellAvgPrice: 4012.5,
+          largest: { side: 'BUY', volume: 80, price: 4010.5 },
+        },
+        {
+          name: 'session',
+          buyCount: 0,
+          sellCount: 0,
+          buyVolume: 0,
+          sellVolume: 0,
+          netVolume: 0,
+          buyAvgPrice: null,
+          sellAvgPrice: null,
+          largest: null,
+        },
+      ],
+      deciding: '30m',
+    });
+    expect(f.deltaCells).toBeNull();
+  });
+
+  it('print windows on another specialist are ignored', () => {
+    expect(normalizeFinding(finding({ cells: PRINT_CELLS })).printCells).toBeNull();
+  });
+
+  it.each([
+    { label: 'no cells', cells: null },
+    { label: 'a windows that is not a list', cells: { windows: 'x' } },
+    { label: 'an object with no windows', cells: {} },
+  ])('a large_trades row has no print windows on $label', ({ cells }) => {
+    expect(normalizeFinding(finding({ specialist_key: 'large_trades', cells })).printCells).toBeNull();
+  });
+
+  it('a window without a name is dropped, and a largest print of an unknown side reads as none', () => {
+    const f = normalizeFinding(
+      finding({
+        specialist_key: 'large_trades',
+        cells: {
+          windows: [{ buy_count: 1 }, { name: '1h', largest: { side: 'ODD', volume: 60, price: 1 } }],
+        },
+      }),
+    );
+    expect(f.printCells?.windows.map((w) => [w.name, w.largest])).toEqual([['1h', null]]);
+    expect(f.printCells?.deciding).toBeNull();
+  });
 });

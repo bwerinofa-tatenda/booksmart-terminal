@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SpecialistFinding } from './specialistCycle';
 import { finding } from '../testFixtures';
 import { NO_READING } from '../wording';
@@ -101,5 +101,100 @@ describe('SpecialistCard', () => {
     expect(draw({ hl: true })).toHaveClass('itl-hl');
     cleanup();
     expect(draw()).not.toHaveClass('itl-hl');
+  });
+
+  describe('the print windows of a large_trades card sit behind a fold', () => {
+    const EMPTY = {
+      buy_count: 0,
+      sell_count: 0,
+      buy_volume: 0,
+      sell_volume: 0,
+      net_volume: 0,
+      buy_avg_price: null,
+      sell_avg_price: null,
+      largest: null,
+    };
+    const CELLS = {
+      windows: [
+        { ...EMPTY, name: '30m' },
+        {
+          name: '1h',
+          buy_count: 1,
+          sell_count: 3,
+          buy_volume: 60,
+          sell_volume: 310,
+          net_volume: -250,
+          buy_avg_price: 4012.5,
+          sell_avg_price: 4010.25,
+          largest: { side: 'SELL', volume: 150, price: 4010 },
+        },
+        { ...EMPTY, name: '4h' },
+        { ...EMPTY, name: 'session' },
+      ],
+      deciding: '1h',
+    };
+
+    function drawPrints(decimals = 2): { card: HTMLElement; fold: HTMLElement } {
+      const card = draw({
+        specialistKey: 'large_trades',
+        finding: finding('large_trades', { cells: CELLS }),
+        decimals,
+      });
+      return { card, fold: within(card).getByRole('button', { name: /windows/i }) };
+    }
+
+    it('closed until the fold is pressed, so the card reads as it did', () => {
+      const { card, fold } = drawPrints();
+      expect(fold).toHaveAttribute('aria-expanded', 'false');
+      expect(within(card).queryAllByRole('listitem')).toHaveLength(0);
+    });
+
+    it('pressed, it lists every window in the stored order, and pressed again it closes', () => {
+      const { card, fold } = drawPrints();
+      fireEvent.click(fold);
+      expect(fold).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        within(card)
+          .getAllByRole('listitem')
+          .map((item) => item.getAttribute('aria-label')),
+      ).toEqual(['30m', '1h', '4h', 'session']);
+      fireEvent.click(fold);
+      expect(within(card).queryAllByRole('listitem')).toHaveLength(0);
+    });
+
+    it('a window shows its buys, its sells, its net, both average prices and its largest print', () => {
+      const { card, fold } = drawPrints(2);
+      fireEvent.click(fold);
+      const row = within(card).getByRole('listitem', { name: '1h' });
+      expect(row).toHaveTextContent('1 buy 60');
+      expect(row).toHaveTextContent('3 sells 310');
+      expect(row).toHaveTextContent('net −250');
+      expect(row).toHaveTextContent('avg buy 4012.50');
+      expect(row).toHaveTextContent('avg sell 4010.25');
+      expect(row).toHaveTextContent('largest 150 sell at 4010.00');
+    });
+
+    it('only the window that decided the read is marked', () => {
+      const { card, fold } = drawPrints();
+      fireEvent.click(fold);
+      const marked = within(card)
+        .getAllByRole('listitem')
+        .filter((item) => /decides/i.test(item.textContent ?? ''))
+        .map((item) => item.getAttribute('aria-label'));
+      expect(marked).toEqual(['1h']);
+    });
+
+    it('a window holding no print says so and draws no numbers', () => {
+      const { card, fold } = drawPrints();
+      fireEvent.click(fold);
+      const row = within(card).getByRole('listitem', { name: '4h' });
+      expect(row).toHaveTextContent('no large prints');
+      expect(row).not.toHaveTextContent('net');
+    });
+
+    it('a finding that stored no windows draws no fold', () => {
+      const card = draw({ specialistKey: 'large_trades', finding: finding('large_trades') });
+      expect(within(card).queryByRole('button')).toBeNull();
+    });
   });
 });
