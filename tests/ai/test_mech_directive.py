@@ -30,7 +30,7 @@ from booksmart.ai.mech_directive import (
     render_directive_block,
     synthesize_directive,
 )
-from booksmart.ai.specialists.contract import Finding
+from booksmart.ai.specialists.contract import STATE_ENUMS, Finding
 from booksmart.signals.bias_tracker import parse_brief_directive
 
 PARAMS = SynthParams(tick_size=0.10, level_grid=2.0)  # GC: near = 3 * 2.0 = $6
@@ -1897,3 +1897,83 @@ def test_reversal_bottom_invalidates_below_the_liquidity_level():
 
     assert d.regime == "REVERSAL_BOTTOM", d.regime
     assert d.invalidation == "PRICE_CLOSE:BELOW@2324.00", d.invalidation
+
+
+# ── large_trades reaches the directive as a vote and through no rule ─────────
+
+
+def _sweep_into_a_breakout():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "liquidity": mkf("liquidity", bias="LONG", state="BREAKOUT"),
+        },
+        price=2345.0,
+        sweep_events=(SweepEvent(age_seconds=100.0, price=2345.0),),
+        trend_1h="TRENDING_UP",
+    )
+
+
+def _longs_under_a_downtrend():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_DOWN",
+    )
+
+
+def _downtrend_with_no_side():
+    return base_inputs(dominant_side="NONE", trend_1h="TRENDING_DOWN")
+
+
+_LARGE_SCENES = {
+    "r7": _sweep_into_a_breakout,
+    "reversal_count": _longs_under_a_downtrend,
+    "squeeze_watch": _downtrend_with_no_side,
+}
+
+
+def _decision(d: MechDirective):
+    return (d.regime, d.bias, d.conviction, d.primary_p, d.rules_fired, d.squeeze_watch)
+
+
+def test_the_large_trades_scenes_can_each_move_their_rule():
+    """Positive controls: each scene sits one finding away from its rule."""
+    assert any(r.startswith("R7") for r in synth(_sweep_into_a_breakout()).rules_fired)
+
+    plain = _longs_under_a_downtrend()
+    wall = mkf("liquidity", bias="LONG", state="ABSORPTION_WALL")
+    assert synth(plain).regime == "BALANCE"
+    assert synth(_with_finding(plain, wall)).regime == "REVERSAL_BOTTOM"
+
+    quiet = _downtrend_with_no_side()
+    absorbing = mkf("svi", bias="NEUTRAL", state="ABSORBING")
+    assert synth(quiet).squeeze_watch == "NONE"
+    assert synth(_with_finding(quiet, absorbing)).squeeze_watch == "LONG"
+
+
+@pytest.mark.parametrize("scene", sorted(_LARGE_SCENES))
+@pytest.mark.parametrize("state", sorted(STATE_ENUMS["large_trades"]))
+@pytest.mark.parametrize("bias", ["LONG", "SHORT", "NEUTRAL"])
+def test_a_large_trades_finding_moves_no_directive_rule(scene, state, bias):
+    plain = _LARGE_SCENES[scene]()
+    large = mkf("large_trades", bias=bias, state=state)
+
+    with_large = synth(_with_finding(plain, large))
+
+    assert _decision(with_large) == _decision(synth(plain)), (
+        f"large_trades {state}/{bias} changed the {scene} scene: "
+        f"{_decision(with_large)} against {_decision(synth(plain))}"
+    )

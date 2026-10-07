@@ -1,23 +1,15 @@
-"""Phase 2 — mechanical ``large_trades`` classifier.
+"""The mechanical ``large_trades`` classifier reads the windowed study.
 
-Assertions resolve through the production path where one exists: every
-``recent_alerts``/``recent_followthroughs`` row is built by ``LargeTradeTracker``'s
-own ``_alert_to_dict``/``_followthrough_to_dict``, so a renamed field breaks these
-tests instead of silently starving the classifier; ``level_outcome`` is pinned
-against ``LiquidityHeatmap``'s outcome ladder; every non-DEFER state carries a ``bias``.
-
-Two things the file is built around. CLIMAX is unreachable by design (no session
-size distribution reaches ``ctx``), pinned exhaustively rather than anecdotally.
-And ``DEFER_STATE["large_trades"]`` IS ``"NEUTRAL"``, which is also a genuine
-computed measurement, so ``state`` alone proves nothing: every DEFER assertion
-carries ``degraded`` and a distinct ``failure_class``, per the amendment at
-``docs/mech-dimension-feasibility.md`` §6 (an unadjudicable print DEFERS).
+Every context here carries a study built by the production ``build_study`` from
+real ``LargeTradeAlert`` rows, so a renamed study field breaks these tests. The
+vote is the finding's ``bias``, and ``DEFER_STATE["large_trades"]`` is ``QUIET``,
+which is also a measured state: a DEFER assertion carries ``degraded`` and its
+``failure_class``.
 """
 
 from __future__ import annotations
 
 import copy
-import inspect
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -27,618 +19,325 @@ from booksmart.ai.mech_directive import _flevel, _fstate
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS
 from booksmart.ai.specialists.fusion import _bias_sign
 from booksmart.core.types import Side
-from booksmart.indicators.large_trades.tracker import LargeTradeTracker
-from booksmart.indicators.large_trades.types import (
-    LargeTradeAlert,
-    LargeTradeFollowThroughAlert,
-)
+from booksmart.indicators.large_trades.study import build_study
+from booksmart.indicators.large_trades.types import LargeTradeAlert
 
-NOW = datetime(2026, 8, 4, 12, 0, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 8, 4, 16, 0, 0, tzinfo=timezone.utc)
+SESSION_START = datetime(2026, 8, 3, 22, 0, 0, tzinfo=timezone.utc)
+FLOOR = 20
 
 
-def _alert(*, side="BUY", price=3400.0, minute=0, trade_id="t1", volume=40):
-    """A ``recent_alerts`` row built by the PRODUCTION serialiser."""
-    return LargeTradeTracker._alert_to_dict(
-        LargeTradeAlert(
-            instrument="GCZ6",
-            alert_timestamp=NOW - timedelta(minutes=10 - minute),
-            threshold_contracts=20,
-            trade_volume=volume,
-            side=Side(side),
-            price=price,
-            trade_id=trade_id,
-        )
+def _print(minutes_ago, side="BUY", volume=40, price=3400.0):
+    return LargeTradeAlert(
+        instrument="GCZ6",
+        alert_timestamp=NOW - timedelta(minutes=minutes_ago),
+        threshold_contracts=FLOOR,
+        trade_volume=volume,
+        side=Side(side),
+        price=price,
+        trade_id=f"t{minutes_ago}",
     )
 
 
-def _followthrough(*, side="BUY", trade_id="t1", minute=0):
-    """A ``recent_followthroughs`` row built by the PRODUCTION serialiser."""
-    return LargeTradeTracker._followthrough_to_dict(
-        LargeTradeFollowThroughAlert(
-            instrument="GCZ6",
-            side=Side(side),
-            stage="1m",
-            window_start=NOW - timedelta(minutes=11 - minute),
-            window_end=NOW - timedelta(minutes=10 - minute),
-            triggered_at=NOW - timedelta(minutes=10 - minute),
-            threshold=100,
-            volume_total=180,
-            opposite_volume_total=20,
-            net_volume=160,
-            contributing_trades=9,
-            originating_trade_id=trade_id,
-        )
-    )
-
-
-def _at_level(zone, outcome, role="resistance", *, minute=0, price_level=None):
-    """An ``absorption_at_levels`` row (``heatmap.py:612-639`` shape)."""
+def _ctx(prints=(), *, last_price=3400.0, min_prints=3, lean_share=0.33):
     return {
-        "price_level": zone if price_level is None else price_level,
-        "side": "BUY",
-        "level_role": role,
-        "level_price_zone": zone,
-        "level_swept": outcome == "BROKEN",
-        "level_outcome": outcome,
-        "outcome": "HELD",
-        "timestamp": (NOW - timedelta(minutes=10 - minute)).isoformat(),
-    }
-
-
-def _key_level(zone, width=1.0):
-    return {
-        "price_zone": zone,
-        "bucket_start": zone - width / 2,
-        "bucket_end": zone + width / 2,
-        "role": "resistance",
-        "above_price": True,
-        "score": 100.0,
-    }
-
-
-def _ctx(*, alerts=None, followthroughs=None, at_levels=None, key_levels=None):
-    ctx: dict = {
         "instrument": "GCZ6",
         "large_trades": {
-            "threshold_contracts": 20,
-            "recent_alerts": [] if alerts is None else alerts,
-            "recent_followthroughs": [] if followthroughs is None else followthroughs,
+            "threshold_contracts": FLOOR,
+            "recent_alerts": [],
+            "recent_followthroughs": [],
+            "study": build_study(
+                list(prints),
+                now=NOW,
+                session_start=SESSION_START,
+                last_price=last_price,
+                floor=FLOOR,
+                min_prints=min_prints,
+                lean_share=lean_share,
+                burst_gap_seconds=5.0,
+            ),
         },
     }
-    if at_levels is not None:
-        ctx["absorption_at_levels"] = at_levels
-    if key_levels is not None:
-        ctx["heatmap_key_levels"] = key_levels
-    return ctx
 
 
-# ── the vocabularies are the producers' own ──────────────────────────────────
+def _classify(prints=(), **kw):
+    return classify_large_trades(_ctx(prints, **kw), None, NOW)
 
 
-def test_alert_rows_carry_the_fields_the_classifier_joins_on():
-    """Pin: ``side`` / ``price`` / ``trade_id`` / ``alert_timestamp`` are real."""
-    row = _alert()
-    for field in ("side", "price", "trade_id", "alert_timestamp"):
-        assert field in row, field
-    assert row["side"] == "BUY"
-    assert _followthrough()["originating_trade_id"] == "t1"
+def _buys(count, *, price=3400.0):
+    return [_print(5 + i, "BUY", price=price) for i in range(count)]
 
 
-def test_level_outcome_labels_are_the_producer_s_own():
-    from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
-
-    src = inspect.getsource(LiquidityHeatmap.get_absorption_at_levels)
-    for label in ("HELD", "BROKEN", "UNKNOWN"):
-        assert f'level_outcome = "{label}"' in src
+def _sells(count, *, price=3400.0):
+    return [_print(5 + i, "SELL", price=price) for i in range(count)]
 
 
-# ── NEUTRAL — the only genuine no-print measurement ───────────────────────────
+def _two_sided(buy_volume, sell_volume):
+    return [
+        _print(5, "BUY", volume=buy_volume // 2),
+        _print(6, "BUY", volume=buy_volume - buy_volume // 2),
+        _print(7, "SELL", volume=sell_volume),
+    ]
 
 
-def test_no_recent_alerts_is_a_measured_neutral():
-    f = classify_large_trades(_ctx(), None, NOW)
+# ── the contract ─────────────────────────────────────────────────────────────
 
-    assert f is not None
+
+def test_the_state_enum_is_the_four_study_states():
+    assert STATE_ENUMS["large_trades"] == {"QUIET", "ONE_SIDED", "LEANING", "BALANCED"}
+    assert DEFER_STATE["large_trades"] == "QUIET"
+
+
+# ── QUIET ────────────────────────────────────────────────────────────────────
+
+
+def test_no_print_in_any_window_is_a_measured_quiet():
+    f = _classify()
+
     assert f.specialist_key == "large_trades"
-    assert f.state == "NEUTRAL"
-    assert f.degraded is False, "an empty tape IS a measurement, not a DEFER"
+    assert f.state == "QUIET"
+    assert f.degraded is False, "an empty tape is a measurement, not a DEFER"
     assert f.failure_class is None
     assert f.bias == "NEUTRAL"
-    assert f.one_line
-    # The contract emits no PRIMARY_LEVEL and the spec forbids naming a level.
-    assert f.primary_level is None
-    assert f.primary_level_role is None
+    assert str(FLOOR) in f.one_line
 
 
-def test_a_missing_recent_alerts_key_is_still_a_measured_neutral():
-    ctx = _ctx()
-    del ctx["large_trades"]["recent_alerts"]
-    f = classify_large_trades(ctx, None, NOW)
-    assert f.state == "NEUTRAL"
-    assert f.degraded is False
+def test_a_print_older_than_every_window_is_still_quiet():
+    """19 hours ago is before the session opened and outside the 4-hour window."""
+    f = _classify([_print(19 * 60)])
 
-
-# ── CONTINUATION — fired follow-through into a level that broke ──────────────
-
-
-@pytest.mark.parametrize(
-    ("side", "role", "expected_bias"),
-    [("BUY", "resistance", "LONG"), ("SELL", "support", "SHORT")],
-)
-def test_followthrough_into_a_broken_opposing_level_is_continuation(
-    side, role, expected_bias
-):
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(side=side, price=3400.0)],
-            followthroughs=[_followthrough(side=side)],
-            at_levels=[_at_level(3400.0, "BROKEN", role=role)],
-        ),
-        None,
-        NOW,
-    )
-
-    assert f.state == "CONTINUATION"
-    assert f.degraded is False
-    assert f.bias == expected_bias
-    assert _bias_sign(f) == (1 if expected_bias == "LONG" else -1)
-
-
-def test_a_broken_level_without_a_fired_followthrough_is_not_continuation():
-    """The spec makes the fired follow-through mandatory, not corroborative."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert()],
-            followthroughs=[],
-            at_levels=[_at_level(3400.0, "BROKEN")],
-        ),
-        None,
-        NOW,
-    )
-
-    assert f.state != "CONTINUATION"
-    assert f.degraded is True
-    assert f.failure_class == "broken_without_followthrough"
-
-
-def test_a_followthrough_for_a_different_print_does_not_count():
-    """The join is on ``originating_trade_id``, not on side or recency."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(trade_id="t1")],
-            followthroughs=[_followthrough(trade_id="t-other")],
-            at_levels=[_at_level(3400.0, "BROKEN")],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "CONTINUATION"
-    assert f.degraded is True
-
-
-def test_a_print_without_a_trade_id_cannot_match_a_followthrough():
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(trade_id="")],
-            followthroughs=[_followthrough(trade_id="")],
-            at_levels=[_at_level(3400.0, "BROKEN")],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "CONTINUATION"
-
-
-def test_a_broken_level_the_print_never_contested_is_not_continuation():
-    """A BUY print is opposed by RESISTANCE; a broken SUPPORT below is not its level."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(side="BUY")],
-            followthroughs=[_followthrough(side="BUY")],
-            at_levels=[_at_level(3400.0, "BROKEN", role="support")],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "CONTINUATION"
-    assert f.degraded is True
-    assert f.failure_class == "absorption_level_unmatched"
-
-
-# ── ABSORBED — the level held, so the print's side is the LOSING side ────────
-
-
-@pytest.mark.parametrize(
-    ("side", "role", "expected_bias"),
-    [("BUY", "resistance", "SHORT"), ("SELL", "support", "LONG")],
-)
-def test_a_held_opposing_level_absorbs_the_print_and_inverts_the_bias(
-    side, role, expected_bias
-):
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(side=side)],
-            at_levels=[_at_level(3400.0, "HELD", role=role)],
-        ),
-        None,
-        NOW,
-    )
-
-    assert f.state == "ABSORBED"
-    assert f.degraded is False
-    assert f.bias == expected_bias, "the aggressor is the losing side"
-    assert _bias_sign(f) == (1 if expected_bias == "LONG" else -1)
-
-
-def test_absorbed_bias_is_the_opposite_of_the_continuation_bias():
-    """Pin the inversion against its own mirror rather than a typed constant."""
-    absorbed = classify_large_trades(
-        _ctx(alerts=[_alert(side="BUY")], at_levels=[_at_level(3400.0, "HELD")]),
-        None,
-        NOW,
-    )
-    continued = classify_large_trades(
-        _ctx(
-            alerts=[_alert(side="BUY")],
-            followthroughs=[_followthrough()],
-            at_levels=[_at_level(3400.0, "BROKEN")],
-        ),
-        None,
-        NOW,
-    )
-    assert absorbed.state == "ABSORBED" and continued.state == "CONTINUATION"
-    assert _bias_sign(absorbed) == -_bias_sign(continued)
-
-
-def test_absorbed_still_raises_the_reversal_gate_counter():
-    """The stated cost bound for dropping CLIMAX: ABSORBED covers the same key.
-
-    Resolved through ``mech_directive._fstate``, the accessor the reversal gate
-    (``mech_directive.py:441``) actually calls.
-    """
-    f = classify_large_trades(
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")]), None, NOW
-    )
-    assert _fstate(f) in {"ABSORBED", "CLIMAX"}
-
-
-def test_a_held_level_is_matched_through_the_heatmap_bucket():
-    """The price join uses the producer's own bucket, not an invented tolerance."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(price=3400.3)],
-            at_levels=[_at_level(3400.0, "HELD")],
-            key_levels=[_key_level(3400.0, width=1.0)],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state == "ABSORBED"
-
-
-def test_a_price_outside_the_bucket_is_not_the_same_level():
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(price=3406.0)],
-            at_levels=[_at_level(3400.0, "HELD")],
-            key_levels=[_key_level(3400.0, width=1.0)],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "ABSORBED"
-    assert f.degraded is True
-    assert f.failure_class == "absorption_level_unmatched"
-
-
-def test_the_absorption_events_own_price_also_matches_the_print():
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(price=3401.7)],
-            at_levels=[_at_level(3400.0, "HELD", price_level=3401.7)],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state == "ABSORBED"
-
-
-def test_the_latest_print_is_the_one_adjudicated():
-    """Older prints do not decide the STATE — the current footprint does."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[
-                _alert(side="SELL", price=3390.0, minute=0, trade_id="old"),
-                _alert(side="BUY", price=3400.0, minute=5, trade_id="new"),
-            ],
-            at_levels=[
-                _at_level(3390.0, "HELD", role="support"),
-                _at_level(3400.0, "HELD", role="resistance"),
-            ],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state == "ABSORBED"
-    assert f.bias == "SHORT", "the BUY print at 3400 is the latest, not the SELL"
-
-
-# ── TWO_SIDED — contested tape, no net follow-through ────────────────────────
-
-
-def test_both_sides_with_no_followthrough_is_two_sided():
-    f = classify_large_trades(
-        _ctx(
-            alerts=[
-                _alert(side="BUY", trade_id="a", minute=0),
-                _alert(side="SELL", trade_id="b", minute=3),
-            ],
-            followthroughs=[],
-        ),
-        None,
-        NOW,
-    )
-
-    assert f.state == "TWO_SIDED"
-    assert f.degraded is False
+    assert f.state == "QUIET"
     assert f.bias == "NEUTRAL"
-    assert _bias_sign(f) == 0
 
 
-def test_two_sided_needs_no_book_cross_input():
-    """It is the state that still fires when ``absorption_at_levels`` is absent."""
-    ctx = _ctx(
-        alerts=[_alert(side="BUY", trade_id="a"), _alert(side="SELL", trade_id="b")]
-    )
-    assert "absorption_at_levels" not in ctx
-    assert classify_large_trades(ctx, None, NOW).state == "TWO_SIDED"
-
-
-def test_a_fired_followthrough_disqualifies_two_sided():
-    f = classify_large_trades(
-        _ctx(
-            alerts=[
-                _alert(side="BUY", trade_id="a", minute=0),
-                _alert(side="SELL", trade_id="b", minute=3),
-            ],
-            followthroughs=[_followthrough(side="SELL", trade_id="b")],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "TWO_SIDED"
-    assert f.degraded is True
-
-
-def test_a_one_sided_tape_is_not_two_sided():
-    f = classify_large_trades(
-        _ctx(alerts=[_alert(side="BUY", trade_id="a"), _alert(side="BUY", trade_id="b")]),
-        None,
-        NOW,
-    )
-    assert f.state != "TWO_SIDED"
-    assert f.degraded is True
-
-
-def test_absorbed_outranks_two_sided():
-    """The specific read of the latest print beats the residual contest read."""
-    f = classify_large_trades(
-        _ctx(
-            alerts=[
-                _alert(side="SELL", trade_id="a", minute=0),
-                _alert(side="BUY", trade_id="b", minute=4),
-            ],
-            at_levels=[_at_level(3400.0, "HELD", role="resistance")],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state == "ABSORBED"
-
-
-# ── the audit §6 amendment: an unadjudicable print DEFERS ────────────────────
-
-
-def test_a_live_print_with_no_absorption_input_defers_rather_than_claiming_neutral():
-    """The amendment. NEUTRAL here would ASSERT "no qualifying large prints".
-
-    The evidence line for NEUTRAL (``mech_directive.py:156-158``) is a
-    measurement claim, and one qualifying print demonstrably fired.
-    """
-    ctx = _ctx(alerts=[_alert()])
-    assert "absorption_at_levels" not in ctx
-
-    f = classify_large_trades(ctx, None, NOW)
+@pytest.mark.parametrize("large", [{}, {"study": None}, {"study": "junk"}, {"study": {}}])
+def test_a_missing_study_defers_with_its_own_failure_class(large):
+    f = classify_large_trades({"large_trades": {"threshold_contracts": FLOOR, **large}})
 
     assert f.degraded is True
-    assert f.failure_class == "absorption_at_levels_absent"
+    assert f.failure_class == "study_missing"
     assert f.state == DEFER_STATE["large_trades"]
-    assert _bias_sign(f) == 0
+    assert f.bias == "NEUTRAL"
+    assert f.one_line
 
 
-def test_an_empty_absorption_list_defers_the_same_way():
-    f = classify_large_trades(_ctx(alerts=[_alert()], at_levels=[]), None, NOW)
-    assert f.degraded is True
-    assert f.failure_class == "absorption_at_levels_absent"
+def test_a_deferred_quiet_and_a_measured_quiet_differ_only_by_degraded():
+    measured = _classify()
+    deferred = classify_large_trades({"large_trades": {"threshold_contracts": FLOOR}})
 
-
-def test_an_unknown_level_outcome_defers_rather_than_deciding():
-    """UNKNOWN is the producer saying its own verdict is unreliable."""
-    f = classify_large_trades(
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "UNKNOWN")]), None, NOW
-    )
-    assert f.degraded is True
-    assert f.failure_class == "absorption_outcome_unknown"
-
-
-def test_a_row_with_no_verdict_defers():
-    row = _at_level(3400.0, "HELD")
-    del row["level_outcome"]
-    f = classify_large_trades(_ctx(alerts=[_alert()], at_levels=[row]), None, NOW)
-    assert f.degraded is True
-    assert f.failure_class == "absorption_outcome_unknown"
-
-
-@pytest.mark.parametrize(
-    "over", [{"side": None}, {"side": "UNKNOWN"}, {"price": None}, {"price": "3400"}]
-)
-def test_an_unusable_alert_row_defers(over):
-    alert = _alert()
-    alert.update(over)
-    f = classify_large_trades(_ctx(alerts=[alert]), None, NOW)
-    assert f.degraded is True
-    assert f.failure_class == "alert_fields_missing"
-
-
-def test_every_defer_reason_is_individually_labelled():
-    """Distinct causes must stay distinguishable downstream."""
-    classes = set()
-    for ctx in (
-        _ctx(alerts=[_alert()]),
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3500.0, "HELD")]),
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "BROKEN")]),
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "UNKNOWN")]),
-    ):
-        f = classify_large_trades(ctx, None, NOW)
-        assert f.degraded is True
-        classes.add(f.failure_class)
-    assert len(classes) == 4, classes
-
-
-# ── the DEFER aliasing trap ──────────────────────────────────────────────────
-
-
-def test_defer_neutral_and_measured_neutral_are_only_told_apart_by_degraded():
-    """``DEFER_STATE["large_trades"] == "NEUTRAL"``, the computed state too.
-
-    A test asserting only ``state == DEFER_STATE["large_trades"]`` passes on BOTH
-    findings below — which is exactly how a mutant that deleted the amendment
-    (deferring vs claiming a measured NEUTRAL) could survive.
-    """
-    measured = classify_large_trades(_ctx(), None, NOW)
-    deferred = classify_large_trades(_ctx(alerts=[_alert()]), None, NOW)
-
-    assert measured.state == deferred.state == DEFER_STATE["large_trades"] == "NEUTRAL"
-    assert _bias_sign(measured) == _bias_sign(deferred) == 0
-
+    assert measured.state == deferred.state == "QUIET"
     assert measured.degraded is False and deferred.degraded is True
-    assert measured.failure_class is None
-    assert deferred.failure_class == "absorption_at_levels_absent"
-    # The decision path reads them differently: _fstate erases the degraded one.
-    assert _fstate(measured) == "NEUTRAL"
+    assert _fstate(measured) == "QUIET"
     assert _fstate(deferred) is None
 
 
-# ── CLIMAX is unreachable, exhaustively ──────────────────────────────────────
+# ── ONE_SIDED and its vote ───────────────────────────────────────────────────
 
 
-def test_climax_is_in_the_enum_so_the_next_test_is_not_vacuous():
-    assert "CLIMAX" in STATE_ENUMS["large_trades"]
+@pytest.mark.parametrize(
+    ("side", "expected_bias", "sign"), [("BUY", "LONG", 1), ("SELL", "SHORT", -1)]
+)
+def test_prints_all_on_one_side_are_one_sided_and_vote_that_side(side, expected_bias, sign):
+    f = _classify([_print(5 + i, side) for i in range(3)])
+
+    assert f.state == "ONE_SIDED"
+    assert f.degraded is False
+    assert f.bias == expected_bias
+    assert _bias_sign(f) == sign
 
 
-@pytest.mark.parametrize("volume", [20, 200, 5000, 100_000])
-@pytest.mark.parametrize("side", ["BUY", "SELL"])
-@pytest.mark.parametrize("outcome", ["HELD", "BROKEN", "UNKNOWN"])
-@pytest.mark.parametrize("with_ft", [True, False])
-def test_climax_is_never_emitted(volume, side, outcome, with_ft):
-    """No print size, however extreme, can reach CLIMAX. It needs a distribution."""
-    role = "resistance" if side == "BUY" else "support"
-    f = classify_large_trades(
-        _ctx(
-            alerts=[_alert(side=side, volume=volume)],
-            followthroughs=[_followthrough(side=side)] if with_ft else [],
-            at_levels=[_at_level(3400.0, outcome, role=role)],
-        ),
-        None,
-        NOW,
-    )
-    assert f.state != "CLIMAX"
-    assert f.state in {"CONTINUATION", "ABSORBED", "TWO_SIDED", "NEUTRAL"}
+@pytest.mark.parametrize(("count", "expected_bias"), [(2, "NEUTRAL"), (3, "LONG"), (4, "LONG")])
+def test_a_side_votes_only_from_the_print_floor_up(count, expected_bias):
+    f = _classify(_buys(count), min_prints=3)
+
+    assert f.state == "ONE_SIDED", "the state names the side below the floor too"
+    assert f.bias == expected_bias
 
 
-def test_a_huge_print_is_not_more_climactic_than_a_threshold_one():
-    """``threshold_contracts`` is absolute and unnormalised — size decides nothing."""
-    small = classify_large_trades(
-        _ctx(alerts=[_alert(volume=20)], at_levels=[_at_level(3400.0, "HELD")]),
-        None,
-        NOW,
-    )
-    huge = classify_large_trades(
-        _ctx(alerts=[_alert(volume=100_000)], at_levels=[_at_level(3400.0, "HELD")]),
-        None,
-        NOW,
-    )
-    assert small == huge
+@pytest.mark.parametrize(
+    ("last_price", "expected_bias"),
+    [(3400.5, "LONG"), (3400.0, "LONG"), (3399.9, "NEUTRAL"), (None, "NEUTRAL")],
+)
+def test_buyers_vote_only_while_they_are_in_profit(last_price, expected_bias):
+    f = _classify(_buys(3, price=3400.0), last_price=last_price)
+
+    assert f.state == "ONE_SIDED"
+    assert f.bias == expected_bias
 
 
-def test_the_squeeze_watch_disjunction_is_still_armed_by_absorbed():
-    """Stated cost bound: ``_squeeze_watch`` tests {ABSORBED, CLIMAX} as one arm."""
-    from booksmart.ai.mech_directive import _TREND_DOWN, _squeeze_watch
+@pytest.mark.parametrize(
+    ("last_price", "expected_bias"),
+    [(3399.5, "SHORT"), (3400.0, "SHORT"), (3400.1, "NEUTRAL"), (None, "NEUTRAL")],
+)
+def test_sellers_vote_only_while_they_are_in_profit(last_price, expected_bias):
+    f = _classify(_sells(3, price=3400.0), last_price=last_price)
 
-    f = classify_large_trades(
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")]), None, NOW
-    )
-    armed = _squeeze_watch(
-        pt=sorted(_TREND_DOWN)[0],
-        large_state=_fstate(f),
-        svi_state=None,
-        carry=None,
-    )
-    assert armed == "LONG"
+    assert f.state == "ONE_SIDED"
+    assert f.bias == expected_bias
 
 
-# ── the bias invariant ───────────────────────────────────────────────────────
+def test_the_profit_gate_reads_the_volume_weighted_price_of_the_side():
+    """The plain mean of the prices is 3401; weighted by size it is about 3400.44."""
+    prints = [
+        _print(5, "BUY", volume=90, price=3400.0),
+        _print(6, "BUY", volume=25, price=3400.0),
+        _print(7, "BUY", volume=20, price=3403.0),
+    ]
+
+    assert _classify(prints, last_price=3400.5).bias == "LONG"
 
 
-def test_bias_is_populated_for_every_non_defer_state():
-    """No non-DEFER Finding may leave ``bias`` None — it would cast no vote."""
-    cases = {
-        "NEUTRAL": _ctx(),
-        "TWO_SIDED": _ctx(
-            alerts=[_alert(side="BUY", trade_id="a"), _alert(side="SELL", trade_id="b")]
-        ),
-        "ABSORBED": _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")]),
-        "CONTINUATION": _ctx(
-            alerts=[_alert()],
-            followthroughs=[_followthrough()],
-            at_levels=[_at_level(3400.0, "BROKEN")],
-        ),
-    }
-    for state, ctx in cases.items():
-        f = classify_large_trades(ctx, None, NOW)
-        assert f.state == state, f"{state} unreachable — the fixture is wrong"
-        assert f.degraded is False
-        assert f.bias is not None, f"{state} left bias unset"
-        assert f.bias in {"LONG", "SHORT", "NEUTRAL"}
+# ── LEANING and BALANCED ─────────────────────────────────────────────────────
 
 
-def test_every_emittable_state_is_reachable_and_climax_is_not():
-    reachable = {
-        classify_large_trades(ctx, None, NOW).state
-        for ctx in (
-            _ctx(),
-            _ctx(alerts=[_alert(side="BUY", trade_id="a"),
-                         _alert(side="SELL", trade_id="b")]),
-            _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")]),
-            _ctx(alerts=[_alert()], followthroughs=[_followthrough()],
-                 at_levels=[_at_level(3400.0, "BROKEN")]),
-        )
-    }
-    assert reachable == STATE_ENUMS["large_trades"] - {"CLIMAX"}
+@pytest.mark.parametrize(
+    ("lean_share", "expected_state", "expected_bias"),
+    [(0.5, "LEANING", "LONG"), (0.51, "BALANCED", "NEUTRAL")],
+)
+def test_a_net_share_exactly_at_the_lean_floor_is_a_lean(
+    lean_share, expected_state, expected_bias
+):
+    """60 bought and 20 sold is a net share of exactly 0.5."""
+    f = _classify(_two_sided(60, 20), lean_share=lean_share)
+
+    assert f.state == expected_state
+    assert f.bias == expected_bias
 
 
-def test_no_level_is_ever_published():
-    for ctx in (
-        _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")]),
-        _ctx(alerts=[_alert()], followthroughs=[_followthrough()],
-             at_levels=[_at_level(3400.0, "BROKEN")]),
-    ):
-        f = classify_large_trades(ctx, None, NOW)
-        assert _flevel(f) is None
-        assert f.primary_level_role is None
+def test_a_lean_to_sellers_votes_short():
+    prints = [_print(5, "SELL", volume=60), _print(6, "SELL", volume=60), _print(7, "BUY")]
+
+    f = _classify(prints, last_price=3399.0)
+
+    assert f.state == "LEANING"
+    assert f.bias == "SHORT"
 
 
-# ── absence / purity ─────────────────────────────────────────────────────────
+def test_a_lean_out_of_profit_names_the_side_and_casts_no_vote():
+    f = _classify(_two_sided(120, 20), last_price=3390.0)
+
+    assert f.state == "LEANING"
+    assert f.bias == "NEUTRAL", "never the opposite side"
+    assert "buy" in f.one_line.lower()
+
+
+def test_both_sides_inside_the_lean_floor_are_balanced():
+    f = _classify(_two_sided(44, 40))
+
+    assert f.state == "BALANCED"
+    assert f.degraded is False
+    assert f.bias == "NEUTRAL"
+
+
+# ── the deciding window ──────────────────────────────────────────────────────
+
+
+def test_a_thin_short_window_hands_the_read_to_the_first_window_with_enough():
+    """One sell in the last half hour, three buys two to three hours back."""
+    prints = [_print(10, "SELL"), _print(130), _print(150), _print(170)]
+
+    f = _classify(prints, min_prints=3)
+
+    assert f.state == "LEANING", "the 4-hour window decides, not the 30-minute one"
+    assert f.bias == "LONG"
+    assert "4 hours" in f.one_line
+
+
+def test_with_no_window_at_the_floor_the_first_window_holding_a_print_decides():
+    prints = [_print(10, "SELL"), _print(170, "BUY")]
+
+    f = _classify(prints, min_prints=3)
+
+    assert f.state == "ONE_SIDED", "the 30-minute window holds only the sell"
+    assert f.bias == "NEUTRAL"
+    assert "30 minutes" in f.one_line
+    assert "sell" in f.one_line.lower()
+
+
+def test_the_shortest_window_at_the_floor_decides_over_a_longer_one():
+    """Three buys in the last half hour decide the read, not nine older sells."""
+    prints = _buys(3) + [_print(100 + i, "SELL") for i in range(9)]
+
+    f = _classify(prints)
+
+    assert f.state == "ONE_SIDED"
+    assert f.bias == "LONG"
+
+
+# ── the sentence ─────────────────────────────────────────────────────────────
+
+
+def test_the_sentence_carries_the_window_the_counts_and_the_side():
+    line = _classify(_two_sided(120, 20)).one_line
+
+    assert "30 minutes" in line
+    assert "2 large buys" in line
+    assert "1 large sell" in line
+    assert "120" in line and "20" in line
+
+
+def test_a_single_print_is_described_as_the_only_one():
+    line = _classify([_print(6, "SELL", volume=42)]).one_line
+
+    assert "only" in line.lower()
+    assert "42" in line
+    assert "sell" in line.lower()
+
+
+@pytest.mark.parametrize(
+    "prints",
+    [(), _buys(1), _buys(3), _two_sided(120, 20), _two_sided(44, 40)],
+    ids=["quiet", "single", "one_sided", "leaning", "balanced"],
+)
+def test_every_sentence_is_plain_ascii_and_ends_with_a_full_stop(prints):
+    line = _classify(prints).one_line
+
+    assert line.isascii(), line
+    assert line.endswith("."), line
+
+
+# ── what no longer decides ───────────────────────────────────────────────────
+
+
+def test_follow_through_and_absorption_rows_do_not_change_the_read():
+    plain = _ctx(_buys(3))
+    loaded = _ctx(_buys(3))
+    loaded["large_trades"]["recent_followthroughs"] = [{"originating_trade_id": "t5"}]
+    loaded["absorption_at_levels"] = [
+        {"level_price_zone": 3400.0, "level_role": "resistance", "level_outcome": "HELD"}
+    ]
+
+    held = classify_large_trades(loaded)
+
+    assert held == classify_large_trades(plain)
+    assert held.bias == "LONG", "a held level above the buyers no longer inverts the read"
+
+
+# ── invariants ───────────────────────────────────────────────────────────────
+
+_STATE_CASES = {
+    "QUIET": (),
+    "ONE_SIDED": _buys(3),
+    "LEANING": _two_sided(120, 20),
+    "BALANCED": _two_sided(44, 40),
+}
+
+
+def test_every_state_of_the_enum_is_reachable():
+    reached = {_classify(prints).state for prints in _STATE_CASES.values()}
+
+    assert reached == STATE_ENUMS["large_trades"]
+
+
+@pytest.mark.parametrize("state", sorted(_STATE_CASES))
+def test_every_state_carries_a_bias_and_publishes_no_level(state):
+    f = _classify(_STATE_CASES[state])
+
+    assert f.state == state
+    assert f.degraded is False
+    assert f.bias in {"LONG", "SHORT", "NEUTRAL"}
+    assert _flevel(f) is None
+    assert f.primary_level_role is None
 
 
 def test_absent_large_trades_key_returns_none_not_a_finding():
@@ -649,31 +348,17 @@ def test_absent_large_trades_key_returns_none_not_a_finding():
 
 
 def test_classifier_does_not_mutate_the_context():
-    ctx = _ctx(
-        alerts=[_alert()],
-        followthroughs=[_followthrough()],
-        at_levels=[_at_level(3400.0, "BROKEN")],
-        key_levels=[_key_level(3400.0)],
-    )
+    ctx = _ctx(_two_sided(120, 20))
     before = copy.deepcopy(ctx)
+
     classify_large_trades(ctx, None, NOW)
+
     assert ctx == before
 
 
 def test_ladder_and_now_are_not_read():
-    ctx = _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")])
+    ctx = _ctx(_buys(3))
+
     assert classify_large_trades(ctx, None, NOW) == classify_large_trades(
         ctx, {"15m": {"range_points": 999.0}}, None
     )
-
-
-def test_malformed_rows_are_survivable():
-    ctx = _ctx(alerts=[_alert()], at_levels=[_at_level(3400.0, "HELD")])
-    ctx["large_trades"]["recent_alerts"].insert(0, "not-a-dict")
-    ctx["large_trades"]["recent_followthroughs"] = ["junk", None]
-    ctx["absorption_at_levels"].append(None)
-    ctx["heatmap_key_levels"] = ["junk"]
-
-    f = classify_large_trades(ctx, None, NOW)
-    assert f.state == "ABSORBED"
-    assert f.state in STATE_ENUMS["large_trades"]
