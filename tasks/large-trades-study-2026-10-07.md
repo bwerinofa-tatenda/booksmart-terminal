@@ -1,10 +1,9 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
-STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
-`large-trades-study`. S0 to S6 are done; S7 has the review and its fixes in, and the merge is next.
-The measurement found no edge in the vote, and the defaults stay at 3 and 0.33. Nothing is merged
-and nothing is deployed.
-LAST UPDATED: 2026-10-07T13:21:25Z (pasted from `date -u`)
+STATUS: closed. Merged into `main` as `09c98775` on 2026-10-07; the decision row is D642. The
+measurement found no edge in the vote, and the defaults stay at 3 and 0.33. **Not deployed**: the
+deploy needs the operator's word, and D642 carries the gates.
+LAST UPDATED: 2026-10-07T13:31:39Z (pasted from `date -u`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -43,12 +42,13 @@ DONE:
   are killed by `1c11c983` (eight tests, no product code; "The review's mutants"). Its findings
   about the evidence and the design (F1, F8 to F11) are written into "The measurement's result"
   and `## Open`.
-NEXT: `main` has moved since the branch point (65 files; only `.gitignore` is changed on both
-sides). In this worktree: `git merge main`, keep both sides' lines in `.gitignore`, then
-`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`
-on the merged tree. Then, in the main tree: the `Dnnn` row (grep `docs/work-inventory.md` for the
-highest number first; D640 and D641 are taken) with the leftovers as its gates, committed
-path-scoped, and `git merge --no-ff large-trades-study`. No deploy; that needs the operator's word.
+- S7, the merge: `main` merged into the branch at `d0c98194` with no conflict; on that tree the
+  full suite is 9666 passed, 1 skipped, 26 deselected, exit code 0
+  (`D:/bs-worktrees/s7_merged_full.txt`), and ruff is clean. The row D642 is `f8cf6ff7`, and the
+  branch is merged as `09c98775`. `main` had gained two outlook test files in between; `tests/outlook`
+  and the four large-trades test files are 334 passed on `09c98775`.
+NEXT: nothing in this task. The operator's answers are asked for in the closing report: whether a
+vote with no measured edge goes live, and the deploy. The other leftovers are gates of D642.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
