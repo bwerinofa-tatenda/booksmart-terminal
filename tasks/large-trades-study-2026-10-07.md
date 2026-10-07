@@ -1,9 +1,10 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
 STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
-`large-trades-study`. S0 to S6 are done; S7 is next. The measurement found no edge in the vote, and
-the defaults stay at 3 and 0.33. Nothing is merged and nothing is deployed.
-LAST UPDATED: 2026-10-07T12:47:37Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
+`large-trades-study`. S0 to S6 are done; S7 has the review and its fixes in, and the merge is next.
+The measurement found no edge in the vote, and the defaults stay at 3 and 0.33. Nothing is merged
+and nothing is deployed.
+LAST UPDATED: 2026-10-07T13:21:25Z (pasted from `date -u`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -34,19 +35,20 @@ DONE:
   the report under "The measurement's result". The dumps are `D:/bs-worktrees/lt-measure/prints.csv`
   and `bars.csv`, outside the repo.
 - S7, mutation: 21 of 21 mutants killed at `e7561a3d`, under "Mutation".
-NEXT: two things run outside the tree, both started 2026-10-07 about 13:10Z.
-- **The code review.** One `opus-code-reviewer` leg, reading `a5fdb344..e7561a3d` in this worktree
-  (a citation resolves with `git show e7561a3d:<path>`). Scope: the changed files under `src/`,
-  `scripts/large_trade_study_measure.py`, their tests, and their direct callers and callees. Its
-  report goes to `docs/large-trades-study-code-review-2026-10-07.md` in this worktree; `ls` of that
-  path shows whether it left anything. When it returns: un-ignore and commit the report, batch the
-  findings into one fix pass, then merge per DECIDED 11.
-- **The full suite** on `e7561a3d` is done: 9579 passed, 1 skipped, 26 deselected, exit code 0
-  (`D:/bs-worktrees/s7_full.txt`), against a baseline of 9519 passed. Ruff on `src scripts tests`
-  is clean at the same commit.
-The ledger entry is `ced1728b` (8.77) and `trace-to-request` is under "Trace to request". After the
-review: its fixes, the `Dnnn` row (D640 if still free; grep first) with the leftovers as its gates,
-and the merge.
+- S7, the full suite on `e7561a3d`: 9579 passed, 1 skipped, 26 deselected, exit code 0
+  (`D:/bs-worktrees/s7_full.txt`), against a baseline of 9519 passed. Ruff clean.
+- S7, the ledger entry `ced1728b` (8.77), and `trace-to-request` under "Trace to request".
+- S7, the code review: one `opus-code-reviewer` leg over `a5fdb344..e7561a3d`, filed at `aa4838be`
+  as `docs/large-trades-study-code-review-2026-10-07.md`. No blocker. Its nine surviving mutants
+  are killed by `1c11c983` (eight tests, no product code; "The review's mutants"). Its findings
+  about the evidence and the design (F1, F8 to F11) are written into "The measurement's result"
+  and `## Open`.
+NEXT: `main` has moved since the branch point (65 files; only `.gitignore` is changed on both
+sides). In this worktree: `git merge main`, keep both sides' lines in `.gitignore`, then
+`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`
+on the merged tree. Then, in the main tree: the `Dnnn` row (grep `docs/work-inventory.md` for the
+highest number first; D640 and D641 are taken) with the leftovers as its gates, committed
+path-scoped, and `git merge --no-ff large-trades-study`. No deploy; that needs the operator's word.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
@@ -398,6 +400,13 @@ Three things a reader of the numbers needs:
 - **3,738 read times fell where the market was closed**, because the grid runs from a contract's
   first print to its last without a break for weekends or the daily halt. With the market open, 92
   read times had no bar.
+- **The holdout, profit-gate, horizon and timing figures are for 5 and 0.33**, the pair the
+  discovery half selected. The pair that ships, 3 and 0.33, is the fallback and has no holdout row
+  of its own. Its discovery row is in the nine-cell table, and it is negative like the other eight.
+- **The script differs from the live tracker in two small ways.** It drops a stored print whose
+  recorded floor isn't the product's current floor (112 rows), where the tracker keeps any print
+  at or above the current floor. And its last price is the close of the read minute, so the profit
+  gate sees up to 60 seconds more price than a live read does. Neither reaches the outcome.
 
 ### Rows
 
@@ -449,9 +458,13 @@ The vote has no measured edge. The defaults are the pair named beforehand, 3 and
 | holdout   | out of profit, no vote | 686 | 35       | +0.065    | 55.1% | +1.33 |
 
 The leans that don't vote, because their side is out of profit, scored above the leans that do in
-both halves. Neither half reaches 1.65, the arm was reported and not tested, and the gate isn't
-changed on it. It is a candidate for a discovery round of its own: the question is whether a lean
-whose side is under water is the better read, which is close to what ABSORBED claimed.
+both halves. Neither half reaches 1.65 alone. The two halves point the same way, though, and two
+independent z values of +1.62 and +1.33 combine to about +2.1 (analytic: their sum over the square
+root of 2; not recomputed from the rows). So the gate, as shipped, keeps the weaker half of the
+leans on this sample. The arm was reported and not tested (M8), it is one of 24 comparisons, and
+the gate isn't changed on it. It is a candidate for a discovery round of its own: the question is
+whether a lean whose side is under water is the better read, which is close to what ABSORBED
+claimed.
 
 ### Timing for 5 and 0.33, voting rows of both halves (M9)
 
@@ -572,6 +585,38 @@ revert; `git status --short` empty.
 
 21 of 21 killed.
 
+### The review's mutants
+
+The code review (`docs/large-trades-study-code-review-2026-10-07.md`) applied 13 mutants of its own
+at `e7561a3d`, outside this table's two files, and nine survived. Its findings F2 to F7 are those
+nine. The fix pass is `1c11c983`: eight tests and no product code. Re-run 2026-10-07 at that
+commit with the same harness, each mutant against the test files named:
+
+| # | Mutant | File | Result | Test that failed |
+|---|---|---|---|---|
+| T1 | `on_trade` never prunes the store | `tracker.py` | killed | `test_a_new_print_drops_the_held_prints_a_day_older_than_it` and the seeded form |
+| T2 | `seed_prints` inserts newest first | `tracker.py` | killed | `test_a_new_print_drops_the_seeded_prints_a_day_older_than_it` |
+| T3 | A buy lean is judged at the sellers' average | `study.py` | killed | `test_a_lean_is_judged_at_its_own_average_price_and_not_the_other_sides[BUY-SELL]` |
+| T3, mirrored | A sell lean is judged at the buyers' average | `study.py` | killed | the same test, `[SELL-BUY]` |
+| T4 | The last price ignores the contract asked for | `tracker.py` | killed | `test_the_study_takes_no_last_price_from_another_contract` |
+| T5 | The seed query has no 24-hour bound | `seeder.py` | killed | `test_the_seed_leaves_a_print_older_than_a_day_in_the_database` |
+| T6 | A read's study holds prints after the read time | the script | killed | `test_a_print_after_the_read_time_is_not_in_the_study_of_that_read` |
+| T7 | A read's study holds prints older than 24 hours | the script | killed | `test_a_print_a_day_before_the_read_time_is_not_in_the_study_of_that_read` |
+| T8 | `report()` selects on the holdout half | the script | killed | `test_the_report_selects_on_the_discovery_half_and_a_passing_pair_sets_the_defaults` |
+| T9 | A passing pair never sets the defaults | the script | killed | the same test |
+
+10 of 10 killed; the four test files pass again after the last revert (142 passed).
+
+Two notes on what these tests can and can't show:
+
+- **The store's bound is read at an earlier clock.** `get_state` filters by age on every read, so a
+  store that never prunes returns the right study at the present time. The tests ask for the state
+  one minute after the old print, where a print that was dropped stays gone and one that was kept
+  shows again.
+- **T7 doesn't change a vote.** No window reaches back 24 hours, so a print that old moves only the
+  recency fields of the study. The test pins the slice to the tracker's own bound through
+  `seconds_since_sell`.
+
 ## Trace to request
 
 Run 2026-10-07 on `a5fdb344...ced1728b`, 12 commits and 26 files, against the two requests quoted at
@@ -608,6 +653,19 @@ with the state and the vote. The four windows are the operator's own.
 - **For the operator, after the work:** the wording of the four evidence sentences and of the
   one-line read (text a trader reads); a long LARGE-PRINTS card with a row per window; and the
   deploy.
+- **The profit gate keeps the weaker half of the leans on this sample** (review F1; the M8 table).
+  Not acted on: it was never a tested comparison. It goes to the next discovery round with its own
+  held-out days.
+- **A session-window vote can rest on old prints** (review F9). Three buys just after the evening
+  open and none since still decide the next afternoon, about 23 hours later, and vote LONG if price
+  is above their average. This is DECIDED 2 as written and it is what the measurement scored. A
+  bound on the age of the newest print is a design choice for the operator; `seconds_since_buy` and
+  `seconds_since_sell` are already in the study.
+- **`scripts/specialist_scenarios.py` still names the old states** for large trades (review F10).
+  It holds the scenarios that grade the LLM prompt `skills/specialists/large_trades.md`, which
+  DECIDED 8 left as written, so the two are stale together and move together. Its tests pass.
+- **`get_state` builds the study on every call**, the 60-second observability call included (review
+  F11). At a few hundred prints a day that is small; not measured.
 
 ## What produces the read
 
