@@ -41,11 +41,12 @@ NEXT: two things run outside the tree, both started 2026-10-07 about 13:10Z.
   report goes to `docs/large-trades-study-code-review-2026-10-07.md` in this worktree; `ls` of that
   path shows whether it left anything. When it returns: un-ignore and commit the report, batch the
   findings into one fix pass, then merge per DECIDED 11.
-- **The full suite** on `e7561a3d`: `PYTHONPATH=src python -m pytest tests -q`, output in
-  `D:/bs-worktrees/s7_full.txt`, last line `exit=<code>`. Ruff on `src scripts tests` is clean at
-  the same commit.
-After both: the ledger entry, the `Dnnn` row (D640 if still free; grep first) with the leftovers as
-its gates, `trace-to-request`, and the merge.
+- **The full suite** on `e7561a3d` is done: 9579 passed, 1 skipped, 26 deselected, exit code 0
+  (`D:/bs-worktrees/s7_full.txt`), against a baseline of 9519 passed. Ruff on `src scripts tests`
+  is clean at the same commit.
+The ledger entry is `ced1728b` (8.77) and `trace-to-request` is under "Trace to request". After the
+review: its fixes, the `Dnnn` row (D640 if still free; grep first) with the leftovers as its gates,
+and the merge.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
@@ -570,6 +571,33 @@ revert; `git status --short` empty.
 | V21 | No prints reads BALANCED | killed | 5 |
 
 21 of 21 killed.
+
+## Trace to request
+
+Run 2026-10-07 on `a5fdb344...ced1728b`, 12 commits and 26 files, against the two requests quoted at
+the top. It was run in the author's context, so the code review is the independent read.
+
+**Missing: 1, a judgement call.** The request asks for "a better analysis capability from this
+specialist". The study computes eight measures over four windows, and the trader sees one sentence
+of them: the deciding window, its counts and its side. Size, rate, recency, the sequence, the change
+against the window before, and bursts are stored in `cells` and shown on no card. The card that
+would show them is a design for the operator (DECIDED 7), so the capability is built and stored and
+only partly on the page.
+
+**Unasked: 0.** The directive's three rule edits, the contract's enum, the golden fixture's two
+keys, the mock's state list and the ledger entry each follow from a state that no longer exists or
+from a standing rule. The measurement's timing tables are the ruling of 2026-09-24.
+
+**Misread: 0, with one reading the operator hasn't seen.** O1 was "thresholds set by a measurement
+before the vote goes live". The measurement ran and found no edge, and rule M7, which I wrote after
+the go, keeps the vote on at the fallback pair in that case. A second honest reading of O1 is that a
+vote with no measured edge doesn't go live at all. It is in `## Open` for the operator.
+
+Each example in the first request has its place: "the net" is `net_volume` and `net_share` per
+window; "the size" is the volume, the largest print and the average size; "the frequency" is the
+count and rate per side; "the only large trade recently was a buy" is ONE_SIDED on the thin
+fallback window with the recency facts; "the net over the last x is x meaning y" is the sentence
+with the state and the vote. The four windows are the operator's own.
 
 ## Open
 
