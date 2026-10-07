@@ -1,3 +1,95 @@
+//! The server address the window opens, kept in one small JSON file.
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use tauri::Url;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AddressError {
+    Empty,
+    Invalid,
+    NotHttps,
+    HasCredentials,
+}
+
+impl AddressError {
+    /// The sentence the connect page shows under the field.
+    pub fn message(&self) -> &'static str {
+        match self {
+            Self::Empty => "Enter the server address.",
+            Self::Invalid => "That is not a valid address.",
+            Self::NotHttps => "The address must start with https://",
+            Self::HasCredentials => "Remove the user name and password from the address.",
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct Stored {
+    server: String,
+}
+
+/// Reduces what was typed or pasted to the one origin the window may open.
+pub fn normalise_server(input: &str) -> Result<Url, AddressError> {
+    let text = input.trim();
+    if text.is_empty() {
+        return Err(AddressError::Empty);
+    }
+    // "host:8443" alone parses as a URL whose scheme is "host", so the scheme is
+    // decided by the separator and not by the parser.
+    let with_scheme = if text.contains("://") {
+        text.to_string()
+    } else {
+        format!("https://{text}")
+    };
+    let mut url = Url::parse(&with_scheme).map_err(|_| AddressError::Invalid)?;
+
+    let loopback = matches!(url.host_str(), Some("localhost" | "127.0.0.1"));
+    match url.scheme() {
+        "https" => {}
+        "http" if loopback => {}
+        _ => return Err(AddressError::NotHttps),
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(AddressError::HasCredentials);
+    }
+    // The origin becomes a URL pattern in the capability that lets the page raise a
+    // toast, so a host may hold nothing a pattern could read as a wildcard.
+    let plain_host = url.host_str().is_some_and(|host| {
+        host.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
+    });
+    if !plain_host {
+        return Err(AddressError::Invalid);
+    }
+
+    url.set_path("/");
+    url.set_query(None);
+    url.set_fragment(None);
+    Ok(url)
+}
+
+/// Reads the saved address. A missing, damaged or refused file reads as none, so the
+/// window opens the connect page instead of failing to start.
+pub fn load(path: &Path) -> Option<Url> {
+    let text = fs::read_to_string(path).ok()?;
+    let stored: Stored = serde_json::from_str(&text).ok()?;
+    normalise_server(&stored.server).ok()
+}
+
+pub fn save(path: &Path, server: &Url) -> io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let stored = Stored {
+        server: server.to_string(),
+    };
+    fs::write(path, serde_json::to_string_pretty(&stored)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

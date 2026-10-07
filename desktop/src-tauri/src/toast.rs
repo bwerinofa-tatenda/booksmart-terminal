@@ -1,3 +1,130 @@
+//! Native toasts for the alerts the terminal page raises, and the click that opens one.
+
+use serde::Deserialize;
+use tauri::{AppHandle, Manager};
+use tauri_winrt_notification::Toast;
+
+pub const TITLE_MAX: usize = 80;
+pub const BODY_MAX: usize = 240;
+const APP_NAME: &str = "BookSmart";
+const CUT_MARK: &str = "...";
+
+/// What the page sends through `window.__BOOKSMART_DESKTOP__.notify`.
+#[derive(Debug, Deserialize)]
+pub struct NotifyMessage {
+    pub title: String,
+    pub body: String,
+    pub silent: bool,
+    pub route: Option<String>,
+}
+
+/// A message made safe to show: clipped text, and a route only when it is a page route.
+#[derive(Debug)]
+pub struct Alert {
+    pub title: String,
+    pub body: String,
+    pub silent: bool,
+    pub route: Option<String>,
+}
+
+impl Alert {
+    /// The alert the tray's test item sends. The page's own test uses the same words.
+    pub fn test() -> Self {
+        Self {
+            title: APP_NAME.to_string(),
+            body: "Notifications are working.".to_string(),
+            silent: false,
+            route: None,
+        }
+    }
+}
+
+impl From<NotifyMessage> for Alert {
+    fn from(message: NotifyMessage) -> Self {
+        let title = clip(&message.title, TITLE_MAX);
+        Self {
+            title: if title.is_empty() {
+                APP_NAME.to_string()
+            } else {
+                title
+            },
+            body: clip(&message.body, BODY_MAX),
+            silent: message.silent,
+            route: message.route.filter(|route| valid_route(route)),
+        }
+    }
+}
+
+/// True for `/<two letters>/<page>`, the only shape the page's router accepts from a click.
+pub fn valid_route(route: &str) -> bool {
+    let lower = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_lowercase());
+    let mut parts = route.split('/');
+    parts.next() == Some("")
+        && parts.next().is_some_and(|part| part.len() == 2 && lower(part))
+        && parts.next().is_some_and(lower)
+        && parts.next().is_none()
+}
+
+/// Turns control characters into spaces, trims, and cuts to `max` characters.
+pub fn clip(text: &str, max: usize) -> String {
+    let flat: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let flat = flat.trim();
+    if flat.chars().count() <= max {
+        return flat.to_string();
+    }
+    let kept: String = flat
+        .chars()
+        .take(max.saturating_sub(CUT_MARK.len()))
+        .collect();
+    format!("{kept}{CUT_MARK}")
+}
+
+/// Shows the toast. A click brings the window forward and, when the alert carries a
+/// route, tells the page to open it.
+pub fn show(app: &AppHandle, alert: Alert) -> Result<(), String> {
+    let handle = app.clone();
+    let route = alert.route;
+    let mut toast = Toast::new(&app_id(app))
+        .title(&alert.title)
+        .on_activated(move |_| {
+            crate::reveal(&handle);
+            if let Some(route) = &route {
+                open_route(&handle, route);
+            }
+            Ok(())
+        });
+    if !alert.body.is_empty() {
+        toast = toast.text1(&alert.body);
+    }
+    if alert.silent {
+        toast = toast.sound(None);
+    }
+    toast.show().map_err(|e| e.to_string())
+}
+
+fn open_route(app: &AppHandle, route: &str) {
+    let Some(window) = app.get_webview_window(crate::MAIN) else {
+        return;
+    };
+    let detail = serde_json::json!({ "route": route });
+    let _ = window.eval(format!(
+        "window.dispatchEvent(new CustomEvent('booksmart:open', {{ detail: {detail} }}))"
+    ));
+}
+
+// Windows shows a toast only for an app id it knows. The installer registers the
+// bundle identifier on the Start menu shortcut; a dev build has no shortcut.
+fn app_id(app: &AppHandle) -> String {
+    if cfg!(debug_assertions) {
+        Toast::POWERSHELL_APP_ID.to_string()
+    } else {
+        app.config().identifier.clone()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

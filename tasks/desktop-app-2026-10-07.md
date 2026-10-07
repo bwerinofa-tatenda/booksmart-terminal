@@ -1,10 +1,10 @@
 # Desktop app and notification settings (2026-10-07)
 
 STATUS: in progress. The frontend half is committed with its gates green (F1 to F3) and its
-review is running. The shell scaffold is committed (S1), S2 (the API read) is done, the shell's
-dependencies are compiled, and S3's red tests are committed with this update. Nothing is
-deployed: the live web app is unchanged until the frontend deploy in OPEN.
-LAST UPDATED: 2026-10-07T12:26:45Z
+review is back with no blocker. The shell is written, compiled and committed with its tests
+passing (S1 to S3); the binary hasn't been run yet. Nothing is deployed: the live web app is
+unchanged until the frontend deploy in OPEN.
+LAST UPDATED: 2026-10-07T12:35:07Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -26,31 +26,36 @@ DONE:
   `Finished` in 19m 56s with about 1.1 GB of RAM free beside the live stack (log
   `D:\rust\build-deps.log`). Its artifacts are in `D:\rust\target\booksmart-desktop`, so a later
   build compiles the app crate only.
-- S3 red, in the commit that carries this line: `src/config.rs`, `src/nav.rs` and `src/toast.rs`
-  hold tests only, and `cargo test --release` fails to compile on 68 errors, each a name the tests
-  call (`normalise_server`, `load`, `save`, `AddressError`, `is_local`, `same_origin`, `decide`,
+- `7fd1e559` S3 red: `src/config.rs`, `src/nav.rs` and `src/toast.rs` held tests only, and
+  `cargo test --release` failed to compile on 68 errors, each a name the tests call
+  (`normalise_server`, `load`, `save`, `AddressError`, `is_local`, `same_origin`, `decide`,
   `Decision`, `valid_route`, `clip`, `Alert`, `NotifyMessage`, `TITLE_MAX`, `BODY_MAX`), log
   `D:\rust\test-red.log`.
-NEXT: S3 green. The code for each module goes above its tests, and `main.rs`, `tray.rs`,
-`bridge.js` and the connect page (`desktop/ui/`) land with it. `tray.rs`, `bridge.js` and
-`desktop/ui/` are on disk, uncommitted. The module code and the full `main.rs` are drafted in this
-session's scratchpad under `impl/` (`config.head.rs`, `nav.head.rs`, `toast.head.rs`, `main.rs`);
-if that directory is gone, write them again from D-24 to D-32 and D-46 to D-54. Then
-`cargo test --release` must pass. Judge a cargo run by its log's last lines, not by the exit code
+- `b637e5e1` the D-3 review report, `docs/desktop-notify-code-review-2026-10-07.md`. One
+  `opus-code-reviewer` leg (Opus 5.5 at high) read `44c145c5`, `a3754434` and `d50124b6` at
+  `d50124b6`, so its line citations resolve with `git show d50124b6:<path>`. No blocker. Two major
+  findings (M1: each open client raises its own copy of an alert; M2: a client loaded before the
+  switch went on can sync it off for every client) and eight minor ones, five of them test gaps.
+  It ran nothing: every finding is from reading and every mutant is argued.
+- S3 green, in the commit that carries this line: the module code above its tests, the full
+  `main.rs`, `tray.rs`, `bridge.js` and the connect page (`desktop/ui/`). `cargo test --release`:
+  29 passed, 0 failed (log `D:\rust\test-green.log`). `cargo build --release`: `Finished` in
+  3m 21s with 0 warnings (log `D:\rust\build-app.log`), binary
+  `D:\rust\target\booksmart-desktop\release\booksmart-desktop.exe`. The binary hasn't been run.
+NEXT: the review fixes, one batch, red then green, in `frontend/src/features/notify/` and
+`frontend/src/store/notifications.ts`. Read M1, M2, m1 and m2 and the test-strength section of the
+report, write each decision into `## DECIDED` from D-55, then pin m3 to m7 and the fixes in a red
+commit before the code. M2's likely fix (the master switch kept per device, out of the `ui.v1`
+blob) departs from CONTRACT deliverable 1, so it needs an `**AMENDED:** Dnnn <reason>` line
+inside the block in the same commit. Then re-run the four frontend gates. After that S4:
+`npx tauri build` in `desktop/` for the installer.
+Judge a cargo run by its log's last lines, not by the exit code
 of the `cmd /c "start /belownormal /b /wait ..."` wrapper, which reads 0 on a failed compile.
 Every cargo command in a shell opened before the toolchain install needs
 `$env:RUSTUP_HOME='D:\rust\rustup'` and `$env:CARGO_HOME='D:\rust\cargo'`, and calls
 `D:\rust\cargo\bin\cargo.exe`; build with `$env:CARGO_TARGET_DIR='D:\rust\target\booksmart-desktop'`
 and `$env:CARGO_BUILD_JOBS='1'`.
-DISPATCHED (2026-10-07T12:23Z): the D-3 review, one `opus-code-reviewer` leg (Opus 5.5 at high).
-Report path `docs/desktop-notify-code-review-2026-10-07.md`, un-ignored in `.gitignore`. It reads
-the three frontend commits `44c145c5`, `a3754434` and `d50124b6` at `d50124b6`, so its line
-citations resolve with `git show d50124b6:<path>`. Scope: `frontend/src/features/notify/`,
-`frontend/src/store/notifications.ts` and the seven wiring files of `d50124b6`, with their direct
-callers and callees; the shell is out of scope. It was told to run no gate and no build.
-`ls docs/desktop-notify-code-review-2026-10-07.md` shows whether it left anything; a report whose
-STATUS isn't `complete` is a leg that died, and a fresh dispatch replaces it.
-RUNNING: nothing outside the tree except the review above.
+RUNNING: nothing outside the tree. No agent is dispatched and no build is in flight.
 DECIDED: see `## DECIDED`. Every entry there is a recommendation of mine that the operator
 delegated ("where you need my input go with your recommendations and make a record of it
 somewhere", `tasks/operator-rulings.md` 2026-10-07). None of them is the operator's decision.

@@ -1,3 +1,39 @@
+//! Which addresses the window may load, and what happens to the rest.
+
+use tauri::Url;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Decision {
+    /// Load it in the window.
+    Allow,
+    /// Hand it to the default browser.
+    External,
+    /// Drop it.
+    Block,
+}
+
+/// True for the bundled connect page, which WebView2 serves from `tauri.localhost`.
+pub fn is_local(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost")
+}
+
+pub fn same_origin(a: &Url, b: &Url) -> bool {
+    a.origin() == b.origin()
+}
+
+pub fn decide(url: &Url, server: Option<&Url>) -> Decision {
+    if is_local(url) || url.as_str() == "about:blank" {
+        return Decision::Allow;
+    }
+    if server.is_some_and(|server| same_origin(url, server)) {
+        return Decision::Allow;
+    }
+    match url.scheme() {
+        "http" | "https" | "mailto" => Decision::External,
+        _ => Decision::Block,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
