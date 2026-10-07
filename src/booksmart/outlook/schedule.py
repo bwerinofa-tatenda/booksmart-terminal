@@ -28,8 +28,12 @@ def frame_of(value: object) -> str:
     return text if text in CLOSES else "30m"
 
 
-def _close_at(date, minute: int, tz: ZoneInfo) -> datetime:
-    return datetime.combine(date, time(minute // 60, minute % 60), tzinfo=tz)
+def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
+    """The frame's marks that fall on one exchange date, oldest first."""
+    return [
+        datetime.combine(date, time(minute // 60, minute % 60), tzinfo=tz)
+        for minute in CLOSES[frame_of(frame)]
+    ]
 
 
 def next_refresh(
@@ -44,8 +48,8 @@ def next_refresh(
     ny_now = (now.astimezone() if now.tzinfo is None else now).astimezone(tz)
     for day in range(2):  # a close is always at most one exchange day away
         date = ny_now.date() + timedelta(days=day)
-        for minute in CLOSES[frame_of(frame)]:
-            due = _close_at(date, minute, tz) + settle
+        for mark in _marks_on(date, frame, tz):
+            due = mark + settle
             if due > ny_now:
                 if now.tzinfo is None:
                     return due.astimezone().replace(tzinfo=None)
@@ -61,8 +65,7 @@ def latest_close(
     ny_now = now.astimezone(tz)
     for day in range(2):  # the newest settled close is at most one exchange day back
         date = ny_now.date() - timedelta(days=day)
-        for minute in reversed(CLOSES[frame_of(frame)]):
-            close = _close_at(date, minute, tz)
+        for close in reversed(_marks_on(date, frame, tz)):
             if close + settle <= ny_now:
                 return close.astimezone(now.tzinfo)
     raise AssertionError("every day has a candle close")  # pragma: no cover

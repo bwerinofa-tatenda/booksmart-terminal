@@ -320,13 +320,17 @@ def _candle_fact(ctx: Context, label: str, tf: str, series: list, i: int) -> str
     if len(series) < -i:
         return None
     c, start, _ = series[i]
-    prior_c = [x[0] for x in series[:i]]
+    ratio = cm.size_ratio(c, [x[0] for x in series[:i]])
+    size = f" Range {ratio:.1f}x the average of the 10 {tf} candles before it." if ratio else ""
+    return _add_candle(ctx, label, c, start, size)
+
+
+def _add_candle(ctx: Context, label: str, c: cm.Candle, start: int, size: str) -> str:
+    """The candle sentence with its size sentence already written; returns the candle's lean."""
     day = " (prior trading day)" if start < ctx.sess_start else ""
     shape = cm.shape_of(c)
     state = cm.classify(shape)
     flow = cm.flow_state(c, shape)
-    ratio = cm.size_ratio(c, prior_c)
-    size = f" Range {ratio:.1f}x the average of the 10 {tf} candles before it." if ratio else ""
     ctx.sheet.add(
         "C",
         cm.lean_of(state),
@@ -340,14 +344,18 @@ def _candle_fact(ctx: Context, label: str, tf: str, series: list, i: int) -> str
 def _forming_candle(ctx: Context, tf: str, series: list) -> None:
     """The not-closed candle since the last closed one (or since the session open)."""
     fstart = series[-1][2] if series and series[-1][2] > ctx.sess_start else ctx.sess_start
-    forming = _window(ctx.session, fstart, ctx.ref_epoch + 60)
+    _add_forming(ctx, tf, _window(ctx.session, fstart, ctx.ref_epoch + 60))
+
+
+def _add_forming(ctx: Context, label: str, forming: list[Bar]) -> None:
+    """The forming-candle sentence for the minute bars of a candle that hasn't closed."""
     if not forming:
         return
     fv, fd = sum(b.volume for b in forming), sum(b.delta for b in forming)
     ctx.sheet.add(
         "C",
         "NONE",
-        f"Forming {tf} candle since {_hm(forming[0].epoch, ctx.by_epoch)} "
+        f"Forming {label} candle since {_hm(forming[0].epoch, ctx.by_epoch)} "
         f"({len(forming)} minutes, not closed): open {_px(forming[0].open, ctx.d)}, "
         f"high {_px(max(b.high for b in forming), ctx.d)}, "
         f"low {_px(min(b.low for b in forming), ctx.d)}, "
@@ -391,16 +399,32 @@ def _candles_4h(ctx: Context) -> None:
     _forming_candle(ctx, "4h", c4h)
 
 
-def _flow_facts(ctx: Context, windows: tuple[int, ...]) -> None:
-    """Cumulative-delta facts: the session total plus one window per entry in ``windows``."""
+def _agreement(lean: str, move: float, delta: int) -> str:
+    """How price moved against a window's delta, in the sheet's words."""
+    if lean == "NONE":
+        return "delta is flat"
+    if (move > 0) == (delta > 0) and move != 0:
+        return "price moved with the delta"
+    if move == 0:
+        return "price did not move"
+    return "price moved against the delta"
+
+
+def _day_flow(ctx: Context, name: str) -> None:
+    """The cumulative delta of the trading day so far; ``name`` is what this view calls the day."""
     sv, sd = sum(b.volume for b in ctx.session), sum(b.delta for b in ctx.session)
     ctx.sheet.add(
         "F",
         _flow_lean(sd, sv),
-        f"Session cumulative delta since the 18:00 open: {_signed(sd)} of {sv} contracts "
-        f"({_pct(sd, sv)}). Price moved {_signed(ctx.price - ctx.session[0].open, ctx.d)} points "
-        f"from the session open {_px(ctx.session[0].open, ctx.d)}.",
+        f"{name.capitalize()} cumulative delta since the 18:00 open: {_signed(sd)} of {sv} "
+        f"contracts ({_pct(sd, sv)}). Price moved "
+        f"{_signed(ctx.price - ctx.session[0].open, ctx.d)} points "
+        f"from the {name} open {_px(ctx.session[0].open, ctx.d)}.",
     )
+
+
+def _flow_windows(ctx: Context, windows: tuple[int, ...]) -> None:
+    """One cumulative-delta fact per entry in ``windows``, each counted back from the request."""
     for minutes in windows:
         w = _window(ctx.bars, ctx.ref_epoch - minutes * 60 + 60, ctx.ref_epoch + 60)
         if not w:
@@ -408,19 +432,11 @@ def _flow_facts(ctx: Context, windows: tuple[int, ...]) -> None:
         wv, wd = sum(b.volume for b in w), sum(b.delta for b in w)
         move = ctx.price - w[0].open
         lean = _flow_lean(wd, wv)
-        if lean == "NONE":
-            agree = "delta is flat"
-        elif (move > 0) == (wd > 0) and move != 0:
-            agree = "price moved with the delta"
-        elif move == 0:
-            agree = "price did not move"
-        else:
-            agree = "price moved against the delta"
         ctx.sheet.add(
             "F",
             lean,
             f"Last {minutes} minutes: delta {_signed(wd)} of {wv} contracts ({_pct(wd, wv)}), "
-            f"price {_signed(move, ctx.d)} points; {agree}.",
+            f"price {_signed(move, ctx.d)} points; {_agreement(lean, move, wd)}.",
         )
 
 
@@ -505,27 +521,38 @@ def _book_facts(ctx: Context) -> None:
 def _prints_facts(ctx: Context, windows: tuple[int, ...]) -> None:
     """Large-print facts: one net-flow fact per window plus the biggest clusters."""
     prints = ctx.inputs.prints
-    thr = prints[0]["threshold_contracts"] if prints else "the product's"
     for minutes in windows:
         sel = [p for p in prints if int(p["epoch"]) > ctx.ref_epoch - minutes * 60]
-        bn = [p for p in sel if p["side"] == "BUY"]
-        sn = [p for p in sel if p["side"] == "SELL"]
-        bv, sv_ = sum(int(p["trade_volume"]) for p in bn), sum(int(p["trade_volume"]) for p in sn)
-        net, tot = bv - sv_, bv + sv_
-        lean = (
-            "NONE"
-            if len(sel) < PRINTS_MIN_COUNT or not tot or abs(net) / tot < PRINTS_MIN_NET_SHARE
-            else "UP"
-            if net > 0
-            else "DOWN"
-        )
-        ctx.sheet.add(
-            "P",
-            lean,
-            f"Large prints (single trades of {thr} contracts or more) in the last {minutes} "
-            f"minutes: {len(bn)} buyer-initiated for {bv} contracts, {len(sn)} seller-initiated "
-            f"for {sv_} contracts, net {_signed(net)}.",
-        )
+        _prints_net(ctx, sel, f"in the last {minutes} minutes")
+    _prints_clusters(ctx, prints)
+
+
+def _prints_net(ctx: Context, sel: list, where: str) -> None:
+    """The net of the large prints in ``sel``; ``where`` names the window they were cut to."""
+    prints = ctx.inputs.prints
+    thr = prints[0]["threshold_contracts"] if prints else "the product's"
+    bn = [p for p in sel if p["side"] == "BUY"]
+    sn = [p for p in sel if p["side"] == "SELL"]
+    bv, sv_ = sum(int(p["trade_volume"]) for p in bn), sum(int(p["trade_volume"]) for p in sn)
+    net, tot = bv - sv_, bv + sv_
+    lean = (
+        "NONE"
+        if len(sel) < PRINTS_MIN_COUNT or not tot or abs(net) / tot < PRINTS_MIN_NET_SHARE
+        else "UP"
+        if net > 0
+        else "DOWN"
+    )
+    ctx.sheet.add(
+        "P",
+        lean,
+        f"Large prints (single trades of {thr} contracts or more) {where}: "
+        f"{len(bn)} buyer-initiated for {bv} contracts, {len(sn)} seller-initiated "
+        f"for {sv_} contracts, net {_signed(net)}.",
+    )
+
+
+def _prints_clusters(ctx: Context, prints: list) -> None:
+    """The five biggest print clusters among ``prints``, each with its distance from price."""
     # One order split across fills shows as several prints in the same minute at the same price.
     clusters: dict[tuple[str, str, str], list[dict[str, str]]] = {}
     for p in prints:
@@ -549,6 +576,25 @@ def _prints_facts(ctx: Context, windows: tuple[int, ...]) -> None:
         )
 
 
+def _prior_day_level(ctx: Context) -> None:
+    """The prior trading day's high, low and close, and where price sits against them."""
+    ph, pl = max(b.high for b in ctx.prior), min(b.low for b in ctx.prior)
+    where = (
+        "above the prior day's high"
+        if ctx.price > ph
+        else "below the prior day's low"
+        if ctx.price < pl
+        else "inside the prior day's range"
+    )
+    ctx.sheet.add(
+        "L",
+        "NONE",
+        f"Prior trading day: high {_px(ph, ctx.d)} ({ctx.dist(ph)}), "
+        f"low {_px(pl, ctx.d)} ({ctx.dist(pl)}), close {_px(ctx.prior[-1].close, ctx.d)}. "
+        f"Price is {where}.",
+    )
+
+
 def _level_facts(ctx: Context) -> None:
     """Location facts: session, prior day, prior cash session, overnight and the cash open."""
     sh, sl = max(b.high for b in ctx.session), min(b.low for b in ctx.session)
@@ -559,21 +605,7 @@ def _level_facts(ctx: Context) -> None:
         f"low {_px(sl, ctx.d)} ({ctx.dist(sl)}).",
     )
     if ctx.prior:
-        ph, pl = max(b.high for b in ctx.prior), min(b.low for b in ctx.prior)
-        where = (
-            "above the prior day's high"
-            if ctx.price > ph
-            else "below the prior day's low"
-            if ctx.price < pl
-            else "inside the prior day's range"
-        )
-        ctx.sheet.add(
-            "L",
-            "NONE",
-            f"Prior trading day: high {_px(ph, ctx.d)} ({ctx.dist(ph)}), "
-            f"low {_px(pl, ctx.d)} ({ctx.dist(pl)}), close {_px(ctx.prior[-1].close, ctx.d)}. "
-            f"Price is {where}.",
-        )
+        _prior_day_level(ctx)
         pc = [b for b in ctx.prior if ctx.cash_lo <= b.ny_min < ctx.cash_hi]
         if pc:
             ch, cl = max(b.high for b in pc), min(b.low for b in pc)
@@ -610,12 +642,18 @@ def build(product: str, inputs: SheetInputs, timeframe: str = "30m") -> FactShee
     timeframe = timeframe if timeframe in VIEWS else VIEWS[0]
     ctx = _context(product, inputs, timeframe)
     _status_fact(ctx)
+    _candle_sheet(ctx, timeframe)
+    return ctx.sheet
+
+
+def _candle_sheet(ctx: Context, timeframe: str) -> None:
+    """The sections of a view that is read off one candle size: 30m or 4h."""
     if timeframe == "4h":
         _candles_4h(ctx)
     else:
         _candles_30m(ctx)
-    _flow_facts(ctx, FLOW_WINDOWS[timeframe])
+    _day_flow(ctx, "session")
+    _flow_windows(ctx, FLOW_WINDOWS[timeframe])
     _book_facts(ctx)
     _prints_facts(ctx, PRINTS_WINDOWS[timeframe])
     _level_facts(ctx)
-    return ctx.sheet

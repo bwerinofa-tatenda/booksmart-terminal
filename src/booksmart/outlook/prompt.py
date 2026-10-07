@@ -42,6 +42,9 @@ GUIDE: dict[str, dict[str, str]] = {
     },
 }
 
+# The request line the trader would have typed, per frame.
+REQUESTS: dict[str, str] = {"30m": "Bias {product}", "4h": "Bias 4H {product}"}
+
 _SHARED_HEAD = """\
 You are a bias assistant for a discretionary futures trader. The trader asks for a permission on
 one product and one frame, for example {ask}, and you answer with a PERMISSION: which side, if
@@ -50,7 +53,7 @@ trader makes every entry decision. You never suggest an entry, a stop, a target,
 to act.
 
 WHAT YOU MAY USE
-- Only the numbered FACTS in the user message. Each fact has an ID (S1, C2, F3, B4, P1, L2) and a
+- Only the numbered FACTS in the user message. Each fact has an ID ({ids}) and a
   lean tag: UP, DOWN, or NONE. NONE means the fact is context and points neither way.
 - Nothing else. Do not use what you know about markets, news, economic data, seasonality, other
   products, or any price that is not in the facts. If something is not in the facts, it does not
@@ -61,6 +64,12 @@ WHAT YOU MAY USE
 - You may put state names such as SELLERS_IN_CONTROL into plain words.
 
 HOW TO READ THE CHANNELS (guidance: you weigh them, but explain how)
+{channels}
+"""
+
+# The candle frames (30m and 4h) share their fact families, channels and confidence rule.
+_CANDLE_IDS = "S1, C2, F3, B4, P1, L2"
+_CANDLE_CHANNELS = """\
 {frame}
 {veto}
 3. Cumulative delta (F facts) says who is aggressive. Delta agreeing with the candle strengthens
@@ -71,8 +80,11 @@ HOW TO READ THE CHANNELS (guidance: you weigh them, but explain how)
    "thinning" zone counts for less than a "building" one. The book never sets the permission alone.
 {prints}
 6. Levels (L facts) are location. A prior high or low, or an overnight extreme, within about one
-   T3 of price limits the room in that direction. Say so when it applies.
-"""
+   T3 of price limits the room in that direction. Say so when it applies."""
+_CANDLE_HIGH = """\
+- HIGH: the {main} and the recent delta both agree with the permission, and
+  nothing leaning the other way (book, prints or a level) sits within one T3 of price."""
+_CANDLE_ORDER = "frame, flow, book and prints, location"
 
 _SHARED_TAIL = """
 PERMISSION
@@ -82,8 +94,7 @@ PERMISSION
   so that neither side is clearly supported. NONE is a normal answer: prefer it to forcing a side.
 
 CONFIDENCE (how consistently the facts point one way; it is not a probability of profit)
-- HIGH: the @@MAIN@@ and the recent delta both agree with the permission, and
-  nothing leaning the other way (book, prints or a level) sits within one T3 of price.
+@@HIGH@@
 - MEDIUM: the candle frame supports the permission, but one channel disagrees or is flat.
 - LOW: the support is thin or split, and the permission is marginal.
 - With NONE, confidence says how clear it is that standing aside is right.
@@ -93,7 +104,7 @@ Return exactly one JSON object and nothing else: no markdown fence, no text befo
 {
   "permission": "LONG" | "SHORT" | "NONE",
   "confidence": "LOW" | "MEDIUM" | "HIGH",
-  "summary": "Two to four sentences that tie the key facts into one readable picture, in the order a trader would think: frame, flow, book and prints, location.",
+  "summary": "Two to four sentences that tie the key facts into one readable picture, in the order a trader would think: @@ORDER@@.",
   "reasons": [
     {"stance": "FOR" | "AGAINST", "text": "One sentence.", "facts": ["C2", "F3"]}
   ],
@@ -109,7 +120,7 @@ Rules:
   or for standing aside. If any fact leans against your permission, include at least one AGAINST
   reason. Never hide a fact that argues against you.
 - With NONE: a FOR reason supports standing aside; an AGAINST reason gives the best case for a side.
-"""
+@@RULES@@"""
 
 def timeframe(value: object) -> str:
     """The supported frame a caller asked for; anything else is the 30m frame."""
@@ -117,24 +128,33 @@ def timeframe(value: object) -> str:
     return text if text in TIMEFRAMES else "30m"
 
 
+def _slots(frame: str) -> dict[str, str]:
+    """The text that fills the shared prompt's per-frame slots."""
+    guide = GUIDE[frame]
+    return {
+        "ask": guide["ask"],
+        "ids": _CANDLE_IDS,
+        "channels": _CANDLE_CHANNELS.format(**guide),
+        "high": _CANDLE_HIGH.format(main=guide["main"]),
+        "order": _CANDLE_ORDER,
+        "rules": "",
+    }
+
+
 def system_prompt(frame: str = "30m") -> str:
     """The system prompt for one frame: shared rules with that frame's reading order."""
-    guide = GUIDE[timeframe(frame)]
-    return _SHARED_HEAD.format(**guide) + _SHARED_TAIL.replace("@@MAIN@@", guide["main"])
+    slots = _slots(timeframe(frame))
+    tail = _SHARED_TAIL
+    for token in ("high", "order", "rules"):
+        tail = tail.replace(f"@@{token.upper()}@@", slots[token])
+    return _SHARED_HEAD.format(ask=slots["ask"], ids=slots["ids"], channels=slots["channels"]) + tail
 
 
 # The frame the module shipped with, kept under its original name.
 SYSTEM_PROMPT = system_prompt("30m")
 
 USER_TEMPLATE = """\
-Bias {product}
-
-{facts}
-
-Answer with the JSON object only."""
-
-USER_TEMPLATE_4H = """\
-Bias 4H {product}
+{request}
 
 {facts}
 
@@ -149,6 +169,6 @@ Correct it using only the facts above and return the JSON object only."""
 
 def user_message(product: str, facts_text: str, frame: str = "30m") -> str:
     """The user message: the request line the trader would have typed, then the facts."""
-    template = USER_TEMPLATE_4H if timeframe(frame) == "4h" else USER_TEMPLATE
-    return template.format(product=product, facts=facts_text)
+    request = REQUESTS[timeframe(frame)].format(product=product)
+    return USER_TEMPLATE.format(request=request, facts=facts_text)
 
