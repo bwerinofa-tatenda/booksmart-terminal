@@ -306,6 +306,7 @@ def test_the_reopen_gives_no_trailing_hour_that_would_span_the_weekend():
 def test_a_session_older_than_the_prints_read_gets_no_net_fact(monkeypatch):
     monkeypatch.setitem(bf.PRINTS_WINDOWS, "session", (1440,))
     sheet = _sheet("session", REOPEN, prints=FRIDAY_PRINT)
+    _fact(sheet, "C", "Last closed session (New York)")
     stale = [t for t in _starts(sheet, "P") if "in the New York session" in t]
     assert stale == [], "Friday's session starts before a 24-hour prints read, so it has no net"
 

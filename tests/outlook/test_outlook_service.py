@@ -334,8 +334,10 @@ class _Horizon:
         return horizon_inputs(int(kwargs["as_of"].timestamp()), events=self.events)
 
 
-@pytest.mark.parametrize("frame", ("session", "day"))
-async def test_a_session_or_day_run_is_stored_under_its_own_frame(bd_session, rig, frame):
+@pytest.mark.parametrize(
+    ("frame", "named"), (("session", "the New York session frame"), ("day", "the day frame"))
+)
+async def test_a_session_or_day_run_is_stored_under_its_own_frame(bd_session, rig, frame, named):
     clock = lambda: SESSION_NOW  # noqa: E731
     accepted = rig.service(load=_Horizon(), ask=_CheckedAsk(), clock=clock).request_run(frame)
     await rig.completion()
@@ -343,6 +345,7 @@ async def test_a_session_or_day_run_is_stored_under_its_own_frame(bd_session, ri
     (row,) = await _rows(bd_session)
     assert row.frame == frame
     assert row.status == "answered"
+    assert named in row.facts["head"], f"the stored sheet is not the {frame} sheet: {row.facts['head']}"
     assert rig.events[0].frame == frame
 
 
