@@ -11916,3 +11916,41 @@ What is ruled:
   operator to change.
 
 **Destination:** `tasks/intel-session-day-bias-2026-10-07.md` (CONTRACT, Premises, DECIDED).
+
+## 2026-10-07, the 4H relation wording is fixed, the session frame gets an alert, and the biases are checked against the candles redo
+
+Recorded 2026-10-07T13:26:38Z by the session that built the session and day frames.
+
+<!-- vale off -->
+**The operator's words:** "fix that bug also the candles specialist is getting a redo. see if the
+biases can benefit from the new and improved version including the prompts etc. add a notification
+for the session frame: "There are no notifications for the new frames; the notifier's frame list
+belongs to the desktop task." perhaps notify the desktop session as well"
+<!-- vale on -->
+
+What is ruled:
+
+- **D641 is fixed now.** That is a go in words for the product code of that fix: the 4H frame's
+  relation sentences name the right candles. The 4H fact sheet and prompt text change on those
+  sentences and nowhere else; the 30m frame doesn't change.
+- **A bias change on the session frame raises a notification.** The operator named the session
+  frame and said nothing about the day frame, neither for nor against.
+- **The bias frames and their prompts are checked against the redone candles specialist**, to see
+  what they can take from it. This asks for a look and a report, not for a change.
+- **The desktop session is told.**
+
+**My readings, recorded as mine (D298):**
+
+- The fix is its own small task, because deliverable 7 of the frames' frozen CONTRACT says the 30m
+  and 4H frames don't change. The CONTRACT isn't amended.
+- The notifier's files belong to the desktop session, which has a fix batch open on them. It was
+  told at 13:25Z and took the alert into that batch, under D-64 of its own plan. I passed it the
+  operator's words verbatim and said that "the day frame stays silent" was my scoping, so whether
+  the day frame gets an alert is that session's call under its own ruling.
+- No deploy is named. The fix is image code and waits for `scripts/deploy.ps1` with the frames.
+- A change to a prompt's wording that the check suggests comes back to the operator before it is
+  written.
+
+**Destination:** `tasks/outlook-4h-relation-wording-2026-10-07.md` (the fix) and D641 in
+`docs/work-inventory.md`; `tasks/desktop-app-2026-10-07.md`, D-64 (the alert); the OPEN section of
+`tasks/intel-session-day-bias-2026-10-07.md` (the candles check).
