@@ -2,9 +2,9 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from booksmart.indicators.large_trades.study import build_study
 
 from booksmart.core.types import Side
+from booksmart.indicators.large_trades.study import build_study
 from booksmart.indicators.large_trades.types import LargeTradeAlert
 
 NOW = datetime(2026, 10, 6, 15, 0, tzinfo=timezone.utc)
