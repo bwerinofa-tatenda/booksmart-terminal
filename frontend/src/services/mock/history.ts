@@ -168,7 +168,7 @@ const SPECIALIST_STATES: Record<(typeof SPECIALIST_KEYS)[number], readonly strin
   cumulative_delta: ['TRENDING', 'DIVERGENT', 'UNREWARDED', 'BALANCED'],
   liquidity: ['CONTINUATION', 'ABSORPTION_WALL', 'BREAKOUT', 'TWO_SIDED'],
   options: ['CONTINUATION', 'REVERSAL', 'BALANCE'],
-  large_trades: ['CONTINUATION', 'ABSORBED', 'CLIMAX', 'TWO_SIDED', 'NEUTRAL'],
+  large_trades: ['QUIET', 'ONE_SIDED', 'LEANING', 'BALANCED'],
   volume_profile: ['CONTINUATION', 'REVERSAL', 'BALANCE'],
 };
 
