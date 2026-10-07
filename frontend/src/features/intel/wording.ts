@@ -13,6 +13,13 @@ export function frameLabel(frame: BiasFrame): string {
   return frame === '4h' ? '4H' : '30m';
 }
 
+/** A stored permission as the page says it. */
+export const PERMISSION_HEADS: Readonly<Record<'LONG' | 'SHORT' | 'NONE', string>> = {
+  LONG: 'Longs only',
+  SHORT: 'Shorts only',
+  NONE: 'Stand aside',
+};
+
 export function noAnswerYet(frame: BiasFrame): string {
   return `No ${frameLabel(frame)} answer yet.`;
 }

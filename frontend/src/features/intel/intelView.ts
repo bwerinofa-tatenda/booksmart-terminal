@@ -25,6 +25,7 @@ import {
   DASH,
   NO_RUN_IN_FORCE,
   OLDER_NOT_LOADED_SUFFIX,
+  PERMISSION_HEADS,
   REQUEST_FAILED_SUFFIX,
   frameLabel,
   marketSuffix,
@@ -455,12 +456,6 @@ export interface BiasView {
 
 const GENERATING_LINE = 'Reading the tape and asking the model…';
 
-const HEADS: Record<'LONG' | 'SHORT' | 'NONE', string> = {
-  LONG: 'Longs only',
-  SHORT: 'Shorts only',
-  NONE: 'Stand aside',
-};
-
 const GLYPHS: Record<'LONG' | 'SHORT' | 'NONE', string> = { LONG: '▲', SHORT: '▼', NONE: '○' };
 
 /** The newest run of `frame`, whatever started it and whatever it answered. */
@@ -542,12 +537,12 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
   if (was === answer) {
     let k = 0;
     for (let i = before.length - 1; i >= 0 && permissionOf(before[i]) === answer; i -= 1) k += 1;
-    return `${HEADS[answer]} for ${k} closes, since ${nyHm(before[before.length - k].asOf)} NY`;
+    return `${PERMISSION_HEADS[answer]} for ${k} closes, since ${nyHm(before[before.length - k].asOf)} NY`;
   }
   let j = 0;
   for (let i = before.length - 2; i >= 0 && permissionOf(before[i]) === was; i -= 1) j += 1;
   const tail = was === 'LONG' ? 'long' : was === 'SHORT' ? 'short' : 'aside';
-  return `Turned from ${HEADS[was]} at ${nyHm(shown.asOf)} NY, after ${j} closes ${tail}`;
+  return `Turned from ${PERMISSION_HEADS[was]} at ${nyHm(shown.asOf)} NY, after ${j} closes ${tail}`;
 }
 
 export function biasView(input: BiasInput): BiasView {
