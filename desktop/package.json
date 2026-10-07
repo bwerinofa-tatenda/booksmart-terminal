@@ -1,0 +1,12 @@
+{
+  "name": "booksmart-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Windows desktop shell for the BookSmart terminal",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

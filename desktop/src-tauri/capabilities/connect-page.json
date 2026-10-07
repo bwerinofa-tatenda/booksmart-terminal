@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "connect-page",
+  "description": "What the bundled connect page may call. The terminal's own origin gets `allow-notify` at run time, once the server address is known.",
+  "local": true,
+  "windows": ["main"],
+  "permissions": ["allow-get-server", "allow-set-server", "allow-connect"]
+}

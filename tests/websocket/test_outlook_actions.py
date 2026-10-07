@@ -148,6 +148,18 @@ async def test_generate_outlook_reports_the_run_in_flight() -> None:
     assert reply == {"accepted": False, "running_frame": "30m"}
 
 
+@pytest.mark.parametrize("frame", ["session", "day"])
+async def test_generate_outlook_accepts_the_session_and_day_frames(frame: str) -> None:
+    server = _server()
+    service = _Service((True, None))
+    server.set_outlook_service(service)
+
+    reply = await server._dispatch_history_action("generate_outlook", {"frame": frame})
+
+    assert reply == {"accepted": True, "running_frame": None}
+    assert service.frames == [frame]
+
+
 @pytest.mark.parametrize("msg", [{}, {"frame": "1h"}, {"frame": 30}])
 async def test_generate_outlook_refuses_a_bad_frame(msg: dict) -> None:
     server = _server()

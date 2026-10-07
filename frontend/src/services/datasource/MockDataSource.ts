@@ -8,6 +8,7 @@
  * GC + NQ (full) and ES (peek) regardless of the registry `enabled` flag.
  */
 
+import { isOutlookFrame } from '../../features/intel/outlook/outlookRun';
 import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
 import { isLatestOnlyTopic } from '../ws/latestFrameCache';
@@ -200,7 +201,7 @@ export class MockDataSource implements DataSource {
       case 'generate_outlook':
         this.emit(product, 'OUTLOOK', {
           ...buildEvent('OUTLOOK', product, seededStream(product, 'outlook')),
-          frame: params.frame === '4h' ? '4h' : '30m',
+          frame: isOutlookFrame(params.frame) ? params.frame : '30m',
           trigger: 'on_demand',
         });
         return { accepted: true, running_frame: null };

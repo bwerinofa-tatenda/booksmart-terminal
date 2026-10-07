@@ -51,7 +51,7 @@ from booksmart.indicators.large_trades import (
     LargeTradeFollowThroughAlert,
 )
 from booksmart.options.uoa.types import UOAEvent
-from booksmart.outlook import schedule as outlook_schedule
+from booksmart.outlook import facts as outlook_facts
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.depth_streamer import DepthStreamer
 from booksmart.websocket.hello import build_hello
@@ -1602,7 +1602,7 @@ class WebSocketServer:
             return await self._history_api.get_outlook_run(msg)
         if action == "generate_outlook":
             frame = msg.get("frame")
-            if not isinstance(frame, str) or frame not in outlook_schedule.CLOSES:
+            if not isinstance(frame, str) or frame not in outlook_facts.VIEWS:
                 raise BadRequestError("bad_frame")
             if self._outlook_service is None:
                 raise BadRequestError("outlook_unavailable")

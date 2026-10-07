@@ -23,6 +23,15 @@ import {
   RUN_ON_DEMAND_DID_NOT_FINISH,
   staleSuffix,
   frameLabel,
+  atSessionOpen,
+  frameWord,
+  NO_STORED_DAY_ANSWER,
+  noStoredSessionAnswer,
+  noValidAnswerAtOpen,
+  ranAtSessionOpen,
+  runAtOpenDidNotFinish,
+  sessionTitle,
+  staleSessionSuffix,
 } from './wording';
 
 describe('the words of the table', () => {
@@ -31,6 +40,34 @@ describe('the words of the table', () => {
     expect(noAnswerYet('4h')).toBe('No 4H answer yet.');
     expect(frameLabel('4h')).toBe('4H');
     expect(frameLabel('30m')).toBe('30m');
+  });
+
+  it('the session and day frames are named on the switch and in a sentence', () => {
+    expect(frameLabel('session')).toBe('Session');
+    expect(frameLabel('day')).toBe('Day');
+    expect(frameWord('session')).toBe('session');
+    expect(frameWord('day')).toBe('day');
+    expect(frameWord('4h')).toBe('4H');
+    expect(noAnswerYet('session')).toBe('No session answer yet.');
+    expect(noAnswerYet('day')).toBe('No day answer yet.');
+    expect(sessionTitle('London')).toBe('London session');
+  });
+
+  it('a scheduled session run is told by the open it ran at', () => {
+    expect(atSessionOpen('London')).toBe('at the London open');
+    expect(ranAtSessionOpen('New York')).toBe('Run at the New York open');
+    expect(staleSessionSuffix('Asia')).toBe(' · no answer yet for the Asia open');
+    expect(noValidAnswerAtOpen('London', '03:02')).toBe(
+      'No valid answer at the London open. The facts below are as of 03:02 NY.',
+    );
+    expect(runAtOpenDidNotFinish('Sydney')).toBe(
+      'The run at the Sydney open did not finish. There is no answer for this session.',
+    );
+    expect(noStoredSessionAnswer('London')).toBe('No stored answer for the London open.');
+  });
+
+  it('a past close on a trading day with no day run', () => {
+    expect(NO_STORED_DAY_ANSWER).toBe('No stored day answer for this trading day.');
   });
 
   it('W2 the as-of line names the close that has no answer', () => {

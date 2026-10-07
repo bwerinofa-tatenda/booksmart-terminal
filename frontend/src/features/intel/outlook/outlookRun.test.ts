@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fullRun, leanRun, onDemandRun } from '../testFixtures';
-import { normalizeLeanRun, normalizeRun } from './outlookRun';
+import { isOutlookFrame, normalizeLeanRun, normalizeRun } from './outlookRun';
 
 const CLOSE_S = 1_790_949_600;
 
@@ -30,6 +30,19 @@ describe('a stored bias run', () => {
     expect(run?.closeAt).toBeNull();
     expect(run?.asOf).toBe(1_790_953_500);
     expect(run?.trigger).toBe('on_demand');
+  });
+
+  it('a session run and a day run are kept', () => {
+    expect(normalizeLeanRun(leanRun(7, 'session', CLOSE_S))?.frame).toBe('session');
+    expect(normalizeLeanRun(onDemandRun(8, 'day', 1_790_953_500))?.frame).toBe('day');
+  });
+
+  it.each(['30m', '4h', 'session', 'day'])('%s is a frame a run can be in flight on', (frame) => {
+    expect(isOutlookFrame(frame)).toBe(true);
+  });
+
+  it.each(['1h', null, 4])('%s is not a frame', (frame) => {
+    expect(isOutlookFrame(frame)).toBe(false);
   });
 
   it.each([

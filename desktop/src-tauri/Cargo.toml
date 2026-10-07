@@ -1,0 +1,26 @@
+[package]
+name = "booksmart-desktop"
+version = "0.1.0"
+description = "Windows desktop shell for the BookSmart terminal"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# custom-protocol is what makes a plain `cargo build --release` serve the bundled
+# connect page. `tauri build` adds the same feature, so both share one set of artifacts.
+tauri = { version = "2", features = ["tray-icon", "custom-protocol"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-winrt-notification = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# No `panic = "abort"`: cargo ignores it for tests, so `cargo test --release` would
+# rebuild every dependency a second time.
+[profile.release]
+opt-level = "s"
+strip = true

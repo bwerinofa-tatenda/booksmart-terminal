@@ -10,6 +10,7 @@ import pytest
 
 from booksmart.core.models import LargeTradeAlertModel, LiquidityKeyLevelModel
 from booksmart.feeds.bars import SOURCE_HISTORY, SOURCE_LIVE, Bar
+from booksmart.news.store import upsert_news_item
 from booksmart.outlook.facts import OutlookUnavailable
 from booksmart.outlook.loader import SheetInputs, load_inputs, session_fields
 from booksmart.products.registry import get_product_by_root
@@ -252,6 +253,72 @@ async def test_prints_stop_at_the_reference_and_cover_the_frames_longest_window(
     )
     prints = (await _load(store, _FakeBarRepo(), frame=frame)).prints
     assert [row["epoch"] for row in prints] == epochs
+
+
+@pytest.mark.parametrize("frame", ("session", "day"))
+async def test_the_session_and_day_frames_load_ten_days_of_bars(store, frame):
+    repo = _FakeBarRepo()
+    await _load(store, repo, frame=frame)
+    assert repo.load_calls == [(CONTRACT, 1790085751, 1790949690, {SOURCE_LIVE, SOURCE_HISTORY})]
+
+
+@pytest.mark.parametrize(("frame", "hours"), (("session", 72), ("day", 24)))
+async def test_prints_reach_back_far_enough_for_the_frames_sessions(store, frame, hours):
+    span = hours * 3600
+    await _add(store, _print(-span, "at-the-edge"), _print(-span + 1, "inside"), _print(-10, "new"))
+    prints = (await _load(store, _FakeBarRepo(), frame=frame)).prints
+    assert [row["epoch"] for row in prints] == [REF - span + 1, REF - 10], (
+        f"the {frame} frame reads prints over {hours} hours"
+    )
+
+
+async def _release(offset: int, title: str, *, impact: str = "3", country: str = "USD") -> None:
+    await upsert_news_item(
+        kind="econ_event",
+        natural_key=f"{title}|{offset}",
+        title=title,
+        source="test",
+        event_time=_at(offset),
+        impact=impact,
+        country=country,
+    )
+
+
+@pytest.mark.parametrize("frame", ("session", "day"))
+async def test_the_calendar_read_keeps_high_impact_usd_releases_a_day_either_side(store, frame):
+    await _release(-86400, "Day before, on the edge")
+    await _release(-86401, "Too old")
+    await _release(1650, "Unemployment Claims")
+    await _release(1650, "Medium impact", impact="2")
+    await _release(1650, "BOE Rate Decision", country="GBP")
+    await _release(86399, "Tomorrow, inside")
+    await _release(86400, "Too far ahead")
+    events = (await _load(store, _FakeBarRepo(), frame=frame)).events
+    assert [(row["name"], row["epoch"]) for row in events] == [
+        ("Day before, on the edge", REF - 86400),
+        ("Unemployment Claims", REF + 1650),
+        ("Tomorrow, inside", REF + 86399),
+    ]
+    assert events[1]["ny_hm"] == "10:30"
+
+
+@pytest.mark.parametrize("frame", ("session", "day"))
+async def test_an_empty_calendar_is_an_empty_list(store, frame):
+    assert (await _load(store, _FakeBarRepo(), frame=frame)).events == []
+
+
+@pytest.mark.parametrize("frame", ("session", "day"))
+async def test_a_calendar_store_that_isnt_ready_reads_as_not_read(store, frame, monkeypatch):
+    await _release(1650, "Unemployment Claims")
+    monkeypatch.setattr("booksmart.outlook.loader.bd_ready", lambda: False)
+    events = (await _load(store, _FakeBarRepo(), frame=frame)).events
+    assert events is None, "an unreadable calendar must not look like a calendar with no release"
+
+
+@pytest.mark.parametrize("frame", ("30m", "4h"))
+async def test_the_candle_frames_read_no_calendar(store, frame):
+    await _release(1650, "Unemployment Claims")
+    assert (await _load(store, _FakeBarRepo(), frame=frame)).events is None
 
 
 async def test_a_print_row_carries_the_applications_keys(store):

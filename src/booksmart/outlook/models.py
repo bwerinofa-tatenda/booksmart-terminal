@@ -92,8 +92,13 @@ def _chat(model: dict, messages: list[dict], key: str, session: str) -> str:
     return content
 
 
-def ask(product: str, facts_text: str, leans: dict[str, str], frame: str = "30m") -> dict:
-    """Returns {"answer", "model", "attempts"}; answer is None when every model failed."""
+def ask(
+    product: str, facts_text: str, leans: dict[str, str], frame: str = "30m", **checks: object
+) -> dict:
+    """Returns {"answer", "model", "attempts"}; answer is None when every model failed.
+
+    ``checks`` are the sheet's extra answer checks, handed to the validator as they are.
+    """
     key = os.environ.get(API_KEY_ENV, "").strip()
     if not key:
         return {"answer": None, "model": None, "attempts": [f"{API_KEY_ENV} is not set."]}
@@ -115,7 +120,7 @@ def ask(product: str, facts_text: str, leans: dict[str, str], frame: str = "30m"
             except ModelError as exc:
                 attempts.append(f"{model['label']}: {exc}")
                 break  # an unavailable model gets no retry; go to the next one
-            answer, errors = validate(raw, facts_text, leans)
+            answer, errors = validate(raw, facts_text, leans, **checks)
             secs = time.monotonic() - t0
             if answer is not None:
                 attempts.append(f"{model['label']}: valid on attempt {attempt} ({secs:.0f} s)")

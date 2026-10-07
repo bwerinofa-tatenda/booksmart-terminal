@@ -18,7 +18,7 @@ import type { MarketCalendar } from '../../../types/hello';
 import { windowStart } from '../intelTime';
 import { pageRange } from '../specialists/pageRange';
 import type { OutlookFrame, OutlookRun, OutlookRunLean } from './outlookRun';
-import { normalizeLeanRun, normalizeRun } from './outlookRun';
+import { isOutlookFrame, normalizeLeanRun, normalizeRun } from './outlookRun';
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
@@ -158,8 +158,8 @@ export function useOutlook(
           if (isObject(reply) && reply.accepted === true) return;
           const running = isObject(reply) ? reply.running_frame : null;
           endWait();
-          setBusyFrame(running === '30m' || running === '4h' ? running : null);
-          setRequestFailed(running !== '30m' && running !== '4h');
+          setBusyFrame(isOutlookFrame(running) ? running : null);
+          setRequestFailed(!isOutlookFrame(running));
         })
         .catch(() => {
           if (generatingRef.current === null) return;

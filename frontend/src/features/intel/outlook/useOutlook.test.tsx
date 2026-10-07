@@ -4,7 +4,7 @@ import { useConnectionStore } from '../../../store/connection';
 import type { FakeDataSource, ReplyFn } from '../../../test/shellHarness';
 import { createFakeDataSource } from '../../../test/shellHarness';
 import { connect, dropAndReconnect, startDisconnected, wrapper } from '../testSupport';
-import { fullRun, leanRun, NOW_S, NY_CAL, serve } from '../testFixtures';
+import { fullRun, leanRun, NOW_S, NY_CAL, NY_OPEN, serve } from '../testFixtures';
 import { useOutlook, useOutlookRun } from './useOutlook';
 
 /** The clock every test reads, so a read's window is the one the plan worked. */
@@ -234,6 +234,32 @@ describe('useOutlook', () => {
     expect(result.current.generating).toBeNull();
     expect(result.current.busyFrame).toBe('30m');
     expect(result.current.requestFailed).toBe(false);
+  });
+
+  it.each(['session', 'day'] as const)('a refusal can name the %s frame', async (running) => {
+    const ds = defaultDs({ accepted: false, running_frame: running });
+    const { result } = await renderDone(ds);
+    await act(async () => {
+      result.current.generate('30m');
+    });
+    await act(async () => {});
+    expect(result.current.busyFrame).toBe(running);
+    expect(result.current.requestFailed).toBe(false);
+  });
+
+  it('a session run is asked for by its frame and kept in the list', async () => {
+    const ds = defaultDs();
+    ds.setHistoryReply('outlook_runs', serve([...DEFAULT_RUNS, leanRun(3, 'session', NY_OPEN)]));
+    const { result } = await renderDone(ds);
+    expect(runIds(result.current.runs)).toEqual([3, 1, 2]);
+    await act(async () => {
+      result.current.generate('session');
+    });
+    expect(ds.requests).toContainEqual({
+      product: 'gc',
+      action: 'generate_outlook',
+      params: { frame: 'session' },
+    });
   });
 
   it.each([

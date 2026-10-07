@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BookSmart</title>
+    <link rel="stylesheet" href="connect.css" />
+  </head>
+  <body data-state="starting">
+    <main class="panel">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="name">BOOKSMART</span>
+      </div>
+
+      <section class="state" data-for="connecting" aria-live="polite">
+        <p class="line">Connecting to <span data-host></span></p>
+        <div class="progress" aria-hidden="true"></div>
+      </section>
+
+      <section class="state" data-for="waiting" aria-live="polite">
+        <p class="line"><span data-host></span> is not answering.</p>
+        <p class="hint">Trying again every few seconds.</p>
+        <div class="progress" aria-hidden="true"></div>
+        <div class="actions">
+          <button type="button" id="retry">RETRY NOW</button>
+          <button type="button" id="change" class="quiet">CHANGE SERVER</button>
+        </div>
+      </section>
+
+      <section class="state" data-for="form">
+        <form id="form" novalidate>
+          <label for="address">SERVER ADDRESS</label>
+          <input
+            id="address"
+            name="address"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="terminal.example.com"
+          />
+          <p class="hint">The address you open the terminal at in a browser.</p>
+          <p class="error" id="error" role="alert"></p>
+          <div class="actions">
+            <button type="submit">CONNECT</button>
+            <button type="button" id="cancel" class="quiet" hidden>CANCEL</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script src="connect.js"></script>
+  </body>
+</html>

@@ -200,6 +200,14 @@ describe('intel actions', () => {
     expect(frames[0]).toMatchObject({ eventType: 'OUTLOOK', frame: '4h', trigger: 'on_demand' });
   });
 
+  it.each(['session', 'day'])('generate_outlook announces a run on the %s frame', async (frame) => {
+    const source = ds();
+    const frames: Record<string, unknown>[] = [];
+    source.subscribe<Record<string, unknown>>('gc', 'OUTLOOK', (payload) => frames.push(payload));
+    await source.request('gc', 'generate_outlook', { frame });
+    expect(frames[0]).toMatchObject({ frame, trigger: 'on_demand' });
+  });
+
   it('get_outlook_run finds no stored run', async () => {
     await expect(ds().request('gc', 'get_outlook_run', { id: 1 })).resolves.toEqual({ run: null });
   });
