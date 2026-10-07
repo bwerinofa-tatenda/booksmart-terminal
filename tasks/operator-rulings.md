@@ -11777,3 +11777,33 @@ What is ruled:
 - A review need check is still owed and is recorded in the plan's DECIDED.
 
 **Destination:** `tasks/desktop-app-2026-10-07.md` (CONTRACT, DECIDED, OPEN).
+
+## 2026-10-07, the large trades specialist is to read a study of the prints, not follow-through
+
+Recorded 2026-10-07T11:25:36Z by the session that answered it.
+
+<!-- vale off -->
+> for the large trades specialist: why is it always 2 sided, and why is the measure for one sided
+> leaning follow through. This can be more effective and simpler, you can simply take the a study of
+> the large trades that were fired over a certain period of time: such as the net, the size of the
+> large trades, the frequency etc for example the large trade specialist can tell us that the only
+> large trade recently was a buy or it can also tell us that the net of the large trades that fired
+> over the last x time period is x meaning y, or that the large buys are more freaquent than large
+> sells etc. to be clear we need a better analysis capability from this specialist. im sure you can
+> extend it from the examples i gave above
+<!-- vale on -->
+
+What is ruled: **the specialist's read is to come from a study of the large trades fired over a
+period of time** (their net, their size, their frequency, the newest print), it is to be simpler
+than the present rule, and I am to extend the list of measures from the operator's examples. The two
+questions that open the message rule nothing; they are answered in the destination file.
+
+**My readings, recorded as mine (D298):**
+
+- The extension is asked of me as a proposal. The design it produces comes back to the operator,
+  because a lean that votes makes the fusion and the bias more active.
+- Nothing here is a go for product code. A plan is the next step, and it waits on four decisions
+  (O1 to O4 in the destination file).
+
+**Destination:** `tasks/large-trades-study-2026-10-07.md` (the two answers, the proposed design,
+OPEN).
