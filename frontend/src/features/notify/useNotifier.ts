@@ -5,7 +5,7 @@ import { isObject } from '../../lib/guard';
 import { useProduct } from '../../products/productContext';
 import { PRODUCTS, isProductEnabled } from '../../products/registry';
 import { useNotificationsStore } from '../../store/notifications';
-import { OPEN_EVENT, deliver } from './channel';
+import { OPEN_EVENT, canDeliver, deliver } from './channel';
 import { NotifierEngine } from './NotifierEngine';
 import { wantsBias } from './rules';
 
@@ -28,27 +28,37 @@ export function useNotifier(): void {
   }, [facts]);
 
   const enabled = useNotificationsStore((s) => s.settings.enabled);
+  // A device that holds the switch on and can show nothing has it switched off, so
+  // the notifier and its extra topics never run where no alert is delivered.
+  const active = enabled && canDeliver();
+  useEffect(() => {
+    if (enabled && !active) useNotificationsStore.getState().set({ enabled: false });
+  }, [enabled, active]);
+
   // A bias change is judged against a held answer, and the engine reads that answer
   // when it starts. Switching bias on for a product later needs a fresh start.
   const biasPlan = useNotificationsStore((s) =>
     PRODUCTS.map((p) => (wantsBias(s.settings, p.id) ? '1' : '0')).join(''),
   );
+  // Held for the page load: a restart inside a release's lead must not repeat its heads-up.
+  const warned = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     const engine = new NotifierEngine({
       ds,
       products: PRODUCTS.filter((p) => isProductEnabled(p.id)).map((p) => p.id),
       settings: () => useNotificationsStore.getState().settings,
-      send: (alert) => {
-        deliver(alert, { silent: !useNotificationsStore.getState().settings.sound });
+      send: (alert, tag) => {
+        deliver(alert, { silent: !useNotificationsStore.getState().settings.sound, tag });
       },
       decimals: (product) => factsRef.current[product]?.price_decimals,
       focused: () => document.hasFocus(),
+      warned: warned.current,
     });
     engine.start();
     return () => engine.stop();
-  }, [ds, enabled, biasPlan]);
+  }, [ds, active, biasPlan]);
 
   useEffect(() => {
     const onOpen = (event: Event) => {

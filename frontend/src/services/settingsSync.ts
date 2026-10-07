@@ -32,7 +32,12 @@ import {
   useEventFiltersStore,
   type ProductEventFilter,
 } from '../store/eventFilters';
-import { useNotificationsStore, withNotificationDefaults } from '../store/notifications';
+import {
+  sharedNotifications,
+  sharedNotificationsDiffer,
+  useNotificationsStore,
+  withNotificationDefaults,
+} from '../store/notifications';
 import {
   useOverlaySettingsStore,
   withOverlayDefaults,
@@ -94,7 +99,7 @@ export function collectBlob(): UiSettingsV1 {
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
     collapseRev: COLLAPSE_REV,
-    notifications: useNotificationsStore.getState().settings,
+    notifications: sharedNotifications(useNotificationsStore.getState().settings),
   };
 }
 
@@ -162,8 +167,12 @@ export function applyBlob(blob: UiSettingsV1): void {
   if (isObject(blob.collapse) && blob.collapseRev === COLLAPSE_REV) {
     useCollapseStore.setState({ collapsed: { ...blob.collapse } });
   }
+  // The master switch is this device's own: whatever the blob carries, it stays.
   if (isObject(blob.notifications)) {
-    useNotificationsStore.setState({ settings: withNotificationDefaults(blob.notifications) });
+    const { enabled } = useNotificationsStore.getState().settings;
+    useNotificationsStore.setState({
+      settings: { ...withNotificationDefaults(blob.notifications), enabled },
+    });
   }
 }
 
@@ -264,7 +273,11 @@ export class SettingsSync {
     this.unsubs.push(useEventFiltersStore.subscribe(onChange));
     this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
-    this.unsubs.push(useNotificationsStore.subscribe(onChange));
+    this.unsubs.push(
+      useNotificationsStore.subscribe((s, prev) => {
+        if (sharedNotificationsDiffer(s.settings, prev.settings)) onChange();
+      }),
+    );
     this.unsubs.push(useDrawingsStore.subscribe(() => this.schedulePush('drawings')));
   }
 

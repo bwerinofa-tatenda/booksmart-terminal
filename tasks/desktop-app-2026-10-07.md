@@ -3,11 +3,11 @@
 STATUS: in progress. The desktop app is built, installed and running against the live terminal
 (S1 to S6, one check left to the operator in OPEN). The frontend half is committed with its gates
 green (F1 to F3); its review came back with no blocker, the gaps it found in the tests are pinned,
-and its fixes (D-55 to D-64) have their failing tests committed and no code yet, so the notifier's
-test files are red on purpose until the next commit. Nothing is deployed: the live web app
-is unchanged until the frontend deploy in OPEN, and until then the app shows the terminal and
-raises only the tray's test notification.
-LAST UPDATED: 2026-10-07T13:34:35Z
+and its fixes (D-55 to D-64, with D-67 to D-69 taken while writing them) are committed with the
+gates green. Left: a look at the new settings card inside the app, then C1. Nothing is deployed:
+the live web app is unchanged until the frontend deploy in OPEN, and until then the app shows the
+terminal and raises only the tray's test notification.
+LAST UPDATED: 2026-10-07T13:58:21Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -104,14 +104,27 @@ DONE:
   be switched off.
   `npx tsc -b` fails on this commit too, on the seventh argument to `biasAlert` and the `tag`
   option to `deliver`.
-NEXT: the code for D-55 to D-59 and D-64, in `frontend/src/features/notify/`,
-`frontend/src/store/notifications.ts`, `frontend/src/services/settingsSync.ts` and
-`frontend/src/types/settings.ts`, as one commit that also carries the `**AMENDED:**` line for D-55
-inside the CONTRACT block. Allocate its `Dnnn` row in `docs/work-inventory.md` just before it: D642
-went to another session at `f8cf6ff7`, so grep for the highest number first. The check that it
-worked: `npx vitest run src/features/notify src/store/notifications.test.ts
-src/services/settingsSync.test.ts` in `frontend/` goes from 22 failed to 0. Then the four frontend
-gates, then C1.
+- `6c76f778` the decision row, D643 in `docs/work-inventory.md`. Another session had an edit of
+  its own in that file, so the row was staged as one hunk and its edit stayed in the tree.
+- The code for D-55 to D-59 and D-64, in the commit that carries this line, with the
+  `**AMENDED:**` line for D-55 inside the CONTRACT block. Eight source files. The run named in the
+  entry above goes from 22 failed and 116 passed to 138 passed. D-62 needed no code. Gates, run by
+  this session on this tree: `npx tsc -b` exit 0, `npm run lint` exit 0, `npm run knip` exit 0,
+  and `npx vitest run --maxWorkers=2` 199 files and 2967 tests passed, 0 failed (started
+  2026-10-07T13:44:09Z; no commit touched `frontend/` during it).
+  Two test files changed with it, neither in an assertion: three `setHistoryReply` lambdas gained
+  a parameter type. `21432505` left `npx tsc -b` failing on two of them (TS7006), because that
+  commit was gated with vitest alone and vitest doesn't check types. Run `npx tsc -b` after a test
+  edit as well as after a source edit.
+NEXT: a look at the new frontend inside the app, which the live address can't give until the
+deploy. In `frontend/`, start `npx vite` with `VITE_USE_MOCK=true` (port 5173, no login). Stop the
+app, set `server` in `%APPDATA%\com.booksmart.terminal\config.json` to `http://localhost:5173/`,
+and start the app with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223`. On
+the settings page, check that the NOTIFICATIONS card lays out its four frame switches cleanly,
+that the master switch goes on, and that a mock large trade raises a Windows toast. Then put
+`server` back to `https://localhost/`, stop Vite, start the app with the variable cleared, and
+confirm `Test-NetConnection 127.0.0.1 -Port 9223` is false. Then C1: the deploy handed over as a
+time-bound step.
 The other session also commits under `frontend/src/features/notify/` (`81fd0863`, `b321c1a6`), so
 check `git status` and `git log` on a file there before editing it.
 Judge a cargo run by its log's last lines, not by the exit code
@@ -135,10 +148,14 @@ OPEN: see `## OPEN`.
 
 **FROZEN:** 2026-10-07
 
+**AMENDED:** D643 deliverable 1 keeps the master switch out of the `ui.v1` slice (D-55). The code
+review found that a page loaded before the switch went on could write it off for every client.
+
 Deliverables:
 
 1. **Notification settings**: a persisted store (`bs.notifications.v1`) that travels in the `ui.v1`
-   server blob as an optional `notifications` slice. Off by default.
+   server blob as an optional `notifications` slice, all but the master switch, which stays on the
+   device it was set on. Off by default.
 2. **A notifier** that turns live events into alerts for every enabled product, on every route:
    large trades, absorption, sweeps, level reactions, stacking and pulling, news (release, heads-up,
    headline), and a bias change per frame.
@@ -415,12 +432,32 @@ beside each decision it caused.
   with the last session answer, whichever session gave it. A session alert names its session the
   way the card does, `GC London session bias · Shorts only`; a day alert reads `GC Day bias · Longs
   only`. The day frame runs only on demand, so it alerts only after someone asks for a day read.
+  The operator then asked the session that built those frames for *"a notification for the session
+  frame"* (relayed to this session on 2026-10-07; that session records the words in
+  `tasks/operator-rulings.md`). The request names the session frame and says nothing for or against
+  the day frame. Keeping the day frame, behind its own switch, is a recommendation of mine, for
+  three reasons. The go for this task covers every bias change in the Intel bias section. A 30m
+  run made on demand already alerts, and so does a 4H one. A day read takes long enough that an
+  alert on its result is useful.
 - D-65. The window's size and position are written when the window hides to the tray and when it
   loses focus, not only at Quit (premise 23). A size changed and never followed by either is lost
   if the process is killed, which is the plugin's own limit.
 - D-66. This plan names the live address, `https://localhost`. Deliverable 7 kept it unprinted
   because it could have been a private host name; it is this machine's name for itself, and the
   measurements read better with it.
+
+Taken while writing the review fixes (2026-10-07), on the same footing: mine, delegated.
+
+- D-67. The tags of D-57 are `gc:largeTrade:<event id>` for an order-flow alert,
+  `bias:gc:30m:<run id>` for a bias change, and `lead:<key>`, `release:<key>` and `headline:<key>`
+  for news, where the key is the news row's own. News carries no product, as in D-13.
+- D-68. A session alert takes its session from the run, by the card's rule (`sessionInstant` in
+  `frontend/src/features/intel/intelView.ts`): the open a scheduled run answers (its `close_at`),
+  and for a run made on demand the time it read (its `as_of`).
+- D-69. The card's switch stays unchecked while a browser's permission prompt is open, and a
+  browser that says no leaves it off and locked. A device that holds the switch on and can show
+  nothing isn't locked, so the switch can still be turned off there by hand; D-56 turns it off
+  when the page loads in any case.
 
 ## Steps
 
@@ -455,9 +492,6 @@ beside each decision it caused.
   couldn't click it (three UI Automation attempts found no banner), so the last done check of the
   CONTRACT is measured only up to the toast showing. After the frontend deploy, a click on a bias
   or order-flow alert should also open that product's page.
-- **The session and day bias frames.** Triggered: the other plan's frontend step merged as
-  `b321c1a6`, with a line in `NotifierEngine.applyBias` that skips both frames and two tests that
-  pin the skip. D-64 replaces them in the review-fix commits.
 - **A server that stops answering after the terminal has loaded.** The connect page covers the
   start. A reload during a deploy lands on WebView2's own error page; the tray's Reload or Change
   server recovers. No hook exists in wry 0.57 for a failed navigation, so this stays a known limit.

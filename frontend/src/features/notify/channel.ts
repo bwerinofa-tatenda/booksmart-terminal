@@ -35,6 +35,11 @@ export function channelStatus(): ChannelStatus {
   return Notification.permission;
 }
 
+/** Whether an alert raised now would be shown: inside the shell, or in a browser that said yes. */
+export function canDeliver(status: ChannelStatus = channelStatus()): boolean {
+  return status === 'desktop' || status === 'granted';
+}
+
 /** Ask a browser that has not answered yet; every other state is returned as it is. */
 export async function requestPermission(): Promise<ChannelStatus> {
   const status = channelStatus();
@@ -46,8 +51,12 @@ export async function requestPermission(): Promise<ChannelStatus> {
   }
 }
 
-/** Show one alert. `false` means nothing was shown; it never throws into the caller's stream. */
-export function deliver(alert: Alert, options: { silent: boolean }): boolean {
+/**
+ * Show one alert. `false` means nothing was shown; it never throws into the caller's stream.
+ * A browser replaces a notification that carries the same `tag`, so two tabs that raise one
+ * event show it once. The shell has one window and takes no tag.
+ */
+export function deliver(alert: Alert, options: { silent: boolean; tag?: string }): boolean {
   try {
     const shell = bridge();
     if (shell !== null) {
@@ -55,7 +64,11 @@ export function deliver(alert: Alert, options: { silent: boolean }): boolean {
       return true;
     }
     if (channelStatus() !== 'granted') return false;
-    const shown = new Notification(alert.title, { body: alert.body, silent: options.silent });
+    const shown = new Notification(alert.title, {
+      body: alert.body,
+      silent: options.silent,
+      tag: options.tag,
+    });
     shown.onclick = () => {
       window.focus();
       if (alert.route !== null) {

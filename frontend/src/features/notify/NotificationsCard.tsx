@@ -12,7 +12,7 @@ import {
   type NotifyKind,
 } from '../../store/notifications';
 import { frameLabel } from '../intel/wording';
-import { channelStatus, deliver, requestPermission, type ChannelStatus } from './channel';
+import { canDeliver, channelStatus, deliver, requestPermission, type ChannelStatus } from './channel';
 
 const STATUS_LINE: Record<ChannelStatus, string> = {
   desktop: 'Delivered by the BookSmart desktop app.',
@@ -77,10 +77,19 @@ export function NotificationsCard() {
   const setKind = (kind: NotifyKind, on: boolean) => set({ kinds: { ...settings.kinds, [kind]: on } });
   const setProduct = (id: ProductId, on: boolean) => set({ products: { ...settings.products, [id]: on } });
 
+  // On only where an alert can be shown: a browser that has not answered is asked first.
   const toggle = (enabled: boolean) => {
-    set({ enabled });
-    if (enabled && status === 'default') void requestPermission().then(setStatus);
+    if (!enabled || canDeliver(status)) {
+      set({ enabled });
+      return;
+    }
+    if (status !== 'default') return;
+    void requestPermission().then((answer) => {
+      setStatus(answer);
+      if (canDeliver(answer)) set({ enabled: true });
+    });
   };
+  const blocked = status === 'denied' || status === 'unsupported';
 
   const sendTest = () => {
     const shown = deliver(
@@ -97,7 +106,13 @@ export function NotificationsCard() {
       </header>
       <div className="body nt">
         <div className="nt-head">
-          <Switch id="nt-on" label="Desktop notifications" checked={settings.enabled} onChange={toggle} />
+          <Switch
+            id="nt-on"
+            label="Desktop notifications"
+            checked={settings.enabled}
+            disabled={off && blocked}
+            onChange={toggle}
+          />
           <button type="button" className="nt-test" disabled={off} onClick={sendTest}>
             SEND TEST
           </button>

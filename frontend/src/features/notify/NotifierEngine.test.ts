@@ -375,7 +375,7 @@ describe('bias alerts', () => {
   it('reads again for a run that arrives while a read is in flight', async () => {
     // Paged as the server pages: a request gets only the rows older than the cursor it sends.
     let rows = [run(1)];
-    ds.setHistoryReply('outlook_runs', (params) => ({
+    ds.setHistoryReply('outlook_runs', (params: Record<string, unknown> | undefined) => ({
       rows: rows.filter((r) => r.generated_at < Number(params?.before)),
     }));
     start();

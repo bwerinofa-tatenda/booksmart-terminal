@@ -48,10 +48,13 @@ export interface NotifierOptions {
   ds: DataSource;
   products: readonly ProductId[];
   settings: () => NotificationSettings;
-  send: (alert: Alert) => void;
+  /** `tag` is the event's own identity: the same in every page that raises it. */
+  send: (alert: Alert, tag: string) => void;
   /** the product's price decimals, `undefined` until HELLO has supplied them. */
   decimals: (product: ProductId) => number | undefined;
   focused: () => boolean;
+  /** Releases already given a heads-up. Pass one set to outlive a restart of the engine. */
+  warned?: Set<string>;
 }
 
 /** The last answer that stands for one product and frame. */
@@ -59,6 +62,8 @@ interface Verdict {
   id: number;
   generatedAt: number;
   asOf: number;
+  /** an instant inside the session a session answer is about. */
+  sessionAt: number;
   permission: BiasPermission;
   confidence: OutlookRunLean['confidence'];
 }
@@ -89,7 +94,7 @@ export class NotifierEngine {
   private baselined = false;
   private readonly printed = new Map<string, boolean>();
   private readonly headlines = new Set<string>();
-  private readonly warned = new Set<string>();
+  private readonly warned: Set<string>;
   private upcoming: readonly NewsEvent[] = [];
 
   private readonly bias = new Map<string, Verdict>();
@@ -97,6 +102,7 @@ export class NotifierEngine {
 
   constructor(options: NotifierOptions) {
     this.o = options;
+    this.warned = options.warned ?? new Set<string>();
   }
 
   start(): void {
@@ -124,8 +130,8 @@ export class NotifierEngine {
     return s.focusMode === 'background' && this.o.focused();
   }
 
-  private raise(alert: Alert, s: NotificationSettings): void {
-    if (!this.quiet(s)) this.o.send(alert);
+  private raise(alert: Alert, tag: string, s: NotificationSettings): void {
+    if (!this.quiet(s)) this.o.send(alert, tag);
   }
 
   private onTape(kind: TapeNotifyKind, product: ProductId, raw: unknown): void {
@@ -145,7 +151,7 @@ export class NotifierEngine {
     const last = this.lastSent.get(slot);
     if (last !== undefined && now - last < s.gapS * 1000) return;
     this.lastSent.set(slot, now);
-    this.o.send(alert);
+    this.o.send(alert, id);
   }
 
   /**
@@ -164,14 +170,16 @@ export class NotifierEngine {
       if (!has || before === true) continue;
       const live = before === false || this.baselined || e.ts >= this.startedS;
       if (!live || now - e.ts > RECENT_S) continue;
-      if (s.kinds.newsRelease && impactPasses(e.impact, s.newsImpact)) this.raise(releaseAlert(e), s);
+      if (s.kinds.newsRelease && impactPasses(e.impact, s.newsImpact)) {
+        this.raise(releaseAlert(e), `release:${e.key}`, s);
+      }
     }
     for (const h of headlines) {
       if (this.headlines.has(h.key)) continue;
       remember(this.headlines, h.key);
       const live = this.baselined || h.ts >= this.startedS;
       if (!live || now - h.ts > RECENT_S) continue;
-      if (s.kinds.newsHeadline) this.raise(headlineAlert(h), s);
+      if (s.kinds.newsHeadline) this.raise(headlineAlert(h), `headline:${h.key}`, s);
     }
     this.baselined = true;
     this.upcoming = events;
@@ -186,8 +194,9 @@ export class NotifierEngine {
       const left = e.ts - now;
       if (e.actual !== null || left <= 0 || left > s.newsLeadMin * 60) continue;
       if (this.warned.has(e.key) || !impactPasses(e.impact, s.newsImpact)) continue;
-      this.warned.add(e.key);
-      this.raise(leadAlert(e, Math.max(1, Math.round(left / 60))), s);
+      remember(this.warned, e.key);
+      // Its own tag: under the release's, the print would replace it without a sound.
+      this.raise(leadAlert(e, Math.max(1, Math.round(left / 60))), `lead:${e.key}`, s);
     }
   }
 
@@ -235,11 +244,12 @@ export class NotifierEngine {
     for (const row of rows) {
       const run = normalizeLeanRun(row);
       if (run === null || run.permission === null) continue;
-      if (run.frame !== '30m' && run.frame !== '4h') continue;
       const verdict: Verdict = {
         id: run.id,
         generatedAt: run.generatedAt,
         asOf: run.asOf,
+        // A scheduled session run carries the open it answers; one made on demand is read by its own time.
+        sessionAt: run.trigger === 'scheduled' && run.closeAt !== null ? run.closeAt : run.asOf,
         permission: run.permission,
         confidence: run.confidence,
       };
@@ -255,7 +265,16 @@ export class NotifierEngine {
       if (before === undefined || before.permission === verdict.permission) continue;
       if (!wantsBias(s, product) || !s.biasFrames[frame]) continue;
       this.raise(
-        biasAlert(product, frame, verdict.permission, before.permission, verdict.asOf, verdict.confidence),
+        biasAlert(
+          product,
+          frame,
+          verdict.permission,
+          before.permission,
+          verdict.asOf,
+          verdict.confidence,
+          verdict.sessionAt,
+        ),
+        `bias:${key}:${verdict.id}`,
         s,
       );
     }
