@@ -11,29 +11,34 @@ import { Chip } from '../../../components/Chip';
 import { Seg } from '../../../components/Seg';
 import type { SegOption } from '../../../components/Seg';
 import type { biasView } from '../intelView';
-import type { Frame } from '../intelTime';
-import { nyHm } from '../intelTime';
+import { nyHm, sessionNameAt } from '../intelTime';
 import {
   BIAS_QUERY_FAILED,
   frameLabel,
   LOADING_ANSWER,
   noValidAnswer,
+  noValidAnswerAtOpen,
   noValidAnswerOnDemand,
+  runAtOpenDidNotFinish,
   runDidNotFinish,
   RUN_ON_DEMAND_DID_NOT_FINISH,
 } from '../wording';
+import type { BiasFrame } from '../wording';
 import type { OutlookFact, OutlookRun } from './outlookRun';
 
 type View = ReturnType<typeof biasView>;
 
 type ReadStatus = 'idle' | 'loading' | 'done' | 'error';
 
-const FRAMES: readonly Frame[] = ['30m', '4h'];
+const FRAMES: readonly BiasFrame[] = ['30m', '4h', 'session', 'day'];
 
-/** The mockup's own frame hints (`:686`, `:724`); the card has nothing else to say. */
-const HINTS: Readonly<Record<Frame, string>> = {
+/** The mockup's own hints for 30m and 4H (`:686`, `:724`); the other two follow their shape. */
+const HINTS: Readonly<Record<BiasFrame, string>> = {
   '30m': 'The last closed 30m candle carries the answer, with 15m, 1h and 4h around it.',
   '4h': 'The last closed 4h candle carries the answer, with 1h and day around it.',
+  session:
+    'The session that just closed carries the answer, with the day and the sessions before it around it.',
+  day: 'The trading day since the 18:00 New York open carries the answer, read through its sessions. It runs on demand only.',
 };
 
 const HEADS: Readonly<Record<'LONG' | 'SHORT' | 'NONE', string>> = {
@@ -85,12 +90,14 @@ function noAnswerText(run: OutlookRun): string {
   if (run.trigger === 'on_demand' || run.closeAt === null) {
     return noValidAnswerOnDemand(nyHm(run.asOf));
   }
+  if (run.frame === 'session') return noValidAnswerAtOpen(sessionNameAt(run.closeAt), nyHm(run.asOf));
   return noValidAnswer(nyHm(run.closeAt), nyHm(run.asOf));
 }
 
 /** W6 for a scheduled run, W7 for a run on demand. */
 function didNotFinishText(run: OutlookRun): string {
   if (run.trigger === 'on_demand' || run.closeAt === null) return RUN_ON_DEMAND_DID_NOT_FINISH;
+  if (run.frame === 'session') return runAtOpenDidNotFinish(sessionNameAt(run.closeAt));
   return runDidNotFinish(nyHm(run.closeAt));
 }
 
@@ -353,14 +360,14 @@ function Body({
 }
 
 /** The switch's own options: the frame's name, then the glyph its newest run answered (M11). */
-function frameOptions(glyphs: View['glyphs']): SegOption<Frame>[] {
+function frameOptions(glyphs: View['glyphs']): SegOption<BiasFrame>[] {
   return FRAMES.map((value) => {
     const glyph = glyphs[value];
     return {
       value,
       label: (
         <>
-          {value === '4h' ? '4H' : '30m'}
+          {frameLabel(value)}
           {glyph !== null && <i className={glyphClass(glyph)}>{glyph}</i>}
         </>
       ),
@@ -380,14 +387,14 @@ export function BiasCard({
   onGenerate,
   onFamily,
 }: {
-  frame: Frame;
+  frame: BiasFrame;
   view: View;
   run: OutlookRun | null;
   runStatus: ReadStatus;
   listStatus: ReadStatus;
   symbol: string;
   contract: string;
-  onFrame: (frame: Frame) => void;
+  onFrame: (frame: BiasFrame) => void;
   onGenerate: () => void;
   onFamily: (family: string | null) => void;
 }) {
@@ -407,7 +414,7 @@ export function BiasCard({
       </div>
       <div className="itl-panel">
         <div className="itl-hd">
-          <span className="itl-frame">{frameLabel(frame)}</span>
+          <span className="itl-frame">{view.title}</span>
           <span className="itl-hint">{HINTS[frame]}</span>
         </div>
         <div className="itl-bd">

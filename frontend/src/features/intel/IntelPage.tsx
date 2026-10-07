@@ -23,7 +23,8 @@ import {
   stripModel,
 } from './intelView';
 import { gridColumns } from './intelTime';
-import type { Frame, Grain } from './intelTime';
+import type { Grain } from './intelTime';
+import type { BiasFrame } from './wording';
 import {
   LOADING_CYCLES,
   LOADING_CYCLES_NOTE,
@@ -48,7 +49,7 @@ const SPECIALIST_TOP = ['svi', 'liquidity', 'large_trades', 'options'] as const;
 function IntelDashboard({ product }: { product: ProductId }) {
   const [grain, setGrain] = useState<Grain>('1h');
   const [selectedCloseS, setSelectedCloseS] = useState<number | null>(null);
-  const [frame, setFrame] = useState<Frame>('30m');
+  const [frame, setFrame] = useState<BiasFrame>('30m');
   const [family, setFamily] = useState<string | null>(null);
 
   const [nowMs, setNowMs] = useState(() => Date.now());

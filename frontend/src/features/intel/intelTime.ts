@@ -7,6 +7,7 @@
 import { isOpenIgnoringBreaks } from '../../products/tradingCalendar';
 import { etFields } from '../../products/tradingDay';
 import type { MarketCalendar } from '../../types/hello';
+import type { SessionName } from './wording';
 
 /** Seconds between a candle close and the run that reads it. */
 export const OUTLOOK_SETTLE_S = 150;
@@ -117,6 +118,86 @@ export function nextRunAt(cal: MarketCalendar, frame: Frame, nowS: number): numb
   if (latest !== null && latest + OUTLOOK_SETTLE_S > nowS) return latest + OUTLOOK_SETTLE_S;
   for (const closeS of walkForward(cal, nowS, frame)) {
     return closeS + OUTLOOK_SETTLE_S;
+  }
+  return null;
+}
+
+const DAY_S = 86_400;
+/** Asia, London and New York open on UTC; Sydney opens at 18:00 New York, with the market. */
+const UTC_OPENS: ReadonlyArray<readonly [number, SessionName]> = [
+  [0, 'Asia'],
+  [7 * 3_600, 'London'],
+  [13 * 3_600, 'New York'],
+];
+const SYDNEY_OPEN_NY_S = 18 * 3_600;
+/** Opens a walk may cross before it gives up: four a day over the grid's 21 days. */
+const MAX_OPENS = 84;
+
+/** The 18:00 New York instant nearest `epochS`, whichever side of a clock change it is on. */
+function sydneyOpenNear(epochS: number): number {
+  const delta = SYDNEY_OPEN_NY_S - (nyMinuteOfDay(epochS) * 60 + (epochS % 60));
+  if (delta > DAY_S / 2) return epochS + delta - DAY_S;
+  if (delta < -DAY_S / 2) return epochS + delta + DAY_S;
+  return epochS + delta;
+}
+
+/** Every session open from the UTC day before `epochS` to the day after it, ascending. */
+function sessionOpensNear(epochS: number): { openS: number; name: SessionName }[] {
+  const midnight = Math.floor(epochS / DAY_S) * DAY_S;
+  const opens: { openS: number; name: SessionName }[] = [];
+  for (const day of [midnight - DAY_S, midnight, midnight + DAY_S]) {
+    for (const [offset, name] of UTC_OPENS) opens.push({ openS: day + offset, name });
+    opens.push({ openS: sydneyOpenNear(day + DAY_S / 2), name: 'Sydney' });
+  }
+  return opens.sort((a, b) => a.openS - b.openS);
+}
+
+function sessionAt(epochS: number): { openS: number; name: SessionName } {
+  const opens = sessionOpensNear(epochS);
+  let held = opens[0];
+  for (const open of opens) {
+    if (open.openS > epochS) break;
+    held = open;
+  }
+  return held;
+}
+
+/** The open of the session that holds `epochS`: the newest open at or before it. */
+export function sessionOpenAt(epochS: number): number {
+  return sessionAt(epochS).openS;
+}
+
+export function sessionNameAt(epochS: number): SessionName {
+  return sessionAt(epochS).name;
+}
+
+/** A session open runs a read when the market is open at that instant. */
+function isScheduledOpen(cal: MarketCalendar, openS: number): boolean {
+  if (!isOpenIgnoringBreaks(cal, openS * 1000)) return false;
+  const now = nyMinuteOfDay(openS);
+  return now < minutesOf(cal.close) || now >= minutesOf(cal.open);
+}
+
+/** The newest scheduled session open at or before `atS`, or null. */
+export function latestSessionOpen(cal: MarketCalendar, atS: number): number | null {
+  let openS = sessionOpenAt(atS);
+  for (let step = 0; step < MAX_OPENS; step += 1) {
+    if (isScheduledOpen(cal, openS)) return openS;
+    openS = sessionOpenAt(openS - 1);
+  }
+  return null;
+}
+
+/** The next session run: the earliest scheduled open whose run is still ahead. */
+export function nextSessionRunAt(cal: MarketCalendar, nowS: number): number | null {
+  const latest = latestSessionOpen(cal, nowS);
+  if (latest !== null && latest + OUTLOOK_SETTLE_S > nowS) return latest + OUTLOOK_SETTLE_S;
+  let after = nowS;
+  for (let step = 0; step < MAX_OPENS; step += 1) {
+    const ahead = sessionOpensNear(after).find((open) => open.openS > after);
+    if (ahead === undefined) return null;
+    if (isScheduledOpen(cal, ahead.openS)) return ahead.openS + OUTLOOK_SETTLE_S;
+    after = ahead.openS;
   }
   return null;
 }

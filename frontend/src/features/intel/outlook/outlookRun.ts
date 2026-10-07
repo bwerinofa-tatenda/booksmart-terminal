@@ -9,14 +9,18 @@
 
 import { finiteNumber, isArray, isObject, str } from '../../../lib/guard';
 
-const FRAMES = new Set(['30m', '4h']);
+const FRAMES = new Set(['30m', '4h', 'session', 'day']);
 const STATUSES = new Set(['answered', 'no_answer', 'unavailable', 'failed']);
 const TRIGGERS = new Set(['scheduled', 'on_demand']);
 const PERMISSIONS = new Set(['LONG', 'SHORT', 'NONE']);
 const CONFIDENCES = new Set(['LOW', 'MEDIUM', 'HIGH']);
 const STANCES = new Set(['FOR', 'AGAINST']);
 
-export type OutlookFrame = '30m' | '4h';
+export type OutlookFrame = '30m' | '4h' | 'session' | 'day';
+
+export function isOutlookFrame(v: unknown): v is OutlookFrame {
+  return typeof v === 'string' && FRAMES.has(v);
+}
 type OutlookTrigger = 'scheduled' | 'on_demand';
 type OutlookStatus = 'answered' | 'no_answer' | 'unavailable' | 'failed';
 type OutlookPermission = 'LONG' | 'SHORT' | 'NONE';

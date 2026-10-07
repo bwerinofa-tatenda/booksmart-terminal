@@ -6,6 +6,7 @@
  * column, a cell and the card below cannot drift from one another.
  */
 
+import { currentSessionAnchor } from '../../products/tradingDay';
 import type { MarketCalendar } from '../../types/hello';
 import {
   OUTLOOK_SETTLE_S,
@@ -14,8 +15,11 @@ import {
   calendarDayParts,
   gridColumns,
   latestFrameClose,
+  latestSessionOpen,
   nextRunAt,
+  nextSessionRunAt,
   nyHm,
+  sessionNameAt,
   tradingDayParts,
   utcHm,
   type Frame,
@@ -24,14 +28,22 @@ import {
 import {
   DASH,
   NO_RUN_IN_FORCE,
+  NO_STORED_DAY_ANSWER,
   OLDER_NOT_LOADED_SUFFIX,
   PERMISSION_HEADS,
   REQUEST_FAILED_SUFFIX,
+  atSessionOpen,
   frameLabel,
+  frameWord,
   marketSuffix,
   noAnswerYet,
   noStoredAnswer,
+  noStoredSessionAnswer,
+  ranAtSessionOpen,
+  sessionTitle,
+  staleSessionSuffix,
   staleSuffix,
+  type BiasFrame,
   type MarketPhase,
 } from './wording';
 import type { OutlookRunLean } from './outlook/outlookRun';
@@ -432,12 +444,12 @@ export const FAMILY: Readonly<Record<string, string>> = {
 export interface BiasInput {
   cal: MarketCalendar;
   nowS: number;
-  frame: Frame;
+  frame: BiasFrame;
   runs: readonly OutlookRunLean[];
   selectedCloseS: number | null;
-  generating: Frame | null;
+  generating: BiasFrame | null;
   generatingSinceMs: number | null;
-  busyFrame: Frame | null;
+  busyFrame: BiasFrame | null;
   requestFailed: boolean;
   phase: MarketPhase | null;
 }
@@ -445,7 +457,9 @@ export interface BiasInput {
 export interface BiasView {
   live: boolean;
   shown: OutlookRunLean | null;
-  glyphs: Record<Frame, string | null>;
+  /** The card's head: the frame, or the session the answer is for. */
+  title: string;
+  glyphs: Record<BiasFrame, string | null>;
   status: string;
   next: string | null;
   since: string | null;
@@ -459,13 +473,69 @@ const GENERATING_LINE = 'Reading the tape and asking the model…';
 const GLYPHS: Record<'LONG' | 'SHORT' | 'NONE', string> = { LONG: '▲', SHORT: '▼', NONE: '○' };
 
 /** The newest run of `frame`, whatever started it and whatever it answered. */
-function newestRun(runs: readonly OutlookRunLean[], frame: Frame): OutlookRunLean | null {
+function newestRun(runs: readonly OutlookRunLean[], frame: BiasFrame): OutlookRunLean | null {
   let newest: OutlookRunLean | null = null;
   for (const run of runs) {
     if (run.frame !== frame) continue;
     if (newest === null || newest.generatedAt < run.generatedAt) newest = run;
   }
   return newest;
+}
+
+/** The scheduled session run of the session open in force at `atS`. */
+function sessionRunAt(
+  runs: readonly OutlookRunLean[],
+  cal: MarketCalendar,
+  atS: number,
+): OutlookRunLean | null {
+  const openS = latestSessionOpen(cal, atS);
+  if (openS === null) return null;
+  return newestRun(
+    runs.filter((run) => run.trigger === 'scheduled' && run.closeAt === openS),
+    'session',
+  );
+}
+
+/** The newest day run asked in the trading day of `atS`, at or before `atS`. */
+function dayRunAt(runs: readonly OutlookRunLean[], atS: number): OutlookRunLean | null {
+  const dayOpenS = currentSessionAnchor(atS * 1000).openEpoch;
+  return newestRun(
+    runs.filter((run) => run.asOf >= dayOpenS && run.asOf <= atS),
+    'day',
+  );
+}
+
+/** The run a frame shows: live, its newest; at a past close, the one in force then. */
+function frameRunAt(input: BiasInput, frame: BiasFrame): OutlookRunLean | null {
+  const { runs, cal, nowS, selectedCloseS } = input;
+  if (frame === 'day') return dayRunAt(runs, selectedCloseS ?? nowS);
+  if (selectedCloseS === null) return newestRun(runs, frame);
+  if (frame === 'session') return sessionRunAt(runs, cal, selectedCloseS);
+  return biasRunAt(runs, cal, frame, selectedCloseS);
+}
+
+/** The instant whose session the card names: the shown run's, else the view's own. */
+function sessionInstant(input: BiasInput, shown: OutlookRunLean | null): number {
+  if (shown !== null) return shown.trigger === 'scheduled' && shown.closeAt !== null ? shown.closeAt : shown.asOf;
+  if (input.selectedCloseS === null) return input.nowS;
+  return latestSessionOpen(input.cal, input.selectedCloseS) ?? input.selectedCloseS;
+}
+
+/** The latest scheduled run point of a frame that has one, and what the card calls it. */
+function latestDue(input: BiasInput): { at: number; stale: string } | null {
+  const { cal, frame, nowS } = input;
+  if (frame === 'day') return null;
+  if (frame === 'session') {
+    const openS = latestSessionOpen(cal, nowS);
+    return openS === null ? null : { at: openS, stale: staleSessionSuffix(sessionNameAt(openS)) };
+  }
+  const closeS = latestFrameClose(cal, frame, nowS);
+  return closeS === null ? null : { at: closeS, stale: staleSuffix(nyHm(closeS)) };
+}
+
+function scheduledTail(frame: BiasFrame, closeAt: number | null): string {
+  if (closeAt === null) return 'after the  close';
+  return frame === 'session' ? atSessionOpen(sessionNameAt(closeAt)) : `after the ${nyHm(closeAt)} close`;
 }
 
 /** What a frame's button carries: the newest run's own verdict, or nothing. */
@@ -489,7 +559,7 @@ function secondsSince(nowS: number, sinceMs: number | null): number {
 }
 
 function statusLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string {
-  const { cal, nowS, frame, runs, generating, generatingSinceMs, busyFrame, requestFailed, phase } = input;
+  const { nowS, frame, runs, generating, generatingSinceMs, busyFrame, requestFailed, phase } = input;
   if (!live) {
     return shown === null ? 'return to live to generate' : `as of ${nyHm(shown.asOf)} NY · return to live to generate`;
   }
@@ -499,13 +569,13 @@ function statusLine(input: BiasInput, shown: OutlookRunLean | null, live: boolea
       ? ''
       : shown.trigger === 'on_demand'
         ? `as of ${nyHm(shown.asOf)} NY · on demand`
-        : `as of ${nyHm(shown.asOf)} NY · after the ${shown.closeAt === null ? '' : nyHm(shown.closeAt)} close`;
-  const latest = latestFrameClose(cal, frame, nowS);
-  const storedForLatest = latest !== null && runs.some((run) => run.frame === frame && run.trigger === 'scheduled' && run.closeAt === latest);
+        : `as of ${nyHm(shown.asOf)} NY · ${scheduledTail(frame, shown.closeAt)}`;
+  const due = latestDue(input);
+  const storedForDue = due !== null && runs.some((run) => run.frame === frame && run.trigger === 'scheduled' && run.closeAt === due.at);
   const parts: string[] = [];
-  if (latest !== null && !storedForLatest && nowS >= latest + STALE_AFTER_S) parts.push(staleSuffix(nyHm(latest)));
+  if (due !== null && !storedForDue && nowS >= due.at + STALE_AFTER_S) parts.push(due.stale);
   const other = generating !== null && generating !== frame ? generating : busyFrame;
-  if (other !== null) parts.push(` · a ${frameLabel(other)} run is in progress`);
+  if (other !== null) parts.push(` · a ${frameWord(other)} run is in progress`);
   if (requestFailed) parts.push(REQUEST_FAILED_SUFFIX);
   parts.push(marketSuffix(phase));
   const tail = parts.filter((p) => p !== '').join('');
@@ -513,8 +583,9 @@ function statusLine(input: BiasInput, shown: OutlookRunLean | null, live: boolea
 }
 
 function nextLine(input: BiasInput, live: boolean): string | null {
-  if (!live) return null;
-  const at = nextRunAt(input.cal, input.frame, input.nowS);
+  const { cal, frame, nowS } = input;
+  if (!live || frame === 'day') return null;
+  const at = frame === 'session' ? nextSessionRunAt(cal, nowS) : nextRunAt(cal, frame, nowS);
   if (at === null) return null;
   const minutes = Math.floor((at - input.nowS) / 60);
   const when = `${nyHm(at)} NY`;
@@ -525,6 +596,7 @@ function nextLine(input: BiasInput, live: boolean): string | null {
 function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string | null {
   if (shown === null || shown.status !== 'answered' || shown.trigger !== 'scheduled' || shown.closeAt === null) return null;
   const closeAt = shown.closeAt;
+  if (input.frame === 'session') return ranAtSessionOpen(sessionNameAt(closeAt));
   const onClose = `Run on the ${nyHm(closeAt)} NY close`;
   if (!live) return onClose;
   const answer = permissionOf(shown);
@@ -545,24 +617,32 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
   return `Turned from ${PERMISSION_HEADS[was]} at ${nyHm(shown.asOf)} NY, after ${j} closes ${tail}`;
 }
 
+/** The words for a frame with no run to show. */
+function emptyLine(input: BiasInput): string {
+  const { cal, frame, selectedCloseS } = input;
+  if (selectedCloseS === null) return noAnswerYet(frame);
+  if (frame === 'day') return NO_STORED_DAY_ANSWER;
+  if (frame === 'session') return noStoredSessionAnswer(sessionNameAt(sessionInstant(input, null)));
+  const viewedClose = latestFrameClose(cal, frame, selectedCloseS);
+  return viewedClose === null ? noAnswerYet(frame) : noStoredAnswer(nyHm(viewedClose));
+}
+
 export function biasView(input: BiasInput): BiasView {
-  const selectedCloseS = input.selectedCloseS;
-  const live = selectedCloseS === null;
-  const runAt = (frame: Frame) =>
-    selectedCloseS === null
-      ? newestRun(input.runs, frame)
-      : biasRunAt(input.runs, input.cal, frame, selectedCloseS);
-  const shown = runAt(input.frame);
-  const viewedClose =
-    input.selectedCloseS === null ? null : latestFrameClose(input.cal, input.frame, input.selectedCloseS);
+  const live = input.selectedCloseS === null;
+  const shown = frameRunAt(input, input.frame);
+  const glyph = (frame: BiasFrame) => glyphOf(frameRunAt(input, frame));
   return {
     live,
     shown,
-    glyphs: { '30m': glyphOf(runAt('30m')), '4h': glyphOf(runAt('4h')) },
+    title:
+      input.frame === 'session'
+        ? sessionTitle(sessionNameAt(sessionInstant(input, shown)))
+        : frameLabel(input.frame),
+    glyphs: { '30m': glyph('30m'), '4h': glyph('4h'), session: glyph('session'), day: glyph('day') },
     status: statusLine(input, shown, live),
     next: nextLine(input, live),
     since: sinceLine(input, shown, live),
-    empty: shown !== null ? null : viewedClose === null ? noAnswerYet(input.frame) : noStoredAnswer(nyHm(viewedClose)),
+    empty: shown !== null ? null : emptyLine(input),
     canGenerate: live && input.phase === 'open' && input.generating === null && input.busyFrame === null,
     buttonText: input.generating === input.frame ? 'GENERATING…' : 'GENERATE NOW',
   };

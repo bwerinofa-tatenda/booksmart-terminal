@@ -235,6 +235,7 @@ export class NotifierEngine {
     for (const row of rows) {
       const run = normalizeLeanRun(row);
       if (run === null || run.permission === null) continue;
+      if (run.frame !== '30m' && run.frame !== '4h') continue;
       const verdict: Verdict = {
         id: run.id,
         generatedAt: run.generatedAt,

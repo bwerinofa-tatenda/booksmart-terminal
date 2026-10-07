@@ -616,6 +616,7 @@ describe('the BIAS card on the session frame', () => {
 
   it('a run on demand is named by the session it was asked in', () => {
     const v = session({
+      nowS: NY_OPEN - 300,
       runs: [atOpen(LONDON_OPEN), stored(onDemandRun(2, 'session', NY_OPEN - 600))],
     });
     expect(v.shown?.id).toBe(2);

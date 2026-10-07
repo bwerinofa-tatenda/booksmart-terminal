@@ -1,8 +1,8 @@
 # Session and day frames on the Intel BIAS card (2026-10-07)
 
-STATUS: in progress. The backend is committed, red then green. The frontend's red tests are
-committed and its green code is not written. Nothing is deployed and the go names no deploy.
-LAST UPDATED: 2026-10-07T12:48:00Z
+STATUS: in progress. The backend and the frontend are committed, red then green, and every gate in
+the CONTRACT passes. The close steps are left. Nothing is deployed and the go names no deploy.
+LAST UPDATED: 2026-10-07T13:01:53Z
 DONE:
 - `56122271` the ruling, in `tasks/operator-rulings.md`.
 - `9fca611b` the plan.
@@ -23,11 +23,18 @@ DONE:
   50 failed, 361 passed. The 50 are 48 new tests and the two existing asserts on the switch's
   glyphs, which now name four frames. Two new notifier tests pass at red by design: they pin that
   a session or day run raises no alert.
-NEXT: step F2, the frontend's green code: `intelTime.ts` (session opens), `wording.ts`,
-`intelView.ts` (`biasView` for four frames), `outlook/outlookRun.ts`, `outlook/useOutlook.ts`,
-`outlook/BiasCard.tsx`, `IntelPage.tsx`, `types/events.ts`, `MockDataSource.ts`, and a type
-narrowing in `notify/NotifierEngine.ts`. Then the frontend gates in the CONTRACT, and the full
-backend suite, which was started at `8a3e72e5` and whose result is not read yet.
+- F2, the frontend's green code, in the commit that carries this line
+  (`git log --oneline -1 -- frontend/src/features/intel/intelView.ts`). In `frontend/`:
+  `npx tsc -b` clean, `npx vitest run` 2,941 passed in 199 files, `npm run lint`, `npm run knip`
+  and `npm run check:no-legacy-client` clean. One F1 test had its arrange corrected, not its
+  assert: "a run on demand is named by the session it was asked in" set no clock, so it stood
+  two hours past a New York open with no run and the card rightly called that open late. Its
+  clock is now inside London.
+- The full backend suite at `8a3e72e5`: 9,597 passed, 1 skipped, 26 deselected, exit 0.
+NEXT: the close. `python -m ruff check --no-cache src scripts tests`; a `Dnnn` row in
+`docs/work-inventory.md` for the feature and a row with a trigger for the 4H relation wording
+(`## OPEN`); `graphify update .`; `trace-to-request`; `git status --short -- config skills
+frontend/dist deploy` must print nothing; then push.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
 that the operator went with (`tasks/operator-rulings.md`, 2026-10-07); they stay mine. The rest are
 coding decisions I took for this task.

@@ -526,7 +526,7 @@ export interface OutlookEvent {
   ts: number;
   /** `outlook_runs.id`; null until the run row is written. */
   id: number | null;
-  frame: '30m' | '4h';
+  frame: '30m' | '4h' | 'session' | 'day';
   trigger: 'scheduled' | 'on_demand';
   status: 'answered' | 'no_answer' | 'unavailable' | 'failed';
 }
