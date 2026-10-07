@@ -11727,3 +11727,53 @@ tab**. The other tabs are out.
 - Nothing here starts a plan or a build.
 
 **Destination:** `tasks/replay-view-2026-09-25.md` (STATUS, DECIDED, OPEN).
+
+## 2026-10-07, the desktop app is built now, in the main thread, with notification settings
+
+Recorded 2026-10-07T11:02:54Z by the session that builds it.
+
+<!-- vale off -->
+**The operator's words:** "ok I want to get the work started, I want it implemented here in the
+main thread - our focus is on speed of implementation. I hope this wont affect the current live
+webapp and I can run them both at the same time. switching effort to xhigh for direct
+implementation. I want there to be settings to allow for notifications for all the event driven
+overlays such as large trades, news etc, as well as notifications for the bias change from the
+intel bias section(change from one state to another e.g short to long or short to stand aside
+etc). I will rely on you for design decisions - i need a smooth application thats clean and
+sharp. desktop notifications should be customisable as well - other decisions I will rely on you
+for. lets go"
+
+**And, in the same turn:** "where you need my input go with your recommendations and make a
+record of it somewhere"
+<!-- vale on -->
+
+It follows a design conversation in which I recommended Tauri 2 for a Windows-only desktop app,
+and the operator's earlier "ok forget execution for now", which keeps Topstep execution out.
+
+What is ruled:
+
+- **A go in words for product code**: the desktop shell and the frontend notification feature.
+- **The route for this task is the main thread**, not `sonnet-implementer-high`, with speed of
+  implementation as the focus. It is a route for this task and it changes no standing routing.
+- **The live web app must not be affected, and the browser and the desktop app run together.**
+- **Notification settings** cover every event-driven chart overlay and the Intel bias change, and
+  the desktop notifications are customisable.
+- **Every other decision is delegated to me, design and wording included, and each one is
+  recorded.** That widens "a decision whose product is text a human reads comes back to the
+  operator" for this task only.
+
+**My readings, recorded as mine (D298):**
+
+- The stack is Tauri 2 on Windows, with the toolchain on D:. The operator went with a
+  recommendation I made; it stays mine.
+- "Make a record of it somewhere" is the plan's DECIDED block, with one `Dnnn` row for the
+  decision that changes system behaviour.
+- "Won't affect the live web app" binds the work to no edit of `deploy/Caddyfile`, no write under
+  a live mount, and notification settings that are off by default so the default topic sets don't
+  change. The frontend half still reaches production only through `scripts/deploy.ps1`, which
+  recreates the product containers, so that deploy is a separate, time-bound step outside market
+  hours and not part of this go's "now".
+- Speed of implementation doesn't waive red before green or the frontend gates.
+- A review need check is still owed and is recorded in the plan's DECIDED.
+
+**Destination:** `tasks/desktop-app-2026-10-07.md` (CONTRACT, DECIDED, OPEN).
