@@ -4,7 +4,7 @@ STATUS: closed. Merged into `main` as `09c98775` on 2026-10-07; the decision row
 measurement found no edge in the vote, and the defaults stay at 3 and 0.33. **Not deployed**: by
 the operator's ruling the vote goes live as merged, and the deploy waits for the Intel tab session
 and then for the operator's word. D642 carries the gates.
-LAST UPDATED: 2026-10-07T13:36:52Z (pasted from `date -u`)
+LAST UPDATED: 2026-10-07T14:54:22Z (pasted from `date -u`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
 - `a5fdb344` the plan (CONTRACT, Premises, DECIDED, Steps, the measurement's rules) and the second
@@ -48,6 +48,8 @@ DONE:
   (`D:/bs-worktrees/s7_merged_full.txt`), and ruff is clean. The row D642 is `f8cf6ff7`, and the
   branch is merged as `09c98775`. `main` had gained two outlook test files in between; `tests/outlook`
   and the four large-trades test files are 334 passed on `09c98775`.
+- The fold: `9dae263a` red, `551d72cb` green, merged as `6e4a3240` ("The windows behind a
+  fold"). `npx tsc -b` clean; full vitest 199 files, 2979 passed.
 NEXT: nothing in this task. The operator's answers are asked for in the closing report: whether a
 vote with no measured edge goes live, and the deploy. The other leftovers are gates of D642.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
@@ -653,9 +655,11 @@ with the state and the vote. The four windows are the operator's own.
   the vote goes live** (`tasks/operator-rulings.md`, 2026-10-07, the third large-trades entry).
 - **The deploy waits for the Intel tab session** (same ruling), so one deploy carries both, and it
   still needs the operator's word when both are ready.
-- **Still the operator's:** the wording of the four evidence sentences and of the one-line read
-  (shown to them 2026-10-07, no ruling yet), and whether to build a long LARGE-PRINTS card with a
-  row per window.
+- **Answered 2026-10-07: the wording stands, and the windows go behind a dropdown on the
+  card** (same ruling, the fourth large-trades entry). Item 4 keeps the one-line read and the
+  four evidence sentences as drafted. Item 5 builds no long card: the per-window measures sit
+  behind a fold on the LARGE-PRINTS card, closed by default. Red `9dae263a`, green `551d72cb`,
+  merged as `6e4a3240`. See "The windows behind a fold".
 - **The profit gate keeps the weaker half of the leans on this sample** (review F1; the M8 table).
   Not acted on: it was never a tested comparison. It goes to the next discovery round with its own
   held-out days.
@@ -669,6 +673,23 @@ with the state and the vote. The four windows are the operator's own.
   DECIDED 8 left as written, so the two are stale together and move together. Its tests pass.
 - **`get_state` builds the study on every call**, the 60-second observability call included (review
   F11). At a few hundred prints a day that is small; not measured.
+
+## The windows behind a fold
+
+Item 5 of the operator's closing answers (ruling in `tasks/operator-rulings.md`, 2026-10-07,
+the fourth large-trades entry): "make it a drop down to expand (so that we dont interrupt the
+design of the rest of the page)". A fold on the existing card, in the pattern the BIAS card
+already uses, not a new card: one row per window with the buys, the sells, the net, the two
+average prices and the largest print, and a DECIDES mark on the window that decided the read.
+
+- Red `9dae263a`: `normalizeFinding` carries no print windows and the card draws no fold.
+- Green `551d72cb`: `printCellsOf` in `specialistCycle.ts` keeps the named windows of a
+  `large_trades` row with its deciding name; `PrintWindows.tsx` draws the closed fold;
+  `SpecialistCard.tsx` mounts it where `printCells` is present. 47 passed on the two files.
+- The branch took `main` at `178f9ea1` with no conflict; on that tree `npx tsc -b` is clean,
+  the full `npx vitest run` is 199 files and 2979 tests passed, and `check:no-legacy-client`
+  is clean. Merged to `main` as `6e4a3240`. Not deployed: the deploy still waits for the
+  Intel tab session and the operator's word.
 
 ## What produces the read
 
