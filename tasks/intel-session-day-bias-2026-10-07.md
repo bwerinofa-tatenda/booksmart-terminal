@@ -299,3 +299,35 @@ Coding decisions, mine:
      a new finding field) reaches a frame only if a fact is written for it.
    Trigger: the redo's plan exists. Owner: this plan's session, or the redo's planner, who should
    read this item.
+7. **The redo the operator meant is the large trades specialist's** (their second message,
+   2026-10-07: "its already pushed, in the large trades specialist analysis session next door";
+   nothing pushed that day touches the candles specialist, and item 6 stays as the note for a
+   candles redo). The redo is D642: `indicators/large_trades/study.py`, merged at `09c98775`.
+   What the frames' P facts have today: a net per window (buyer and seller count and volume) with
+   a lean at 3 prints and a 0.20 net share, and the five biggest clusters with their distance from
+   price (`facts.py`, `_prints_net` and `_prints_clusters`). What the study measures that they
+   don't, per window: each side's volume-weighted average price against the last price (which
+   side is in profit), the change against the window before it (BUILDING, FADING, FLIPPED,
+   STEADY), the run of same-side prints and whether it follows a flip, prints joined into orders,
+   the largest print as a multiple of the floor, the rate per hour, and the time since each
+   side's last print. Nothing reaches a frame by itself: the outlook reads prints from the
+   database through its own loader and doesn't call the study.
+   What the study's own measurement says (plan `tasks/large-trades-study-2026-10-07.md`, "The
+   measurement's result"), which bounds what a prompt may claim: the net lean has no measured
+   edge at 60 minutes (holdout +0.039 T3, z +0.54), and leans whose side is out of profit scored
+   above those in profit in both halves (+0.111 and +0.065 T3), reported and not tested.
+   Options, mine, for the operator:
+   - A. Add the position measure to each P net fact (average price of the large buys and of the
+     large sells, and which side is in profit at the last price), as a fact with no lean. Small,
+     descriptive, the same on all four frames.
+   - B. A plus the change against the window before and the run. More of the study's reading; a
+     longer P family on the session and day sheets, which already carry a net per session.
+   - C. B plus one prompt line per frame that says how to weigh a side that is under water.
+     Not recommended now: the measurement doesn't support either direction for it yet.
+   - D. Nothing. The frames keep their own print facts.
+   In every option the prompt's sentence "Several large prints on one side near price back that
+   side" stands against the measurement: it tells the model to lean on what measured as no edge.
+   Softening it is a wording change on all four prompts, and the 30m and 4H ones move their
+   hashes. The lean thresholds differ too (0.20 here, 0.33 in the study).
+   Recommendation, mine: A, and bring the P facts' lean share to the study's 0.33 so one print
+   read doesn't lean on the card and stay neutral in the specialist. Waits for the operator.

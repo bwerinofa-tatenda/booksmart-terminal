@@ -11955,6 +11955,19 @@ What is ruled:
 `docs/work-inventory.md`; `tasks/desktop-app-2026-10-07.md`, D-64 (the alert); the OPEN section of
 `tasks/intel-session-day-bias-2026-10-07.md` (the candles check).
 
+**Added 2026-10-07T13:55Z, the operator's follow-up.** I reported that no candles redo was on
+disk and asked where it was planned.
+
+<!-- vale off -->
+**The operator's words:** "its already pushed, in the large trades specialist analysis session
+next door"
+<!-- vale on -->
+
+- **The redo to check the biases against is the one that session pushed.** My reading (D298): that
+  is the large trades specialist's windowed study (D642, merged at `09c98775`), since nothing
+  pushed that day touches the candles specialist. The comparison and four options are item 7 of
+  the same OPEN section. No frame or prompt is changed on it; that waits for the operator.
+
 ## 2026-10-07, the large-prints vote goes live with no measured edge, and its deploy waits for the Intel tab session
 
 Recorded 2026-10-07T13:36:52Z by the session that built the study.
