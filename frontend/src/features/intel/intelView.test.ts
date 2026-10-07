@@ -31,9 +31,12 @@ import {
   findingRow,
   fusionRow,
   leanRun,
+  LONDON_OPEN,
   NOW_S,
   NY_CAL,
+  NY_OPEN,
   onDemandRun,
+  SYDNEY_OPEN,
 } from './testFixtures';
 
 type GridInput = Parameters<typeof gridModel>[0];
@@ -516,7 +519,7 @@ describe('the BIAS card', () => {
     const v = bias({
       runs: [r(1_790_953_200, { permission: 'SHORT' }), r4h(1_790_949_600, { status: 'no_answer' })],
     });
-    expect(v.glyphs).toEqual({ '30m': '▼', '4h': null });
+    expect(v.glyphs).toEqual({ '30m': '▼', '4h': null, session: null, day: null });
   });
 
   it('at a past close each frame button carries the answer of that close', () => {
@@ -525,8 +528,9 @@ describe('the BIAS card', () => {
       r(1_790_953_200, { permission: 'SHORT' }),
       r4h(1_790_949_600, { permission: 'NONE' }),
     ];
-    expect(bias({ runs, selectedCloseS: 1_790_951_400 }).glyphs).toEqual({ '30m': '▲', '4h': '○' });
-    expect(bias({ runs, selectedCloseS: 1_790_947_800 }).glyphs).toEqual({ '30m': null, '4h': null });
+    const none = { session: null, day: null };
+    expect(bias({ runs, selectedCloseS: 1_790_951_400 }).glyphs).toEqual({ '30m': '▲', '4h': '○', ...none });
+    expect(bias({ runs, selectedCloseS: 1_790_947_800 }).glyphs).toEqual({ '30m': null, '4h': null, ...none });
   });
 
   it.each([
@@ -595,6 +599,126 @@ describe('the BIAS card', () => {
     const v = bias({ runs: [r(1_790_953_200)], phase });
     expect(v.status).toBe(`as of 11:02 NY · after the 11:00 close${suffix}`);
     expect(v.canGenerate).toBe(can);
+  });
+});
+
+describe('the BIAS card on the session frame', () => {
+  const session = (over: Partial<BiasInput> = {}) => bias({ frame: 'session', ...over });
+  const atOpen = (openS: number, over: Record<string, unknown> = {}) => run('session', openS, over);
+
+  it('a scheduled run is told by the open it ran at, and names its session', () => {
+    const v = session({ runs: [atOpen(LONDON_OPEN), atOpen(NY_OPEN)] });
+    expect(v.shown?.closeAt).toBe(NY_OPEN);
+    expect(v.status).toBe('as of 09:02 NY · at the New York open');
+    expect(v.title).toBe('New York session');
+    expect(v.since).toBe('Run at the New York open');
+  });
+
+  it('a run on demand is named by the session it was asked in', () => {
+    const v = session({
+      runs: [atOpen(LONDON_OPEN), stored(onDemandRun(2, 'session', NY_OPEN - 600))],
+    });
+    expect(v.shown?.id).toBe(2);
+    expect(v.status).toBe('as of 08:50 NY · on demand');
+    expect(v.title).toBe('London session');
+    expect(v.since).toBeNull();
+  });
+
+  it('with no run the card names the session open now', () => {
+    const v = session();
+    expect(v.title).toBe('New York session');
+    expect(v.empty).toBe('No session answer yet.');
+    expect(session({ nowS: LONDON_OPEN + 60 }).title).toBe('London session');
+  });
+
+  it('an open with no run after 450 seconds says so', () => {
+    const runs = [atOpen(LONDON_OPEN)];
+    const late = session({ runs, nowS: NY_OPEN + 450 });
+    expect(late.status).toBe(
+      'as of 03:02 NY · at the London open · no answer yet for the New York open',
+    );
+    expect(late.title).toBe('London session');
+    expect(session({ runs, nowS: NY_OPEN + 449 }).status).toBe('as of 03:02 NY · at the London open');
+  });
+
+  it.each([
+    { nowS: NOW_S, line: 'next run 18:02 NY, in 54 h 45 min' },
+    { nowS: LONDON_OPEN - 1_800, line: 'next run 03:02 NY, in 32 min' },
+  ])('the next run is the next session open ($line)', ({ nowS, line }) => {
+    expect(session({ nowS }).next).toBe(line);
+  });
+
+  it('a past close shows the scheduled run of the session open then', () => {
+    const runs = [
+      atOpen(LONDON_OPEN),
+      atOpen(NY_OPEN, { permission: 'SHORT' }),
+      stored(onDemandRun(2, 'session', 1_790_950_000)),
+    ];
+    expect(session({ runs, selectedCloseS: 1_790_951_400 }).shown?.closeAt).toBe(NY_OPEN);
+    const london = session({ runs, selectedCloseS: NY_OPEN - 3_600 });
+    expect(london.shown?.closeAt).toBe(LONDON_OPEN);
+    expect(london.title).toBe('London session');
+    expect(london.since).toBe('Run at the London open');
+    expect(london.next).toBeNull();
+  });
+
+  it('a past close with no session run names the open', () => {
+    const v = session({ selectedCloseS: NY_OPEN - 3_600 });
+    expect(v.empty).toBe('No stored answer for the London open.');
+    expect(v.title).toBe('London session');
+  });
+
+  it('a session run in progress is named on another frame', () => {
+    expect(bias({ busyFrame: 'session' }).status.endsWith('a session run is in progress')).toBe(true);
+  });
+});
+
+describe('the BIAS card on the day frame', () => {
+  const day = (over: Partial<BiasInput> = {}) => bias({ frame: 'day', ...over });
+  const asked = (id: number, asOfS: number, over: Record<string, unknown> = {}) =>
+    stored(onDemandRun(id, 'day', asOfS, over));
+
+  it('live shows the newest run asked in this trading day', () => {
+    const v = day({ runs: [asked(1, LONDON_OPEN + 600), asked(2, 1_790_953_500)] });
+    expect(v.shown?.id).toBe(2);
+    expect(v.status).toBe('as of 11:05 NY · on demand');
+    expect(v.title).toBe('Day');
+  });
+
+  it('a run asked in an earlier trading day is not this day\'s answer', () => {
+    const v = day({ runs: [asked(1, SYDNEY_OPEN - 7_200)] });
+    expect(v.shown).toBeNull();
+    expect(v.empty).toBe('No day answer yet.');
+    expect(v.glyphs.day).toBeNull();
+  });
+
+  it('the day frame has no next run and never calls a close late', () => {
+    const v = day({ nowS: 1_790_953_650 });
+    expect(v.next).toBeNull();
+    expect(v.status).toBe('');
+    expect(v.canGenerate).toBe(true);
+  });
+
+  it('a past close shows the newest day run asked by then in its trading day', () => {
+    const runs = [asked(1, LONDON_OPEN + 600, { permission: 'SHORT' }), asked(2, 1_790_950_000)];
+    expect(day({ runs, selectedCloseS: 1_790_951_400 }).shown?.id).toBe(2);
+    const earlier = day({ runs, selectedCloseS: 1_790_947_800 });
+    expect(earlier.shown?.id).toBe(1);
+    expect(earlier.glyphs.day).toBe('▼');
+    const before = day({ runs, selectedCloseS: LONDON_OPEN });
+    expect(before.shown).toBeNull();
+    expect(before.empty).toBe('No stored day answer for this trading day.');
+  });
+
+  it('each of the four buttons carries its own answer', () => {
+    const v = bias({
+      runs: [
+        r(1_790_953_200),
+        run('session', NY_OPEN, { permission: 'SHORT' }),
+        asked(3, 1_790_953_500, { permission: 'NONE' }),
+      ],
+    });
+    expect(v.glyphs).toEqual({ '30m': '▲', '4h': null, session: '▼', day: '○' });
   });
 });
 

@@ -1,8 +1,8 @@
 # Session and day frames on the Intel BIAS card (2026-10-07)
 
-STATUS: in progress. The backend's red tests are committed; its green code is written and sits
-uncommitted in the working tree. Nothing is deployed and the go names no deploy.
-LAST UPDATED: 2026-10-07T12:35:03Z
+STATUS: in progress. The backend is committed, red then green. The frontend's red tests are
+committed and its green code is not written. Nothing is deployed and the go names no deploy.
+LAST UPDATED: 2026-10-07T12:48:00Z
 DONE:
 - `56122271` the ruling, in `tasks/operator-rulings.md`.
 - `9fca611b` the plan.
@@ -17,9 +17,17 @@ DONE:
 - B3, the green code, in the commit that carries this line
   (`git log --oneline -1 -- src/booksmart/outlook/sessions.py`). 564 pass in `tests/outlook` and
   `tests/websocket`; the two prompt hashes are unchanged.
-NEXT: the full backend gates (`PYTHONPATH=src python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests`), then step F1: the frontend's failing tests
-for the four-frame switch, in `frontend/src/features/intel/`.
+- F1, the frontend's red tests, in the commit that carries this line
+  (`git log --oneline -1 -- frontend/src/features/intel/intelTime.test.ts`). In `frontend/`,
+  `npx vitest run src/features/intel src/features/notify/NotifierEngine.test.ts src/services/datasource/MockDataSource.test.ts`:
+  50 failed, 361 passed. The 50 are 48 new tests and the two existing asserts on the switch's
+  glyphs, which now name four frames. Two new notifier tests pass at red by design: they pin that
+  a session or day run raises no alert.
+NEXT: step F2, the frontend's green code: `intelTime.ts` (session opens), `wording.ts`,
+`intelView.ts` (`biasView` for four frames), `outlook/outlookRun.ts`, `outlook/useOutlook.ts`,
+`outlook/BiasCard.tsx`, `IntelPage.tsx`, `types/events.ts`, `MockDataSource.ts`, and a type
+narrowing in `notify/NotifierEngine.ts`. Then the frontend gates in the CONTRACT, and the full
+backend suite, which was started at `8a3e72e5` and whose result is not read yet.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
 that the operator went with (`tasks/operator-rulings.md`, 2026-10-07); they stay mine. The rest are
 coding decisions I took for this task.

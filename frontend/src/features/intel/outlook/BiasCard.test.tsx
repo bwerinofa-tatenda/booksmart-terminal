@@ -3,8 +3,8 @@ import type { Mock } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { BiasInput, BiasView } from '../intelView';
 import { biasView } from '../intelView';
-import type { Frame } from '../intelTime';
-import { fullRun, leanRun, NOW_S, NY_CAL, onDemandRun } from '../testFixtures';
+import type { BiasFrame } from '../wording';
+import { fullRun, leanRun, NOW_S, NY_CAL, NY_OPEN, onDemandRun } from '../testFixtures';
 import type { OutlookRun, OutlookRunLean } from './outlookRun';
 import { normalizeLeanRun, normalizeRun } from './outlookRun';
 import { BiasCard } from './BiasCard';
@@ -15,7 +15,7 @@ const CLOSE_S = 1_790_953_200;
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
 interface Props {
-  frame: Frame;
+  frame: BiasFrame;
   view: BiasView;
   run: OutlookRun | null;
   runStatus: Status;
@@ -147,6 +147,74 @@ describe('BiasCard', () => {
       });
       expect(card).toHaveTextContent(
         'The last closed 4h candle carries the answer, with 1h and day around it.',
+      );
+    });
+  });
+
+  describe('the session and day frames', () => {
+    /** The card on `frame`, drawing the scheduled or on-demand row given. */
+    function drawFrame(frame: 'session' | 'day', lean: Record<string, unknown>, over: Record<string, unknown> = {}) {
+      return draw({
+        runs: [{ ...lean, ...over }],
+        view: { frame },
+        props: { frame, run: normalizeRun({ ...fullRun(7, frame, NY_OPEN), ...lean, ...over }) },
+      });
+    }
+
+    it('the switch offers four frames', () => {
+      const { frames, onFrame } = draw();
+      expect(within(frames).getAllByRole('button')).toHaveLength(4);
+      fireEvent.click(within(frames).getByRole('button', { name: 'Session' }));
+      expect(onFrame).toHaveBeenCalledWith('session');
+      fireEvent.click(within(frames).getByRole('button', { name: 'Day' }));
+      expect(onFrame).toHaveBeenCalledWith('day');
+    });
+
+    it('the session frame names its session and says what it reads', () => {
+      const { card, statusLine, frames } = drawFrame('session', leanRun(7, 'session', NY_OPEN));
+      expect(screen.getByText('New York session')).toBeInTheDocument();
+      expect(card).toHaveTextContent(
+        'The session that just closed carries the answer, with the day and the sessions before it around it.',
+      );
+      expect(statusLine()).toHaveTextContent('as of 09:02 NY · at the New York open');
+      expect(screen.getByText('Run at the New York open')).toBeInTheDocument();
+      expect(within(frames).getByRole('button', { name: 'Session▲' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('the day frame says what it reads and promises no next run', () => {
+      const { card, statusLine } = drawFrame('day', onDemandRun(7, 'day', 1_790_953_500));
+      expect(screen.getByText('Day', { selector: '.itl-frame' })).toBeInTheDocument();
+      expect(card).toHaveTextContent(
+        'The trading day since the 18:00 New York open carries the answer, read through its sessions. It runs on demand only.',
+      );
+      expect(statusLine()).toHaveTextContent('as of 11:05 NY · on demand');
+      expect(card).not.toHaveTextContent('next run');
+    });
+
+    it('a scheduled session run with no valid answer names its open', () => {
+      const { card } = drawFrame('session', leanRun(7, 'session', NY_OPEN), {
+        status: 'no_answer',
+        answer: null,
+        permission: null,
+        confidence: null,
+      });
+      expect(card).toHaveTextContent(
+        'No valid answer at the New York open. The facts below are as of 09:02 NY.',
+      );
+    });
+
+    it('a scheduled session run that did not finish names its open', () => {
+      const { card } = drawFrame('session', leanRun(7, 'session', NY_OPEN), {
+        status: 'failed',
+        answer: null,
+        facts: null,
+        error: null,
+      });
+      expect(card).toHaveTextContent(
+        'The run at the New York open did not finish. There is no answer for this session.',
       );
     });
   });

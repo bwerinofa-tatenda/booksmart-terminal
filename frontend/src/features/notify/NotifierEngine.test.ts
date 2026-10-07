@@ -333,6 +333,14 @@ describe('bias alerts', () => {
     expect(titles()).toEqual(['GC 4H bias · Shorts only']);
   });
 
+  it.each(['session', 'day'])('raises nothing for a change on the %s frame', async (frame) => {
+    stored(run(1, { frame }));
+    start();
+    await flush();
+    await nextRun(run(1, { frame }), run(2, { frame, permission: 'SHORT' }));
+    expect(sent).toEqual([]);
+  });
+
   it('reads no stored answers for a product whose bias alerts are off', async () => {
     const reads = () => ds.requests.filter((r) => r.action === 'get_history').map((r) => r.product);
     start({ products: { gc: true, es: false, nq: true } }, ['gc', 'es']);

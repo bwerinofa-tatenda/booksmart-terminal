@@ -26,6 +26,12 @@ export const NY_CAL: MarketCalendar = {
 /** Friday 2026-10-02 at 11:17 New York (`15:17:00Z`). */
 export const NOW_S = 1_790_954_220;
 
+/** The four session opens of that trading day: Thursday 18:00 New York, then 00:00, 07:00 and 13:00 UTC. */
+export const SYDNEY_OPEN = 1_790_892_000;
+export const ASIA_OPEN = 1_790_899_200;
+export const LONDON_OPEN = 1_790_924_400;
+export const NY_OPEN = 1_790_946_000;
+
 /** The ISO-8601 UTC text of an epoch second, as `toISOString` writes it. */
 function iso(epochS: number): string {
   return new Date(epochS * 1000).toISOString();
