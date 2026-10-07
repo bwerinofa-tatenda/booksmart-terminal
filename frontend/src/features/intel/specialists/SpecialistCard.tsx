@@ -11,6 +11,7 @@ import { Chip } from '../../../components/Chip';
 import { fmtPrice } from '../../../products/format';
 import { voteOf, type Vote } from '../intelView';
 import { DASH, NO_READING } from '../wording';
+import { PrintWindows } from './PrintWindows';
 import type { SpecialistFinding } from './specialistCycle';
 
 /** The mockup's `CHIP` on a vote: its text, and its class under the `itl-` prefix. */
@@ -70,6 +71,9 @@ export function SpecialistCard({
               <VoteChip vote={voteOf(finding)} />
             </div>
             {finding.oneLine !== null && <p className="itl-one">{finding.oneLine}</p>}
+            {finding.printCells !== null && (
+              <PrintWindows cells={finding.printCells} decimals={decimals} />
+            )}
             {finding.primaryLevel !== null && (
               <div className="itl-row itl-foot">
                 <Chip>
