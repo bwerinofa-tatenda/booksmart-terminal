@@ -33,12 +33,19 @@ DONE:
   (`git log --oneline -1 -- scripts/large_trade_study_measure.py`). The script, its 20 tests, and
   the report under "The measurement's result". The dumps are `D:/bs-worktrees/lt-measure/prints.csv`
   and `bars.csv`, outside the repo.
-NEXT: step S7 in the worktree, in this order. (1) The mutation routine on the vote's tests in
-`tests/ai/test_mech_dimensions_large_trades.py`: mutate `read_study` and `classify_large_trades`
-at the returned finding, one guard at a time, and report each under "Mutation". (2)
-`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`.
-(3) The `Dnnn` row and the leftover rows in `docs/work-inventory.md`, and the ledger entry. (4)
-`trace-to-request`. (5) One `opus-code-reviewer` run on `a5fdb344..HEAD`.
+- S7, mutation: 21 of 21 mutants killed at `e7561a3d`, under "Mutation".
+NEXT: two things run outside the tree, both started 2026-10-07 about 13:10Z.
+- **The code review.** One `opus-code-reviewer` leg, reading `a5fdb344..e7561a3d` in this worktree
+  (a citation resolves with `git show e7561a3d:<path>`). Scope: the changed files under `src/`,
+  `scripts/large_trade_study_measure.py`, their tests, and their direct callers and callees. Its
+  report goes to `docs/large-trades-study-code-review-2026-10-07.md` in this worktree; `ls` of that
+  path shows whether it left anything. When it returns: un-ignore and commit the report, batch the
+  findings into one fix pass, then merge per DECIDED 11.
+- **The full suite** on `e7561a3d`: `PYTHONPATH=src python -m pytest tests -q`, output in
+  `D:/bs-worktrees/s7_full.txt`, last line `exit=<code>`. Ruff on `src scripts tests` is clean at
+  the same commit.
+After both: the ledger entry, the `Dnnn` row (D640 if still free; grep first) with the leftovers as
+its gates, `trace-to-request`, and the merge.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
@@ -528,6 +535,41 @@ across sessions.
 ### Comparisons (M10)
 
 24 comparisons. At 0.05 each, about 1.2 of them pass by chance alone. One passed, the slot test.
+
+## Mutation
+
+Run 2026-10-07 at `e7561a3d`. Each mutant changes one guard in `read_study`
+(`indicators/large_trades/study.py`) or in `classify_large_trades` (`ai/mech_dimensions.py`). The
+tests that judge it are `tests/ai/test_mech_dimensions_large_trades.py`, which assert on the finding
+the classifier returns. The harness checks that the target text occurs once, writes the mutant, runs
+the file, and writes the original bytes back. Baseline 46 passed; 46 passed again after the last
+revert; `git status --short` empty.
+
+| # | Mutant | Result | Tests that failed |
+|---|---|---|---|
+| V1 | The vote ignores the print floor | killed | 2 |
+| V2 | The vote ignores the profit gate | killed | 5 |
+| V3 | A lean votes with no last price | killed | 2 |
+| V4 | The print floor is exclusive (`>` for `>=`) | killed | 12 |
+| V5 | The deciding window's floor is exclusive | killed | 1 |
+| V6 | The thin fallback needs two prints | killed | 2 |
+| V7 | The lean share is exclusive | killed | 1 |
+| V8 | The lean's side is inverted | killed | 4 |
+| V9 | The one-sided side is inverted | killed | 21 |
+| V10 | ONE_SIDED needs both sides empty | killed | 17 |
+| V11 | Buyers in profit only above their average | killed | 8 |
+| V12 | The buyers' profit test is inverted | killed | 12 |
+| V13 | Sellers in profit only below their average | killed | 2 |
+| V14 | The sellers' profit test is inverted | killed | 5 |
+| V15 | The sellers' test reads the buyers' average | killed | 6 |
+| V16 | The classifier never votes | killed | 14 |
+| V17 | The classifier votes on any lean | killed | 7 |
+| V18 | The classifier votes the other side | killed | 14 |
+| V19 | A study with no window list isn't deferred | killed | 1 |
+| V20 | A balanced window reads LEANING | killed | 5 |
+| V21 | No prints reads BALANCED | killed | 5 |
+
+21 of 21 killed.
 
 ## Open
 
