@@ -11968,6 +11968,21 @@ next door"
   pushed that day touches the candles specialist. The comparison and four options are item 7 of
   the same OPEN section. No frame or prompt is changed on it; that waits for the operator.
 
+**Added 2026-10-07T13:48Z, the go.** I gave four options and recommended A (each print fact gains
+both sides' average price and which side is in profit, with no lean of its own) and moving the
+frames' lean share from 0.20 to the study's 0.33.
+
+<!-- vale off -->
+**The operator's words:** "ill go with your recommendation. implement"
+<!-- vale on -->
+
+- **A go in words for that product code.** The operator went with a recommendation I made; it
+  stays mine (D298). My reading: the go covers A and the lean share, which is what I recommended.
+  Softening the prompts' "back that side" sentence was put as a separate wording call and isn't
+  covered; it is asked again. No deploy is named.
+
+**Destination:** `tasks/outlook-print-position-2026-10-07.md`.
+
 ## 2026-10-07, the large-prints vote goes live with no measured edge, and its deploy waits for the Intel tab session
 
 Recorded 2026-10-07T13:36:52Z by the session that built the study.
@@ -12009,3 +12024,32 @@ Not ruled yet:
 
 **Destination:** the `## Open` section of `tasks/large-trades-study-2026-10-07.md`, and the gates of
 D642 in `docs/work-inventory.md`.
+
+## 2026-10-07, the large-prints wording stands, and the windows go behind a dropdown on the card
+
+Recorded 2026-10-07 by the session that built the study, in the turn the words were given.
+
+<!-- vale off -->
+**The operator's words:** "4. thats fine, 5. make it a drop down to expand(so that we dont
+interrupt the design of the rest of the page) - this should be a quick change"
+<!-- vale on -->
+
+What is ruled:
+
+- **4. The one-line read and the four evidence sentences stand as drafted.** They were shown in
+  full in the reply before this message. Nothing changes in the tree.
+- **5. The per-window measures are shown on the LARGE-PRINTS card behind a control that expands
+  them, closed by default**, so the page looks as it does now until the trader opens it. This is a
+  go in words for the frontend change. It names no deploy.
+
+**My readings, recorded as mine (D298):**
+
+- "A drop down to expand" is a fold on the existing card, in the pattern the BIAS card already
+  uses for its facts, and not a new card or a menu.
+- The layout inside the fold is mine: one row per window with the buys, the sells, the net, the two
+  average prices and the largest print, and a mark on the window that decided the read.
+- "A quick change" is why it runs in this session's main thread, like the study it belongs to,
+  with a recorded review need check in place of a review.
+
+**Destination:** the section "The windows behind a fold" of
+`tasks/large-trades-study-2026-10-07.md`.
