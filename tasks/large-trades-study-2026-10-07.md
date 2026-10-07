@@ -1,7 +1,8 @@
 # Large trades specialist: why it reads two-sided, and a windowed study to replace it (2026-10-07)
 
 STATUS: implementing in the worktree `D:/bs-worktrees/bs-large-trades`, branch
-`large-trades-study`. S0 to S5 are done; S6 is next. Nothing is merged and nothing is deployed.
+`large-trades-study`. S0 to S6 are done; S7 is next. The measurement found no edge in the vote, and
+the defaults stay at 3 and 0.33. Nothing is merged and nothing is deployed.
 LAST UPDATED: 2026-10-07T12:47:37Z (pasted from `(Get-Date).ToUniversalTime().ToString("o")`)
 DONE:
 - `a7aa6c99` the diagnosis and the proposed design (the sections from "What produces the read" down).
@@ -28,10 +29,16 @@ DONE:
   (`git log --oneline -1 -- frontend/src/services/mock/history.ts`). The mock's large-trades state
   list is the four new states. The Premise 16 grep found the old names in that one line only, so no
   fixture moved. `npx tsc -b` exit 0; `npx vitest run` 199 files, 2892 tests passed.
-NEXT: step S6 in the worktree. `scripts/large_trade_study_measure.py` and
-`tests/test_large_trade_study_measure.py` are written and untracked; the two dumps are
-`D:/bs-worktrees/lt-measure/prints.csv` and `bars.csv`. Run the script on them, put its report under
-"The measurement's result", and commit the three together.
+- S6: the commit that carries this line
+  (`git log --oneline -1 -- scripts/large_trade_study_measure.py`). The script, its 20 tests, and
+  the report under "The measurement's result". The dumps are `D:/bs-worktrees/lt-measure/prints.csv`
+  and `bars.csv`, outside the repo.
+NEXT: step S7 in the worktree, in this order. (1) The mutation routine on the vote's tests in
+`tests/ai/test_mech_dimensions_large_trades.py`: mutate `read_study` and `classify_large_trades`
+at the returned finding, one guard at a time, and report each under "Mutation". (2)
+`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`.
+(3) The `Dnnn` row and the leftover rows in `docs/work-inventory.md`, and the ledger entry. (4)
+`trace-to-request`. (5) One `opus-code-reviewer` run on `a5fdb344..HEAD`.
 DECIDED: see `## DECIDED`. O1, O3 and O4 are recommendations of mine that the operator went with;
 O2 and the route are the operator's. Items 12 to 15 are working choices taken during S2, and 16
 and 17 during S3.
@@ -128,7 +135,7 @@ Anti-goals:
 | 15 | R7's large-trades clause was true in all 742 reads, and the reversal counter's large-trades arm was true in at most 3 | measured | Q1: no read was CONTINUATION or CLIMAX, the two states outside R7's set; 3 reads were ABSORBED | 2026-10-07 |
 | 16 | The frontend names the old states only in its mock data and its test fixtures | measured | `Grep "CONTINUATION\|ABSORBED\|CLIMAX\|TWO_SIDED" frontend/src`, re-run in the worktree at step S5 | 2026-10-07 |
 | 17 | The highest decision number is D639 | measured | `grep -o '\*\*D[0-9]\{3,4\}\*\*' docs/work-inventory.md \| sort` at `a3754434`; re-read immediately before the row is added | 2026-10-07 |
-| 18 | The lean of the large prints predicts forward price | not measured | step S6 measures it; see OPEN | |
+| 18 | The lean of the large prints doesn't predict the next 60 minutes: the selected cell's holdout is +0.039 T3 at z +0.54 over 699 votes in 34 sessions | measured | `scripts/large_trade_study_measure.py` on the two dumps; "The measurement's result" | 2026-10-07 |
 | 19 | A stored sentence of two clauses fits the `one_line` column | measured | the column is `Text`, with no length limit: `Grep "one_line" src/booksmart/core/booksmart_data_models.py` | 2026-10-07 |
 
 ## DECIDED
@@ -339,11 +346,195 @@ Written 2026-10-07, before the script exists and before any forward-price number
   timing cells, the slot test, and the runs test. The report states how many of them would pass by
   chance.
 
+## The measurement's result
+
+Run 2026-10-07. **The vote has no measured edge.** The defaults stay at the pair named beforehand,
+3 prints and 0.33, so no value in `LargeTradeConfig` or in the golden fixture moves. The holdout
+doesn't point the wrong way, so rule M7 doesn't hold the merge.
+
+The inputs, dumped from the main tree and kept outside the repo:
+
+```bash
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart \
+  -c "COPY (SELECT ts, instrument, threshold_contracts, trade_volume, side, price, trade_id
+      FROM public.large_trade_alerts WHERE ts < '2026-10-07 12:00:00+00'
+      ORDER BY instrument, ts) TO STDOUT WITH CSV HEADER" > /d/bs-worktrees/lt-measure/prints.csv
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart \
+  -c "COPY (SELECT DISTINCT ON (instrument, timestamp) instrument, timestamp, high, low, close
+      FROM public.minute_bars
+      WHERE timestamp >= '2026-06-01' AND timestamp < '2026-10-07 12:00:00+00'
+      ORDER BY instrument, timestamp, (source = 'history') DESC)
+      TO STDOUT WITH CSV HEADER" > /d/bs-worktrees/lt-measure/bars.csv
+```
+
+26,595 prints and 358,984 bars. No `(instrument, timestamp)` pair has two bars (359,098 rows and
+359,098 distinct pairs from 2026-06-01), so the `DISTINCT ON` dropped nothing.
+
+The run, in the worktree:
+
+```bash
+PYTHONPATH=src python scripts/large_trade_study_measure.py \
+  --prints /d/bs-worktrees/lt-measure/prints.csv --bars /d/bs-worktrees/lt-measure/bars.csv
+```
+
+Three things a reader of the numbers needs:
+
+- **The script was run twice, and the second run is the one below.** The first draft took a bar up
+  to one minute old as "a bar at the read time". That let a read at the daily close be scored across
+  the break, which M1 doesn't allow, so the script now needs a bar stamped at the read minute. The
+  change follows the rule written before the run and moved no verdict: the first run gave the same
+  selected cell, holdout z +0.52, and the same fallback.
+- **The last price is the close of the minute that starts at the read time**, as `forward_window`
+  defines its reference. The prints stop at the read time and the outcome starts from that close, so
+  no part of the outcome is inside the vote.
+- **3,738 read times fell where the market was closed**, because the grid runs from a contract's
+  first print to its last without a break for weekends or the daily halt. With the market open, 92
+  read times had no bar.
+
+### Rows
+
+7509 reads (ES 1948, GC 3247, NQ 2314) over 83 session dates, from 2026-06-15 to 2026-10-07; discovery 3731, holdout 3778.
+Dropped: another floor 112, dying contract 397, forward hour not covered 370, market closed, no bar 3738, market open, no bar 92.
+Drift (mean 60-minute change in points): ES discovery +0.211, ES holdout +0.365, GC discovery -0.360, GC holdout +0.013, NQ discovery -0.211, NQ holdout +2.237.
+
+### The nine cells, voting rows, discovery half (M4, M6)
+
+| min prints | lean share | n    | sessions | mean (T3) | wins  | z     | eligible |          |
+|------------|------------|------|----------|-----------|-------|-------|----------|----------|
+| 2          | 0.20       | 1239 | 36       | -0.054    | 48.9% | -1.15 | yes      |          |
+| 2          | 0.33       | 970  | 34       | -0.057    | 49.6% | -1.03 | yes      |          |
+| 2          | 0.50       | 721  | 34       | -0.092    | 49.0% | -1.53 | yes      |          |
+| 3          | 0.20       | 1167 | 36       | -0.060    | 48.2% | -1.32 | yes      |          |
+| 3          | 0.33       | 863  | 34       | -0.039    | 49.9% | -0.66 | yes      |          |
+| 3          | 0.50       | 579  | 34       | -0.102    | 48.7% | -1.43 | yes      |          |
+| 5          | 0.20       | 973  | 36       | -0.061    | 47.8% | -1.30 | yes      |          |
+| 5          | 0.33       | 653  | 34       | -0.038    | 49.8% | -0.57 | yes      | selected |
+| 5          | 0.50       | 433  | 33       | -0.090    | 48.7% | -1.00 | yes      |          |
+
+Every cell has a mean below zero in the discovery half. The rule selects the highest z, which here
+is the least negative.
+
+### The holdout (M6, M7)
+
+| min prints | lean share | n   | sessions | mean (T3) | wins  | z     | verdict |
+|------------|------------|-----|----------|-----------|-------|-------|---------|
+| 5          | 0.33       | 699 | 34       | +0.039    | 49.1% | +0.54 | no edge |
+
+The vote has no measured edge. The defaults are the pair named beforehand, 3 and 0.33.
+
+### The other horizons for 5 and 0.33, reported only (M3)
+
+| half      | horizon | n   | mean (T3, no drift) | wins  |
+|-----------|---------|-----|---------------------|-------|
+| discovery | 15 min  | 652 | -0.039              | 44.9% |
+| discovery | 30 min  | 652 | -0.046              | 47.1% |
+| holdout   | 15 min  | 699 | +0.001              | 50.2% |
+| holdout   | 30 min  | 699 | +0.022              | 48.8% |
+
+### The profit gate for 5 and 0.33 (M8)
+
+| half      | arm                    | n   | sessions | mean (T3) | wins  | z     |
+|-----------|------------------------|-----|----------|-----------|-------|-------|
+| discovery | in profit, votes       | 653 | 34       | -0.038    | 49.8% | -0.57 |
+| discovery | out of profit, no vote | 672 | 36       | +0.111    | 54.5% | +1.62 |
+| holdout   | in profit, votes       | 699 | 34       | +0.039    | 49.1% | +0.54 |
+| holdout   | out of profit, no vote | 686 | 35       | +0.065    | 55.1% | +1.33 |
+
+The leans that don't vote, because their side is out of profit, scored above the leans that do in
+both halves. Neither half reaches 1.65, the arm was reported and not tested, and the gate isn't
+changed on it. It is a candidate for a discovery round of its own: the question is whether a lean
+whose side is under water is the better read, which is close to what ABSORBED claimed.
+
+### Timing for 5 and 0.33, voting rows of both halves (M9)
+
+| cell        | n   | sessions | mean (T3) | wins  | z     | t     | bar  | reading |
+|-------------|-----|----------|-----------|-------|-------|-------|------|---------|
+| overnight   | 881 | 62       | +0.033    | 51.6% | +0.58 | +0.57 | 2.66 | no      |
+| cash_open   | 64  | 39       | +0.344    | 53.1% | +1.22 | +1.21 | 2.71 | no      |
+| midday      | 295 | 61       | -0.073    | 47.1% | -0.66 | -0.65 | 2.66 | no      |
+| cash_close  | 50  | 32       | -0.434    | 26.0% | -2.01 | -1.98 | 2.74 | no      |
+| after_close | 62  | 36       | -0.095    | 43.5% | -1.25 | -1.24 | 2.72 | no      |
+| Mon         | 256 | 12       | +0.162    | 55.1% | +1.31 | +1.26 | 3.11 | no      |
+| Tue         | 283 | 15       | +0.015    | 50.5% | +0.19 | +0.18 | 2.98 | no      |
+| Wed         | 291 | 14       | -0.106    | 45.7% | -1.15 | -1.11 | 3.01 | no      |
+| Thu         | 233 | 14       | -0.059    | 43.3% | -0.60 | -0.58 | 3.01 | no      |
+| Fri         | 289 | 13       | +0.003    | 51.9% | +0.03 | +0.03 | 3.05 | no      |
+
+No bucket and no weekday passes its bar.
+
+Slot test, the 46 half hours as one question: p = 0.0127 over 1352 rows. It passes, so the slots
+with at least 20 rows are read. A slot is counted in half hours from 18:00 on the exchange clock.
+Slot 46 holds one row, a bar stamped inside the daily halt.
+
+| slot | n  | sessions | mean (T3) | wins  | z     | reading    |
+|------|----|----------|-----------|-------|-------|------------|
+| 0    | 14 | -        | -         | -     | -     | not tested |
+| 1    | 16 | -        | -         | -     | -     | not tested |
+| 2    | 18 | -        | -         | -     | -     | not tested |
+| 3    | 13 | -        | -         | -     | -     | not tested |
+| 4    | 12 | -        | -         | -     | -     | not tested |
+| 5    | 19 | -        | -         | -     | -     | not tested |
+| 6    | 15 | -        | -         | -     | -     | not tested |
+| 7    | 21 | 18       | -0.144    | 42.9% | -0.64 | read       |
+| 8    | 21 | 18       | +0.293    | 61.9% | +1.13 | read       |
+| 9    | 27 | 23       | +0.388    | 70.4% | +2.11 | read       |
+| 10   | 30 | 24       | +0.160    | 53.3% | +1.21 | read       |
+| 11   | 29 | 22       | +0.003    | 51.7% | +0.02 | read       |
+| 12   | 29 | 23       | -0.064    | 48.3% | -0.42 | read       |
+| 13   | 27 | 23       | +0.211    | 70.4% | +1.04 | read       |
+| 14   | 25 | 23       | -0.015    | 44.0% | -0.07 | read       |
+| 15   | 35 | 30       | +0.245    | 65.7% | +1.33 | read       |
+| 16   | 27 | 20       | +0.117    | 51.9% | +0.95 | read       |
+| 17   | 32 | 25       | +0.054    | 56.2% | +0.34 | read       |
+| 18   | 35 | 27       | +0.103    | 51.4% | +0.50 | read       |
+| 19   | 29 | 25       | +0.185    | 65.5% | +0.98 | read       |
+| 20   | 38 | 32       | +0.264    | 50.0% | +0.76 | read       |
+| 21   | 39 | 33       | -0.048    | 43.6% | -0.30 | read       |
+| 22   | 49 | 33       | -0.084    | 53.1% | -0.59 | read       |
+| 23   | 33 | 27       | -0.087    | 45.5% | -0.59 | read       |
+| 24   | 33 | 30       | -0.051    | 45.5% | -0.42 | read       |
+| 25   | 37 | 34       | -0.090    | 54.1% | -0.57 | read       |
+| 26   | 31 | 25       | +0.090    | 58.1% | +0.52 | read       |
+| 27   | 35 | 28       | +0.095    | 45.7% | +0.46 | read       |
+| 28   | 39 | 29       | +0.491    | 48.7% | +1.23 | read       |
+| 29   | 36 | 26       | +0.283    | 58.3% | +1.07 | read       |
+| 30   | 37 | 34       | -0.815    | 37.8% | -2.34 | read       |
+| 31   | 39 | 30       | +0.170    | 51.3% | +0.40 | read       |
+| 32   | 25 | 22       | +0.615    | 56.0% | +1.88 | read       |
+| 33   | 41 | 30       | -0.615    | 36.6% | -1.74 | read       |
+| 34   | 36 | 26       | -0.483    | 38.9% | -1.37 | read       |
+| 35   | 37 | 31       | +0.034    | 56.8% | +0.13 | read       |
+| 36   | 27 | 22       | +0.106    | 59.3% | +0.48 | read       |
+| 37   | 37 | 29       | -0.039    | 54.1% | -0.23 | read       |
+| 38   | 25 | 23       | +0.132    | 44.0% | +0.74 | read       |
+| 39   | 36 | 30       | -0.002    | 44.4% | -0.01 | read       |
+| 40   | 32 | 28       | +0.508    | 56.2% | +1.99 | read       |
+| 41   | 24 | 22       | -0.040    | 33.3% | -0.12 | read       |
+| 42   | 23 | 21       | -0.647    | 26.1% | -2.10 | read       |
+| 43   | 27 | 24       | -0.253    | 25.9% | -0.92 | read       |
+| 44   | 25 | 23       | +0.052    | 56.0% | +0.36 | read       |
+| 45   | 36 | 29       | -0.194    | 36.1% | -2.35 | read       |
+| 46   | 1  | -        | -         | -     | -     | not tested |
+
+The slot test says the time of day changes how the vote does, and it doesn't say which slot. Five
+of the 39 slots read have a z beyond 1.96 either way (9 and 40 above; 30, 42 and 45 below), where
+chance alone gives about two. Each is a candidate that needs its own holdout, and none of them
+changes the vote here.
+
+Per-session mean in date order: +0.51 +0.54 +0.33 -0.32 -0.79 -1.36 +0.17 -0.69 -1.13 -2.61 -0.17 +0.45 +0.31 -0.08 -0.06 +0.17 -0.02 -0.42 +0.76 +1.54 -1.36 -0.36 -0.30 +0.11 -0.04 +0.08 -0.29 -0.06 +0.14 -0.30 -0.23 -0.06 +0.07 -0.19 +0.25 +0.36 -0.03 +0.24 -0.34 -0.00 -0.82 -0.59 +0.38 -0.12 -0.12 +0.32 -0.34 -0.76 -0.06 +0.11 +0.36 +0.00 +0.39 -0.69 +1.59 +0.53 +0.01 -0.00 -0.70 +0.36 +0.65 -0.14 -0.37 +0.00 -0.45 +0.27 -0.05 +0.18.
+Runs test on its sign: 37 runs against 34.5 expected, z = +0.61. Wins and losses don't cluster
+across sessions.
+
+### Comparisons (M10)
+
+24 comparisons. At 0.05 each, about 1.2 of them pass by chance alone. One passed, the slot test.
+
 ## Open
 
-- **Premise 18.** Whether the lean predicts forward price. Step S6 closes it. The diagnosis of
-  2026-09-20 found no mechanical dimension better than a coin on the side at 60 minutes, so the
-  likelier result is the fallback pair of M7 and a vote with no measured edge.
+- **Premise 18 is answered: the lean doesn't predict the next hour.** See "The measurement's
+  result". The vote ships with no measured edge, which is what rule M7 set down before the run,
+  and it adds a voice at weight 1.0 to the fusion. Whether it should vote at all on that result is
+  the operator's, and it is put to them with the deploy.
 - **For the operator, after the work:** the wording of the four evidence sentences and of the
   one-line read (text a trader reads); a long LARGE-PRINTS card with a row per window; and the
   deploy.
