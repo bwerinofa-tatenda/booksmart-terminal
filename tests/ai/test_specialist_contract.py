@@ -23,7 +23,7 @@ _SAMPLE: dict[str, tuple[str, str, str]] = {
     "svi": ("LONG", "TRENDING_LONG", "STRENGTHENING"),
     "cumulative_delta": ("LONG", "TRENDING", "STRENGTHENING"),
     "liquidity": ("SHORT", "ABSORPTION_WALL", "REVERSED"),
-    "large_trades": ("LONG", "CONTINUATION", "STRENGTHENING"),
+    "large_trades": ("LONG", "ONE_SIDED", "STRENGTHENING"),
     "options": ("NEUTRAL", "REVERSAL", "FADING"),
     "candles": ("NEUTRAL", "CORRECTION_AGAINST_BUYERS", "STABLE"),
 }
@@ -186,17 +186,17 @@ def test_unknown_key_raises():
 
 
 def test_mismatched_specialist_label_is_rejected():
-    # A large_trades response (SPECIALIST: large_trades) with a STATE that is
+    # A liquidity response (SPECIALIST: liquidity) with a STATE that is
     # ALSO legal for options (CONTINUATION) must NOT be accepted as an options
-    # finding — the emitted label names large_trades, not options.
-    lt_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="large_trades")
-    # CONTINUATION is in BOTH options and large_trades enums (the overlap that
-    # made the identity collision possible).
+    # finding — the emitted label names liquidity, not options.
+    liq_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="liquidity")
+    # CONTINUATION is in BOTH options and liquidity enums (the overlap that
+    # makes the identity collision possible).
     assert "CONTINUATION" in STATE_ENUMS["options"]
-    assert "CONTINUATION" in STATE_ENUMS["large_trades"]
-    # Routed to options ⇒ rejected (label mismatch); routed to large_trades ⇒ ok.
-    assert parse_finding("options", lt_response) is None
-    assert parse_finding("large_trades", lt_response) is not None
+    assert "CONTINUATION" in STATE_ENUMS["liquidity"]
+    # Routed to options ⇒ rejected (label mismatch); routed to liquidity ⇒ ok.
+    assert parse_finding("options", liq_response) is None
+    assert parse_finding("liquidity", liq_response) is not None
 
 
 def test_absent_specialist_label_is_tolerated():

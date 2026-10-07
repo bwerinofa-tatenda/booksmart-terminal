@@ -25,6 +25,7 @@ from ..core.models import (
 )
 from ..core.types import Side, TradeEvent
 from ..indicators.large_trades import LargeTradeAlert
+from ..indicators.large_trades.study import RETENTION as PRINT_RETENTION
 from ..killzones.scheduler import _is_dst_active
 from ..options.feeds.config import parse_option_symbol, resolve_option_expiry_datetime
 from ..options.uoa.types import OptionSide, OptionTrade, TradeSide
@@ -174,7 +175,7 @@ class ReplaySeeder:
                     )
                 await self._run_suite(
                     "large_trades",
-                    self._seed_large_trades(instrument),
+                    self._seed_large_trades(now_utc, instrument),
                     default=0,
                     failed=failed_suites,
                 )
@@ -437,11 +438,22 @@ class ReplaySeeder:
         )
         return buckets
 
-    async def _seed_large_trades(self, instrument: str) -> int:
+    async def _seed_large_trades(self, now: datetime, instrument: str) -> int:
         tracker = getattr(self._bundle, "large_trades", None)
         if tracker is None:
             logger.info("seed.large_trades_skipped: dependency unavailable")
             return 0
+
+        def to_alert(row: LargeTradeAlertModel) -> LargeTradeAlert:
+            return LargeTradeAlert(
+                instrument=row.instrument,
+                alert_timestamp=_coerce_utc(row.ts),
+                threshold_contracts=int(row.threshold_contracts or 0),
+                trade_volume=int(row.trade_volume or 0),
+                side=_trade_side_from_db(row.side),
+                price=float(row.price),
+                trade_id=str(row.trade_id),
+            )
 
         async with self._session_factory() as session:
             result = await session.execute(
@@ -451,21 +463,23 @@ class ReplaySeeder:
                 .limit(10)
             )
             rows = list(result.scalars().all())
-
-        alerts = [
-            LargeTradeAlert(
-                instrument=row.instrument,
-                alert_timestamp=_coerce_utc(row.ts),
-                threshold_contracts=int(row.threshold_contracts or 0),
-                trade_volume=int(row.trade_volume or 0),
-                side=_trade_side_from_db(row.side),
-                price=float(row.price),
-                trade_id=str(row.trade_id),
+            result = await session.execute(
+                select(LargeTradeAlertModel)
+                .where(LargeTradeAlertModel.instrument == instrument)
+                .where(LargeTradeAlertModel.ts > now - PRINT_RETENTION)
+                .order_by(LargeTradeAlertModel.ts)
             )
-            for row in reversed(rows)
-        ]
+            day_rows = list(result.scalars().all())
+
+        alerts = [to_alert(row) for row in reversed(rows)]
         tracker.seed_recent_alerts(alerts)
-        logger.info("seed.large_trades_restored instrument=%s alerts=%d", instrument, len(alerts))
+        tracker.seed_prints([to_alert(row) for row in day_rows])
+        logger.info(
+            "seed.large_trades_restored instrument=%s alerts=%d prints=%d",
+            instrument,
+            len(alerts),
+            len(day_rows),
+        )
         return len(alerts)
 
     async def _seed_clusterer(self, now: datetime, instrument: str) -> int:

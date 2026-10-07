@@ -8510,3 +8510,63 @@ reading it as an edge. It isn't the question the test fixed in advance. The even
 aren't independent, there are 12 sessions, and the S&P and the Nasdaq move together, so three
 products are fewer than three samples. And the test had no split by time of day. It is a candidate
 for a study with its own held-out days, and 8.71's failed auction is the nearest thing measured.
+
+## 8.77 The net side of the recent large prints doesn't say where price goes in the next hour, and the leans whose side is losing did no worse than the ones whose side is winning
+
+**Manual:** trader. **Evidence:** as marked. **Source:**
+`tasks/large-trades-study-2026-10-07.md`, "The measurement's result"; the script is
+`scripts/large_trade_study_measure.py`. **Date:** 2026-10-07.
+
+What was tested. Every half hour, for each contract, the large prints of the last 24 hours were
+read in four windows: 30 minutes, 1 hour, 4 hours, and the session. The first window with enough
+prints decides. If every print in it is on one side, or the net volume is a large enough share of
+the total, the read leans to that side. The lean counts as a vote only when that side is in profit:
+the last price at or above the average price of the large buys, or at or below the average price of
+the large sells. Each vote was then followed for 60 minutes. The outcome is the price change on the
+vote's side, less what the product drifted on average over the same half of the days, in units of
+the product's distance (6.1 points on gold, 5.375 on the S&P, 20 on the Nasdaq). "Enough prints" was
+tried at 2, 3, and 5, and "a large enough share" at 0.20, 0.33, and 0.50. The nine pairs were scored
+on alternate session dates, one pair was chosen there, and it was tested once on the other dates.
+The rules were written before any price was read.
+
+*measured*, 2026-10-07, on the stored prints of 2026-06-15 to 2026-10-07 at each product's current
+floor (25 contracts on the S&P, 15 on the Nasdaq, 20 on gold): 7,509 read times over 83 session
+dates, the three products pooled.
+
+| Half | Votes | Sessions | Mean outcome | Wins | z |
+| --- | --- | --- | --- | --- | --- |
+| Chosen on (5 prints, 0.33) | 653 | 34 | -0.038 | 49.8% | -0.57 |
+| Tested on | 699 | 34 | +0.039 | 49.1% | +0.54 |
+
+On the dates the pair was chosen from, all nine pairs had a mean below zero, between -0.038 and
+-0.102. The pair with the least negative z was the one carried forward, and on the other dates it is
+indistinguishable from zero. At 15 and 30 minutes the picture is the same. So a lean in the large
+prints, read this way, is not a direction for the next hour.
+
+*measured*, the same run, reported beside the vote and not used to choose anything: the leans that
+did not vote because their side was out of profit.
+
+| Half | Leans out of profit | Sessions | Mean outcome | Wins | z |
+| --- | --- | --- | --- | --- | --- |
+| Chosen on | 672 | 36 | +0.111 | 54.5% | +1.62 |
+| Tested on | 686 | 35 | +0.065 | 55.1% | +1.33 |
+
+Price went the way of the large prints slightly more often when those prints were under water than
+when they were in profit, in both halves. Neither half reaches the bar of 1.65.
+
+*measured*, by time, on the votes of both halves. No part of the day (overnight, the first cash
+hour, midday, the last cash hour, after the close) and no weekday passes its bar. The last cash hour
+is the weakest: 13 wins in 50, a mean of -0.434. The 46 half hours of the day, tested as one
+question by shuffling outcomes inside each session date, give p = 0.013, so the time of day does
+change how the vote does. Five of the 39 half hours with at least 20 votes stand beyond a z of
+1.96, two above and three below, where chance gives about two. Across sessions the sign of the
+daily mean changes as often as a coin's would (37 runs against 34.5 expected).
+
+*not measured and it matters*: whether a lean whose side is losing is a read of its own. It is the
+nearest thing here to an absorbed order: large aggression that price has not paid. It was not the
+question fixed in advance, 55% on about 680 leans a half is small, and leans inside one session
+overlap, since each reads up to a day of the same prints. It needs its own held-out days.
+
+*not measured and it matters*: which half hours are different. The test says the day isn't flat. It
+doesn't say which slot is the cause, and a slot picked from this table is picked on noise until
+other days confirm it.

@@ -357,7 +357,14 @@ async def _insert_coverage_row(
         )
 
 
-async def _insert_large_trade_alert(session_factory) -> None:
+async def _insert_large_trade_alert(
+    session_factory,
+    *,
+    ts: datetime = NOW - timedelta(minutes=3),
+    instrument: str = INSTRUMENT,
+    side: str = "BUY",
+    trade_id: str = "lt-1",
+) -> None:
     async with session_factory() as session:
         await session.execute(
             text(
@@ -369,13 +376,13 @@ async def _insert_large_trade_alert(session_factory) -> None:
                 """
             ),
             {
-                "ts": NOW - timedelta(minutes=3),
-                "instrument": INSTRUMENT,
+                "ts": ts,
+                "instrument": instrument,
                 "threshold_contracts": 100,
                 "trade_volume": 140,
-                "side": "BUY",
+                "side": side,
                 "price": 2300.4,
-                "trade_id": "lt-1",
+                "trade_id": trade_id,
             },
         )
 
@@ -1111,6 +1118,71 @@ async def test_reseed_svi_touches_only_svi_so_live_indicators_do_not_double_coun
         assert bundle.volume_profile.get_state(INSTRUMENT) == vp_before
         assert len(bundle.absorption._volume_history) == absorption_before
         assert len(bundle.large_trades.get_state(now=NOW)["recent_alerts"]) == alerts_before
+    finally:
+        await engine.dispose()
+
+
+async def test_the_seed_restores_the_day_of_large_prints_and_not_only_the_last_ten():
+    engine, session_factory = await _make_session_factory()
+    try:
+        for i in range(12):
+            await _insert_large_trade_alert(
+                session_factory,
+                ts=NOW - timedelta(minutes=10 + 20 * i),
+                trade_id=f"lt-{i}",
+            )
+        await _insert_large_trade_alert(
+            session_factory,
+            ts=NOW - timedelta(hours=25),
+            side="SELL",
+            trade_id="lt-yesterday",
+        )
+        await _insert_large_trade_alert(
+            session_factory,
+            ts=NOW - timedelta(minutes=30),
+            instrument="GCQ6",
+            side="SELL",
+            trade_id="lt-other-contract",
+        )
+
+        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        state = bundle.large_trades.get_state(now=NOW)
+        four_hours = next(row for row in state["study"]["windows"] if row["name"] == "4h")
+        assert (four_hours["buy_count"], four_hours["sell_count"]) == (12, 0)
+        assert state["study"]["seconds_since_sell"] is None
+        assert len(state["recent_alerts"]) == 10
+    finally:
+        await engine.dispose()
+
+
+async def test_the_seed_leaves_a_print_older_than_a_day_in_the_database():
+    engine, session_factory = await _make_session_factory()
+    try:
+        await _insert_large_trade_alert(
+            session_factory,
+            ts=NOW - timedelta(hours=25),
+            side="SELL",
+            trade_id="lt-yesterday",
+        )
+        bundle, _fake_writer, _fake_bot = _build_bundle(EventBus())
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        an_hour_after_it = bundle.large_trades.get_state(now=NOW - timedelta(hours=24))
+        assert an_hour_after_it["study"]["last_print"] is None, "the seed held a day-old print"
     finally:
         await engine.dispose()
 

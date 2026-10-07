@@ -8,8 +8,10 @@ from typing import Any
 from booksmart.core.active_instrument import contract_symbol
 from booksmart.core.types import Side, SignalHorizon, TradeEvent
 from booksmart.indicators.concentration import ConcentrationConfig, MetaOrderClusterer
+from booksmart.indicators.liquidity.session_references import day_bounds, trading_day
 
 from .config import LargeTradeConfig
+from .study import RETENTION, build_study
 from .types import LargeTradeAlert, LargeTradeFollowThroughAlert
 
 
@@ -51,6 +53,8 @@ class LargeTradeTracker:
             price_anchor="last", close_on_opposite=False
         )
         self._recent_alerts: deque[LargeTradeAlert] = deque(maxlen=self.config.recent_alert_limit)
+        # Bounded by age and kept across reset_session(): the study's windows span resets.
+        self._prints: deque[LargeTradeAlert] = deque()
         self._recent_followthroughs: deque[LargeTradeFollowThroughAlert] = deque(
             maxlen=self.config.recent_alert_limit
         )
@@ -87,6 +91,8 @@ class LargeTradeTracker:
             followthrough_5m_threshold=self.config.followthrough_5m_threshold,
             followthrough_1m_window_seconds=self.config.followthrough_1m_window_seconds,
             followthrough_5m_window_seconds=self.config.followthrough_5m_window_seconds,
+            study_min_prints=self.config.study_min_prints,
+            study_lean_share=self.config.study_lean_share,
         )
         self._recent_alerts = deque(self._recent_alerts, maxlen=self.config.recent_alert_limit)
         self._recent_followthroughs = deque(
@@ -98,6 +104,12 @@ class LargeTradeTracker:
     def seed_recent_alerts(self, alerts: list[LargeTradeAlert]) -> None:
         for alert in alerts:
             self._recent_alerts.append(alert)
+
+    def seed_prints(self, prints: list[LargeTradeAlert]) -> None:
+        """Restore stored prints, oldest first, that predate the ones already held."""
+        first_held = self._prints[0].alert_timestamp if self._prints else None
+        older = [p for p in prints if first_held is None or p.alert_timestamp < first_held]
+        self._prints.extendleft(reversed(older))
 
     def on_trade(self, trade: TradeEvent) -> LargeTradeAlert | None:
         self._trades_seen += 1
@@ -132,6 +144,9 @@ class LargeTradeTracker:
                 meta_order_concentration=self._clusterer.concentration(trade.side),
             )
             self._recent_alerts.append(alert)
+            self._prints.append(alert)
+            while self._prints[0].alert_timestamp <= alert.alert_timestamp - RETENTION:
+                self._prints.popleft()
             self._alerts_fired += 1
             self._ensure_followthrough_windows(alert)
 
@@ -168,6 +183,14 @@ class LargeTradeTracker:
             if contract_symbol(last_seen_trade.instrument) != want:
                 last_seen_trade = None
 
+        prints = [
+            p
+            for p in self._prints
+            if p.alert_timestamp > reference_time - RETENTION
+            and p.trade_volume >= self.config.threshold_contracts
+            and (want is None or contract_symbol(p.instrument) == want)
+        ]
+
         return {
             "threshold_contracts": self.config.threshold_contracts,
             "trades_seen": self._trades_seen,
@@ -189,6 +212,16 @@ class LargeTradeTracker:
                 for alert in self._recent_followthroughs
                 if want is None or contract_symbol(alert.instrument) == want
             ],
+            "study": build_study(
+                prints,
+                now=reference_time,
+                session_start=day_bounds(trading_day(reference_time))[0],
+                last_price=last_seen_trade.price if last_seen_trade else None,
+                floor=self.config.threshold_contracts,
+                min_prints=self.config.study_min_prints,
+                lean_share=self.config.study_lean_share,
+                burst_gap_seconds=self._concentration_config.burst_timeout_seconds,
+            ),
         }
 
     def _expire_followthroughs(self, now: datetime) -> None:

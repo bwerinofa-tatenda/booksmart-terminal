@@ -100,21 +100,17 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("liquidity", "TWO_SIDED"): (
         "The book is two-sided: balanced stacking, with no tested wall or absorption event."
     ),
-    ("large_trades", "CONTINUATION"): (
-        "Large prints are showing follow-through; bias reads {bias} and is {traj}."
+    ("large_trades", "QUIET"): (
+        "No large prints in the study's windows, so this dimension carries no directional signal."
     ),
-    ("large_trades", "ABSORBED"): (
-        "Large prints surfaced but failed to follow through, so the aggression was absorbed."
+    ("large_trades", "ONE_SIDED"): (
+        "Every large print in the deciding window is on one side; the vote reads {bias}."
     ),
-    ("large_trades", "CLIMAX"): (
-        "Large-print activity has spiked to a climax, carrying exhaustion risk; "
-        "bias reads {bias}."
+    ("large_trades", "LEANING"): (
+        "Large prints lean to one side by net volume; the vote reads {bias}."
     ),
-    ("large_trades", "TWO_SIDED"): (
-        "Large prints are two-sided, with no net follow-through either way."
-    ),
-    ("large_trades", "NEUTRAL"): (
-        "No qualifying large prints, so this dimension carries no directional signal."
+    ("large_trades", "BALANCED"): (
+        "Large prints are on both sides, with no net lean either way."
     ),
     # options: deliberately NOT phrased as a gamma sign. This STATE enum is the
     # CONTINUATION/REVERSAL/BALANCE triple and does not carry one; live samples
@@ -468,7 +464,6 @@ def synthesize_directive(
     # No `options` local: alone among the five dimensions it reaches synthesis
     # PRE-DERIVED as `inputs.options_regime`, which is what the archetype-D gate
     # and R5 read, so `findings["options"]` carries nothing the rules need.
-    large = findings.get("large_trades")
 
     price = inputs.price
     vah = inputs.vah
@@ -492,8 +487,6 @@ def synthesize_directive(
     if _fstate(svi) == "ABSORBING":
         rev_count += 1
     if _fstate(delta) == "DIVERGENT":
-        rev_count += 1
-    if _fstate(large) in {"ABSORBED", "CLIMAX"}:
         rev_count += 1
     if _fstate(liq) == "ABSORPTION_WALL":
         rev_count += 1
@@ -661,7 +654,6 @@ def synthesize_directive(
             s.age_seconds is not None and s.age_seconds <= 600
             for s in sweep_events
         )
-        and _fstate(large) in {"NEUTRAL", "TWO_SIDED", "ABSORBED", None}
         and _fstate(liq) == "BREAKOUT"
     )
 
@@ -842,7 +834,6 @@ def synthesize_directive(
     # ── squeeze_watch (§1.7). ────────────────────────────────────────────────
     squeeze_watch = _squeeze_watch(
         pt=pt,
-        large_state=_fstate(large),
         svi_state=_fstate(svi),
         carry=carry,
     )
@@ -1032,18 +1023,16 @@ def _alt2_activation(
 def _squeeze_watch(
     *,
     pt: str | None,
-    large_state: str | None,
     svi_state: str | None,
     carry: SqueezeCarry | None,
 ) -> str:
     """§1.7 — arm / supersede / carry / NONE.
 
-    Arm LONG when prior trend is down AND (large ABSORBED/CLIMAX OR svi ABSORBING);
-    SHORT mirror. A new arm supersedes the opposite carry; else carry the incoming
+    Arm LONG when prior trend is down AND svi is ABSORBING; SHORT mirror. A new arm supersedes the opposite carry; else carry the incoming
     value forward unchanged (re-state — an omitted squeeze_watch silently disarms);
     NONE when nothing is armed and no carry.
     """
-    exhaustion = large_state in {"ABSORBED", "CLIMAX"} or svi_state == "ABSORBING"
+    exhaustion = svi_state == "ABSORBING"
     if pt in _TREND_DOWN and exhaustion:
         return "LONG"
     if pt in _TREND_UP and exhaustion:

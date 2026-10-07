@@ -29,6 +29,7 @@ from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 from booksmart.core.types import HedgingDirection, HedgingRegime
 from booksmart.indicators.candles.model import lean_of
 from booksmart.indicators.delta.reward import axis_r_verdict
+from booksmart.indicators.large_trades.study import SESSION, StudyRead, read_study
 from booksmart.options.engine import OptionsEngine
 
 __all__ = [
@@ -57,11 +58,7 @@ _DEFER_LINE: dict[str, str] = {
     "unmapped_hedging_direction": "Hedging pressure returned an unmapped direction.",
     "wall_geometry_unavailable": "Both walls are not located, so wall gravity is unmeasured.",
     "wall_gravity_unavailable": "Hedging pressure carries no wall gravity.",
-    "alert_fields_missing": "The latest large print carries no usable side or price.",
-    "absorption_at_levels_absent": "A large print is live with nothing to judge it against.",
-    "absorption_level_unmatched": "The latest large print sits at no tracked book level.",
-    "broken_without_followthrough": "The print broke its level but no follow-through fired.",
-    "absorption_outcome_unknown": "The book verdict at the print's level is unreliable.",
+    "study_missing": "The large-print tracker returned no study of its windows.",
     "candles_stale": "The candle read is older than two hours, so it is not used this cycle.",
     "candles_incomplete": (
         "The candle read is missing a closed 4h or 30m candle, so it names no relation "
@@ -789,60 +786,110 @@ def classify_options(
 
 
 # ── large_trades ─────────────────────────────────────────────────────────────
-# A print alone is a FOOTPRINT, adjudicated against ``absorption_at_levels``. No
-# CLIMAX, the precedence, the DEFER/NEUTRAL split: docs/mech-dimension-feasibility.md 6.
+# The read of the windowed study (``indicators/large_trades/study.py``). The vote
+# is the lean's side, cast only at the print floor and while that side is in profit.
 
 _SIDE_BIAS = {"BUY": "LONG", "SELL": "SHORT"}
-# ABSORBED inverts: the print drove into a level that HELD, so the aggressor is
-# the LOSING side (``large_trades.md:79-81``).
-_ABSORBED_BIAS = {"BUY": "SHORT", "SELL": "LONG"}
-# The level role that OPPOSES an aggressor — a buyer is opposed by resistance, a
-# seller by support. Both outcome states require it: a BUY print "absorbed" by a
-# support level below it was never contested by that level.
-_OPPOSING_ROLE = {"BUY": "RESISTANCE", "SELL": "SUPPORT"}
+_SIDE_GROUP = {"BUY": "buyers", "SELL": "sellers"}
+_OTHER_SIDE = {"BUY": "SELL", "SELL": "BUY"}
+_WINDOW_PHRASE = {
+    "30m": "the last 30 minutes",
+    "1h": "the last hour",
+    "4h": "the last 4 hours",
+    SESSION: "this session",
+}
+_CHANGE_CLAUSE = {
+    "BUILDING": "The net is larger than in the window before.",
+    "FADING": "The net is smaller than in the window before.",
+    "FLIPPED": "The net was on the other side in the window before.",
+}
 
 
-def _alert_ts(entry: dict) -> str:
-    """Sort key for ``recent_alerts`` (``alert_timestamp``, ISO-8601)."""
-    ts = entry.get("alert_timestamp")
-    return ts if isinstance(ts, str) else ""
+def _ago(seconds: float) -> str:
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "under a minute ago"
+    if minutes < 120:
+        return f"{minutes} minute{'' if minutes == 1 else 's'} ago"
+    return f"{round(seconds / 3600)} hours ago"
 
 
-def _followthrough_fired(alert: dict, followthroughs: list[dict]) -> bool:
-    """Whether a follow-through window fired for THIS print.
-
-    Joined on ``originating_trade_id`` (``tracker.py:297``), the tracker's own
-    back-reference to the alert's ``trade_id`` — an exact identity join, not a
-    time or side heuristic. ``trade_id`` defaults to ``""``
-    (``large_trades/types.py:17``), so a print without one can never match.
-    """
-    trade_id = alert.get("trade_id")
-    if not trade_id:
-        return False
-    return any(ft.get("originating_trade_id") == trade_id for ft in followthroughs)
+def _one_print(row: dict) -> str:
+    side = row["side"].lower()
+    return f"a {row['volume']}-lot {side} at {row['price']:.2f}, {_ago(row['age_seconds'])}"
 
 
-def _absorption_at_print(
-    alert: dict, at_levels: list[dict], key_levels: list[dict]
-) -> list[dict]:
-    """``absorption_at_levels`` rows describing the level this print drove into.
+def _prints(count: int, side: str) -> str:
+    return f"{count} large {side.lower()}{'' if count == 1 else 's'}"
 
-    Joined on price through the heatmap's OWN bucket geometry (``_same_level``,
-    shared with the ``liquidity`` classifier) or on an exact match against the
-    absorption event's own ``price_level``. No proximity tolerance is invented
-    here — the bucket IS the producer's tolerance.
-    """
-    price = alert.get("price")
-    if not isinstance(price, (int, float)):
-        return []
-    matched = []
-    for entry in at_levels:
-        zone = entry.get("level_price_zone")
-        if isinstance(zone, (int, float)) and _same_level(zone, price, key_levels):
-            matched.append(entry)
-        elif entry.get("price_level") == price:
-            matched.append(entry)
-    return matched
+
+def _study_head(read: StudyRead) -> str:
+    window = read.window
+    where = _WINDOW_PHRASE[window["name"]]
+    buys, sells = window["buy_count"], window["sell_count"]
+    if buys + sells == 1:
+        return f"The only large print in {where} is {_one_print(window['largest'])}."
+    opening = where[0].upper() + where[1:]
+    if read.state == "ONE_SIDED":
+        side = read.side.lower()
+        count, volume = window[f"{side}_count"], window[f"{side}_volume"]
+        other = _OTHER_SIDE[read.side].lower()
+        return f"{opening}: {_prints(count, side)} ({volume} contracts) and no large {other}s."
+    both = (
+        f"{_prints(buys, 'buy')} ({window['buy_volume']} contracts) against "
+        f"{_prints(sells, 'sell')} ({window['sell_volume']})"
+    )
+    if read.state == "LEANING":
+        net = abs(window["net_volume"])
+        return f"{opening}: {both}, net {net} to {_SIDE_GROUP[read.side]}."
+    return f"{opening}: {both}, no lean."
+
+
+def _study_gate(study: dict, read: StudyRead) -> str:
+    """Why the named side votes or doesn't: the print floor, then the side's position."""
+    if not read.enough:
+        return f"Under {study['min_prints']} prints, so no vote."
+    if read.in_profit is None:
+        return "No last price, so no vote."
+    group = _SIDE_GROUP[read.side].capitalize()
+    average = read.window[f"{read.side.lower()}_avg_price"]
+    position = f"(average {average:.2f}, last {study['last_price']:.2f})"
+    if read.in_profit:
+        return f"{group} are in profit {position}."
+    return f"{group} are underwater {position}, so no vote."
+
+
+def _study_context(study: dict, read: StudyRead) -> str | None:
+    """One further fact: the session against the lean, else the change, else the size."""
+    window = read.window
+    session = study["windows"][-1]
+    if read.side is not None and window["name"] != SESSION:
+        against = session["net_volume"] * (1 if read.side == "SELL" else -1)
+        if against > 0:
+            return f"This session's net is {against} to {_SIDE_GROUP[_OTHER_SIDE[read.side]]}."
+    if window["prior_net_volume"] and window["change"] in _CHANGE_CLAUSE:
+        return _CHANGE_CLAUSE[window["change"]]
+    largest = window["largest"]
+    if window["buy_count"] + window["sell_count"] > 1 and largest["floor_multiple"] >= 2:
+        return (
+            f"The largest is a {largest['volume']}-lot {largest['side'].lower()}, "
+            f"{largest['floor_multiple']:.1f} times the floor."
+        )
+    return None
+
+
+def _study_line(study: dict, read: StudyRead) -> str:
+    if read.window is None:
+        line = f"No large print ({study['floor']} lots or more) in the last 4 hours or this session."
+        last = study["last_print"]
+        return line if last is None else f"{line} The last one was {_one_print(last)}."
+    parts = [_study_head(read)]
+    if read.side is not None:
+        parts.append(_study_gate(study, read))
+    context = _study_context(study, read)
+    if context is not None:
+        parts.append(context)
+    return " ".join(parts)
 
 
 def classify_large_trades(
@@ -852,18 +899,13 @@ def classify_large_trades(
 ) -> Finding | None:
     """Mechanical ``large_trades`` Finding, or None when ``ctx["large_trades"]`` is absent.
 
-    STATE  — CONTINUATION / ABSORBED / TWO_SIDED / NEUTRAL, in that precedence
-             (see the module comment above). **CLIMAX is unreachable by design.**
-    bias   — the aggressor ``side`` of the driving print for CONTINUATION,
-             **INVERTED** for ABSORBED; NEUTRAL for TWO_SIDED and NEUTRAL.
-    level  — none. The contract emits no PRIMARY_LEVEL and the spec forbids this
-             dimension from locating one (``skills/specialists/large_trades.md:152-164``).
+    STATE is QUIET, ONE_SIDED, LEANING or BALANCED, read off the study's deciding
+    window. The bias is the vote: the side of a ONE_SIDED or LEANING read when the
+    window holds the print floor and that side is in profit at the last price,
+    else NEUTRAL. No level is published. A missing study is a degraded QUIET.
 
-    DEFER (degraded, STATE=NEUTRAL) when a live print exists but the input to adjudicate
-    it does not, each with its own ``failure_class``, since DEFER ALIASES NEUTRAL.
-
-    ``ladder`` and ``now`` are unused; kept for signature uniformity. The alert window
-    is already applied by the tracker (``tracker.py:154-159``).
+    ``ladder`` and ``now`` are unused; kept for signature uniformity. The study
+    carries its own read time.
     """
     if not isinstance(ctx, dict):
         return None
@@ -871,68 +913,17 @@ def classify_large_trades(
     if not isinstance(large, dict):
         return None
 
-    alerts = _dicts(large.get("recent_alerts"))
-    if not alerts:
-        # Nothing to adjudicate — the only genuine NEUTRAL measurement.
-        return _mech_finding(
-            "large_trades",
-            "NEUTRAL",
-            "NEUTRAL",
-            one_line="No large prints in the alert window.",
-        )
+    study = large.get("study")
+    if not isinstance(study, dict) or not isinstance(study.get("windows"), list):
+        return _defer("large_trades", "study_missing")
 
-    followthroughs = _dicts(large.get("recent_followthroughs"))
-    latest = max(alerts, key=_alert_ts)
-    side = latest.get("side")
-    if side not in _SIDE_BIAS or not isinstance(latest.get("price"), (int, float)):
-        return _defer("large_trades", "alert_fields_missing")
-
-    at_levels = _dicts(ctx.get("absorption_at_levels"))
-    key_levels = _dicts(ctx.get("heatmap_key_levels"))
-    opposing = [
-        entry
-        for entry in _absorption_at_print(latest, at_levels, key_levels)
-        if _role_upper(entry, "level_role") == _OPPOSING_ROLE[side]
-    ]
-    driving = max(opposing, key=_event_ts) if opposing else None
-    outcome = driving.get("level_outcome") if driving is not None else None
-
-    if outcome == "BROKEN" and _followthrough_fired(latest, followthroughs):
-        return _mech_finding(
-            "large_trades",
-            "CONTINUATION",
-            _SIDE_BIAS[side],
-            one_line="The largest print broke its level and follow-through fired.",
-        )
-    if outcome == "HELD":
-        return _mech_finding(
-            "large_trades",
-            "ABSORBED",
-            _ABSORBED_BIAS[side],
-            one_line="The largest print drove into an opposing level that held.",
-        )
-
-    sides = {a.get("side") for a in alerts}
-    if {"BUY", "SELL"} <= sides and not any(
-        _followthrough_fired(a, followthroughs) for a in alerts
-    ):
-        return _mech_finding(
-            "large_trades",
-            "TWO_SIDED",
-            "NEUTRAL",
-            one_line="Large prints on both sides with no follow-through.",
-        )
-
-    # A live print whose outcome could not be adjudicated. Never NEUTRAL.
-    if not at_levels:
-        return _defer("large_trades", "absorption_at_levels_absent")
-    if driving is None:
-        return _defer("large_trades", "absorption_level_unmatched")
-    if outcome == "BROKEN":
-        return _defer("large_trades", "broken_without_followthrough")
-    # The producer's own UNKNOWN ("the book verdict is unreliable",
-    # ``heatmap.py:515-518``), or a row with no verdict at all.
-    return _defer("large_trades", "absorption_outcome_unknown")
+    read = read_study(study)
+    return _mech_finding(
+        "large_trades",
+        read.state,
+        _SIDE_BIAS[read.side] if read.votes else "NEUTRAL",
+        one_line=_study_line(study, read),
+    )
 
 
 # candles: STATE is the reader's relation of the last closed 4h candle to the 30m one.
