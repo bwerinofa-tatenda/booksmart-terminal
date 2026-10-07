@@ -2,10 +2,11 @@
 
 STATUS: in progress. The desktop app is built, installed and running against the live terminal
 (S1 to S6, one check left to the operator in OPEN). The frontend half is committed with its gates
-green (F1 to F3); its review came back with no blocker and its fixes are decided (D-55 to D-64)
-and not yet written. Nothing is deployed: the live web app is unchanged until the frontend deploy
-in OPEN, and until then the app shows the terminal and raises only the tray's test notification.
-LAST UPDATED: 2026-10-07T13:14:35Z
+green (F1 to F3); its review came back with no blocker, the gaps it found in the tests are pinned,
+and its fixes are decided (D-55 to D-64) and not yet written. Nothing is deployed: the live web app
+is unchanged until the frontend deploy in OPEN, and until then the app shows the terminal and
+raises only the tray's test notification.
+LAST UPDATED: 2026-10-07T13:24:39Z
 DONE:
 - The Rust toolchain, the MSVC build tools and the Windows SDK are installed on D: (host only,
   nothing in the repo).
@@ -77,11 +78,19 @@ DONE:
   directory for the two-client check, signed itself in to the Windows Microsoft account and began
   syncing into that directory. It was killed and the directory deleted. The check ran on headless
   Chrome with sync off, and that profile is deleted too.
+- The review's test gaps m3 to m7, pinned in the commit that carries this line: six tests in
+  `NotifierEngine.test.ts` and `useNotifier.test.tsx` that pass on the code as it stands. Each was
+  shown to fail under the mutant the review names, one mutant at a time, and each mutant failed
+  that one test and no other: every news event counted as live on the first snapshot; the baseline
+  never marked as taken; the held answer keyed by frame without the product; a run that arrives
+  during a read asking for no second read; a product switched on later not restarting the engine;
+  the route check not anchored at its start. The source files are unchanged.
+  A test of a bias read must page as the server pages: `pageRange` asks for a second page, so a
+  fake that answers every request with one fixed list hands a row added mid-read to that same read.
 NEXT: the review fixes, in `frontend/src/features/notify/`, `frontend/src/store/notifications.ts`,
-`frontend/src/services/settingsSync.ts` and `frontend/src/types/settings.ts`, as three commits.
-(1) Tests that pass on the code as it stands and pin what the review found unpinned (m3 to m7),
-each shown to fail under the mutant the review names. (2) The red tests for D-55 to D-59 and D-64.
-(3) The code, with the `**AMENDED:**` line for D-55 inside the CONTRACT block and the `Dnnn` row
+`frontend/src/services/settingsSync.ts` and `frontend/src/types/settings.ts`, as two more commits.
+(1) The red tests for D-55 to D-59 and D-64, committed alone.
+(2) The code, with the `**AMENDED:**` line for D-55 inside the CONTRACT block and the `Dnnn` row
 allocated in `docs/work-inventory.md` just before it. Then the four frontend gates, then C1.
 The other session also commits under `frontend/src/features/notify/` (`81fd0863`, `b321c1a6`), so
 check `git status` and `git log` on a file there before editing it.

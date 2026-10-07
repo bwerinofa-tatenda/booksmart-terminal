@@ -160,6 +160,23 @@ describe('news alerts', () => {
     expect(sent).toEqual([]);
   });
 
+  it('keeps a print ten minutes old silent when the first snapshot already carries it', () => {
+    start();
+    ds.emit('gc', 'NEWS_STATE', news([cpi({ ts: nowS() - 600, actual: '0.4%' })]));
+    expect(sent).toEqual([]);
+  });
+
+  it('raises a print and a headline that a later snapshot is the first to carry', () => {
+    start({ kinds: { newsHeadline: true } });
+    ds.emit('gc', 'NEWS_STATE', news([]));
+    ds.emit(
+      'gc',
+      'NEWS_STATE',
+      news([cpi({ ts: nowS() - 600, actual: '0.4%' })], [{ key: 'h', title: 'Fed holds', ts: nowS() - 60 }]),
+    );
+    expect(titles()).toEqual(['USD CPI m/m: 0.4%', 'News']);
+  });
+
   it('raises a release when a known event gains its print, once across products', () => {
     start({}, ['gc', 'es']);
     ds.emit('gc', 'NEWS_STATE', news([cpi()]));
@@ -331,6 +348,36 @@ describe('bias alerts', () => {
     await flush();
     await nextRun(run(1), h4(11, 'LONG'), run(2, { permission: 'SHORT' }), h4(12, 'SHORT'));
     expect(titles()).toEqual(['GC 4H bias · Shorts only']);
+  });
+
+  it('holds the answer of each product apart', async () => {
+    const rows: Record<string, unknown[]> = { gc: [run(1)], es: [run(2, { permission: 'SHORT' })] };
+    ds.setHistoryReply('outlook_runs', () => ({ rows: rows[ds.requests.at(-1)?.product ?? 'gc'] }));
+    start({}, ['gc', 'es']);
+    await flush();
+    expect(sent).toEqual([]);
+
+    rows.es = [...rows.es, run(3, { permission: 'NONE' })];
+    ds.emit('es', 'OUTLOOK', outlook);
+    await flush();
+    rows.gc = [...rows.gc, run(4, { permission: 'SHORT' })];
+    ds.emit('gc', 'OUTLOOK', outlook);
+    await flush();
+    expect(titles()).toEqual(['ES 30m bias · Stand aside', 'GC 30m bias · Shorts only']);
+    expect(sent[1].body).toContain('Turned from Longs only');
+  });
+
+  it('reads again for a run that arrives while a read is in flight', async () => {
+    // Paged as the server pages: a request gets only the rows older than the cursor it sends.
+    let rows = [run(1)];
+    ds.setHistoryReply('outlook_runs', (params) => ({
+      rows: rows.filter((r) => r.generated_at < Number(params?.before)),
+    }));
+    start();
+    rows = [run(1), run(2, { permission: 'SHORT' })];
+    ds.emit('gc', 'OUTLOOK', outlook);
+    await flush();
+    expect(titles()).toEqual(['GC 30m bias · Shorts only']);
   });
 
   it.each(['session', 'day'])('raises nothing for a change on the %s frame', async (frame) => {

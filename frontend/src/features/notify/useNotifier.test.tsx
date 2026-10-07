@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router';
 import { useNotificationsStore, withNotificationDefaults } from '../../store/notifications';
 import { createFakeDataSource, renderShell, type FakeDataSource } from '../../test/shellHarness';
@@ -82,6 +82,36 @@ describe('the notifier in the shell', () => {
     expect(notify).toHaveBeenCalledTimes(1);
   });
 
+  it('takes a baseline for a product switched on later, and alerts on its next change', async () => {
+    const at = Math.floor(Date.now() / 1000) - 600;
+    const answer = (id: number, permission: string) => ({
+      id,
+      frame: '30m',
+      status: 'answered',
+      trigger: 'scheduled',
+      generated_at: at + id,
+      as_of: at,
+      close_at: at,
+      permission,
+      confidence: 'HIGH',
+      model: 'm',
+    });
+    // Paged as the server pages: a request gets only the rows older than the cursor it sends.
+    let rows = [answer(1, 'LONG')];
+    ds.setHistoryReply('outlook_runs', (params) => ({
+      rows: rows.filter((r) => r.generated_at < Number(params?.before)),
+    }));
+    mount({ enabled: true, products: { gc: true, es: false, nq: true } });
+    act(() => useNotificationsStore.getState().set({ products: { gc: true, es: true, nq: true } }));
+
+    rows = [answer(1, 'LONG'), answer(2, 'SHORT')];
+    act(() => {
+      ds.emit('es', 'OUTLOOK', { eventType: 'OUTLOOK', id: 2, frame: '30m', trigger: 'scheduled', status: 'answered' });
+    });
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(notify.mock.calls.map((c) => (c[0] as { title: string }).title)).toEqual(['ES 30m bias · Shorts only']);
+  });
+
   it('opens the page a clicked notification names', () => {
     mount({ enabled: true });
     expect(screen.getByTestId('path').textContent).toBe('/');
@@ -92,9 +122,17 @@ describe('the notifier in the shell', () => {
   it('opens nothing for a route that is not a product page', () => {
     mount({ enabled: true });
     open('/es/intel');
-    for (const junk of ['//evil.example/x', 'https://evil.example', '/es/intel/../x', '/es', '', null, 7]) {
-      open(junk);
-    }
+    const junk = [
+      '//evil.example/x',
+      'https://evil.example',
+      'https://evil.example/gc/intel',
+      '/es/intel/../x',
+      '/es',
+      '',
+      null,
+      7,
+    ];
+    for (const route of junk) open(route);
     expect(screen.getByTestId('path').textContent).toBe('/es/intel');
   });
 });
