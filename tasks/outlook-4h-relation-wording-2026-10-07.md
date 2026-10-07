@@ -1,10 +1,19 @@
 # The 4H frame's relation sentences name the wrong candles (D641, 2026-10-07)
 
-STATUS: in progress.
-LAST UPDATED: 2026-10-07T13:26:38Z
+STATUS: done and on `main`. Not deployed; it ships with the session and day frames (D640).
+LAST UPDATED: 2026-10-07T13:41:51Z
 DONE:
-- The ruling, in `tasks/operator-rulings.md` (2026-10-07), in the commit that carries this file.
-NEXT: write the red test and the corrected fixture line, commit them alone, then the code.
+- `12da992a` the ruling and this plan.
+- `c76168e3` red: six cases on synthetic bars and the corrected line of the `gc_4h` sheet.
+  `PYTHONPATH=src python -m pytest tests/outlook -q`: 7 failed, 185 passed, each failure a
+  sentence naming the 30m and 4h candles.
+- `39777e14` green. `tests/outlook` and `tests/websocket`: 570 passed. The full suite on that
+  tree: 9,672 passed, 1 skipped, 26 deselected, exit 0. `ruff check --no-cache src scripts tests`
+  clean. The four system prompts' SHA-256 values are the ones before the fix (30m
+  `8b54d9e1...22fe20`, 4h `de7d2787...1eac7`): a system prompt carries no fact text.
+- D641 updated in `docs/work-inventory.md`, in the commit that carries this line.
+NEXT: nothing. The frames' pre-deploy review reads `39777e14` too
+(`tasks/intel-session-day-bias-2026-10-07.md`, NEXT).
 DECIDED:
 - The nine sentences in `outlook/candles.py` `RELATION` carry `{big}` and `{small}` where they
   name a frame, and `facts._relation` fills them. The two text replaces go.

@@ -2,7 +2,7 @@
 
 STATUS: implemented and pushed; waiting for the operator. Every gate in the CONTRACT passes.
 Nothing is deployed and the go names no deploy.
-LAST UPDATED: 2026-10-07T13:13:42Z
+LAST UPDATED: 2026-10-07T13:33:56Z
 DONE:
 - `56122271` the ruling, in `tasks/operator-rulings.md`.
 - `9fca611b` the plan.
@@ -35,10 +35,13 @@ DONE:
   `973386e2`; `git status --short -- config skills frontend/dist deploy` printed nothing;
   `trace-to-request` over the nine commits found nothing missing and nothing unasked, and one
   reading to confirm with the operator: a session run at an open reads the session that just
-  closed to give the bias for the one that opened. `graphify update .` was started and ran past
-  600 s; its result isn't read.
+  closed to give the bias for the one that opened. `graphify update .` finished with exit 0.
+- 2026-10-07T13:34Z, after the operator's second message of the day: the D641 fix as its own task
+  (`tasks/outlook-4h-relation-wording-2026-10-07.md`), the session alert handed to the desktop
+  session, and the candles check (OPEN 3, 4 and 6).
 NEXT: nothing runs without the operator's word. On that word, dispatch `opus-code-reviewer` over
-`6f5b1b04..b321c1a6` (scope: `src/booksmart/outlook/`, `src/booksmart/websocket/server.py`,
+`6f5b1b04..b321c1a6` plus the D641 fix (`git log --oneline -1 -- src/booksmart/outlook/candles.py`)
+(scope: `src/booksmart/outlook/`, `src/booksmart/websocket/server.py`,
 `frontend/src/features/intel/`), report to `docs/intel-session-day-bias-code-review-2026-10-07.md`;
 the deploy is `scripts/deploy.ps1`, after the review's fixes.
 DECIDED: see `## DECIDED`. Entry 1 is the operator's. Entries 2 to 7 are recommendations of mine
@@ -265,10 +268,34 @@ Coding decisions, mine:
 1. The pre-deploy review (`opus-code-reviewer`) and the deploy itself. Both wait for the operator.
 2. The prompt wording for the two frames and the card's new labels are drafted by me and reported
    back; the operator may change them.
-3. Notifications for a session or day bias change. The notifier's frame list is the desktop task's
-   (`frontend/src/store/notifications.ts:27`); not built here.
-4. The 4H frame's candle-relation sentences name the wrong candles in four cases of nine. Found
-   here, outside the CONTRACT, not fixed: D641 in `docs/work-inventory.md` has the cause, the
-   change and its trigger.
+3. Notifications for a session or day bias change. The operator asked for the session frame's on
+   2026-10-07 (`tasks/operator-rulings.md`). The desktop session owns the notifier's files and took
+   it into its fix batch as D-64 of `tasks/desktop-app-2026-10-07.md`; it sends the sha when the
+   batch lands. Its tests flip the two cases of this plan's F1 that pin silence for a session and a
+   day run.
+4. Closed. The 4H frame's candle-relation sentences named the wrong candles in four cases of nine.
+   Fixed on the operator's word as its own task, `tasks/outlook-4h-relation-wording-2026-10-07.md`
+   (D641), so the pre-deploy review's range now ends at that fix.
 5. Nobody has looked at the card in a browser. The four buttons fit by the stylesheet (the card's
    head wraps), which is a reading of the CSS and not a look.
+6. The candles specialist's redo, and what the four frames can take from it (operator, 2026-10-07).
+   **No redo is on disk as of 2026-10-07T13:34Z**: no ruling, plan, brief or `Dnnn` row names one
+   (`grep -i candle` over the rulings after 2026-10-04, the task files of the last two days and
+   `docs/work-inventory.md`), the `candles-specialist` branch has no commit outside `main`
+   (`git log main..candles-specialist` is empty, last commit 2026-09-28), and neither peer session
+   is working on it (both answered: large trades, and the desktop app). So there is nothing to
+   compare against yet. What is already true, and decides what the redo reaches by itself:
+   - The frames don't carry their own candle reading. `outlook/candles.py` re-exports the
+     specialist's model (`classify_candle`, `shape_of`, `lean_of`, `flow_state`, `size_ratio`,
+     `MIN_COVERAGE` from `indicators/candles/model.py`), so a redo of the states, the leans or the
+     size measure changes every frame's C facts at the same deploy with no outlook edit.
+   - `tests/outlook/test_outlook_candles.py` pins the outlook's nine relation states equal to the
+     model's `relate`, so a redo that renames or adds a relation state fails there by design.
+   - What a redo doesn't reach by itself is the wording: the four system prompts name
+     `SELLERS_IN_CONTROL` and `BUYERS_IN_CONTROL` in rule 2 and name the relation facts in rule 1
+     (`outlook/prompt.py`), and the nine relation sentences are the outlook's own. A renamed or
+     new state needs those lines changed, and that wording is the operator's.
+   - Anything the redo adds beyond the single-candle model (a multi-candle pattern, a level read,
+     a new finding field) reaches a frame only if a fact is written for it.
+   Trigger: the redo's plan exists. Owner: this plan's session, or the redo's planner, who should
+   read this item.
