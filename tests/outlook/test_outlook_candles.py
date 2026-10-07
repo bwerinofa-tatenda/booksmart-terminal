@@ -1,3 +1,6 @@
+import pytest
+from fakes import outlook_inputs
+
 from booksmart.indicators.candles.model import relate
 from booksmart.outlook import candles as cm
 from booksmart.outlook import facts as bf
@@ -42,6 +45,27 @@ def test_relation_states_equal_the_repo_model():
             f"the pair ({long_lean}, {short_lean}) reads {ported} in the outlook's table "
             f"and {expected} in the candle model"
         )
+
+
+@pytest.mark.parametrize(
+    ("flip", "hour", "pair", "words"),
+    (
+        (1, 2, "Day and 4h", "CORRECTION_AGAINST_SELLERS, an up 4h candle inside a down day candle."),
+        (-1, 2, "Day and 4h", "CORRECTION_AGAINST_BUYERS, a down 4h candle inside an up day candle."),
+        (1, 10, "Day and 4h", "PAUSE_UNDER_SELLERS, the 4h candle paused inside a down day candle."),
+        (-1, 10, "Day and 4h", "PAUSE_UNDER_BUYERS, the 4h candle paused inside an up day candle."),
+        (1, 1, "4h and 1h", "CORRECTION_AGAINST_SELLERS, an up 1h candle inside a down 4h candle."),
+        (-1, 1, "4h and 1h", "CORRECTION_AGAINST_BUYERS, a down 1h candle inside an up 4h candle."),
+    ),
+)
+def test_a_4h_relation_names_the_two_candles_it_compares(monkeypatch, flip, hour, pair, words):
+    slopes = {name: slope * flip for name, slope in outlook_inputs.SLOPES.items()}
+    monkeypatch.setattr(outlook_inputs, "SLOPES", slopes)
+    ref = outlook_inputs.epoch(2026, 10, 1, hour, 2, 30)
+    sheet = bf.build("GC", outlook_inputs.horizon_inputs(ref), "4h")
+    start = f"{pair} relation: "
+    found = [f.text[len(start):] for f in sheet.facts if f.text.startswith(start)]
+    assert found == [words], f"the 4h sheet's {pair} relation at {hour:02d}:02 UTC reads {found}"
 
 
 def _bar(epoch, px, sess=0):
