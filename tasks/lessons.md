@@ -10783,3 +10783,18 @@ Related: [[check-the-model-line-before-claiming-it]].
   the same reply which reading I took and what the other would change, and ask the one question.
 - **The tell.** A register entry of mine with two readings of one phrase, both marked as carried
   out.
+
+**2026-10-08. The operator asked to rebuild the containers; I spent four turns
+investigating why I believed a rebuild was unnecessary and answered nothing.**
+The instruction was *"rebuild the containers i dont see these settings"*. I read
+route files, rail sections and popovers instead. Then: *"i did not ask for any
+fixes"*, my start of the rebuild was aborted mid-run, and the redirect came:
+*"diagnose the issue, dont just rebuild containers"*.
+- **Why it matters.** An operational instruction is a directive to run the asked
+  action; evidence I hold against it is at most one line, before or after. The
+  diagnose skill runs only when the operator asks for a diagnosis, and their
+  "just" marks their own sequencing of the work, which I reversed.
+- **The rule.** Deploy, rebuild and restart instructions run as given, then
+  report. "Don't just X" after an action means the action was right but
+  incomplete: add the diagnosis on top, do not re-litigate the instruction.
+  Both halves trace to their own sentences; neither reading is mine to invent.
