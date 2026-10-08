@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRef } from 'react';
+import { Route, Routes } from 'react-router';
 import { fireEvent, screen } from '@testing-library/react';
 import { createFakeDataSource, renderShell } from '../test/shellHarness';
 import { SettingsPopover } from './SettingsPopover';
@@ -127,5 +128,35 @@ describe('SettingsPopover — chart text size (moved from the overlays popover)'
     fireEvent.click(screen.getByText('XL'));
     expect(useThemeStore.getState().chtext).toBe('xl');
     expect(screen.getByText('XL')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('SettingsPopover — ALL SETTINGS entry to the full settings page', () => {
+  beforeEach(reset);
+  afterEach(reset);
+
+  it('routes to the active product settings page and closes the popover', () => {
+    // Through the seam: real Routes, so the assertion is the route the click
+    // lands on, not a captured callback. The product is ES to prove the row
+    // follows the routed product rather than hard-coding /gc.
+    let closed = 0;
+    const ds = createFakeDataSource();
+    const anchorRef = createRef<HTMLElement>();
+    renderShell(
+      <>
+        <Routes>
+          <Route path="/:product/settings" element={<div>SETTINGS PAGE MARKER</div>} />
+          <Route path="*" element={<div>OTHER PAGE MARKER</div>} />
+        </Routes>
+        <SettingsPopover open onClose={() => { closed += 1; }} anchorRef={anchorRef} />
+      </>,
+      { ds, product: { active: 'es' } },
+    );
+
+    expect(screen.getByText('ALL SETTINGS')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('ALL SETTINGS'));
+    expect(screen.getByText('SETTINGS PAGE MARKER')).toBeInTheDocument();
+    expect(screen.queryByText('OTHER PAGE MARKER')).not.toBeInTheDocument();
+    expect(closed).toBe(1);
   });
 });
