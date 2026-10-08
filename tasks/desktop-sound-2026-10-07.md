@@ -1,10 +1,17 @@
 # The Watcher's sound system, ported to the desktop app (2026-10-07)
 
-STATUS: P0 done. The three records are committed: the plan and the ruling line in `d050da23`,
-the D645 row and the W-11 style fix in `35f030d7`, this STATUS update in the next sha. Waiting
-before implementation (R1) on the operator's word.
-LAST UPDATED: 2026-10-07T22:10:00Z
-DONE: d050da23 (plan + ruling line), 35f030d7 (D645 row + W-11 style fix)
+STATUS: R3 done. The shell half of the port is in: 97 cargo tests green and a
+0-warning `cargo build --release`. The frontend half (U1/U2), the review (W-REV)
+and the install (V1) follow. The config file work landed with R2 rather than R3
+(a plan-step slide, not a contract change: the file block's red tests were
+committed in R1) and the countdown surface of the Watcher's schedule module did
+not port, per the anti-goals; both are recorded here instead of nowhere.
+LAST UPDATED: 2026-10-08T10:20:00Z
+DONE: d050da23 (plan + ruling line), 35f030d7 (D645 row + W-11 style fix),
+7b4602eb (STATUS update), 21eef2ba (R1 red: the port's tests, 212 errors naming
+50 APIs), d7bf7b74 (R2 red: the due handling wording), cd2aa9c1 (R2 green: the
+pure halves, 95 tests), 57802afb (R3 red: the edits and shape map), 028ad883
+(R3 green: the wiring; test run 97 passed; build 0 warnings)
 NEXT: R1, the Rust red tests. In `desktop/src-tauri`, create `src/sound.rs` and `src/chime.rs`
 holding their ported test modules only, add `mod sound; mod chime;` to `main.rs`, and run
 `$env:RUSTUP_HOME='D:\rust\rustup'; $env:CARGO_HOME='D:\rust\cargo'; $env:CARGO_TARGET_DIR='D:\rust\target\booksmart-desktop'; $env:CARGO_BUILD_JOBS='1'; D:\rust\cargo\bin\cargo.exe test --release` from `desktop/src-tauri` at below-normal priority: it must fail to compile, every error naming an API the tests call (the shape the shell's own S3 red had). Commit the red alone, path-scoped to `desktop/src-tauri/src`.
