@@ -852,6 +852,14 @@ mod tests {
     }
 
     #[test]
+    fn a_shape_label_maps_back_to_its_shape() {
+        for shape in TONE_SHAPES {
+            assert_eq!(shape_of(shape.label()), Some(shape));
+        }
+        assert_eq!(shape_of("chopped"), None);
+    }
+
+    #[test]
     fn cache_key_tracks_every_setting() {
         let base = cache_key(CHIME, TONE_SHAPES[0], 80, 1);
 

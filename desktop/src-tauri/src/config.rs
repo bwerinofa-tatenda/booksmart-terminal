@@ -538,4 +538,55 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    // --- what an edit through the page becomes -------------------------------
+
+    fn blend_payload(json: &str) -> SoundSettings {
+        let current = SoundSettings::defaults();
+        blend(&serde_json::from_str(json).unwrap(), &current)
+    }
+
+    #[test]
+    fn an_edit_coerces_the_supplied_pairs() {
+        let blended = blend_payload(br#"{"volume": 500, "repeats": 0, "tone_shape": "chopped"}"#);
+        assert_eq!(blended.volume, 100);
+        assert_eq!(blended.repeats, 1);
+        assert_eq!(blended.tone_shape, "Sine (soft)");
+    }
+
+    #[test]
+    fn a_pending_skip_survives_an_edit_that_does_not_mention_it() {
+        let current = {
+            let mut settings = SoundSettings::defaults();
+            settings.skip_next = true;
+            settings
+        };
+
+        let blended = blend(&serde_json::json!({"volume": 60}), &current);
+
+        assert!(blended.skip_next, "the Skip next button does not lose its tick");
+        assert_eq!(blended.volume, 60);
+    }
+
+    #[test]
+    fn the_payloads_skip_value_wins_when_present() {
+        let current = SoundSettings::defaults();
+
+        let cleared = blend(&serde_json::json!({"skip_next": false}), &current);
+        assert!(!cleared.skip_next);
+
+        let set = blend(&serde_json::json!({"skip_next": true}), &current);
+        assert!(set.skip_next);
+    }
+
+    #[test]
+    fn a_copy_of_the_settings_never_carries_the_skip_into_the_file() {
+        let mut current = SoundSettings::defaults();
+        current.skip_next = true;
+
+        let persisted = current.persisted();
+
+        assert!(!persisted.skip_next, "skip next is in-memory state only");
+        assert_eq!(persisted.volume, current.volume, "the real settings ride along");
+    }
 }
