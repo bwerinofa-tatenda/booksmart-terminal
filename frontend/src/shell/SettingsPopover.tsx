@@ -1,8 +1,10 @@
 import { type RefObject } from 'react';
+import { useNavigate } from 'react-router';
 import { Popover } from '../components/Popover';
 import { Seg } from '../components/Seg';
 import { accentSwatch, useTheme } from '../theme/theme';
 import { usePeekStore } from '../store/peek';
+import { useProduct } from '../products/productContext';
 import type { Accent } from '../store/theme';
 
 /** Accent swatches — painted through accentSwatch(), not a literal, so the button
@@ -45,6 +47,8 @@ export function SettingsPopover({
     setChtext,
   } = useTheme();
   const { show, position, setShow, setPosition } = usePeekStore();
+  const navigate = useNavigate();
+  const { active } = useProduct();
 
   return (
     <Popover open={open} onClose={onClose} anchorRef={anchorRef} align="end">
@@ -149,6 +153,19 @@ export function SettingsPopover({
           { value: 'top', label: 'TOP' },
         ]}
       />
+      <hr />
+      <div className="row">
+        <button
+          type="button"
+          title="Open the full settings page"
+          onClick={() => {
+            onClose();
+            navigate(`/${active}/settings`);
+          }}
+        >
+          ALL SETTINGS
+        </button>
+      </div>
     </Popover>
   );
 }
