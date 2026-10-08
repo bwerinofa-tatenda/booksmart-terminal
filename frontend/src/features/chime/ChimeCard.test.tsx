@@ -145,6 +145,21 @@ describe('the SOUND card', () => {
     expect(calls.set.mock.calls[0][0]).toMatchObject({ skip_next: true });
   });
 
+  it('carries both edits when a second change lands before the first answer', async () => {
+    const calls = stubShellSound();
+    calls.set.mockImplementation(() => new Promise(() => {})); // neither answer lands
+    renderCard();
+    await screen.findByRole('slider', { name: 'Volume' });
+    fireEvent.change(screen.getByLabelText('Chime every'), { target: { value: '15' } });
+    fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '20' } });
+    expect(calls.set.mock.calls[0][0]).toMatchObject({ interval_minutes: 15, volume: 46 });
+    expect(calls.set.mock.calls[1][0]).toMatchObject({
+      interval_minutes: 15,
+      volume: 20,
+      sound: 'Bell (single strike)',
+    });
+  });
+
   it('calls test_sound and shows what it played, and stop_sound on stop', async () => {
     const calls = stubShellSound();
     renderCard();
