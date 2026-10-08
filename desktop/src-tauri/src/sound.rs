@@ -18,8 +18,6 @@ use std::thread::JoinHandle;
 
 pub const SAMPLE_RATE: u32 = 44_100;
 pub const CACHE_VERSION: u64 = 1;
-pub const DEFAULT_VOLUME: u32 = 80;
-pub const DEFAULT_REPEATS: u32 = 1;
 pub const MAX_REPEATS: u32 = 5;
 pub const REPEAT_GAP_SECONDS: f64 = 0.45;
 pub const MIN_AMPLITUDE: f64 = 0.05;
@@ -125,6 +123,14 @@ pub fn is_generated(name: &str) -> bool {
 
 pub fn is_system(name: &str) -> bool {
     SYSTEM_SOUNDS.contains(&name)
+}
+
+/// The shape a stored label names, None when it is not one of the three.
+pub fn shape_of(label: &str) -> Option<Shape> {
+    TONE_SHAPES
+        .iter()
+        .copied()
+        .find(|shape| shape.label() == label)
 }
 
 fn silence(seconds: f64) -> Tone {
@@ -422,6 +428,41 @@ pub trait Backend: Send + Sync {
     fn purge(&self);
 }
 
+/// The real seam: `PlaySoundW` from a file on disk for synthesised choices
+/// and a custom WAV, `MessageBeep` for the Windows sound scheme.
+pub struct WindowsBackend;
+
+impl Backend for WindowsBackend {
+    fn play_file(&self, path: &str, flags: u32) {
+        let name = windows::core::HSTRING::from(path);
+        unsafe {
+            let _ = windows::Win32::Media::Audio::PlaySoundW(
+                windows::core::PCWSTR::from_raw(name.as_ptr()),
+                None,
+                windows::Win32::Media::Audio::SND_FLAGS(flags),
+            );
+        }
+    }
+
+    fn beep(&self, flags: u32) {
+        unsafe {
+            let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(
+                windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_STYLE(flags),
+            );
+        }
+    }
+
+    fn purge(&self) {
+        unsafe {
+            let _ = windows::Win32::Media::Audio::PlaySoundW(
+                windows::core::PCWSTR::null(),
+                None,
+                windows::Win32::Media::Audio::SND_FLAGS(SND_PURGE),
+            );
+        }
+    }
+}
+
 /// What the shell plays for one request: the sound choice plus its driver picks.
 pub struct PlayArgs<'a> {
     pub sound: &'a str,
@@ -552,6 +593,9 @@ mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
+
+    // The lab volume: the plain baseline the synthesis assertions compare against.
+    const DEFAULT_VOLUME: u32 = 80;
 
     // --- the seam -----------------------------------------------------------
 

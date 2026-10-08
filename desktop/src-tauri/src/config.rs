@@ -92,6 +92,8 @@ pub struct SoundSettings {
     pub quiet_start: String,
     pub quiet_end: String,
     pub muted: bool,
+    #[serde(skip)]
+    pub skip_next: bool,
 }
 
 impl SoundSettings {
@@ -100,7 +102,7 @@ impl SoundSettings {
     pub fn defaults() -> Self {
         Self {
             chime_enabled: true,
-            interval_minutes: 30,
+            interval_minutes: crate::chime::DEFAULT_INTERVAL_MINUTES,
             sound: crate::sound::BELL.to_string(),
             tone_shape: "Sine (soft)".to_string(),
             volume: 46,
@@ -111,7 +113,28 @@ impl SoundSettings {
             quiet_start: "22:00".to_string(),
             quiet_end: "07:00".to_string(),
             muted: false,
+            skip_next: false,
         }
+    }
+
+    /// What the live in-memory state becomes from a page's edit: the supplied
+    /// pairs are coerced as a hand-edited file would be, and a Skip next tick
+    /// without an explicit value survives the edit.
+    pub fn blend(supplied: &serde_json::Value, current: &Self) -> Self {
+        let mut blended = Self::from_stored(Some(supplied));
+        match supplied.get("skip_next") {
+            Some(serde_json::Value::Bool(skip)) => blended.skip_next = *skip,
+            _ => blended.skip_next = current.skip_next,
+        }
+        blended
+    }
+
+    /// A copy that is safe to store: Skip next is in-memory state, never
+    /// written to config.json.
+    pub fn persisted(&self) -> Self {
+        let mut copy = self.clone();
+        copy.skip_next = false;
+        copy
     }
 
     /// Reads the `sound` block out of a stored file, merging with the defaults
@@ -172,6 +195,7 @@ impl SoundSettings {
             quiet_start: quiet_time("quiet_start", crate::chime::DEFAULT_QUIET_START),
             quiet_end: quiet_time("quiet_end", crate::chime::DEFAULT_QUIET_END),
             muted: stored_bool(key("muted"), defaults.muted),
+            skip_next: false,
         }
     }
 }
@@ -543,12 +567,13 @@ mod tests {
 
     fn blend_payload(json: &str) -> SoundSettings {
         let current = SoundSettings::defaults();
-        blend(&serde_json::from_str(json).unwrap(), &current)
+        let value: serde_json::Value = serde_json::from_str(json).unwrap();
+        SoundSettings::blend(&value, &current)
     }
 
     #[test]
     fn an_edit_coerces_the_supplied_pairs() {
-        let blended = blend_payload(br#"{"volume": 500, "repeats": 0, "tone_shape": "chopped"}"#);
+        let blended = blend_payload(r#"{"volume": 500, "repeats": 0, "tone_shape": "chopped"}"#);
         assert_eq!(blended.volume, 100);
         assert_eq!(blended.repeats, 1);
         assert_eq!(blended.tone_shape, "Sine (soft)");
@@ -562,7 +587,7 @@ mod tests {
             settings
         };
 
-        let blended = blend(&serde_json::json!({"volume": 60}), &current);
+        let blended = SoundSettings::blend(&serde_json::json!({"volume": 60}), &current);
 
         assert!(blended.skip_next, "the Skip next button does not lose its tick");
         assert_eq!(blended.volume, 60);
@@ -572,10 +597,10 @@ mod tests {
     fn the_payloads_skip_value_wins_when_present() {
         let current = SoundSettings::defaults();
 
-        let cleared = blend(&serde_json::json!({"skip_next": false}), &current);
+        let cleared = SoundSettings::blend(&serde_json::json!({"skip_next": false}), &current);
         assert!(!cleared.skip_next);
 
-        let set = blend(&serde_json::json!({"skip_next": true}), &current);
+        let set = SoundSettings::blend(&serde_json::json!({"skip_next": true}), &current);
         assert!(set.skip_next);
     }
 

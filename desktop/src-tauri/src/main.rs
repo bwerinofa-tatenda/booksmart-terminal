@@ -10,7 +10,7 @@ mod tray;
 use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use tauri::ipc::CapabilityBuilder;
@@ -24,7 +24,12 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use nav::Decision;
 
+use chrono::Local;
+
 pub const MAIN: &str = "main";
+
+/// The last-chime line before the first chime, the Watcher's own words.
+pub const NO_CHIMES_YET: &str = "no chimes yet";
 const WINDOW_STATE_FILE: &str = "window-state.json";
 // WebView2 serves the bundled page from this host; `nav::is_local` names the same one.
 const CHANGE_PAGE: &str = "http://tauri.localhost/index.html?change=1";
@@ -39,11 +44,25 @@ const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreen
 pub struct Shell {
     config_path: PathBuf,
     server: RwLock<Option<Url>>,
+    sound: RwLock<config::SoundSettings>,
+    last_chime: RwLock<String>,
+    player: sound::Player,
 }
 
 impl Shell {
     fn server(&self) -> Option<Url> {
         self.server.read().ok().and_then(|server| server.clone())
+    }
+
+    fn sound(&self) -> config::SoundSettings {
+        self.sound
+            .read()
+            .map(|sound| sound.clone())
+            .unwrap_or_else(|_| config::SoundSettings::defaults())
+    }
+
+    fn last_chime(&self) -> String {
+        self.last_chime.read().map(|last| last.clone()).unwrap_or_default()
     }
 }
 
@@ -134,7 +153,222 @@ fn notify(
     message: toast::NotifyMessage,
 ) -> Result<(), String> {
     require_server_page(&window, &shell)?;
-    toast::show(&app, message.into())
+    let alert: toast::Alert = message.into();
+    // The toast never speaks on its own: when the alert is not marked silent the
+    // shell plays the chosen sound, so the chime settings govern every noise.
+    if !alert.silent {
+        let settings = shell.sound();
+        let _ = shell.player.play(sound::PlayArgs {
+            sound: &settings.sound,
+            shape: sound::shape_of(&settings.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+            volume: settings.volume,
+            repeats: settings.repeats,
+            custom_wav: &settings.custom_wav,
+            system_sound: &settings.system_sound,
+        });
+    }
+    toast::show(&app, alert)
+}
+
+#[tauri::command]
+fn get_sound(window: WebviewWindow, shell: State<Shell>) -> Result<serde_json::Value, String> {
+    require_server_page(&window, &shell)?;
+    let settings = shell.sound();
+    let mut answer = serde_json::to_value(&settings).map_err(|e| e.to_string())?;
+    if let Some(object) = answer.as_object_mut() {
+        object.insert("skip_next".into(), serde_json::json!(settings.skip_next));
+        object.insert("last_chime".into(), serde_json::json!(shell.last_chime()));
+        // The sound vocabulary lives with the shell (W-3): the card builds its
+        // pickers and its hint text from what get_sound returns.
+        object.insert(
+            "choices".into(),
+            serde_json::json!(sound::SOUND_CHOICES),
+        );
+        object.insert(
+            "shapes".into(),
+            serde_json::json!(sound::TONE_SHAPES.iter().map(|shape| shape.label()).collect::<Vec<_>>()),
+        );
+        object.insert(
+            "system_sounds".into(),
+            serde_json::json!(sound::SYSTEM_SOUNDS),
+        );
+        object.insert(
+            "interval_hint".into(),
+            serde_json::json!(interval_hint(settings.interval_minutes)),
+        );
+    }
+    Ok(answer)
+}
+
+/// The Watcher's hint wording for the schedule: what the grid does and the
+/// three bell times coming next.
+fn interval_hint(minutes: u32) -> String {
+    let next = chime::preview_boundaries(Local::now().naive_local(), minutes, 3)
+        .map(|moments| {
+            moments
+                .iter()
+                .map(|moment| chime::format_hhmm(moment.time()))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default();
+    format!("{} - next: {}", chime::describe_interval(minutes), next)
+}
+
+#[tauri::command]
+fn set_sound(
+    window: WebviewWindow,
+    shell: State<Shell>,
+    sound: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    require_server_page(&window, &shell)?;
+    let blended = config::SoundSettings::blend(&sound, &shell.sound());
+    config::save_config(
+        &shell.config_path,
+        shell.server().as_ref(),
+        &blended.persisted(),
+    )
+    .map_err(|_| "The sound settings could not be saved.".to_string())?;
+    if let Ok(mut current) = shell.sound.write() {
+        *current = blended.clone();
+    }
+    // The next chime of this choice starts instantly, the way the Watcher
+    // renders ahead when its settings change.
+    if sound::is_generated(&blended.sound) {
+        shell.player.prewarm(
+            &blended.sound,
+            sound::shape_of(&blended.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+            blended.volume,
+            blended.repeats,
+        );
+    }
+    let mut answer = serde_json::to_value(&blended.persisted()).map_err(|e| e.to_string())?;
+    if let Some(object) = answer.as_object_mut() {
+        object.insert("skip_next".into(), serde_json::json!(blended.skip_next));
+        object.insert("last_chime".into(), serde_json::json!(shell.last_chime()));
+    }
+    Ok(answer)
+}
+
+/// A test of the chosen sound, which respects mute but not quiet hours, the
+/// way the Watcher does.
+#[tauri::command]
+fn test_sound(window: WebviewWindow, shell: State<Shell>) -> Result<String, String> {
+    require_server_page(&window, &shell)?;
+    let settings = shell.sound();
+    if settings.muted {
+        return Err("The sound is muted, so the test played nothing.".to_string());
+    }
+    let args = sound::PlayArgs {
+        sound: &settings.sound,
+        shape: sound::shape_of(&settings.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+        volume: settings.volume,
+        repeats: settings.repeats,
+        custom_wav: &settings.custom_wav,
+        system_sound: &settings.system_sound,
+    };
+    shell
+        .player
+        .play(args)
+        .map_err(|e| format!("could not play the sound: {e}"))
+}
+
+#[tauri::command]
+fn stop_sound(window: WebviewWindow, shell: State<Shell>) -> Result<(), String> {
+    require_server_page(&window, &shell)?;
+    shell.player.stop();
+    Ok(())
+}
+
+// --- the chime thread -----------------------------------------------------
+
+/// Runs the bell grid: every bell time on the interval grid, the shell decides
+/// whether the sound plays and folds the notes into the one last-chime line.
+struct ShellDue {
+    app: AppHandle,
+}
+
+impl chime::OnDue for ShellDue {
+    fn on_due(&self, due: chrono::NaiveDateTime, missed: u32, late_seconds: f64) {
+        let shell = self.app.state::<Shell>();
+        let mut settings = shell.sound.write().expect("the sound lock");
+        if !settings.chime_enabled {
+            return;
+        }
+        let skip = std::mem::take(&mut settings.skip_next);
+        let quiet_until = if settings.quiet_hours_enabled {
+            let now = Local::now().naive_local();
+            if chime::in_quiet_hours(
+                now.time(),
+                chime::parse_hhmm(&settings.quiet_start).unwrap_or(chime::DEFAULT_QUIET_START),
+                chime::parse_hhmm(&settings.quiet_end).unwrap_or(chime::DEFAULT_QUIET_END),
+            ) {
+                Some(settings.quiet_end.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let outcome = chime::decide_due(skip, settings.muted, quiet_until.as_deref());
+        let description = if outcome == chime::DueOutcome::Play {
+            let args = sound::PlayArgs {
+                sound: &settings.sound,
+                shape: sound::shape_of(&settings.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+                volume: settings.volume,
+                repeats: settings.repeats,
+                custom_wav: &settings.custom_wav,
+                system_sound: &settings.system_sound,
+            };
+            match shell.player.play(args) {
+                Ok(description) => Some(description),
+                // A sound that fails to render leaves the last-chime line
+                // standing, the way the Watcher's failed chime only logged.
+                Err(_) => return,
+            }
+        } else {
+            None
+        };
+        let line = chime::due_line(
+            due,
+            missed,
+            late_seconds,
+            outcome,
+            description.as_deref(),
+            quiet_until.as_deref(),
+        );
+        let mut last = shell.last_chime.write().expect("the last-chime lock");
+        *last = line;
+    }
+}
+
+/// Reads the interval off the shell, so a changed setting rebuilds the grid.
+struct ShellInterval {
+    app: AppHandle,
+}
+
+impl chime::IntervalSource for ShellInterval {
+    fn interval(&self) -> u32 {
+        self.app.state::<Shell>().sound.read().map(|s| s.interval_minutes).unwrap_or_default()
+    }
+}
+
+/// Starts the polling loop once; the app lives in the tray, so the chime keeps
+/// running with the window closed.
+fn start_chime(app: &AppHandle) -> tauri::Result<()> {
+    let scheduler = Arc::new(chime::Scheduler::new(
+        ShellDue {
+            app: app.clone(),
+        },
+        ShellInterval {
+            app: app.clone(),
+        },
+    ));
+    std::thread::Builder::new()
+        .name("booksmart-chime".to_string())
+        .spawn(move || scheduler.run())
+        .map_err(|e| tauri::Error::Anyhow(e.into()))?;
+    Ok(())
 }
 
 fn reachable(server: &Url) -> bool {
@@ -146,14 +380,19 @@ fn reachable(server: &Url) -> bool {
         .any(|address| TcpStream::connect_timeout(address, CONNECT_TIMEOUT).is_ok())
 }
 
-/// Lets the terminal's own origin, and no other remote page, call `notify`.
+/// Lets the terminal's own origin, and no other remote page, call `notify` or
+/// read and edit the sound.
 fn allow_server(app: &AppHandle, server: &Url) -> tauri::Result<()> {
     app.add_capability(
         CapabilityBuilder::new("terminal-server")
             .local(false)
             .remote(server.origin().ascii_serialization())
             .window(MAIN)
-            .permission("allow-notify"),
+            .permission("allow-notify")
+            .permission("allow-get-sound")
+            .permission("allow-set-sound")
+            .permission("allow-test-sound")
+            .permission("allow-stop-sound"),
     )
 }
 
@@ -233,7 +472,7 @@ fn main() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
-            get_server, set_server, connect, notify
+            get_server, set_server, connect, notify, get_sound, set_sound, test_sound, stop_sound
         ])
         .on_window_event(|window, event| match event {
             // Closing the window keeps the app, and its alerts, running in the tray.
@@ -257,10 +496,24 @@ fn main() {
             if let Some(server) = &server {
                 allow_server(&handle, server)?;
             }
+            let player = sound::Player::new(
+                &config_dir.join("cache"),
+                Arc::new(sound::WindowsBackend),
+            );
+            player.prewarm(
+                &stored.sound.sound,
+                sound::shape_of(&stored.sound.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+                stored.sound.volume,
+                stored.sound.repeats,
+            );
             app.manage(Shell {
                 config_path,
                 server: RwLock::new(server),
+                sound: RwLock::new(stored.sound),
+                last_chime: RwLock::new(NO_CHIMES_YET.to_string()),
+                player,
             });
+            start_chime(app.handle())?;
 
             let window = open_window(&handle)?;
             if first_run {

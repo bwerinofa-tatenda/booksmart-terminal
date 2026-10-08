@@ -1,7 +1,6 @@
 //! The Watcher's clock arithmetic and boundary scheduler, ported.
 
 use chrono::{Local, NaiveDateTime, NaiveTime, Timelike};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -36,25 +35,6 @@ pub fn previous_boundary(moment: NaiveDateTime, interval_minutes: u32) -> Option
         candidate -= chrono::Duration::minutes(interval);
     }
     Some(candidate)
-}
-
-pub fn seconds_until(moment: NaiveDateTime, interval_minutes: u32) -> Option<f64> {
-    let next = next_boundary(moment, interval_minutes)?;
-    Some((next - moment).num_milliseconds() as f64 / 1000.0)
-}
-
-/// Renders a duration as MM:SS (or H:MM:SS past an hour).
-pub fn format_countdown(seconds: f64) -> String {
-    let total = seconds.round().max(0.0) as u64;
-    let hours = total / 3600;
-    let rest = total % 3600;
-    let minutes = rest / 60;
-    let secs = rest % 60;
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{secs:02}")
-    } else {
-        format!("{minutes:02}:{secs:02}")
-    }
 }
 
 /// Parses a 24-hour HH:MM string, None when unusable.
@@ -248,12 +228,13 @@ struct Grid {
 /// Calls the callback every time a bell time on the grid is reached. All the
 /// logic sits in `step`, which receives the current time, so behaviour can be
 /// checked without real waiting; the chime thread sleep-polls `step`.
+/// How often the polling loop wakes; two hundred, the Watcher's poll.
+const POLL_MILLISECONDS: Duration = Duration::from_millis(200);
+
 pub struct Scheduler<S, C> {
     source: S,
     on_due: C,
-    poll: Duration,
     grid: Mutex<Grid>,
-    stopped: AtomicBool,
 }
 
 impl<S, C> Scheduler<S, C>
@@ -266,35 +247,24 @@ where
         Self {
             source,
             on_due,
-            poll: Duration::from_millis(200),
             grid: Mutex::new(Grid {
                 interval_minutes: interval,
                 previous_due: None,
                 next_at: None,
             }),
-            stopped: AtomicBool::new(false),
         }
     }
 
-    pub fn with_poll(mut self, poll: Duration) -> Self {
-        self.poll = poll.max(Duration::from_millis(20));
-        self
-    }
-
-    /// Wall-clock time of the next bell, None until the first step.
+    // The read surface the step tests pin: the polling loop only steps.
+    #[allow(dead_code)]
     pub fn next_at(&self) -> Option<NaiveDateTime> {
         self.grid.lock().unwrap().next_at
     }
 
     /// The interval the current schedule grid is built on.
+    #[allow(dead_code)]
     pub fn interval_minutes(&self) -> u32 {
         self.grid.lock().unwrap().interval_minutes
-    }
-
-    /// Seconds until the next bell, None before the first step.
-    pub fn seconds_to_next(&self, now: NaiveDateTime) -> Option<f64> {
-        let next = self.next_at()?;
-        Some((next - now).num_milliseconds() as f64 / 1000.0)
     }
 
     /// Advances the schedule to `now`, firing the callback if a bell is due.
@@ -345,16 +315,13 @@ where
         }
     }
 
-    /// Runs the polling loop until `stop`.
+    /// Runs the polling loop for the process's life; a chime is never
+    /// switched off by tearing the thread down, only by the settings.
     pub fn run(self: Arc<Self>) {
-        while !self.stopped.load(Ordering::SeqCst) {
+        loop {
             self.step(Local::now().naive_local());
-            std::thread::sleep(self.poll);
+            std::thread::sleep(POLL_MILLISECONDS);
         }
-    }
-
-    pub fn stop(&self) {
-        self.stopped.store(true, Ordering::SeqCst);
     }
 }
 
@@ -476,17 +443,6 @@ mod tests {
     }
 
     #[test]
-    fn seconds_until_counts_down_to_the_next_bell() {
-        let now = at(2026, 9, 28, 14, 25, 30);
-        let until = seconds_until(now, 30).expect("a next bell exists");
-
-        assert!(
-            (until - 270.0).abs() < 1.0,
-            "14:25:30 is 270 s from the half hour, got {until}"
-        );
-    }
-
-    #[test]
     fn preview_boundaries_lists_the_next_three() {
         let moments = preview_boundaries(at(2026, 9, 28, 14, 7, 0), 30, 3).unwrap();
         let shown: Vec<String> = moments.iter().map(|m| format_hhmm(m.time())).collect();
@@ -506,21 +462,6 @@ mod tests {
         assert_eq!(normalize_interval(0), 1);
         assert_eq!(normalize_interval(1000), MAX_INTERVAL_MINUTES);
         assert_eq!(normalize_interval(u32::MAX), MAX_INTERVAL_MINUTES);
-    }
-
-    #[test]
-    fn format_countdown_wording() {
-        for (seconds, expected) in [
-            (0.0, "00:00"),
-            (59.4, "00:59"),
-            (270.0, "04:30"),
-            (1799.0, "29:59"),
-            (3600.0, "1:00:00"),
-            (14_400.0, "4:00:00"),
-            (-12.0, "00:00"),
-        ] {
-            assert_eq!(format_countdown(seconds), expected, "seconds {seconds}");
-        }
     }
 
     #[test]
@@ -740,26 +681,6 @@ mod tests {
             [at(2026, 9, 28, 14, 30, 0)]
         );
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 15, 0, 0)));
-    }
-
-    #[test]
-    fn seconds_to_next_is_unknown_before_the_first_step() {
-        let (_recorded, schedule) = schedule(30);
-        assert!(
-            schedule
-                .seconds_to_next(at(2026, 9, 28, 14, 0, 0))
-                .is_none()
-        );
-
-        schedule.step(at(2026, 9, 28, 14, 7, 0));
-
-        let to_next = schedule
-            .seconds_to_next(at(2026, 9, 28, 14, 27, 0))
-            .expect("the grid is armed");
-        assert!(
-            (to_next - 180.0).abs() < 1.0,
-            "14:27 is 180 s from the half hour, got {to_next}"
-        );
     }
 
     // --- the due handling ---------------------------------------------------

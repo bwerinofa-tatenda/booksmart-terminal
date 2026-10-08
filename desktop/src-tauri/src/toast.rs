@@ -99,9 +99,9 @@ pub fn show(app: &AppHandle, alert: Alert) -> Result<(), String> {
     if !alert.body.is_empty() {
         toast = toast.text1(&alert.body);
     }
-    if alert.silent {
-        toast = toast.sound(None);
-    }
+    // A toast never speaks on its own; the shell plays the chosen sound when
+    // the alert is not marked silent, so the two never stack.
+    toast = toast.sound(None);
     toast.show().map_err(|e| e.to_string())
 }
 
