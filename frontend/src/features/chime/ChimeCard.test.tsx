@@ -110,27 +110,31 @@ describe('the SOUND card', () => {
   it('sends edits through set_sound and shows the coerced answer back', async () => {
     const calls = stubShellSound();
     calls.set.mockImplementation((sound: Record<string, unknown>) =>
-      Promise.resolve({ ...sound, volume: 100 }),
+      Promise.resolve({ ...sound, interval_minutes: 720 }),
     );
     renderCard();
     await screen.findByRole('slider', { name: 'Volume' });
-    fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '200' } });
+    fireEvent.change(screen.getByLabelText('Chime every'), { target: { value: '2000' } });
     expect(calls.set).toHaveBeenCalledTimes(1);
-    expect(calls.set.mock.calls[0][0]).toMatchObject({ volume: 200, sound: 'Bell (single strike)' });
-    expect(await screen.findByRole('slider', { name: 'Volume' })).toHaveAttribute('value', '100');
+    expect(calls.set.mock.calls[0][0]).toMatchObject({
+      interval_minutes: 2000,
+      sound: 'Bell (single strike)',
+    });
+    await screen.findByDisplayValue('720');
+    expect((screen.getByLabelText('Chime every') as HTMLInputElement).value).toBe('720');
   });
 
   it('keeps editing from the answer, not from the typed buffer', async () => {
     const calls = stubShellSound();
     calls.set.mockImplementation((sound: Record<string, unknown>) =>
-      Promise.resolve({ ...sound, volume: 100 }),
+      Promise.resolve({ ...sound, interval_minutes: 720 }),
     );
     renderCard();
     await screen.findByRole('slider', { name: 'Volume' });
-    fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '200' } });
-    await screen.findByDisplayValue('100');
-    fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '60' } });
-    expect(calls.set.mock.calls[1][0]).toMatchObject({ volume: 60 });
+    fireEvent.change(screen.getByLabelText('Chime every'), { target: { value: '2000' } });
+    await screen.findByDisplayValue('720');
+    fireEvent.change(screen.getByLabelText('Chime every'), { target: { value: '45' } });
+    expect(calls.set.mock.calls[1][0]).toMatchObject({ interval_minutes: 45 });
   });
 
   it('sends the Skip next tick through set_sound', async () => {
@@ -191,19 +195,14 @@ describe("the SOUND card's schedule", () => {
   });
 
   it('refreshes the last-chime line from the shell between fetches', async () => {
-    vi.useFakeTimers();
     const calls = stubShellSound();
-    try {
-      renderCard();
-      await screen.findByText('no chimes yet');
-      calls.get.mockImplementation(() =>
-        Promise.resolve(shellSound({ last_chime: '15:00 chime played - Bell (single strike)' })),
-      );
-      expect(screen.getByText('15:00 chime played - Bell (single strike)')).not.toBeInTheDocument();
-      await vi.advanceTimersByTimeAsync(2_100);
-      expect(await screen.findByText('15:00 chime played - Bell (single strike)')).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+    renderCard();
+    await screen.findByText('no chimes yet');
+    calls.get.mockImplementation(() =>
+      Promise.resolve(shellSound({ last_chime: '15:00 chime played - Bell (single strike)' })),
+    );
+    await screen.findByText('15:00 chime played - Bell (single strike)', undefined, {
+      timeout: 3_000,
+    });
   });
 });

@@ -31,3 +31,14 @@
 .nt-size input:disabled{opacity:.4}
 .nt-inline .seg-note{margin-top:0}
 .nt .set-row input:disabled + label{opacity:.4}
+
+/* SOUND card: the shell's pickers and the two conditional rows ride the .nt group styles. */
+.nt-select{padding:4px 8px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius3);color:var(--ink);font-size:var(--fs3);font-family:var(--font-mono);max-width:16rem}
+.nt-select:focus-visible{outline:none;border-color:var(--accent)}
+.nt-select:disabled{opacity:.4}
+.nt-wav{flex:1;min-width:0;padding:3px 6px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius3);color:var(--ink);font-size:var(--fs3);font-family:var(--font-mono)}
+.nt-wav:focus-visible{outline:none;border-color:var(--accent)}
+.nt-wav:disabled{opacity:.4}
+.nt-vol{flex:1;min-width:0;accent-color:var(--accent)}
+.nt-vol:disabled{opacity:.4}
+.nt-fail{color:var(--bear)}

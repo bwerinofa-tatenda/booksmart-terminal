@@ -4,6 +4,7 @@ import { useDataSource } from '../app/dataSourceContext';
 import { useToast } from '../components/toastContext';
 import { clearSession } from '../services/auth/session';
 import { NotificationsCard } from '../features/notify/NotificationsCard';
+import { ChimeCard } from '../features/chime/ChimeCard';
 import { useProduct } from '../products/productContext';
 import { PRODUCTS } from '../products/registry';
 import { useAuthStore } from '../store/auth';
@@ -285,6 +286,8 @@ export function SettingsPage() {
           </div>
 
           <NotificationsCard />
+
+          <ChimeCard />
 
           {/* SESSION */}
           <div className="mod">

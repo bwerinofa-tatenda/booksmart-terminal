@@ -11,6 +11,11 @@ import type { Alert } from './rules';
 interface DesktopBridge {
   version: number;
   notify: (message: { title: string; body: string; silent: boolean; route: string | null }) => void;
+  /** The sound commands; a shell built before the SOUND card has none. */
+  get_sound?: () => Promise<Record<string, unknown>>;
+  set_sound?: (sound: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  test_sound?: () => Promise<string>;
+  stop_sound?: () => Promise<void>;
 }
 
 declare global {
