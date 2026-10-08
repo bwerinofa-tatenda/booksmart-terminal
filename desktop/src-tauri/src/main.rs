@@ -179,12 +179,16 @@ fn notify(
 fn get_sound(window: WebviewWindow, shell: State<Shell>) -> Result<serde_json::Value, String> {
     require_server_page(&window, &shell)?;
     let settings = shell.sound();
-    let mut answer = serde_json::to_value(&settings).map_err(|e| e.to_string())?;
+    sound_answer(shell, &settings)
+}
+
+/// One answer shape for both sound commands: the settings, the skip tick, the
+/// last-chime line, and the vocabulary the card builds its pickers from.
+fn sound_answer(shell: State<Shell>, settings: &config::SoundSettings) -> Result<serde_json::Value, String> {
+    let mut answer = serde_json::to_value(settings).map_err(|e| e.to_string())?;
     if let Some(object) = answer.as_object_mut() {
         object.insert("skip_next".into(), serde_json::json!(settings.skip_next));
         object.insert("last_chime".into(), serde_json::json!(shell.last_chime()));
-        // The sound vocabulary lives with the shell (W-3): the card builds its
-        // pickers and its hint text from what get_sound returns.
         object.insert(
             "choices".into(),
             serde_json::json!(sound::SOUND_CHOICES),
@@ -247,12 +251,7 @@ fn set_sound(
             blended.repeats,
         );
     }
-    let mut answer = serde_json::to_value(&blended.persisted()).map_err(|e| e.to_string())?;
-    if let Some(object) = answer.as_object_mut() {
-        object.insert("skip_next".into(), serde_json::json!(blended.skip_next));
-        object.insert("last_chime".into(), serde_json::json!(shell.last_chime()));
-    }
-    Ok(answer)
+    sound_answer(shell, &blended)
 }
 
 /// A test of the chosen sound, which respects mute but not quiet hours, the
@@ -462,6 +461,17 @@ fn open_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 fn main() {
+    // TEMP instrumentation: a windows-subsystem binary has no stderr, so the
+    // hook drops the panic text into a file for diagnosis. Removed after the
+    // startup defect is found.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = std::fs::write(
+            "D:\\rust\\target\\booksmart-panic.log",
+            format!("{info}\n"),
+        );
+        default_hook(info);
+    }));
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             reveal(app)

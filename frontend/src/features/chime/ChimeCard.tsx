@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Seg } from '../../components/Seg';
 import { soundBridge, SYSTEM_SOUND_LABEL, CUSTOM_WAV_LABEL, type ShellSound } from './shellSound';
 
@@ -58,6 +58,9 @@ export function ChimeCard() {
   const [sound, setSound] = useState<ShellSound | null>(null);
   const [played, setPlayed] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // What the shell currently holds, as far as this card knows: rapid edits
+  // build on it, so a second change before the first answer never drops the first.
+  const latest = useRef<ShellSound | null>(null);
 
   useEffect(() => {
     const shellNow = soundBridge();
@@ -67,6 +70,7 @@ export function ChimeCard() {
       pullSound()
         .then((answer) => {
           setFailure(null);
+          latest.current = answer;
           setSound(answer);
         })
         .catch(() => {
@@ -83,13 +87,17 @@ export function ChimeCard() {
   const line =
     shell === null ? LOCK_LINE : shell.get_sound === undefined ? OLD_SHELL_LINE : ready ? null : READ_LINE;
   const set = (patch: Partial<ShellSound>) => {
-    if (!ready || sound === null) return;
+    const base = latest.current;
+    if (!ready || base === null) return;
     const shell = soundBridge();
     if (shell?.set_sound === undefined) return;
+    const body = { ...base, ...patch };
+    latest.current = body;
     void shell
-      .set_sound({ ...sound, ...patch })
+      .set_sound(body)
       .then((answer) => {
         setFailure(null);
+        latest.current = answer;
         setSound(answer);
       })
       .catch(() => setFailure('The shell did not take the change.'));
