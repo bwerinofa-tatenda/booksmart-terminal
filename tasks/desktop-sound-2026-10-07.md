@@ -1,17 +1,37 @@
 # The Watcher's sound system, ported to the desktop app (2026-10-07)
 
-STATUS: U2 done. The shell and the card both sit green: 97 cargo tests, a
-0-warning build, 2,989 frontend tests (baseline 2,979 + the card's 10), and
-tsc, eslint and knip clean. W-REV (the review), V1 (build, install, in-app
-check, restore) and the final gates follow.
-LAST UPDATED: 2026-10-08T10:45:00Z
+STATUS: done. The port is in, installed on this machine, and the checks pass:
+the installed shell renders the SOUND card, the card's edits round trip
+through `config.json`, test_sound returned the bell's description, and the
+chime fired at a one-minute interval with the line `11:57 chime played - Bell
+(single strike), sine (soft), volume 38%` on the card. Everything was
+restored: 30 minutes, `https://localhost/`, no debug port, Vite stopped, the
+clean (probe-free) bundle installed. The frontend card ships with the deploy
+that still waits; the reinstall already runs it in the shell (a browser locks
+the card gracefully).
+LAST UPDATED: 2026-10-08T12:05:00Z
 DONE: d050da23 (plan + ruling line), 35f030d7 (D645 row + W-11 style fix),
 7b4602eb (STATUS update), 21eef2ba (R1 red: the port's tests, 212 errors naming
 50 APIs), d7bf7b74 (R2 red: the due handling wording), cd2aa9c1 (R2 green: the
 pure halves, 95 tests), 57802afb (R3 red: the edits and shape map), 028ad883
 (R3 green: the wiring; test run 97 passed; build 0 warnings), 7a8480ef (U1
 red: the SOUND card's tests), 61e2daf5 (U2 green: the card, the mount and the
-channel typing; tsc, lint, knip clean)
+channel typing; tsc, lint, knip clean), 31a4bb7b (W-REV F1: the tray test
+audible again; the report is `docs/desktop-sound-code-review-2026-10-08.md`),
+a4425b3f (the two rapid edits red), 15303c17 (one answer shape + the card's
+pending merge), 262b7ceb (the manifest's command list + the probe removed).
+GATES AT THE CLOSE: cargo test --release 97 passed with a 0-warning build;
+`npx vitest run` 2,990 passed (U1 baseline 2,979 + the card's 11); `npx tsc -b`,
+`npm run lint` and `npm run knip` exit 0; `python -m ruff check --no-cache src
+scripts tests` clean; `PYTHONPATH=src python -m pytest tests -q` 9675 passed,
+1 skipped, 26 deselected.
+DECIDED additions since the CONTRACT froze, none of them a contract change:
+- The config file work landed with R2 (the red was in R1).
+- `format_countdown`, `seconds_until` and the Scheduler's `seconds_to_next`
+  did not port: the anti-goals drop the countdown, and nothing consumed them.
+- V1 found the manifest omission in `build.rs` (the panic hook caught a
+  silent 101 exit) and the set-answer shape gap (the card crashed on its
+  first edit); both fixed and pinned.
 NEXT: R1, the Rust red tests. In `desktop/src-tauri`, create `src/sound.rs` and `src/chime.rs`
 holding their ported test modules only, add `mod sound; mod chime;` to `main.rs`, and run
 `$env:RUSTUP_HOME='D:\rust\rustup'; $env:CARGO_HOME='D:\rust\cargo'; $env:CARGO_TARGET_DIR='D:\rust\target\booksmart-desktop'; $env:CARGO_BUILD_JOBS='1'; D:\rust\cargo\bin\cargo.exe test --release` from `desktop/src-tauri` at below-normal priority: it must fail to compile, every error naming an API the tests call (the shape the shell's own S3 red had). Commit the red alone, path-scoped to `desktop/src-tauri/src`.
