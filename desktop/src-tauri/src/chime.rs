@@ -3,17 +3,17 @@
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{DateTime, Local, NaiveTime, TimeZone};
+    use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    /// Builds a local wall-clock moment; the table avoids the DST clock gaps.
-    fn at(y: i32, m: u32, d: u32, h: u32, min: u32, s: u32) -> DateTime<Local> {
-        Local
-            .with_ymd_and_hms(y, m, d, h, min, s)
-            .single()
-            .expect("the test table avoids clock gaps")
+    /// Builds a local wall-clock moment; the Watcher's model is naive wall time.
+    fn at(y: i32, m: u32, d: u32, h: u32, min: u32, s: u32) -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(y, m, d)
+            .expect("a valid test date")
+            .and_hms_opt(h, min, s)
+            .expect("a valid test time")
     }
 
     fn hm(hour: u32, minute: u32) -> NaiveTime {
@@ -21,11 +21,11 @@ mod tests {
     }
 
     struct Hm {
-        calls: Mutex<Vec<(DateTime<Local>, u32, f64)>>,
+        calls: Mutex<Vec<(NaiveDateTime, u32, f64)>>,
     }
 
     impl OnDue for Hm {
-        fn on_due(&self, due: DateTime<Local>, missed: u32, late_seconds: f64) {
+        fn on_due(&self, due: NaiveDateTime, missed: u32, late_seconds: f64) {
             self.calls.lock().unwrap().push((due, missed, late_seconds));
         }
     }
@@ -341,10 +341,10 @@ mod tests {
     #[test]
     fn a_failing_callback_does_not_break_the_schedule() {
         struct Exploding {
-            calls: Mutex<Vec<DateTime<Local>>>,
+            calls: Mutex<Vec<NaiveDateTime>>,
         }
         impl OnDue for Exploding {
-            fn on_due(&self, due: DateTime<Local>, _missed: u32, _late_seconds: f64) {
+            fn on_due(&self, due: NaiveDateTime, _missed: u32, _late_seconds: f64) {
                 self.calls.lock().unwrap().push(due);
                 panic!("boo");
             }
@@ -386,5 +386,115 @@ mod tests {
             (to_next - 180.0).abs() < 1.0,
             "14:27 is 180 s from the half hour, got {to_next}"
         );
+    }
+
+    // --- the due handling ---------------------------------------------------
+
+    fn due(h: u32, min: u32) -> NaiveDateTime {
+        at(2026, 9, 28, h, min, 0)
+    }
+
+    #[test]
+    fn skip_next_skips_even_under_mute() {
+        assert_eq!(
+            decide_due(true, true, None),
+            DueOutcome::Skip,
+            "skip is checked before mute, as the Watcher does"
+        );
+    }
+
+    #[test]
+    fn mute_governs_before_quiet() {
+        assert_eq!(decide_due(false, true, Some("07:00")), DueOutcome::Muted);
+    }
+
+    #[test]
+    fn quiet_suppresses_when_nothing_else_stops_the_bell() {
+        assert_eq!(decide_due(false, false, Some("07:00")), DueOutcome::Quiet);
+    }
+
+    #[test]
+    fn an_open_clock_plays() {
+        assert_eq!(decide_due(false, false, None), DueOutcome::Play);
+    }
+
+    #[test]
+    fn the_skip_line_is_the_watcher_wording() {
+        assert_eq!(
+            due_line(due(14, 30), 0, 0.0, DueOutcome::Skip, None, None),
+            "skipped the 14:30 chime (Skip next was ticked)"
+        );
+    }
+
+    #[test]
+    fn the_muted_line_is_the_watcher_wording() {
+        assert_eq!(
+            due_line(due(14, 30), 0, 0.0, DueOutcome::Muted, None, None),
+            "14:30 chime muted"
+        );
+    }
+
+    #[test]
+    fn the_quiet_line_names_the_end() {
+        assert_eq!(
+            due_line(due(23, 30), 0, 0.0, DueOutcome::Quiet, None, Some("07:00")),
+            "23:30 chime suppressed - quiet hours until 07:00"
+        );
+    }
+
+    #[test]
+    fn the_played_line_carries_the_description() {
+        assert_eq!(
+            due_line(
+                due(14, 30),
+                0,
+                0.0,
+                DueOutcome::Play,
+                Some("Bell (single strike), sine (soft), volume 46%"),
+                None
+            ),
+            "14:30 chime played - Bell (single strike), sine (soft), volume 46%"
+        );
+    }
+
+    #[test]
+    fn the_missed_and_late_notes_fold_into_the_one_line() {
+        let line = due_line(
+            due(16, 0),
+            3,
+            900.0,
+            DueOutcome::Play,
+            Some("Bell (single strike)"),
+            None,
+        );
+        assert_eq!(
+            line,
+            "3 chime(s) passed while the app was not watching (sleep or standby); the 16:00 chime is 15 min late - the app was not running then; 16:00 chime played - Bell (single strike)"
+        );
+    }
+
+    #[test]
+    fn a_small_late_gap_carries_no_note() {
+        assert_eq!(late_note(due(14, 30), 90.0), None, "exactly 90 s is on time enough");
+        assert_eq!(late_note(due(14, 30), 60.0), None);
+        assert_eq!(
+            late_note(due(16, 0), 900.0),
+            Some("the 16:00 chime is 15 min late - the app was not running then".to_string())
+        );
+    }
+
+    #[test]
+    fn a_missed_count_names_what_went_by() {
+        assert_eq!(missed_note(0), None);
+        assert_eq!(
+            missed_note(3),
+            Some("3 chime(s) passed while the app was not watching (sleep or standby)".to_string())
+        );
+    }
+
+    #[test]
+    fn the_default_quiet_window_matches_the_watcher() {
+        assert_eq!(DEFAULT_QUIET_START, hm(22, 0));
+        assert_eq!(DEFAULT_QUIET_END, hm(7, 0));
     }
 }
