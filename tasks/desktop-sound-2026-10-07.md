@@ -1,10 +1,10 @@
 # The Watcher's sound system, ported to the desktop app (2026-10-07)
 
-STATUS: planned, with the go in words ("lets implement this feature before deployment",
-2026-10-07, `tasks/operator-rulings.md`). No implementation yet. The port covers the alert sounds
-and the clock chime, the operator's choice between the two options offered.
-LAST UPDATED: 2026-10-07T21:20:00Z
-DONE:
+STATUS: P0 done. The three records are committed: the plan and the ruling line in `d050da23`,
+the D645 row and the W-11 style fix in `35f030d7`, this STATUS update in the next sha. Waiting
+before implementation (R1) on the operator's word.
+LAST UPDATED: 2026-10-07T22:10:00Z
+DONE: d050da23 (plan + ruling line), 35f030d7 (D645 row + W-11 style fix)
 NEXT: R1, the Rust red tests. In `desktop/src-tauri`, create `src/sound.rs` and `src/chime.rs`
 holding their ported test modules only, add `mod sound; mod chime;` to `main.rs`, and run
 `$env:RUSTUP_HOME='D:\rust\rustup'; $env:CARGO_HOME='D:\rust\cargo'; $env:CARGO_TARGET_DIR='D:\rust\target\booksmart-desktop'; $env:CARGO_BUILD_JOBS='1'; D:\rust\cargo\bin\cargo.exe test --release` from `desktop/src-tauri` at below-normal priority: it must fail to compile, every error naming an API the tests call (the shape the shell's own S3 red had). Commit the red alone, path-scoped to `desktop/src-tauri/src`.
