@@ -27,11 +27,6 @@ impl AddressError {
     }
 }
 
-#[derive(Serialize, Deserialize)]
-struct Stored {
-    server: String,
-}
-
 /// Reduces what was typed or pasted to the one origin the window may open.
 pub fn normalise_server(input: &str) -> Result<Url, AddressError> {
     let text = input.trim();
@@ -72,22 +67,180 @@ pub fn normalise_server(input: &str) -> Result<Url, AddressError> {
     Ok(url)
 }
 
-/// Reads the saved address. A missing, damaged or refused file reads as none, so the
-/// window opens the connect page instead of failing to start.
-pub fn load(path: &Path) -> Option<Url> {
-    let text = fs::read_to_string(path).ok()?;
-    let stored: Stored = serde_json::from_str(&text).ok()?;
-    normalise_server(&stored.server).ok()
+/// What the shell starts with: the server address half and the sound half of
+/// the one config file.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Config {
+    pub server: Option<Url>,
+    pub sound: SoundSettings,
 }
 
-pub fn save(path: &Path, server: &Url) -> io::Result<()> {
+/// The sound settings, one object shared by the chime and the alerts. The
+/// card edits it through the shell commands and shows the shell's coerced
+/// answer, the way the Watcher tolerates a hand-edited file.
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
+pub struct SoundSettings {
+    pub chime_enabled: bool,
+    pub interval_minutes: u32,
+    pub sound: String,
+    pub tone_shape: String,
+    pub volume: u32,
+    pub repeats: u32,
+    pub system_sound: String,
+    pub custom_wav: String,
+    pub quiet_hours_enabled: bool,
+    pub quiet_start: String,
+    pub quiet_end: String,
+    pub muted: bool,
+}
+
+impl SoundSettings {
+    /// The operator's own Watcher settings, so the installed chime takes over
+    /// seamlessly. Nothing reads the Watcher's file at runtime.
+    pub fn defaults() -> Self {
+        Self {
+            chime_enabled: true,
+            interval_minutes: 30,
+            sound: crate::sound::BELL.to_string(),
+            tone_shape: "Sine (soft)".to_string(),
+            volume: 46,
+            repeats: 1,
+            system_sound: "Asterisk".to_string(),
+            custom_wav: String::new(),
+            quiet_hours_enabled: false,
+            quiet_start: "22:00".to_string(),
+            quiet_end: "07:00".to_string(),
+            muted: false,
+        }
+    }
+
+    /// Reads the `sound` block out of a stored file, merging with the defaults
+    /// and coercing hand-edited values back into range: numbers clamp, numeric
+    /// strings parse the way the Watcher's loader does, and a wrongly typed or
+    /// unknown value falls back to that key's default.
+    fn from_stored(stored: Option<&serde_json::Value>) -> Self {
+        let defaults = Self::defaults();
+        let empty = serde_json::json!({});
+        let block = match stored {
+            Some(serde_json::Value::Object(_)) => stored.unwrap(),
+            _ => &empty,
+        };
+        let key = |name: &str| block.get(name);
+        let is_shape = |label: &str| crate::sound::TONE_SHAPES.iter().any(|s| s.label() == label);
+        let tone_shape = match key("tone_shape").and_then(|v| v.as_str()) {
+            Some(shape) if is_shape(shape) => shape.to_string(),
+            Some(_) => defaults.tone_shape,
+            None => defaults.tone_shape,
+        };
+        let sound = match key("sound") {
+            Some(serde_json::Value::String(name)) if is_known_sound(name) => name.clone(),
+            Some(_) => defaults.sound,
+            None => defaults.sound,
+        };
+        let system_sound = match key("system_sound").and_then(|v| v.as_str()) {
+            Some(name) if crate::sound::is_system(name) => name.to_string(),
+            Some(_) => defaults.system_sound,
+            None => defaults.system_sound,
+        };
+        let quiet_time = |key_name: &str, default: chrono::NaiveTime| -> String {
+            match key(key_name).and_then(|v| v.as_str()) {
+                Some(text) => match crate::chime::parse_hhmm(text) {
+                    Some(time) => crate::chime::format_hhmm(time),
+                    None => crate::chime::format_hhmm(default),
+                },
+                None => crate::chime::format_hhmm(default),
+            }
+        };
+        Self {
+            chime_enabled: stored_bool(key("chime_enabled"), defaults.chime_enabled),
+            interval_minutes: stored_u32(
+                key("interval_minutes"),
+                defaults.interval_minutes,
+                crate::chime::MIN_INTERVAL_MINUTES,
+                crate::chime::MAX_INTERVAL_MINUTES,
+            ),
+            sound,
+            tone_shape,
+            volume: stored_u32(key("volume"), defaults.volume, 0, 100),
+            repeats: stored_u32(key("repeats"), defaults.repeats, 1, crate::sound::MAX_REPEATS),
+            system_sound,
+            custom_wav: stored_string(key("custom_wav"), &defaults.custom_wav),
+            quiet_hours_enabled: stored_bool(
+                key("quiet_hours_enabled"),
+                defaults.quiet_hours_enabled,
+            ),
+            quiet_start: quiet_time("quiet_start", crate::chime::DEFAULT_QUIET_START),
+            quiet_end: quiet_time("quiet_end", crate::chime::DEFAULT_QUIET_END),
+            muted: stored_bool(key("muted"), defaults.muted),
+        }
+    }
+}
+
+fn is_known_sound(name: &str) -> bool {
+    crate::sound::is_generated(name)
+        || crate::sound::is_system(name)
+        || name == crate::sound::SYSTEM_LABEL
+        || name == crate::sound::SOUND_CUSTOM
+}
+
+/// The Watcher coerces ints through `int(value)`, which reads digits out of
+/// a string and truncates a float; anything else keeps the default.
+fn stored_u32(value: Option<&serde_json::Value>, default: u32, min: u32, max: u32) -> u32 {
+    let parsed = match value {
+        Some(serde_json::Value::Number(n)) => n
+            .as_i64()
+            .or_else(|| n.as_f64().map(|f| f as i64)),
+        Some(serde_json::Value::String(text)) => text.trim().parse::<i64>().ok(),
+        _ => None,
+    };
+    parsed
+        .map(|n| n.clamp(i64::from(min), i64::from(max)) as u32)
+        .unwrap_or(default)
+}
+
+fn stored_bool(value: Option<&serde_json::Value>, default: bool) -> bool {
+    match value {
+        Some(serde_json::Value::Bool(flag)) => *flag,
+        _ => default,
+    }
+}
+
+fn stored_string(value: Option<&serde_json::Value>, default: &str) -> String {
+    match value {
+        Some(serde_json::Value::String(text)) => text.clone(),
+        _ => default.to_string(),
+    }
+}
+
+/// Reads the saved config. A missing, damaged or refused file reads as
+/// defaults, so the window opens the connect page instead of failing to start
+/// and the chime runs at the shipped settings.
+pub fn load_config(path: &Path) -> Config {
+    let stored = fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+    let server = stored
+        .as_ref()
+        .and_then(|value| value.get("server"))
+        .and_then(|value| value.as_str())
+        .and_then(|text| normalise_server(text).ok());
+    let sound = SoundSettings::from_stored(stored.as_ref().and_then(|value| value.get("sound")));
+    Config { server, sound }
+}
+
+/// Writes both halves of the config file atomically: a temporary file first,
+/// then a rename, the way the Watcher saves its settings.
+pub fn save_config(path: &Path, server: Option<&Url>, sound: &SoundSettings) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    let stored = Stored {
-        server: server.to_string(),
-    };
-    fs::write(path, serde_json::to_string_pretty(&stored)?)
+    let stored = serde_json::json!({
+        "server": server.map(|server| server.to_string()),
+        "sound": sound,
+    });
+    let temporary = path.with_extension("json.tmp");
+    fs::write(&temporary, serde_json::to_string_pretty(&stored)?)?;
+    fs::rename(&temporary, path)
 }
 
 #[cfg(test)]
@@ -193,18 +346,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("nested").join("config.json");
 
-        assert_eq!(load(&path), None, "a missing file must read as no server");
+        assert_eq!(
+            load_config(&path).server,
+            None,
+            "a missing file must read as no server"
+        );
 
         let server = normalise_server("https://example.com:8443").unwrap();
-        save(&path, &server).expect("the address should save into a directory it creates");
-        assert_eq!(load(&path), Some(server));
+        save_config(&path, Some(&server), &SoundSettings::defaults())
+            .expect("the address should save into a directory it creates");
+        assert_eq!(load_config(&path).server, Some(server));
 
         std::fs::write(&path, b"{ not json").unwrap();
-        assert_eq!(load(&path), None, "a damaged file must read as no server");
+        let config = load_config(&path);
+        assert_eq!(
+            config.server,
+            None,
+            "a damaged file must read as no server"
+        );
+        assert_eq!(
+            config.sound,
+            SoundSettings::defaults(),
+            "a damaged file must read as the default sound settings"
+        );
 
         std::fs::write(&path, br#"{"server":"http://example.com"}"#).unwrap();
         assert_eq!(
-            load(&path),
+            load_config(&path).server,
             None,
             "a stored address that the rules refuse must read as no server"
         );

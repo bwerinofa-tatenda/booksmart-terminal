@@ -1,12 +1,369 @@
 //! The Watcher's clock arithmetic and boundary scheduler, ported.
 
+use chrono::{Local, NaiveDateTime, NaiveTime, Timelike};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+pub const MIN_INTERVAL_MINUTES: u32 = 1;
+pub const MAX_INTERVAL_MINUTES: u32 = 720;
+pub const DEFAULT_INTERVAL_MINUTES: u32 = 30;
+pub const LATE_WARNING_SECONDS: f64 = 90.0;
+
+pub fn normalize_interval(minutes: u32) -> u32 {
+    minutes.clamp(MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES)
+}
+
+/// Bell times sit on multiples of the interval since midnight, so the default
+/// of 30 yields 13:30, 14:00, 14:30 and so on.
+pub fn next_boundary(moment: NaiveDateTime, interval_minutes: u32) -> Option<NaiveDateTime> {
+    let interval = i64::from(normalize_interval(interval_minutes));
+    let base = moment.date().and_hms_opt(moment.hour(), moment.minute(), 0)?;
+    let remainder = (i64::from(base.hour()) * 60 + i64::from(base.minute())) % interval;
+    let mut candidate = base + chrono::Duration::minutes(interval - remainder);
+    while candidate <= moment {
+        candidate += chrono::Duration::minutes(interval);
+    }
+    Some(candidate)
+}
+
+pub fn previous_boundary(moment: NaiveDateTime, interval_minutes: u32) -> Option<NaiveDateTime> {
+    let interval = i64::from(normalize_interval(interval_minutes));
+    let base = moment.date().and_hms_opt(moment.hour(), moment.minute(), 0)?;
+    let remainder = (i64::from(base.hour()) * 60 + i64::from(base.minute())) % interval;
+    let mut candidate = base - chrono::Duration::minutes(remainder);
+    while candidate > moment {
+        candidate -= chrono::Duration::minutes(interval);
+    }
+    Some(candidate)
+}
+
+pub fn seconds_until(moment: NaiveDateTime, interval_minutes: u32) -> Option<f64> {
+    let next = next_boundary(moment, interval_minutes)?;
+    Some((next - moment).num_milliseconds() as f64 / 1000.0)
+}
+
+/// Renders a duration as MM:SS (or H:MM:SS past an hour).
+pub fn format_countdown(seconds: f64) -> String {
+    let total = seconds.round().max(0.0) as u64;
+    let hours = total / 3600;
+    let rest = total % 3600;
+    let minutes = rest / 60;
+    let secs = rest % 60;
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{secs:02}")
+    } else {
+        format!("{minutes:02}:{secs:02}")
+    }
+}
+
+/// Parses a 24-hour HH:MM string, None when unusable.
+pub fn parse_hhmm(text: &str) -> Option<NaiveTime> {
+    let cleaned = text.trim().replace('.', ":");
+    let mut parts = cleaned.split(':');
+    let hour = parts.next()?;
+    let minute = parts.next()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    let hour: u32 = hour.parse().ok()?;
+    let minute: u32 = minute.parse().ok()?;
+    if hour > 23 || minute > 59 {
+        return None;
+    }
+    NaiveTime::from_hms_opt(hour, minute, 0)
+}
+
+pub fn format_hhmm(moment: NaiveTime) -> String {
+    format!("{:02}:{:02}", moment.hour(), moment.minute())
+}
+
+/// True when the moment sits inside the quiet window. A window whose end is
+/// earlier than its start spans midnight, e.g. 22:00 -> 07:00; an empty window
+/// is treated as never quiet.
+pub fn in_quiet_hours(moment: NaiveTime, start: NaiveTime, end: NaiveTime) -> bool {
+    if start == end {
+        return false;
+    }
+    if start < end {
+        return start <= moment && moment < end;
+    }
+    moment >= start || moment < end
+}
+
+pub fn describe_interval(interval_minutes: u32) -> String {
+    let interval = normalize_interval(interval_minutes);
+    if interval == 30 {
+        return "on the hour and half hour".to_string();
+    }
+    if interval == 60 {
+        return "on the hour".to_string();
+    }
+    if interval % 60 == 0 {
+        return format!("every {} hours on the hour", interval / 60);
+    }
+    format!("every {interval} minutes")
+}
+
+pub fn preview_boundaries(
+    moment: NaiveDateTime,
+    interval_minutes: u32,
+    count: usize,
+) -> Option<Vec<NaiveDateTime>> {
+    let mut cursor = moment;
+    let mut upcoming = Vec::with_capacity(count.max(1));
+    for _ in 0..count.max(1) {
+        cursor = next_boundary(cursor, interval_minutes)?;
+        upcoming.push(cursor);
+    }
+    Some(upcoming)
+}
+
+// --- the due handling -----------------------------------------------------
+
+pub const DEFAULT_QUIET_START: NaiveTime = NaiveTime::from_hms_opt(22, 0, 0).unwrap();
+pub const DEFAULT_QUIET_END: NaiveTime = NaiveTime::from_hms_opt(7, 0, 0).unwrap();
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DueOutcome {
+    Play,
+    Skip,
+    Muted,
+    Quiet,
+}
+
+/// What a due bell does: skip is checked before mute, mute before quiet, the
+/// Watcher's order.
+pub fn decide_due(
+    skip_requested: bool,
+    muted: bool,
+    quiet_until: Option<&str>,
+) -> DueOutcome {
+    if skip_requested {
+        return DueOutcome::Skip;
+    }
+    if muted {
+        return DueOutcome::Muted;
+    }
+    if quiet_until.is_some() {
+        return DueOutcome::Quiet;
+    }
+    DueOutcome::Play
+}
+
+/// True when the due is late past the note threshold.
+pub fn late_note(moment: NaiveDateTime, late_seconds: f64) -> Option<String> {
+    if late_seconds <= LATE_WARNING_SECONDS {
+        return None;
+    }
+    Some(format!(
+        "the {} chime is {:.0} min late - the app was not running then",
+        format_hhmm(moment.time()),
+        late_seconds / 60.0
+    ))
+}
+
+/// What the delay before the chime says when bells went by unannounced.
+pub fn missed_note(missed: u32) -> Option<String> {
+    if missed == 0 {
+        return None;
+    }
+    Some(format!(
+        "{missed} chime(s) passed while the app was not watching (sleep or standby)"
+    ))
+}
+
+fn fold_line(notes: Vec<Option<String>>, core: String) -> String {
+    let mut line = String::new();
+    for note in notes.into_iter().flatten() {
+        if !line.is_empty() {
+            line.push_str("; ");
+        }
+        line.push_str(&note);
+    }
+    if line.is_empty() {
+        core
+    } else {
+        line.push_str("; ");
+        line.push_str(&core);
+        line
+    }
+}
+
+/// The one line a due bell leaves behind, with the missed and late notes
+/// folded in ahead of the action.
+pub fn due_line(
+    moment: NaiveDateTime,
+    missed: u32,
+    late_seconds: f64,
+    outcome: DueOutcome,
+    description: Option<&str>,
+    quiet_until: Option<&str>,
+) -> String {
+    let clock = format_hhmm(moment.time());
+    let core = match outcome {
+        DueOutcome::Skip => format!("skipped the {clock} chime (Skip next was ticked)"),
+        DueOutcome::Muted => format!("{clock} chime muted"),
+        DueOutcome::Quiet => format!(
+            "{clock} chime suppressed - quiet hours until {}",
+            quiet_until.unwrap_or("07:00")
+        ),
+        DueOutcome::Play => match description {
+            None => format!("{clock} chime played"),
+            Some(description) => format!("{clock} chime played - {description}"),
+        },
+    };
+    let missed = missed_note(missed);
+    let late = late_note(moment, late_seconds);
+    fold_line(vec![missed, late], core)
+}
+
+// --- the scheduler --------------------------------------------------------
+
+/// What the scheduler calls every time a bell time on the grid is reached.
+pub trait OnDue: Send + Sync {
+    fn on_due(&self, due: NaiveDateTime, missed: u32, late_seconds: f64);
+}
+
+impl<T> OnDue for Arc<T>
+where
+    T: OnDue + ?Sized,
+{
+    fn on_due(&self, due: NaiveDateTime, missed: u32, late_seconds: f64) {
+        (**self).on_due(due, missed, late_seconds)
+    }
+}
+
+/// Where the scheduler reads the interval, so a changed setting rebuilds mid-run.
+pub trait IntervalSource {
+    fn interval(&self) -> u32;
+}
+
+struct Grid {
+    interval_minutes: u32,
+    previous_due: Option<NaiveDateTime>,
+    next_at: Option<NaiveDateTime>,
+}
+
+/// Calls the callback every time a bell time on the grid is reached. All the
+/// logic sits in `step`, which receives the current time, so behaviour can be
+/// checked without real waiting; the chime thread sleep-polls `step`.
+pub struct Scheduler<S, C> {
+    source: S,
+    on_due: C,
+    poll: Duration,
+    grid: Mutex<Grid>,
+    stopped: AtomicBool,
+}
+
+impl<S, C> Scheduler<S, C>
+where
+    S: IntervalSource,
+    C: OnDue,
+{
+    pub fn new(on_due: C, source: S) -> Self {
+        let interval = normalize_interval(source.interval());
+        Self {
+            source,
+            on_due,
+            poll: Duration::from_millis(200),
+            grid: Mutex::new(Grid {
+                interval_minutes: interval,
+                previous_due: None,
+                next_at: None,
+            }),
+            stopped: AtomicBool::new(false),
+        }
+    }
+
+    pub fn with_poll(mut self, poll: Duration) -> Self {
+        self.poll = poll.max(Duration::from_millis(20));
+        self
+    }
+
+    /// Wall-clock time of the next bell, None until the first step.
+    pub fn next_at(&self) -> Option<NaiveDateTime> {
+        self.grid.lock().unwrap().next_at
+    }
+
+    /// The interval the current schedule grid is built on.
+    pub fn interval_minutes(&self) -> u32 {
+        self.grid.lock().unwrap().interval_minutes
+    }
+
+    /// Seconds until the next bell, None before the first step.
+    pub fn seconds_to_next(&self, now: NaiveDateTime) -> Option<f64> {
+        let next = self.next_at()?;
+        Some((next - now).num_milliseconds() as f64 / 1000.0)
+    }
+
+    /// Advances the schedule to `now`, firing the callback if a bell is due.
+    /// When the machine slept for longer than one interval, the callback
+    /// receives the most recent bell time with the count of bells that went by
+    /// unannounced and the lateness.
+    pub fn step(&self, now: NaiveDateTime) {
+        let fire = {
+            let mut grid = self.grid.lock().unwrap();
+            let interval = normalize_interval(self.source.interval());
+            if grid.next_at.is_none() {
+                grid.interval_minutes = interval;
+                grid.next_at = next_boundary(now, interval);
+                return;
+            }
+            if interval != grid.interval_minutes {
+                grid.interval_minutes = interval;
+                grid.previous_due = None;
+                grid.next_at = next_boundary(now, interval);
+                return;
+            }
+            let armed = match grid.next_at {
+                Some(armed) if armed > now => return,
+                Some(armed) => armed,
+                None => return,
+            };
+            let due = previous_boundary(now, interval).unwrap_or(armed);
+            let missed = grid
+                .previous_due
+                .map(|previous| {
+                    let slots = ((due - previous).num_milliseconds() as f64
+                        / (f64::from(interval) * 60_000.0))
+                        .round() as i64;
+                    ((slots - 1).max(0)) as u32
+                })
+                .unwrap_or(0);
+            grid.previous_due = Some(due);
+            grid.next_at = next_boundary(now, interval);
+            let late = (now - due).num_milliseconds() as f64 / 1000.0;
+            Some((due, missed, late))
+        };
+        if let Some((due, missed, late)) = fire {
+            // A failing callback must not kill the schedule, as the Watcher's
+            // try/except around on_due does.
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                self.on_due.on_due(due, missed, late);
+            }));
+        }
+    }
+
+    /// Runs the polling loop until `stop`.
+    pub fn run(self: Arc<Self>) {
+        while !self.stopped.load(Ordering::SeqCst) {
+            self.step(Local::now().naive_local());
+            std::thread::sleep(self.poll);
+        }
+    }
+
+    pub fn stop(&self) {
+        self.stopped.store(true, Ordering::SeqCst);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
-    use std::time::Duration;
 
     /// Builds a local wall-clock moment; the Watcher's model is naive wall time.
     fn at(y: i32, m: u32, d: u32, h: u32, min: u32, s: u32) -> NaiveDateTime {
@@ -38,11 +395,12 @@ mod tests {
         }
     }
 
-    struct Holder(AtomicU32);
+    #[derive(Clone)]
+    struct Holder(Arc<AtomicU32>);
 
     impl Holder {
         fn new(interval: u32) -> Self {
-            Self(AtomicU32::new(interval))
+            Self(Arc::new(AtomicU32::new(interval)))
         }
 
         fn set(&self, interval: u32) {
@@ -56,12 +414,18 @@ mod tests {
         }
     }
 
-    fn schedule(interval: u32) -> Scheduler<FixedSource, Hm> {
-        Scheduler::new(Hm::default(), FixedSource(interval), Duration::from_millis(20))
+    /// One test scheduler plus the recorder it calls.
+    fn schedule(interval: u32) -> (Arc<Hm>, Scheduler<FixedSource, Arc<Hm>>) {
+        let recorder = Arc::new(Hm::default());
+        (
+            recorder.clone(),
+            Scheduler::new(recorder, FixedSource(interval)),
+        )
     }
 
-    fn schedule_with(holder: Holder) -> Scheduler<Holder, Hm> {
-        Scheduler::new(Hm::default(), holder, Duration::from_millis(20))
+    fn schedule_with(holder: Holder) -> (Arc<Hm>, Scheduler<Holder, Arc<Hm>>) {
+        let recorder = Arc::new(Hm::default());
+        (recorder.clone(), Scheduler::new(recorder, holder))
     }
 
     // --- the grid -----------------------------------------------------------
@@ -100,7 +464,7 @@ mod tests {
     }
 
     #[test]
-    fn previous_boundary() {
+    fn previous_boundary_on_the_grid() {
         for (now, expected) in [
             (at(2026, 9, 28, 14, 0, 0), at(2026, 9, 28, 14, 0, 0)),
             (at(2026, 9, 28, 14, 29, 30), at(2026, 9, 28, 14, 0, 0)),
@@ -145,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn format_countdown() {
+    fn format_countdown_wording() {
         for (seconds, expected) in [
             (0.0, "00:00"),
             (59.4, "00:59"),
@@ -173,7 +537,7 @@ mod tests {
 
     #[test]
     fn format_hhmm_pads_the_hour() {
-        assert_eq!(format_hhmm(&hm(7, 5)), "07:05");
+        assert_eq!(format_hhmm(hm(7, 5)), "07:05");
     }
 
     #[test]
@@ -208,7 +572,7 @@ mod tests {
     }
 
     #[test]
-    fn describe_interval() {
+    fn describe_interval_wording() {
         for (interval, expected) in [
             (30, "on the hour and half hour"),
             (60, "on the hour"),
@@ -232,7 +596,7 @@ mod tests {
 
     #[test]
     fn first_step_only_arms_the_grid() {
-        let schedule = schedule(30);
+        let (_recorded, schedule) = schedule(30);
 
         schedule.step(at(2026, 9, 28, 14, 7, 0));
 
@@ -242,66 +606,76 @@ mod tests {
 
     #[test]
     fn step_fires_once_the_bell_time_arrives() {
-        let schedule = schedule(30);
+        let (recorded, schedule) = schedule(30);
         schedule.step(at(2026, 9, 28, 14, 7, 0));
 
         schedule.step(at(2026, 9, 28, 14, 30, 0));
 
-        let fired = schedule.take_calls();
+        let fired = recorded.calls.lock().unwrap();
         assert_eq!(fired.len(), 1, "exactly one call: {fired:?}");
         assert_eq!(fired[0].0, at(2026, 9, 28, 14, 30, 0));
         assert_eq!(fired[0].1, 0, "nothing was missed");
+        assert!(
+            fired[0].2.abs() < 1.0,
+            "the call sits on the moment itself: {:?}",
+            fired[0].2
+        );
+        assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 15, 0, 0)));
     }
 
     #[test]
     fn the_same_moment_never_fires_twice() {
-        let schedule = schedule(30);
+        let (recorded, schedule) = schedule(30);
         schedule.step(at(2026, 9, 28, 14, 7, 0));
         let moment = at(2026, 9, 28, 14, 30, 0);
 
         schedule.step(moment);
         schedule.step(moment);
 
-        assert_eq!(schedule.take_calls().len(), 1);
+        assert_eq!(recorded.calls.lock().unwrap().len(), 1);
     }
 
     #[test]
     fn a_long_gap_reports_the_late_call_and_the_missed_bells() {
-        let schedule = schedule(30);
+        let (recorded, schedule) = schedule(30);
         schedule.step(at(2026, 9, 28, 13, 59, 0));
         schedule.step(at(2026, 9, 28, 14, 0, 0));
 
         schedule.step(at(2026, 9, 28, 16, 15, 0));
 
-        let fired = schedule.take_calls();
+        let fired = recorded.calls.lock().unwrap();
         assert_eq!(fired.len(), 2, "{fired:?}");
         assert_eq!(fired[1].0, at(2026, 9, 28, 16, 0, 0), "the newest bell time");
         assert_eq!(fired[1].1, 3, "14:30, 15:00 and 15:30 went by unannounced");
-        assert!((fired[1].2 - 900.0).abs() < 1.0, "late 15 min: {fired:?}");
+        assert!(
+            (fired[1].2 - 900.0).abs() < 1.0,
+            "the 16:00 bell announced 15 min late: {:?}",
+            fired[1].2
+        );
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 16, 30, 0)));
     }
 
     #[test]
     fn waking_up_late_chimes_for_the_latest_bell_time() {
-        let schedule = schedule(30);
+        let (recorded, schedule) = schedule(30);
         schedule.step(at(2026, 9, 28, 14, 7, 0));
 
         schedule.step(at(2026, 9, 28, 15, 20, 0));
 
-        let fired = schedule.take_calls();
+        let fired = recorded.calls.lock().unwrap();
         assert_eq!(
             fired[0].0,
             at(2026, 9, 28, 15, 0, 0),
             "the newest bell, not the stale one"
         );
-        assert_eq!(fired[0].1, 0, "the first armed bell rolling over is missed");
+        assert_eq!(fired[0].1, 0, "no bell went by unannounced before this one");
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 15, 30, 0)));
     }
 
     #[test]
     fn changing_the_interval_rebuilds_the_grid() {
         let holder = Holder::new(30);
-        let schedule = schedule_with(holder.clone());
+        let (recorded, schedule) = schedule_with(holder.clone());
         schedule.step(at(2026, 9, 28, 14, 7, 0));
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 14, 30, 0)));
 
@@ -309,14 +683,14 @@ mod tests {
         schedule.step(at(2026, 9, 28, 14, 8, 0));
 
         assert!(
-            schedule.take_calls().is_empty(),
+            recorded.calls.lock().unwrap().is_empty(),
             "rebuilding the grid fires nothing"
         );
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 14, 15, 0)));
 
         schedule.step(at(2026, 9, 28, 14, 15, 0));
-        let fired = schedule.take_calls();
-        assert_eq!(fired.len(), 1);
+        let fired = recorded.calls.lock().unwrap();
+        assert_eq!(fired.len(), 1, "{fired:?}");
         assert_eq!(fired[0].0, at(2026, 9, 28, 14, 15, 0));
         assert_eq!(fired[0].1, 0);
     }
@@ -324,7 +698,7 @@ mod tests {
     #[test]
     fn a_skipped_slot_is_not_replayed_after_a_longer_interval() {
         let holder = Holder::new(30);
-        let schedule = schedule_with(holder.clone());
+        let (recorded, schedule) = schedule_with(holder.clone());
         schedule.step(at(2026, 9, 28, 14, 7, 0));
 
         holder.set(60);
@@ -332,7 +706,7 @@ mod tests {
         schedule.step(at(2026, 9, 28, 14, 30, 0));
 
         assert!(
-            schedule.take_calls().is_empty(),
+            recorded.calls.lock().unwrap().is_empty(),
             "14:30 is behind the new grid, so nothing fires"
         );
         assert_eq!(schedule.next_at(), Some(at(2026, 9, 28, 15, 0, 0)));
@@ -352,7 +726,7 @@ mod tests {
         let exploder = Arc::new(Exploding {
             calls: Mutex::new(Vec::new()),
         });
-        let schedule = Scheduler::new(exploder.clone(), FixedSource(30), Duration::from_millis(20));
+        let schedule = Scheduler::new(exploder.clone(), FixedSource(30));
         schedule.step(at(2026, 9, 28, 14, 7, 0));
 
         // The chime thread runs step on its own loop and treats a panic in the
@@ -370,7 +744,7 @@ mod tests {
 
     #[test]
     fn seconds_to_next_is_unknown_before_the_first_step() {
-        let schedule = schedule(30);
+        let (_recorded, schedule) = schedule(30);
         assert!(
             schedule
                 .seconds_to_next(at(2026, 9, 28, 14, 0, 0))

@@ -97,7 +97,9 @@ fn set_server(
 ) -> Result<String, String> {
     require_connect_page(&window)?;
     let server = config::normalise_server(&address).map_err(|e| e.message().to_string())?;
-    config::save(&shell.config_path, &server)
+    // The sound block rides along untouched: the shell's one file holds both halves.
+    let sound = config::load_config(&shell.config_path).sound;
+    config::save_config(&shell.config_path, Some(&server), &sound)
         .map_err(|_| "The address could not be saved.".to_string())?;
     allow_server(&app, &server).map_err(|e| e.to_string())?;
     if let Ok(mut current) = shell.server.write() {
@@ -250,7 +252,8 @@ fn main() {
             let config_dir = app.path().app_config_dir()?;
             let first_run = !config_dir.join(WINDOW_STATE_FILE).exists();
             let config_path = config_dir.join("config.json");
-            let server = config::load(&config_path);
+            let stored = config::load_config(&config_path);
+            let server = stored.server;
             if let Some(server) = &server {
                 allow_server(&handle, server)?;
             }
