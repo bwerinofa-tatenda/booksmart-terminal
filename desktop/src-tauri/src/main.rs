@@ -461,17 +461,6 @@ fn open_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 fn main() {
-    // TEMP instrumentation: a windows-subsystem binary has no stderr, so the
-    // hook drops the panic text into a file for diagnosis. Removed after the
-    // startup defect is found.
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let _ = std::fs::write(
-            "D:\\rust\\target\\booksmart-panic.log",
-            format!("{info}\n"),
-        );
-        default_hook(info);
-    }));
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             reveal(app)
