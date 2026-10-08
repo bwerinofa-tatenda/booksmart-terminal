@@ -156,18 +156,23 @@ fn notify(
     let alert: toast::Alert = message.into();
     // The toast never speaks on its own: when the alert is not marked silent the
     // shell plays the chosen sound, so the chime settings govern every noise.
-    if !alert.silent {
-        let settings = shell.sound();
-        let _ = shell.player.play(sound::PlayArgs {
-            sound: &settings.sound,
-            shape: sound::shape_of(&settings.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
-            volume: settings.volume,
-            repeats: settings.repeats,
-            custom_wav: &settings.custom_wav,
-            system_sound: &settings.system_sound,
-        });
+    if alert.silent {
+        return toast::show(&app, alert);
     }
-    toast::show(&app, alert)
+    let settings = shell.sound();
+    let _ = shell.player.play(sound::PlayArgs {
+        sound: &settings.sound,
+        shape: sound::shape_of(&settings.tone_shape).unwrap_or(sound::TONE_SHAPES[0]),
+        volume: settings.volume,
+        repeats: settings.repeats,
+        custom_wav: &settings.custom_wav,
+        system_sound: &settings.system_sound,
+    });
+    // A silent flag on the toast, not the alert: the tray's test item keeps its
+    // own sound, while the page's alert hears only the shell's chosen one.
+    let mut silenced = alert;
+    silenced.silent = true;
+    toast::show(&app, silenced)
 }
 
 #[tauri::command]
