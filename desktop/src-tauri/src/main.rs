@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod chime;
 mod config;
 mod nav;
+mod sound;
 mod toast;
 mod tray;
 

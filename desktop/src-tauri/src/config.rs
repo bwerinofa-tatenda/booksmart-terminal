@@ -93,6 +93,7 @@ pub fn save(path: &Path, server: &Url) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     fn origin(input: &str) -> String {
         normalise_server(input)
@@ -207,6 +208,165 @@ mod tests {
             None,
             "a stored address that the rules refuse must read as no server"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // --- the sound block ----------------------------------------------------
+
+    fn sound_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn the_shipped_sound_defaults_are_the_operators_watcher_settings() {
+        let defaults = SoundSettings::defaults();
+
+        assert!(defaults.chime_enabled);
+        assert_eq!(defaults.interval_minutes, 30);
+        assert_eq!(defaults.sound, "Bell (single strike)");
+        assert_eq!(defaults.tone_shape, "Sine (soft)");
+        assert_eq!(defaults.volume, 46);
+        assert_eq!(defaults.repeats, 1);
+        assert_eq!(defaults.system_sound, "Asterisk");
+        assert_eq!(defaults.custom_wav, "");
+        assert!(!defaults.quiet_hours_enabled);
+        assert_eq!(defaults.quiet_start, "22:00");
+        assert_eq!(defaults.quiet_end, "07:00");
+        assert!(!defaults.muted);
+    }
+
+    #[test]
+    fn a_hand_edited_sound_block_is_coerced_back_into_range() {
+        let dir = sound_dir("bs-config-sound-coerce");
+        let path = dir.join("config.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            &path,
+            br#"{"server":"https://example.com","sound":{
+                "interval_minutes": 0,
+                "volume": 400,
+                "repeats": 99,
+                "tone_shape": "chopped",
+                "sound": 123,
+                "quiet_hours_enabled": "yes",
+                "custom_wav": 7
+            }}"#,
+        )
+        .unwrap();
+
+        let config = load_config(&path);
+        assert_eq!(
+            config.server.as_ref().and_then(|s| s.host_str()),
+            Some("example.com"),
+            "the server half must survive a bad sound block"
+        );
+        let sound = &config.sound;
+        assert_eq!(sound.interval_minutes, 1, "below the range clamps up");
+        assert_eq!(sound.volume, 100, "above the range clamps down");
+        assert_eq!(sound.repeats, 5, "repeats clamp to the supported range");
+        assert_eq!(
+            sound.tone_shape, "Sine (soft)",
+            "an unknown shape falls back to the default"
+        );
+        assert_eq!(
+            sound.sound, "Bell (single strike)",
+            "a wrongly typed sound name falls back to the default"
+        );
+        assert!(
+            !sound.quiet_hours_enabled,
+            "a non-boolean flag keeps the default"
+        );
+        assert_eq!(
+            sound.custom_wav, "",
+            "a non-string path keeps the default"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_partial_sound_block_merges_with_the_defaults() {
+        let dir = sound_dir("bs-config-sound-partial");
+        let path = dir.join("config.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            &path,
+            br#"{"server":"https://example.com","sound":{"volume": 46}}"#,
+        )
+        .unwrap();
+
+        let config = load_config(&path);
+        assert_eq!(config.sound.volume, 46);
+        assert_eq!(
+            config.sound,
+            {
+                let mut defaults = SoundSettings::defaults();
+                defaults.volume = 46;
+                defaults
+            },
+            "every unset key reads as its default"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_config_file_without_a_sound_block_reads_the_defaults() {
+        let dir = sound_dir("bs-config-sound-old");
+        let path = dir.join("config.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, br#"{"server":"https://localhost/"}"#).unwrap();
+
+        let config = load_config(&path);
+        assert_eq!(
+            config.server.as_ref().map(|s| s.to_string()),
+            Some("https://localhost/".to_string())
+        );
+        assert_eq!(config.sound, SoundSettings::defaults());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_sound_settings_round_trip_through_the_config_file() {
+        let dir = sound_dir("bs-config-sound-roundtrip");
+        let path = dir.join("nested").join("config.json");
+        let server = normalise_server("https://example.com:8443").unwrap();
+
+        let mut sound = SoundSettings::defaults();
+        sound.sound = "Chime (ding-dong)".to_string();
+        sound.volume = 60;
+        sound.repeats = 3;
+        sound.quiet_hours_enabled = true;
+        sound.muted = true;
+        save_config(&path, Some(&server), &sound)
+            .expect("the sound block saves into a directory it creates");
+
+        let config = load_config(&path);
+        assert_eq!(config.server.as_ref(), Some(&server));
+        assert_eq!(config.sound, sound);
+
+        let leftovers: Vec<String> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(
+            leftovers,
+            vec!["config.json".to_string()],
+            "the atomic save must leave no temporary file behind"
+        );
+
+        std::fs::write(&path, b"{ not json").unwrap();
+        let config = load_config(&path);
+        assert_eq!(
+            config.sound,
+            SoundSettings::defaults(),
+            "a damaged file must read as the defaults"
+        );
+        assert_eq!(config.server, None);
 
         let _ = std::fs::remove_dir_all(&dir);
     }
