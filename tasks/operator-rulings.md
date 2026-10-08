@@ -12053,3 +12053,45 @@ What is ruled:
 
 **Destination:** the section "The windows behind a fold" of
 `tasks/large-trades-study-2026-10-07.md`.
+
+
+## 2026-10-07, the Watcher's sound system ports into the desktop app, alerts and chime together, built in the main thread
+
+Recorded 2026-10-07T21:20:00Z by the session that finishes the desktop app's open plan, in the
+turn the go was given.
+
+<!-- vale off -->
+**The operator's words:** "lets implement this feature before deployment, its already been done in
+this app, and I want it added to the desktop booksmart terminal app. everything about sound in the
+chime tab, of watcher app. the code is already written check if it complies with our engineering
+practices for the booksmart project, if it does no need to rewrite it we can just take it from
+there, if it does not you can re-write. here is the repo: "C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime""
+
+**On scope, the answer to my two options:** "Alert sounds + clock chime" - the sound choices and
+their machinery, attached to the notification alerts, plus the chime schedule itself (bells every
+N minutes, quiet hours, mute, Skip next) inside the desktop app, so the Watcher app can be
+retired.
+<!-- vale on -->
+
+What is ruled:
+
+- **The sound system of the Watcher's Chime tab ports into the BookSmart desktop app**, both the
+  alert sounds and the clock chime, before the frontend deploy that still waits from the desktop
+  plan.
+- **The go covers the port and its records**, in the main thread of this session, before the
+  deploy. It names no deploy.
+- **The compliance question is answered by measurement, not opinion**: the Watcher's sound code
+  was read against the project's practices and found compliant, so it is ported as it stands
+  rather than redesigned; only the language, the UI and the process model change by necessity.
+
+**My readings and recommendations, recorded as mine (D298):**
+
+- The shipped defaults are seeded from the operator's own Watcher settings, so the chime takes
+  over seamlessly; no code reads the Watcher's file at runtime.
+- The shell owns the sound (synthesis, cache, playback, the chime thread and the settings in
+  `config.json`); the page never plays sound, and in a browser the SOUND card locks.
+- One sound object serves the chime and the alerts; the Play sound switch on the NOTIFICATIONS
+  card keeps its meaning.
+- The full list is the plan's `## DECIDED`, W-2 to W-16.
+
+**Destination:** `tasks/desktop-sound-2026-10-07.md`.
