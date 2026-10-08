@@ -136,8 +136,8 @@ Anti-goals:
   sound switch, never by the chime's mute or quiet settings.
 - W-10. Skip next is in-memory state, never written to `config.json`, and is consumed by the next
   boundary, like the Watcher's tick that clears itself.
-- W-11. The last chime is one line (the Watcher's log wording ported, with the missed and late
-  notes folded in), held in the shell, and shown on the card. No log file, no countdown.
+- W-11. The last chime is one line (the Watcher's log wording ported, with the missed-bell and
+  lateness notes folded in), held in the shell, and shown on the card. No log file, no countdown.
 - W-12. The grid and the quiet hours run on local wall time through chrono's `Local` (already
   compiled, premise 6), matching the Watcher's local-time grid.
 - W-13. No Browse dialog in this version. The custom WAV row takes a pasted path plus Clear; a
