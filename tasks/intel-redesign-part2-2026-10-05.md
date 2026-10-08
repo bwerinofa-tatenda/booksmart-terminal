@@ -9,6 +9,18 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 - **STATUS:** **CLOSED 2026-10-06. The sprint is deployed and L1 to L10 are done (D639).**
   One item is left, and it is the operator's: the look at the three Intel routes on the
   live site (OPEN). The text from here on is the history.
+  Addendum 2026-10-08: the operator rotated `OPENCODE_API_KEY` in `.env.prod` to a new
+  `oc_sk_` value, by a targeted one-line write that replaced the old value in place
+  (`MATCH_COUNT=1`, byte length unchanged, the value is in no tracked file), and
+  APPLIED it the same morning on the operator's word: a targeted recreate
+  (`docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml
+  --env-file .env.prod -p booksmart up -d --no-deps booksmart booksmart-es
+  booksmart-nq`, `CADDY_DOMAIN` taken from the running caddy), containers created
+  06:00:30Z. Verified: the env value of all three matches the file exactly (boolean
+  comparison, no value printed); watchdog and rithmic-bridge untouched (started
+  2026-10-06, they read `.env.prod` but not the key); 0 restarts and 0 ERROR,
+  Traceback or CRITICAL lines in each product's first minute. The name is unchanged,
+  so a names-only comparison before recreate expected no difference.
   Earlier: the backend, phases 1 to 4, is committed, with every listed mutant killed. Phases
   1 and 2 passed their full gates. The full pytest gate of phases 3 and 4 has NOT passed yet:
   the harness stopped the phase 3 run at 16% because the host was critically short of memory,
