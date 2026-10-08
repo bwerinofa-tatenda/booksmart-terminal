@@ -1,7 +1,10 @@
 # The settings entry the app never had (2026-10-08)
 
-STATUS: implementing. Spec written, red test next.
-LAST UPDATED: 2026-10-08T23:5x local
+STATUS: implemented and deploying. Red `bd09d92d`, green `128b3487`;
+gates: tsc 0, vitest 2991 passed, lint 0, knip 0. The deploy via
+scripts/deploy_scheduled.ps1 runs this turn; its new bundle hash and the
+ALL SETTINGS string on the edge are the close-out check.
+LAST UPDATED: 2026-10-09T00:2x local
 DONE: the diagnosis (conversational; root cause = no affordance reaches
 /{product}/settings anywhere in the app; the shell has no address bar).
 Registered: `ed2c885f` (lessons row), the deploy task file is closed.
