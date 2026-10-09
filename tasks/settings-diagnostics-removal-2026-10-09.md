@@ -1,11 +1,14 @@
 # The diagnostics card comes off the settings page (2026-10-09)
 
-STATUS: in progress. Records committed; red test next.
-LAST UPDATED: 2026-10-09T00:3x local
-DONE: the orphan map (below) is measured; the operator ruling + lessons row
-committed with this spec.
-NEXT: commit the red test alone, then green (markup + orphans + tests),
-frontend gates, deploy through the verified driver, edge check.
+STATUS: green, deploying. Red `fbf004d3` (2 pins failing), green `528ebcc0`
+(84 deletions across 6 files). Gates: tsc 0, vitest 2992 passed (2990
+sound-close baseline +1 ALL SETTINGS entry, +2 pins, -1 inverted old test),
+lint 0, knip 0. The deploy via scripts/deploy_scheduled.ps1 runs this turn.
+LAST UPDATED: 2026-10-09T07:0x local
+DONE: records `314bd019` (ruling, lessons, spec); red `fbf004d3`; green
+`528ebcc0`; gates all green.
+NEXT: the deploy's exit line, the edge bundle hash, and the absence of the
+DIAGNOSTICS markers in the served bundle close this out.
 DECIDED: see ## Decisions.
 OPEN: none.
 
