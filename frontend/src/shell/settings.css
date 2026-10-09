@@ -12,8 +12,6 @@
 .set-kv .k{color:var(--ink-low)}
 .set-logout{align-self:flex-start;border:1px solid var(--line);border-radius:var(--radius3);padding:5px 12px;color:var(--bear);font-size:var(--fs3);font-family:var(--font-mono);letter-spacing:.06em}
 .set-logout:hover{border-color:var(--bear)}
-.set-diag pre{background:var(--bg2);border:1px solid var(--line-soft);border-radius:var(--radius4);padding:8px;font-size:var(--fs4);line-height:1.4;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-mid);font-family:var(--font-mono)}
-.set-topics{font-size:var(--fs4);color:var(--ink-mid);font-family:var(--font-mono);word-break:break-word}
 
 /* NOTIFICATIONS card: a master row, then one ruled group per subject. */
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}

@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
 import { Seg } from '../components/Seg';
-import { useDataSource } from '../app/dataSourceContext';
 import { useToast } from '../components/toastContext';
 import { clearSession } from '../services/auth/session';
 import { NotificationsCard } from '../features/notify/NotificationsCard';
 import { ChimeCard } from '../features/chime/ChimeCard';
 import { useProduct } from '../products/productContext';
-import { PRODUCTS } from '../products/registry';
 import { useAuthStore } from '../store/auth';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
-import { useConnectionStore } from '../store/connection';
 import { usePeekStore } from '../store/peek';
 import { type Accent } from '../store/theme';
 import { useUiStore } from '../store/ui';
@@ -28,12 +24,11 @@ const ACCENTS: { id: Accent; label: string }[] = [
 
 /**
  * Settings page (D18): route `/{product}/settings`. Single column of stacked mod
- * cards — APPEARANCE / CHART DEFAULTS / PEEK / NOTIFICATIONS / SESSION / DIAGNOSTICS. Writes the
+ * cards — APPEARANCE / CHART DEFAULTS / PEEK / NOTIFICATIONS / SESSION. Writes the
  * SAME persisted slices the popover + toolbar use.
  */
 export function SettingsPage() {
   const { active } = useProduct();
-  const ds = useDataSource();
   const toast = useToast();
 
   const {
@@ -58,21 +53,6 @@ export function SettingsPage() {
 
   const token = useAuthStore((s) => s.token);
   const expiresAt = useAuthStore((s) => s.expiresAt);
-  const connections = useConnectionStore((s) => s.byProduct);
-
-  const [hello, setHello] = useState('—');
-  useEffect(() => {
-    let cancelled = false;
-    void ds
-      .request(active, 'get_hello')
-      .then((r) => {
-        if (!cancelled) setHello(JSON.stringify(r, null, 2));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [ds, active]);
 
   const ttlText =
     token && expiresAt
@@ -310,38 +290,6 @@ export function SettingsPage() {
               >
                 LOG OUT
               </button>
-            </div>
-          </div>
-
-          {/* DIAGNOSTICS */}
-          <div className="mod">
-            <header>
-              <span className="t">DIAGNOSTICS</span>
-            </header>
-            <div className="body set-diag">
-              {PRODUCTS.map((p) => {
-                const snap = connections[p.id];
-                return (
-                  <div className="set-kv" key={p.id}>
-                    <span className="k">WS · {p.id.toUpperCase()}</span>
-                    <span>{snap?.state ?? 'idle'}</span>
-                  </div>
-                );
-              })}
-              <div className="set-field" style={{ marginTop: 10 }}>
-                <span className="set-lab">TOPICS · {active.toUpperCase()}</span>
-                <div className="set-topics">
-                  {(connections[active]?.topics ?? []).join(', ') || '—'}
-                </div>
-              </div>
-              <div className="set-field" style={{ marginTop: 10 }}>
-                <span className="set-lab">LAST HELLO</span>
-                <pre>{hello}</pre>
-              </div>
-              <div className="set-kv" style={{ marginTop: 10 }}>
-                <span className="k">APP VERSION</span>
-                <span>{__APP_VERSION__}</span>
-              </div>
             </div>
           </div>
         </div>

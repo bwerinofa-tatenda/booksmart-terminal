@@ -7,15 +7,13 @@ import { SettingsPage } from './SettingsPage';
 describe('SettingsPage (D18)', () => {
   afterEach(() => useUiStore.setState({ uiScalePct: 100 }));
 
-  it('renders the five setting cards + the app version', () => {
+  it('renders the remaining setting cards', () => {
     const ds = createFakeDataSource();
     renderShell(<SettingsPage />, { ds, product: { active: 'gc' } });
-    for (const t of ['APPEARANCE', 'PEEK (ES / NQ)', 'SESSION', 'DIAGNOSTICS']) {
+    for (const t of ['APPEARANCE', 'PEEK (ES / NQ)', 'SESSION']) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
     expect(screen.getByText(/CHART DEFAULTS/)).toBeInTheDocument();
-    expect(screen.getByText('APP VERSION')).toBeInTheDocument();
-    expect(screen.getByText('test')).toBeInTheDocument(); // __APP_VERSION__ define
   });
 
   it('the UI text-scale control writes the ui store', () => {
@@ -36,12 +34,6 @@ describe('SettingsPage (D18)', () => {
     expect(bg).toContain('--green-l');
     expect(bg).toContain('--green-d');
     expect(bg).not.toMatch(/#[0-9a-f]{3,8}/i);
-  });
-
-  it('requests get_hello for the diagnostics panel', () => {
-    const ds = createFakeDataSource();
-    renderShell(<SettingsPage />, { ds, product: { active: 'gc' } });
-    expect(ds.requests.some((r) => r.action === 'get_hello' && r.product === 'gc')).toBe(true);
   });
 });
 

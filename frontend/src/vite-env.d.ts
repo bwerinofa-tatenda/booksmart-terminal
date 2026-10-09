@@ -14,6 +14,3 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
-
-/** App version (vite `define` from package.json) — shown in Settings › Diagnostics. */
-declare const __APP_VERSION__: string;
