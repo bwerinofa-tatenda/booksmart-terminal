@@ -44,3 +44,17 @@ describe('SettingsPage (D18)', () => {
     expect(ds.requests.some((r) => r.action === 'get_hello' && r.product === 'gc')).toBe(true);
   });
 });
+
+describe('SettingsPage — the diagnostics card is removed (operator 2026-10-09)', () => {
+  it('renders no diagnostics card', () => {
+    const ds = createFakeDataSource();
+    renderShell(<SettingsPage />, { ds, product: { active: 'gc' } });
+    expect(screen.queryByText('DIAGNOSTICS')).not.toBeInTheDocument();
+  });
+
+  it('issues no get_hello request', () => {
+    const ds = createFakeDataSource();
+    renderShell(<SettingsPage />, { ds, product: { active: 'gc' } });
+    expect(ds.requests.some((r) => r.action === 'get_hello')).toBe(false);
+  });
+});
