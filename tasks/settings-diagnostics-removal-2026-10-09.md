@@ -1,14 +1,18 @@
 # The diagnostics card comes off the settings page (2026-10-09)
 
-STATUS: green, deploying. Red `fbf004d3` (2 pins failing), green `528ebcc0`
-(84 deletions across 6 files). Gates: tsc 0, vitest 2992 passed (2990
-sound-close baseline +1 ALL SETTINGS entry, +2 pins, -1 inverted old test),
-lint 0, knip 0. The deploy via scripts/deploy_scheduled.ps1 runs this turn.
-LAST UPDATED: 2026-10-09T07:0x local
+STATUS: done. Deployed `90ce3c1c-dirty`, health gate 5/5, caddy edge check
+PASSED. The edge serves index-CwOqpYB9.js (was index-72NZ2XKE.js); the
+served bundle carries ALL SETTINGS and is clean of LAST HELLO and APP
+VERSION. The TOPICS string that remains in the bundle is
+PEEK_TOPICS/WATCHLIST_TOPICS in ProductProvider, not card residue.
+LAST UPDATED: 2026-10-09T07:1x local
 DONE: records `314bd019` (ruling, lessons, spec); red `fbf004d3`; green
-`528ebcc0`; gates all green.
-NEXT: the deploy's exit line, the edge bundle hash, and the absence of the
-DIAGNOSTICS markers in the served bundle close this out.
+`528ebcc0` (84 deletions across 6 files); gates all green (tsc 0, vitest
+2992 passed, lint 0, knip 0); deploy log exit 0 in 217 s; the close-out
+edge checks.
+NEXT: nothing. The settings page stacks APPEARANCE / CHART DEFAULTS / PEEK /
+NOTIFICATIONS / SOUND / SESSION, entered through the popover's ALL SETTINGS
+row.
 DECIDED: see ## Decisions.
 OPEN: none.
 
