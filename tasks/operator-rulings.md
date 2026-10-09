@@ -12095,3 +12095,28 @@ What is ruled:
 - The full list is the plan's `## DECIDED`, W-2 to W-16.
 
 **Destination:** `tasks/desktop-sound-2026-10-07.md`.
+
+## 2026-10-09, AGENTS.md adherence standing whenever code is required
+
+> remember to always adhere to agents.md any time that code is required
+
+Given about 00:30 local, at the start of the diagnostics-removal task. What is ruled:
+
+- AGENTS.md binds every shape of code work with no size carve-out: the spec, red
+  then green, the gates, the deploy route, the register rows, and the mechanical
+  rules (the read/search discipline, commit-message gates, comment budget) apply
+  whenever code is required, from a one-line removal up.
+
+**My readings, recorded as mine (D298):**
+
+- This lands as emphasis on bindings that already exist in `AGENTS.md`, not as
+  new scope: tonight's code work (the settings entry) already followed all of
+  it, and the diagnostics removal follows it too. So no edit to `AGENTS.md` is
+  made by this ruling.
+- The concrete miss that prompted it is recorded in `tasks/lessons.md`: during
+  the settings-entry diagnosis the session read and searched source files with
+  shell commands (`Select-String`, `Get-Content`) instead of the Read/Grep tool
+  discipline `AGENTS.md` names.
+
+**Destination:** `AGENTS.md` (unchanged; it already carries the binding half)
+and `tasks/lessons.md`.

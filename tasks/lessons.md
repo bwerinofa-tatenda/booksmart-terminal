@@ -10798,3 +10798,20 @@ fixes"*, my start of the rebuild was aborted mid-run, and the redirect came:
   report. "Don't just X" after an action means the action was right but
   incomplete: add the diagnosis on top, do not re-litigate the instruction.
   Both halves trace to their own sentences; neither reading is mine to invent.
+
+**2026-10-09. "Remember to always adhere to agents.md any time that code is
+required."** During the settings-entry diagnosis the session leaned on
+`Select-String` and `Get-Content` to read and search source files instead of
+the Read/Grep discipline `AGENTS.md` names, and the operator corrected with
+that reminder while the next code task started.
+- **Why it matters.** The mechanical rules are not preferences: a shell read
+  skips both Edit refusals (drift, no prior Read), breaks on cp1252 for
+  box-drawing characters, and returns unnumbered text, which loses citations.
+- **The rule.** Any time code is required, AGENTS.md binds with no size
+  carve-out: Read and Grep for files and content, the spec before the work,
+  red committed alone before green, the frontend and backend gates by name
+  (`npx tsc -b`, `npx vitest run`, `npm run lint`, `npm run knip`;
+  `ruff check --no-cache`, `pytest`), the deploy through `deploy.ps1`, and
+  the register rows in the same turn they are born.
+- **The tell.** A finding or citation in a session whose evidence came from
+  unnumbered shell output on a tracked source file.
