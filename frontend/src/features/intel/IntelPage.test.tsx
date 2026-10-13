@@ -295,7 +295,7 @@ describe('IntelPage', () => {
         'no fused panel for this cycle',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('No stored answer for the 23:30 NY close.')).toBeInTheDocument();
+    expect(screen.getByText('No stored answer for the 05:30 SAST close.')).toBeInTheDocument();
   });
 
   it('a change of grain keeps the close that is open, or moves to the one before', async () => {
@@ -321,7 +321,7 @@ describe('IntelPage', () => {
     expect(screen.getByText('▲ Longs only')).toBeInTheDocument();
     expect(screen.getByText('Buyers hold the 30m.')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Bias' })).getByRole('status')).toHaveTextContent(
-      'as of 11:02 NY · after the 11:00 close',
+      'as of 17:02 SAST · after the 17:00 close',
     );
     expect(ds.requests).toContainEqual({
       product: 'gc',
@@ -335,7 +335,7 @@ describe('IntelPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Earlier close' }));
     await screen.findByText('▼ Shorts only');
     expect(within(screen.getByRole('region', { name: 'Bias' })).getByRole('status')).toHaveTextContent(
-      'as of 10:02 NY · return to live to generate',
+      'as of 16:02 SAST · return to live to generate',
     );
     expect(screen.getByRole('button', { name: 'GENERATE NOW' })).toBeDisabled();
     expect(ds.requests).toContainEqual(
@@ -372,7 +372,7 @@ describe('IntelPage', () => {
   it('a scheduled break shows on the strip and on the status line', async () => {
     await open({ market: { phase: 'break' } });
     await screen.findByText('SCHEDULED BREAK');
-    await screen.findByText('as of 11:02 NY · after the 11:00 close · scheduled break');
+    await screen.findByText('as of 17:02 SAST · after the 17:00 close · scheduled break');
   });
 
   it('a fact chip marks the cards of its family', async () => {

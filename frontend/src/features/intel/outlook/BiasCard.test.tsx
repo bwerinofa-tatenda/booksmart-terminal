@@ -176,7 +176,7 @@ describe('BiasCard', () => {
       expect(card).toHaveTextContent(
         'The session that just closed carries the answer, with the day and the sessions before it around it.',
       );
-      expect(statusLine()).toHaveTextContent('as of 09:02 NY · at the New York open');
+      expect(statusLine()).toHaveTextContent('as of 15:02 SAST · at the New York open');
       expect(screen.getByText('Run at the New York open')).toBeInTheDocument();
       expect(within(frames).getByRole('button', { name: 'Session▲' })).toHaveAttribute(
         'aria-pressed',
@@ -190,7 +190,7 @@ describe('BiasCard', () => {
       expect(card).toHaveTextContent(
         'The trading day since the 18:00 New York open carries the answer, read through its sessions. It runs on demand only.',
       );
-      expect(statusLine()).toHaveTextContent('as of 11:05 NY · on demand');
+      expect(statusLine()).toHaveTextContent('as of 17:05 SAST · on demand');
       expect(card).not.toHaveTextContent('next run');
     });
 
@@ -202,7 +202,7 @@ describe('BiasCard', () => {
         confidence: null,
       });
       expect(card).toHaveTextContent(
-        'No valid answer at the New York open. The facts below are as of 09:02 NY.',
+        'No valid answer at the New York open. The facts below are as of 15:02 SAST.',
       );
     });
 
@@ -231,7 +231,7 @@ describe('BiasCard', () => {
     const { statusLine } = draw({ view: { phase: 'closed' } });
     expect(screen.getByRole('button', { name: 'GENERATE NOW' })).toBeDisabled();
     expect(statusLine()).toHaveTextContent(
-      'as of 11:02 NY · after the 11:00 close · market closed',
+      'as of 17:02 SAST · after the 17:00 close · market closed',
     );
   });
 
@@ -245,8 +245,8 @@ describe('BiasCard', () => {
 
   it('the status line and the next run are the view\'s', () => {
     const { card, statusLine } = draw();
-    expect(statusLine()).toHaveTextContent('as of 11:02 NY · after the 11:00 close');
-    expect(card).toHaveTextContent('next run 11:32 NY, in 15 min');
+    expect(statusLine()).toHaveTextContent('as of 17:02 SAST · after the 17:00 close');
+    expect(card).toHaveTextContent('next run 17:29 SAST, in 12 min');
   });
 
   it('an answered run draws the verdict, the confidence, the since line and the summary', () => {
@@ -254,7 +254,7 @@ describe('BiasCard', () => {
     expect(screen.getByText('▲ Longs only')).toBeInTheDocument();
     expect(screen.getByText('confidence')).toBeInTheDocument();
     expect(screen.getByText('MEDIUM')).toBeInTheDocument();
-    expect(screen.getByText('Run on the 11:00 NY close')).toBeInTheDocument();
+    expect(screen.getByText('Run on the 17:00 SAST close')).toBeInTheDocument();
     expect(screen.getByText('Buyers hold the 30m.')).toBeInTheDocument();
   });
 
@@ -369,7 +369,7 @@ describe('BiasCard', () => {
     it('a scheduled run', () => {
       const { card } = draw({ row: NO_ANSWER });
       expect(card).toHaveTextContent(
-        'No valid answer for the 11:00 NY close. The facts below are as of 11:02 NY.',
+        'No valid answer for the 17:00 SAST close. The facts below are as of 17:02 SAST.',
       );
       expect(fold('Facts')).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByText('f1')).toBeInTheDocument();
@@ -381,7 +381,7 @@ describe('BiasCard', () => {
     it('a run on demand', () => {
       const { card } = draw({ row: NO_ANSWER, onDemandAtS: 1_790_953_500 });
       expect(card).toHaveTextContent(
-        'No valid answer on demand. The facts below are as of 11:05 NY.',
+        'No valid answer on demand. The facts below are as of 17:05 SAST.',
       );
       expect(fold('Facts')).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByText('f1')).toBeInTheDocument();
@@ -413,7 +413,7 @@ describe('BiasCard', () => {
     it('a scheduled run', () => {
       const { card } = draw({ row: FAILED });
       expect(card).toHaveTextContent(
-        'The run for the 11:00 NY close did not finish. There is no answer for this close.',
+        'The run for the 17:00 SAST close did not finish. There is no answer for this close.',
       );
     });
 
@@ -437,7 +437,7 @@ describe('BiasCard', () => {
         view: { selectedCloseS: 1_790_951_400 },
         props: { run: null, runStatus: 'idle' },
       });
-      expect(card).toHaveTextContent('No stored answer for the 10:30 NY close.');
+      expect(card).toHaveTextContent('No stored answer for the 16:30 SAST close.');
     });
   });
 
@@ -488,9 +488,9 @@ describe('BiasCard', () => {
       row: leanRun(7, '30m', 1_790_951_400),
       view: { selectedCloseS: 1_790_951_400 },
     });
-    expect(statusLine()).toHaveTextContent('as of 10:32 NY · return to live to generate');
+    expect(statusLine()).toHaveTextContent('as of 16:32 SAST · return to live to generate');
     expect(screen.getByRole('button', { name: 'GENERATE NOW' })).toBeDisabled();
     expect(card).not.toHaveTextContent('next run');
-    expect(screen.getByText('Run on the 10:30 NY close')).toBeInTheDocument();
+    expect(screen.getByText('Run on the 16:30 SAST close')).toBeInTheDocument();
   });
 });

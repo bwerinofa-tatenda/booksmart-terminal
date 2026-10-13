@@ -467,12 +467,12 @@ describe('the BIAS card', () => {
       ],
     });
     expect(v.shown?.id).toBe(2);
-    expect(v.status).toBe('as of 11:05 NY · on demand');
+    expect(v.status).toBe('as of 17:05 SAST · on demand');
   });
 
   it('a scheduled run names its close', () => {
     expect(bias({ runs: [r(1_790_953_200)] }).status).toBe(
-      'as of 11:02 NY · after the 11:00 close',
+      'as of 17:02 SAST · after the 17:00 close',
     );
   });
 
@@ -486,7 +486,7 @@ describe('the BIAS card', () => {
       selectedCloseS: 1_790_951_400,
     });
     expect(v.shown?.closeAt).toBe(1_790_951_400);
-    expect(v.status).toBe('as of 10:32 NY · return to live to generate');
+    expect(v.status).toBe('as of 16:32 SAST · return to live to generate');
     expect(v.next).toBeNull();
     expect(v.canGenerate).toBe(false);
     expect(v.live).toBe(false);
@@ -502,10 +502,10 @@ describe('the BIAS card', () => {
     expect(bias({ runs: [] }).empty).toBe('No 30m answer yet.');
     expect(bias({ runs: [], frame: '4h' }).empty).toBe('No 4H answer yet.');
     expect(bias({ runs: [], selectedCloseS: 1_790_951_400 }).empty).toBe(
-      'No stored answer for the 10:30 NY close.',
+      'No stored answer for the 16:30 SAST close.',
     );
     expect(bias({ runs: [], frame: '4h', selectedCloseS: 1_790_947_800 }).empty).toBe(
-      'No stored answer for the 06:00 NY close.',
+      'No stored answer for the 12:00 SAST close.',
     );
     expect(bias({ runs: [r(1_790_953_200)] }).empty).toBeNull();
   });
@@ -534,35 +534,42 @@ describe('the BIAS card', () => {
   });
 
   it.each([
-    { over: {}, line: 'next run 11:32 NY, in 15 min' },
-    { over: { frame: '4h' as const }, line: 'next run 14:02 NY, in 2 h 45 min' },
-    { over: { nowS: 1_790_975_820 }, line: 'next run 18:32 NY, in 49 h 15 min' },
+    { over: {}, line: 'next run 17:29 SAST, in 12 min' },
+    { over: { frame: '4h' as const }, line: 'next run 20:02 SAST, in 2 h 45 min' },
+    { over: { nowS: 1_790_975_820 }, line: 'next run 00:29 SAST, in 49 h 12 min' },
   ])('the next run is told in minutes, then in hours ($line)', ({ over, line }) => {
     expect(bias(over).next).toBe(line);
   });
 
-  it('a close with no run after 450 seconds says so', () => {
+  it('the 30m next run sits a minute before the half-hour bell, and late means that', () => {
     const runs = [r(1_790_951_400)];
-    expect(bias({ runs, nowS: 1_790_953_650 }).status).toBe(
-      'as of 10:32 NY · after the 10:30 close · no answer yet for the 11:00 close',
+    expect(bias({ runs, nowS: 1_790_955_390 }).status).toBe(
+      'as of 16:32 SAST · after the 16:30 close · no answer yet for the 17:00 close',
     );
-    expect(bias({ runs, nowS: 1_790_953_649 }).status).toBe(
-      'as of 10:32 NY · after the 10:30 close',
+    expect(bias({ runs, nowS: 1_790_955_389 }).status).toBe(
+      'as of 16:32 SAST · after the 16:30 close',
+    );
+    // The waited close moves off its own bell: the overdue one does too.
+    expect(bias({ runs: [], nowS: 1_790_956_580 }).status).toBe(
+      'no answer yet for the 17:00 close',
+    );
+    expect(bias({ runs: [], nowS: 1_790_957_190 }).status).toBe(
+      'no answer yet for the 17:30 close',
     );
   });
 
   it('a run that did not finish still answers for its close', () => {
     expect(bias({ runs: [r(1_790_953_200, { status: 'failed' })], nowS: 1_790_953_650 }).status).toBe(
-      'as of 11:02 NY · after the 11:00 close',
+      'as of 17:02 SAST · after the 17:00 close',
     );
   });
 
   it('with no run the line starts at its first part', () => {
     expect(bias({ runs: [], nowS: 1_790_953_650 }).status).toBe(
-      'no answer yet for the 11:00 close',
+      'no answer yet for the 16:30 close',
     );
     expect(bias({ runs: [], nowS: 1_790_953_650, phase: 'closed' }).status).toBe(
-      'no answer yet for the 11:00 close · market closed',
+      'no answer yet for the 16:30 close · market closed',
     );
   });
 
@@ -576,7 +583,9 @@ describe('the BIAS card', () => {
   it('a run on the other frame is named', () => {
     const runs = [r(1_790_953_200)];
     const other = bias({ runs, generating: '4h' });
-    expect(other.status).toBe('as of 11:02 NY · after the 11:00 close · a 4H run is in progress');
+    expect(other.status).toBe(
+      'as of 17:02 SAST · after the 17:00 close · a 4H run is in progress',
+    );
     expect(other.buttonText).toBe('GENERATE NOW');
     expect(other.canGenerate).toBe(false);
     const busy = bias({ runs, busyFrame: '30m' });
@@ -586,7 +595,9 @@ describe('the BIAS card', () => {
 
   it('a request that did not go through says so', () => {
     const v = bias({ runs: [r(1_790_953_200)], requestFailed: true });
-    expect(v.status).toBe('as of 11:02 NY · after the 11:00 close · the request did not go through');
+    expect(v.status).toBe(
+      'as of 17:02 SAST · after the 17:00 close · the request did not go through',
+    );
     expect(v.canGenerate).toBe(true);
   });
 
@@ -597,7 +608,7 @@ describe('the BIAS card', () => {
     { phase: 'open' as const, suffix: '', can: true },
   ])('GENERATE NOW is off while the market is not open ($phase)', ({ phase, suffix, can }) => {
     const v = bias({ runs: [r(1_790_953_200)], phase });
-    expect(v.status).toBe(`as of 11:02 NY · after the 11:00 close${suffix}`);
+    expect(v.status).toBe(`as of 17:02 SAST · after the 17:00 close${suffix}`);
     expect(v.canGenerate).toBe(can);
   });
 });
@@ -609,7 +620,7 @@ describe('the BIAS card on the session frame', () => {
   it('a scheduled run is told by the open it ran at, and names its session', () => {
     const v = session({ runs: [atOpen(LONDON_OPEN), atOpen(NY_OPEN)] });
     expect(v.shown?.closeAt).toBe(NY_OPEN);
-    expect(v.status).toBe('as of 09:02 NY · at the New York open');
+    expect(v.status).toBe('as of 15:02 SAST · at the New York open');
     expect(v.title).toBe('New York session');
     expect(v.since).toBe('Run at the New York open');
   });
@@ -620,7 +631,7 @@ describe('the BIAS card on the session frame', () => {
       runs: [atOpen(LONDON_OPEN), stored(onDemandRun(2, 'session', NY_OPEN - 600))],
     });
     expect(v.shown?.id).toBe(2);
-    expect(v.status).toBe('as of 08:50 NY · on demand');
+    expect(v.status).toBe('as of 14:50 SAST · on demand');
     expect(v.title).toBe('London session');
     expect(v.since).toBeNull();
   });
@@ -636,15 +647,15 @@ describe('the BIAS card on the session frame', () => {
     const runs = [atOpen(LONDON_OPEN)];
     const late = session({ runs, nowS: NY_OPEN + 450 });
     expect(late.status).toBe(
-      'as of 03:02 NY · at the London open · no answer yet for the New York open',
+      'as of 09:02 SAST · at the London open · no answer yet for the New York open',
     );
     expect(late.title).toBe('London session');
-    expect(session({ runs, nowS: NY_OPEN + 449 }).status).toBe('as of 03:02 NY · at the London open');
+    expect(session({ runs, nowS: NY_OPEN + 449 }).status).toBe('as of 09:02 SAST · at the London open');
   });
 
   it.each([
-    { nowS: NOW_S, line: 'next run 18:02 NY, in 54 h 45 min' },
-    { nowS: LONDON_OPEN - 1_800, line: 'next run 03:02 NY, in 32 min' },
+    { nowS: NOW_S, line: 'next run 02:02 SAST, in 54 h 45 min' },
+    { nowS: LONDON_OPEN - 1_800, line: 'next run 09:02 SAST, in 32 min' },
   ])('the next run is the next session open ($line)', ({ nowS, line }) => {
     expect(session({ nowS }).next).toBe(line);
   });
@@ -682,7 +693,7 @@ describe('the BIAS card on the day frame', () => {
   it('live shows the newest run asked in this trading day', () => {
     const v = day({ runs: [asked(1, LONDON_OPEN + 600), asked(2, 1_790_953_500)] });
     expect(v.shown?.id).toBe(2);
-    expect(v.status).toBe('as of 11:05 NY · on demand');
+    expect(v.status).toBe('as of 17:05 SAST · on demand');
     expect(v.title).toBe('Day');
   });
 
@@ -729,7 +740,7 @@ describe('the since line', () => {
 
   it('a streak of two names its first run', () => {
     expect(at({ runs: [r(1_790_947_800), r(1_790_949_600)] }).since).toBe(
-      'Longs only for 2 closes, since 09:32 NY',
+      'Longs only for 2 closes, since 15:32 SAST',
     );
   });
 
@@ -743,7 +754,7 @@ describe('the since line', () => {
           r(1_790_949_600, { permission: 'SHORT' }),
         ],
       }).since,
-    ).toBe('Turned from Longs only at 10:02 NY, after 3 closes long');
+    ).toBe('Turned from Longs only at 16:02 SAST, after 3 closes long');
   });
 
   it('a run with no answer neither extends nor breaks a streak', () => {
@@ -751,7 +762,7 @@ describe('the since line', () => {
       at({
         runs: [r(1_790_946_000), r(1_790_947_800, { status: 'no_answer' }), r(1_790_949_600)],
       }).since,
-    ).toBe('Longs only for 2 closes, since 09:02 NY');
+    ).toBe('Longs only for 2 closes, since 15:02 SAST');
   });
 
   it('a run on demand and the other frame do not count', () => {
@@ -764,14 +775,14 @@ describe('the since line', () => {
           r4h(1_790_949_600, { permission: 'SHORT' }),
         ],
       }).since,
-    ).toBe('Longs only for 2 closes, since 09:32 NY');
+    ).toBe('Longs only for 2 closes, since 15:32 SAST');
   });
 
   it('stand aside reads as aside', () => {
     expect(
       at({ runs: [r(1_790_947_800, { permission: 'NONE' }), r(1_790_949_600, { permission: 'NONE' })] })
         .since,
-    ).toBe('Stand aside for 2 closes, since 09:32 NY');
+    ).toBe('Stand aside for 2 closes, since 15:32 SAST');
     expect(
       at({
         runs: [
@@ -780,11 +791,11 @@ describe('the since line', () => {
           r(1_790_949_600),
         ],
       }).since,
-    ).toBe('Turned from Stand aside at 10:02 NY, after 2 closes aside');
+    ).toBe('Turned from Stand aside at 16:02 SAST, after 2 closes aside');
   });
 
   it('a first run, and every past close, names the close', () => {
-    expect(at({ runs: [r(1_790_949_600)] }).since).toBe('Run on the 10:00 NY close');
+    expect(at({ runs: [r(1_790_949_600)] }).since).toBe('Run on the 16:00 SAST close');
     expect(
       at({
         runs: [
@@ -795,7 +806,7 @@ describe('the since line', () => {
         ],
         selectedCloseS: 1_790_947_800,
       }).since,
-    ).toBe('Run on the 09:30 NY close');
+    ).toBe('Run on the 15:30 SAST close');
   });
 
   it('no since line under a run on demand or a run with no answer', () => {

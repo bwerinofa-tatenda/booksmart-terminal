@@ -8,6 +8,7 @@ import {
   nextRunAt,
   nextSessionRunAt,
   nyHm,
+  sastHm,
   sessionNameAt,
   sessionOpenAt,
   tradingDayParts,
@@ -25,6 +26,8 @@ describe('the page clock rules', () => {
     expect(nyHm(1_790_949_750)).toBe('10:02');
     expect(nyHm(1_790_953_649)).toBe('11:07');
     expect(utcHm(1_790_949_750)).toBe('14:02');
+    expect(sastHm(1_790_949_750)).toBe('16:02');
+    expect(sastHm(1_790_953_649)).toBe('17:07');
   });
 
   it.each([
@@ -78,13 +81,20 @@ describe('the page clock rules', () => {
   });
 
   it.each([
-    { frame: '30m', nowS: NOW_S, at: 1_790_955_150 },
+    { frame: '30m', nowS: NOW_S, at: 1_790_954_940 },
     { frame: '4h', nowS: NOW_S, at: 1_790_964_150 },
-    { frame: '30m', nowS: 1_790_953_300, at: 1_790_953_350 },
-    { frame: '30m', nowS: 1_790_953_350, at: 1_790_955_150 },
-    { frame: '30m', nowS: 1_790_975_820, at: 1_791_153_150 },
-  ] as const)('the next run is the close plus the settle delay ($frame at $nowS)', ({ frame, nowS, at }) => {
+    { frame: '30m', nowS: 1_790_953_300, at: 1_790_954_940 },
+    { frame: '30m', nowS: 1_790_954_940, at: 1_790_956_740 },
+    { frame: '30m', nowS: 1_790_975_820, at: 1_791_152_940 },
+  ] as const)('the next run is the close plus its trigger lag ($frame at $nowS)', ({ frame, nowS, at }) => {
     expect(nextRunAt(NY_CAL, frame, nowS)).toBe(at);
+  });
+
+  it('the 30m run sits on the minute before the next half-hour bell', () => {
+    const at = nextRunAt(NY_CAL, '30m', NOW_S);
+    expect(at).toBe(1_790_954_940);
+    expect(utcHm(at ?? 0)).toBe('15:29');
+    expect(sastHm(at ?? 0)).toBe('17:29');
   });
 
   it('the window starts 4,500 seconds before the 24th four-hour close', () => {

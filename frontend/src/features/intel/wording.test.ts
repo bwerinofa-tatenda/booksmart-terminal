@@ -58,7 +58,7 @@ describe('the words of the table', () => {
     expect(ranAtSessionOpen('New York')).toBe('Run at the New York open');
     expect(staleSessionSuffix('Asia')).toBe(' · no answer yet for the Asia open');
     expect(noValidAnswerAtOpen('London', '03:02')).toBe(
-      'No valid answer at the London open. The facts below are as of 03:02 NY.',
+      'No valid answer at the London open. The facts below are as of 03:02 SAST.',
     );
     expect(runAtOpenDidNotFinish('Sydney')).toBe(
       'The run at the Sydney open did not finish. There is no answer for this session.',
@@ -76,17 +76,19 @@ describe('the words of the table', () => {
 
   it('W3 a scheduled run ended with no valid answer', () => {
     expect(noValidAnswer('10:30', '10:32')).toBe(
-      'No valid answer for the 10:30 NY close. The facts below are as of 10:32 NY.',
+      'No valid answer for the 10:30 SAST close. The facts below are as of 10:32 SAST.',
     );
   });
 
   it('W4 a run on demand ended with no valid answer', () => {
-    expect(noValidAnswerOnDemand('11:05')).toBe('No valid answer on demand. The facts below are as of 11:05 NY.');
+    expect(noValidAnswerOnDemand('11:05')).toBe(
+      'No valid answer on demand. The facts below are as of 11:05 SAST.',
+    );
   });
 
   it('W6 a scheduled run did not finish', () => {
     expect(runDidNotFinish('10:30')).toBe(
-      'The run for the 10:30 NY close did not finish. There is no answer for this close.',
+      'The run for the 10:30 SAST close did not finish. There is no answer for this close.',
     );
   });
 
@@ -119,7 +121,7 @@ describe('the words of the table', () => {
   });
 
   it('W12 a past close has no stored run for the frame', () => {
-    expect(noStoredAnswer('06:00')).toBe('No stored answer for the 06:00 NY close.');
+    expect(noStoredAnswer('06:00')).toBe('No stored answer for the 06:00 SAST close.');
   });
 
   it('W13 the cadence was not saved', () => {
