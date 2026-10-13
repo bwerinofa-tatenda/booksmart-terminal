@@ -374,8 +374,8 @@ async def test_a_tick_at_a_session_open_runs_the_session_frame_too(bd_session, r
     service = rig.service(load=_Horizon(), ask=_CheckedAsk())
     await service.tick(T("2026-10-01T12:50:00Z"))
     wake = await service.tick(T("2026-10-01T13:02:30Z"))
-    assert [event.frame for event in rig.events] == ["30m", "session"]
-    assert wake == T("2026-10-01T13:32:30Z")
+    assert [event.frame for event in rig.events] == ["session"]
+    assert wake == T("2026-10-01T13:29:00Z")
     session_row = (await _rows(bd_session))[-1]
     assert session_row.trigger == "scheduled"
     assert session_row.close_at.replace(tzinfo=None) == datetime(2026, 10, 1, 13, 0, 0)
@@ -452,7 +452,7 @@ async def test_a_scheduled_run_waits_for_a_run_in_flight(bd_session, rig):
 async def test_the_first_tick_arms_and_runs_nothing(bd_session, rig):
     load = _ByFrame()
     wake = await rig.service(load=load, ask=_Ask()).tick(T("14:10:00Z"))
-    assert wake == T("14:32:30Z")
+    assert wake == T("14:29:00Z")
     assert rig.events == []
     assert await _rows(bd_session) == []
     assert load.calls == []
@@ -461,14 +461,14 @@ async def test_the_first_tick_arms_and_runs_nothing(bd_session, rig):
 async def test_a_tick_at_the_armed_time_runs_the_due_frame_once(bd_session, rig):
     service = rig.service(load=_ByFrame(), ask=_Ask())
     await service.tick(T("14:10:00Z"))
-    wake = await service.tick(T("14:32:30Z"))
-    await service.tick(T("14:32:30Z"))
-    assert wake == T("15:02:30Z")
+    wake = await service.tick(T("14:29:00Z"))
+    await service.tick(T("14:29:00Z"))
+    assert wake == T("14:59:00Z")
     (event,) = rig.events
     assert event.frame == "30m"
     assert event.trigger == "scheduled"
     (row,) = await _rows(bd_session)
-    assert row.close_at.replace(tzinfo=None) == datetime(2026, 10, 2, 14, 30, 0)
+    assert row.close_at.replace(tzinfo=None) == datetime(2026, 10, 2, 14, 0, 0)
 
 
 async def test_a_tick_runs_both_frames_in_order_when_both_are_due(bd_session, rig):
@@ -476,14 +476,19 @@ async def test_a_tick_runs_both_frames_in_order_when_both_are_due(bd_session, ri
     await service.tick(T("13:50:00Z"))
     wake = await service.tick(T("14:02:30Z"))
     assert [event.frame for event in rig.events] == ["30m", "4h"]
-    assert wake == T("14:32:30Z")
+    assert wake == T("14:29:00Z")
 
 
-async def test_a_tick_inside_the_daily_break_runs_nothing(bd_session, rig):
+async def test_a_break_tick_answers_the_last_candle_and_the_break_bells_run_nothing(bd_session, rig):
     service = rig.service(load=_ByFrame(), ask=_Ask())
     await service.tick(T("2026-10-01T21:20:00Z"))
-    wake = await service.tick(T("2026-10-01T21:32:30Z"))
-    assert rig.events == []
+    wake = await service.tick(T("2026-10-01T21:29:00Z"))
+    assert [event.frame for event in rig.events] == ["30m"]
+    (row,) = await _rows(bd_session)
+    assert row.close_at.replace(tzinfo=None) == datetime(2026, 10, 1, 21, 0, 0)
+    assert wake == T("2026-10-01T21:59:00Z")
+    wake = await service.tick(T("2026-10-01T21:59:00Z"))
+    assert len(rig.events) == 1
     assert wake == T("2026-10-01T22:02:30Z")
 
 
@@ -497,7 +502,7 @@ async def test_the_loop_sleeps_to_the_earliest_armed_time(rig):
     service = rig.service(load=_ByFrame(), clock=lambda: T("14:10:00Z"), sleep=sleep)
     with pytest.raises(asyncio.CancelledError):
         await service.schedule_loop()
-    assert slept == [1350.0]
+    assert slept == [1140.0]
 
 
 async def test_an_error_in_one_pass_of_the_loop_does_not_stop_it(rig):
@@ -517,4 +522,4 @@ async def test_an_error_in_one_pass_of_the_loop_does_not_stop_it(rig):
     service = rig.service(load=_ByFrame(), clock=clock, sleep=sleep)
     with pytest.raises(asyncio.CancelledError):
         await service.schedule_loop()
-    assert slept == [30, 1350.0]
+    assert slept == [30, 1140.0]
