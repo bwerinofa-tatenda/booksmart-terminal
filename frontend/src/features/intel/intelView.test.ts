@@ -471,7 +471,7 @@ describe('the BIAS card', () => {
   });
 
   it('a scheduled run names its close', () => {
-    expect(bias({ runs: [r(1_790_953_200)] }).status).toBe(
+    expect(bias({ runs: [r(1_790_953_200), r(1_790_951_400)] }).status).toBe(
       'as of 17:02 SAST · after the 17:00 close',
     );
   });
@@ -507,7 +507,7 @@ describe('the BIAS card', () => {
     expect(bias({ runs: [], frame: '4h', selectedCloseS: 1_790_947_800 }).empty).toBe(
       'No stored answer for the 12:00 SAST close.',
     );
-    expect(bias({ runs: [r(1_790_953_200)] }).empty).toBeNull();
+    expect(bias({ runs: [r(1_790_953_200), r(1_790_951_400)] }).empty).toBeNull();
   });
 
   it('the 4H frame at a past close reads its own latest close', () => {
@@ -536,7 +536,7 @@ describe('the BIAS card', () => {
   it.each([
     { over: {}, line: 'next run 17:29 SAST, in 12 min' },
     { over: { frame: '4h' as const }, line: 'next run 20:02 SAST, in 2 h 45 min' },
-    { over: { nowS: 1_790_975_820 }, line: 'next run 00:29 SAST, in 49 h 12 min' },
+    { over: { nowS: 1_790_975_820 }, line: 'next run 23:29 SAST, in 12 min' },
   ])('the next run is told in minutes, then in hours ($line)', ({ over, line }) => {
     expect(bias(over).next).toBe(line);
   });
@@ -559,9 +559,10 @@ describe('the BIAS card', () => {
   });
 
   it('a run that did not finish still answers for its close', () => {
-    expect(bias({ runs: [r(1_790_953_200, { status: 'failed' })], nowS: 1_790_953_650 }).status).toBe(
-      'as of 17:02 SAST · after the 17:00 close',
-    );
+    expect(
+      bias({ runs: [r(1_790_953_200, { status: 'failed' }), r(1_790_951_400)], nowS: 1_790_953_650 })
+        .status,
+    ).toBe('as of 17:02 SAST · after the 17:00 close');
   });
 
   it('with no run the line starts at its first part', () => {
@@ -581,7 +582,7 @@ describe('the BIAS card', () => {
   });
 
   it('a run on the other frame is named', () => {
-    const runs = [r(1_790_953_200)];
+    const runs = [r(1_790_953_200), r(1_790_951_400)];
     const other = bias({ runs, generating: '4h' });
     expect(other.status).toBe(
       'as of 17:02 SAST · after the 17:00 close · a 4H run is in progress',
@@ -594,7 +595,7 @@ describe('the BIAS card', () => {
   });
 
   it('a request that did not go through says so', () => {
-    const v = bias({ runs: [r(1_790_953_200)], requestFailed: true });
+    const v = bias({ runs: [r(1_790_953_200), r(1_790_951_400)], requestFailed: true });
     expect(v.status).toBe(
       'as of 17:02 SAST · after the 17:00 close · the request did not go through',
     );
@@ -607,7 +608,7 @@ describe('the BIAS card', () => {
     { phase: null, suffix: '', can: false },
     { phase: 'open' as const, suffix: '', can: true },
   ])('GENERATE NOW is off while the market is not open ($phase)', ({ phase, suffix, can }) => {
-    const v = bias({ runs: [r(1_790_953_200)], phase });
+    const v = bias({ runs: [r(1_790_953_200), r(1_790_951_400)], phase });
     expect(v.status).toBe(`as of 17:02 SAST · after the 17:00 close${suffix}`);
     expect(v.canGenerate).toBe(can);
   });
@@ -654,7 +655,7 @@ describe('the BIAS card on the session frame', () => {
   });
 
   it.each([
-    { nowS: NOW_S, line: 'next run 02:02 SAST, in 54 h 45 min' },
+    { nowS: NOW_S, line: 'next run 00:02 SAST, in 54 h 45 min' },
     { nowS: LONDON_OPEN - 1_800, line: 'next run 09:02 SAST, in 32 min' },
   ])('the next run is the next session open ($line)', ({ nowS, line }) => {
     expect(session({ nowS }).next).toBe(line);

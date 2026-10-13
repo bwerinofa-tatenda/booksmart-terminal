@@ -1,7 +1,8 @@
 /**
  * The intel page's clock rules. Every New York reading goes through `etFields` and the
  * open test is the shared `isOpenIgnoringBreaks`, so a column, a frame close and a next
- * run can't drift from the days the range picker walks.
+ * run can't drift from the days the range picker walks. The bias card's readings go
+ * through `sastHm`: the operator's local SAST clock.
  */
 
 import { isOpenIgnoringBreaks } from '../../products/tradingCalendar';
@@ -15,6 +16,13 @@ export const OUTLOOK_SETTLE_S = 150;
 export const SPECIALIST_VALID_S = 4_500;
 /** Seconds past a close with no run stored before the card calls it missing. */
 export const STALE_AFTER_S = 450;
+/** The 30m frame answers on the desk bell's cadence: one minute before the next half-hour chime. */
+export const CHIME_LEAD_S = 1_740;
+/** Seconds after a frame's mark when its scheduled run fires. */
+export const OUTLOOK_TRIGGER_S: Readonly<Record<Frame, number>> = {
+  '30m': CHIME_LEAD_S,
+  '4h': OUTLOOK_SETTLE_S,
+};
 
 export type Grain = '30m' | '1h' | '4h';
 export type Frame = '30m' | '4h';
@@ -51,6 +59,12 @@ export function nyHm(epochS: number): string {
 /** `HH:MM` on UTC, truncated to the minute. */
 export function utcHm(epochS: number): string {
   const d = new Date(Math.floor(epochS) * 1000);
+  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
+
+/** `HH:MM` on the operator's SAST clock (UTC+2 year round), truncated to the minute. */
+export function sastHm(epochS: number): string {
+  const d = new Date((Math.floor(epochS) + 7_200) * 1000);
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
@@ -110,14 +124,15 @@ export function gridColumns(cal: MarketCalendar, nowS: number, grain: Grain): nu
   return columns.reverse();
 }
 
-/** The next run of `frame`: the earliest scheduled close whose run is still ahead. */
+/** The next run of `frame`: the earliest close whose trigger is still ahead. */
 export function nextRunAt(cal: MarketCalendar, frame: Frame, nowS: number): number | null {
+  const lag = OUTLOOK_TRIGGER_S[frame];
   // Closes are at least one step apart, so only the newest one at or before `nowS`
   // can still be ahead of it; past that the answer is the first close after.
   const latest = latestFrameClose(cal, frame, nowS);
-  if (latest !== null && latest + OUTLOOK_SETTLE_S > nowS) return latest + OUTLOOK_SETTLE_S;
+  if (latest !== null && latest + lag > nowS) return latest + lag;
   for (const closeS of walkForward(cal, nowS, frame)) {
-    return closeS + OUTLOOK_SETTLE_S;
+    return closeS + lag;
   }
   return null;
 }

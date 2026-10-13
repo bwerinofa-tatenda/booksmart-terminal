@@ -48,7 +48,9 @@ function fullWire(o: Over): Record<string, unknown> {
 }
 
 function propsOf(o: Over): Required<Props> {
-  const held = o.runs ?? [leanWire(o)];
+  // The default list carries the previous half-hour's run too: at NOW_S the card's
+  // overdue clock has already visited it, the way the chime-lead cadence arranges it.
+  const held = o.runs ?? [leanWire(o), leanRun(8, '30m', 1_790_951_400)];
   const runs = held.map((row) => normalizeLeanRun(row)).filter((run): run is OutlookRunLean => run !== null);
   return {
     frame: '30m',
@@ -254,7 +256,7 @@ describe('BiasCard', () => {
     expect(screen.getByText('▲ Longs only')).toBeInTheDocument();
     expect(screen.getByText('confidence')).toBeInTheDocument();
     expect(screen.getByText('MEDIUM')).toBeInTheDocument();
-    expect(screen.getByText('Run on the 17:00 SAST close')).toBeInTheDocument();
+    expect(screen.getByText('Longs only for 2 closes, since 16:32 SAST')).toBeInTheDocument();
     expect(screen.getByText('Buyers hold the 30m.')).toBeInTheDocument();
   });
 

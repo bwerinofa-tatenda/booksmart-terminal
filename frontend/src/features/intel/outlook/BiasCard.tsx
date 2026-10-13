@@ -11,7 +11,7 @@ import { Chip } from '../../../components/Chip';
 import { Seg } from '../../../components/Seg';
 import type { SegOption } from '../../../components/Seg';
 import type { biasView } from '../intelView';
-import { nyHm, sessionNameAt } from '../intelTime';
+import { sessionNameAt, sastHm } from '../intelTime';
 import {
   BIAS_QUERY_FAILED,
   frameLabel,
@@ -88,17 +88,17 @@ function factDomId(id: string): string {
 /** W3 for a scheduled run, W4 for a run on demand. */
 function noAnswerText(run: OutlookRun): string {
   if (run.trigger === 'on_demand' || run.closeAt === null) {
-    return noValidAnswerOnDemand(nyHm(run.asOf));
+    return noValidAnswerOnDemand(sastHm(run.asOf));
   }
-  if (run.frame === 'session') return noValidAnswerAtOpen(sessionNameAt(run.closeAt), nyHm(run.asOf));
-  return noValidAnswer(nyHm(run.closeAt), nyHm(run.asOf));
+  if (run.frame === 'session') return noValidAnswerAtOpen(sessionNameAt(run.closeAt), sastHm(run.asOf));
+  return noValidAnswer(sastHm(run.closeAt), sastHm(run.asOf));
 }
 
 /** W6 for a scheduled run, W7 for a run on demand. */
 function didNotFinishText(run: OutlookRun): string {
   if (run.trigger === 'on_demand' || run.closeAt === null) return RUN_ON_DEMAND_DID_NOT_FINISH;
   if (run.frame === 'session') return runAtOpenDidNotFinish(sessionNameAt(run.closeAt));
-  return runDidNotFinish(nyHm(run.closeAt));
+  return runDidNotFinish(sastHm(run.closeAt));
 }
 
 /** W5 as stored; a run that couldn't start for no stated reason reads as W6 or W7. */

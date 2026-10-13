@@ -40,7 +40,7 @@ export function staleSessionSuffix(name: SessionName): string {
 }
 
 export function noValidAnswerAtOpen(name: SessionName, asOfHm: string): string {
-  return `No valid answer at the ${name} open. The facts below are as of ${asOfHm} NY.`;
+  return `No valid answer at the ${name} open. The facts below are as of ${asOfHm} SAST.`;
 }
 
 export function runAtOpenDidNotFinish(name: SessionName): string {
@@ -69,15 +69,15 @@ export function staleSuffix(closeHm: string): string {
 }
 
 export function noValidAnswer(closeHm: string, asOfHm: string): string {
-  return `No valid answer for the ${closeHm} NY close. The facts below are as of ${asOfHm} NY.`;
+  return `No valid answer for the ${closeHm} SAST close. The facts below are as of ${asOfHm} SAST.`;
 }
 
 export function noValidAnswerOnDemand(asOfHm: string): string {
-  return `No valid answer on demand. The facts below are as of ${asOfHm} NY.`;
+  return `No valid answer on demand. The facts below are as of ${asOfHm} SAST.`;
 }
 
 export function runDidNotFinish(closeHm: string): string {
-  return `The run for the ${closeHm} NY close did not finish. There is no answer for this close.`;
+  return `The run for the ${closeHm} SAST close did not finish. There is no answer for this close.`;
 }
 
 export const RUN_ON_DEMAND_DID_NOT_FINISH =
@@ -101,7 +101,7 @@ export const NO_CELLS = 'No timeframe cells for this run.';
 export const REQUEST_FAILED_SUFFIX = ' · the request did not go through';
 
 export function noStoredAnswer(closeHm: string): string {
-  return `No stored answer for the ${closeHm} NY close.`;
+  return `No stored answer for the ${closeHm} SAST close.`;
 }
 
 export const CADENCE_NOT_CHANGED = 'Specialist cadence not changed.';

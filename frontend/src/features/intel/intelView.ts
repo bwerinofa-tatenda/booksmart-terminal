@@ -9,6 +9,7 @@
 import { currentSessionAnchor } from '../../products/tradingDay';
 import type { MarketCalendar } from '../../types/hello';
 import {
+  CHIME_LEAD_S,
   OUTLOOK_SETTLE_S,
   SPECIALIST_VALID_S,
   STALE_AFTER_S,
@@ -19,6 +20,7 @@ import {
   nextRunAt,
   nextSessionRunAt,
   nyHm,
+  sastHm,
   sessionNameAt,
   tradingDayParts,
   utcHm,
@@ -521,21 +523,36 @@ function sessionInstant(input: BiasInput, shown: OutlookRunLean | null): number 
   return latestSessionOpen(input.cal, input.selectedCloseS) ?? input.selectedCloseS;
 }
 
-/** The latest scheduled run point of a frame that has one, and what the card calls it. */
-function latestDue(input: BiasInput): { at: number; stale: string } | null {
-  const { cal, frame, nowS } = input;
+/**
+ * The missing-answer words for `frame`, or null when every expected run is stored.
+ * The 30m frame's run fires one minute before the next bell, so its close counts as
+ * missing only once that trigger and the settle grace have gone by; the other frames
+ * keep the close-and-settle rule.
+ */
+function latestDue(input: BiasInput): string | null {
+  const { cal, frame, nowS, runs } = input;
+  const stored = (mark: number) =>
+    runs.some((run) => run.frame === frame && run.trigger === 'scheduled' && run.closeAt === mark);
   if (frame === 'day') return null;
   if (frame === 'session') {
     const openS = latestSessionOpen(cal, nowS);
-    return openS === null ? null : { at: openS, stale: staleSessionSuffix(sessionNameAt(openS)) };
+    return openS !== null && !stored(openS) && nowS >= openS + STALE_AFTER_S
+      ? staleSessionSuffix(sessionNameAt(openS))
+      : null;
+  }
+  if (frame === '30m') {
+    const bound = latestFrameClose(cal, '30m', nowS - CHIME_LEAD_S - STALE_AFTER_S);
+    return bound !== null && !stored(bound) ? staleSuffix(sastHm(bound)) : null;
   }
   const closeS = latestFrameClose(cal, frame, nowS);
-  return closeS === null ? null : { at: closeS, stale: staleSuffix(nyHm(closeS)) };
+  return closeS !== null && !stored(closeS) && nowS >= closeS + STALE_AFTER_S
+    ? staleSuffix(sastHm(closeS))
+    : null;
 }
 
 function scheduledTail(frame: BiasFrame, closeAt: number | null): string {
   if (closeAt === null) return 'after the  close';
-  return frame === 'session' ? atSessionOpen(sessionNameAt(closeAt)) : `after the ${nyHm(closeAt)} close`;
+  return frame === 'session' ? atSessionOpen(sessionNameAt(closeAt)) : `after the ${sastHm(closeAt)} close`;
 }
 
 /** What a frame's button carries: the newest run's own verdict, or nothing. */
@@ -559,21 +576,22 @@ function secondsSince(nowS: number, sinceMs: number | null): number {
 }
 
 function statusLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean): string {
-  const { nowS, frame, runs, generating, generatingSinceMs, busyFrame, requestFailed, phase } = input;
+  const { nowS, frame, generating, generatingSinceMs, busyFrame, requestFailed, phase } = input;
   if (!live) {
-    return shown === null ? 'return to live to generate' : `as of ${nyHm(shown.asOf)} NY · return to live to generate`;
+    return shown === null
+      ? 'return to live to generate'
+      : `as of ${sastHm(shown.asOf)} SAST · return to live to generate`;
   }
   if (generating === frame) return `${GENERATING_LINE} ${secondsSince(nowS, generatingSinceMs)}s`;
   const base =
     shown === null
       ? ''
       : shown.trigger === 'on_demand'
-        ? `as of ${nyHm(shown.asOf)} NY · on demand`
-        : `as of ${nyHm(shown.asOf)} NY · ${scheduledTail(frame, shown.closeAt)}`;
+        ? `as of ${sastHm(shown.asOf)} SAST · on demand`
+        : `as of ${sastHm(shown.asOf)} SAST · ${scheduledTail(frame, shown.closeAt)}`;
   const due = latestDue(input);
-  const storedForDue = due !== null && runs.some((run) => run.frame === frame && run.trigger === 'scheduled' && run.closeAt === due.at);
   const parts: string[] = [];
-  if (due !== null && !storedForDue && nowS >= due.at + STALE_AFTER_S) parts.push(due.stale);
+  if (due !== null) parts.push(due);
   const other = generating !== null && generating !== frame ? generating : busyFrame;
   if (other !== null) parts.push(` · a ${frameWord(other)} run is in progress`);
   if (requestFailed) parts.push(REQUEST_FAILED_SUFFIX);
@@ -588,7 +606,7 @@ function nextLine(input: BiasInput, live: boolean): string | null {
   const at = frame === 'session' ? nextSessionRunAt(cal, nowS) : nextRunAt(cal, frame, nowS);
   if (at === null) return null;
   const minutes = Math.floor((at - input.nowS) / 60);
-  const when = `${nyHm(at)} NY`;
+  const when = `${sastHm(at)} SAST`;
   if (minutes < 60) return `next run ${when}, in ${minutes} min`;
   return `next run ${when}, in ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
@@ -597,7 +615,7 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
   if (shown === null || shown.status !== 'answered' || shown.trigger !== 'scheduled' || shown.closeAt === null) return null;
   const closeAt = shown.closeAt;
   if (input.frame === 'session') return ranAtSessionOpen(sessionNameAt(closeAt));
-  const onClose = `Run on the ${nyHm(closeAt)} NY close`;
+  const onClose = `Run on the ${sastHm(closeAt)} SAST close`;
   if (!live) return onClose;
   const answer = permissionOf(shown);
   const before = input.runs
@@ -609,12 +627,12 @@ function sinceLine(input: BiasInput, shown: OutlookRunLean | null, live: boolean
   if (was === answer) {
     let k = 0;
     for (let i = before.length - 1; i >= 0 && permissionOf(before[i]) === answer; i -= 1) k += 1;
-    return `${PERMISSION_HEADS[answer]} for ${k} closes, since ${nyHm(before[before.length - k].asOf)} NY`;
+    return `${PERMISSION_HEADS[answer]} for ${k} closes, since ${sastHm(before[before.length - k].asOf)} SAST`;
   }
   let j = 0;
   for (let i = before.length - 2; i >= 0 && permissionOf(before[i]) === was; i -= 1) j += 1;
   const tail = was === 'LONG' ? 'long' : was === 'SHORT' ? 'short' : 'aside';
-  return `Turned from ${PERMISSION_HEADS[was]} at ${nyHm(shown.asOf)} NY, after ${j} closes ${tail}`;
+  return `Turned from ${PERMISSION_HEADS[was]} at ${sastHm(shown.asOf)} SAST, after ${j} closes ${tail}`;
 }
 
 /** The words for a frame with no run to show. */
@@ -624,7 +642,7 @@ function emptyLine(input: BiasInput): string {
   if (frame === 'day') return NO_STORED_DAY_ANSWER;
   if (frame === 'session') return noStoredSessionAnswer(sessionNameAt(sessionInstant(input, null)));
   const viewedClose = latestFrameClose(cal, frame, selectedCloseS);
-  return viewedClose === null ? noAnswerYet(frame) : noStoredAnswer(nyHm(viewedClose));
+  return viewedClose === null ? noAnswerYet(frame) : noStoredAnswer(sastHm(viewedClose));
 }
 
 export function biasView(input: BiasInput): BiasView {
