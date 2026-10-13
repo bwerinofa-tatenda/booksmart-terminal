@@ -15,10 +15,16 @@
 - DeepSeek verified live in the container through `models._chat` on `MODELS[0]`: `ok`.
 - D646 row appended to `docs/work-inventory.md` (red/green shas, deploy state).
 
-**NEXT:** the only remaining step is the operator's: deploy (backend ships at the next
-image rebuild, the card at the next `scripts/deploy.ps1`). Either order is safe —
-the card's overdue window (close+2,190 s) exceeds both trigger times, so no false
-"no answer yet" appears while only one side is live.
+**NEXT:** the deploy is the operator's own, taken in words 2026-10-13: after the market
+closes at 23:00 local they will deploy (backend ships at the rebuild, the card at
+`scripts/deploy.ps1`). Either order is safe — the card's overdue window
+(close+2,190 s) exceeds both trigger times, so no false "no answer yet" appears
+while only one side is live. **What to expect at 23:00 local (17:00 New York):**
+the restarted service arms the 30m frame to 17:29 New York (23:29 local), so the
+first chime-lead run answers the day's last 17:00 close — the same break-bell
+behaviour the backend tests pin. At the operator's 2026-10-07 ruling the same
+rhythm is expected for the 4h frame (22:02:30 New York) and the session frame
+waits for a scheduled session open.
 
 **DECIDED:**
 - Scoped by the operator to: (1) bias-card times in SAST, (2) auto bias 1 minute
