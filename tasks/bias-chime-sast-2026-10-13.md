@@ -1,12 +1,24 @@
 # Bias: SAST clock, chime-lead run, DeepSeek-first (2026-10-13)
 
-**STATUS:** in progress
-**LAST UPDATED:** 2026-10-13 (start of session)
+**STATUS:** done, awaiting the operator's deploy word
+**LAST UPDATED:** 2026-10-13
 
 **DONE:**
-- (none yet)
+- Backend red `49551214`: 19 failing tests pinning the chime lead; backend green
+  `1047e020` (`lag_seconds`, `PRE_CHIME_LAG_S` in `outlook/schedule.py`); one-seam
+  mutation (`PRE_CHIME_LAG_S + 1 s`) killed by 12 tests, reverted, 30 passed.
+- Frontend red `26e63d96`: 54 failing tests pinning the SAST cards and the chime-lead
+  cadence; frontend green `6e4a7dee` (`sastHm`, `OUTLOOK_TRIGGER_S`, the `latestDue`
+  overdue rule, `wording.ts`).
+- Full gates at green: pytest 9,679 passed, 1 skipped (405 s); ruff clean src+scripts+tests;
+  `tsc -b` rc 0; vitest 200 files, 2,993 passed.
+- DeepSeek verified live in the container through `models._chat` on `MODELS[0]`: `ok`.
+- D646 row appended to `docs/work-inventory.md` (red/green shas, deploy state).
 
-**NEXT:** commit the backend red tests (outlook schedule) and run them failing.
+**NEXT:** the only remaining step is the operator's: deploy (backend ships at the next
+image rebuild, the card at the next `scripts/deploy.ps1`). Either order is safe —
+the card's overdue window (close+2,190 s) exceeds both trigger times, so no false
+"no answer yet" appears while only one side is live.
 
 **DECIDED:**
 - Scoped by the operator to: (1) bias-card times in SAST, (2) auto bias 1 minute
