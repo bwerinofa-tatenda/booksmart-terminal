@@ -23,6 +23,11 @@ CLOSES = {
 # A candle counts as closed this long after its end, so its closing minute bar is written.
 SETTLE_SECONDS = 150
 
+# The 30m frame answers on the desk bell's cadence instead: its run fires 1,740 s
+# past its close, one minute before the next half-hour chime, and binds the same
+# close the settle path binds (operator 2026-10-13, tasks/bias-chime-sast-2026-10-13.md).
+PRE_CHIME_LAG_S = 1_740
+
 # The session frame's marks are session opens, not candle closes. The day frame has no marks:
 # it runs only on request.
 SESSION = "session"
@@ -34,6 +39,13 @@ def frame_of(value: object) -> str:
     """The scheduled frame a caller asked for; anything else is the 30m frame."""
     text = str(value or "").strip().lower()
     return text if text in SCHEDULED else "30m"
+
+
+def lag_seconds(frame: str, override: int | None) -> int:
+    """The seconds past a mark when its runs are due: a caller's value, or the frame's own."""
+    if override is not None:
+        return override
+    return PRE_CHIME_LAG_S if frame_of(frame) == "30m" else SETTLE_SECONDS
 
 
 def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
@@ -54,14 +66,16 @@ def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
 
 
 def next_refresh(
-    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int = SETTLE_SECONDS
+    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int | None = None
 ) -> datetime:
-    """The first moment after a candle close (plus the settle delay) that is after ``now``.
+    """The first mark that is due after ``now``, a candle close or a session open.
 
-    A naive ``now`` is local time and so is the result; an aware ``now`` gets an aware
-    result in its own zone.
+    The lag past the mark is the frame's own: the 30m frame answers a minute
+    before the next chime, the others wait out the settle delay. A naive ``now``
+    is local time and so is the result; an aware ``now`` gets an aware result in
+    its own zone.
     """
-    settle = timedelta(seconds=settle_seconds)
+    settle = timedelta(seconds=lag_seconds(frame, settle_seconds))
     ny_now = (now.astimezone() if now.tzinfo is None else now).astimezone(tz)
     for day in range(2):  # a close is always at most one exchange day away
         date = ny_now.date() + timedelta(days=day)
@@ -75,10 +89,10 @@ def next_refresh(
 
 
 def latest_close(
-    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int = SETTLE_SECONDS
+    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int | None = None
 ) -> datetime:
-    """The newest close of the frame whose settle delay has passed at ``now``."""
-    settle = timedelta(seconds=settle_seconds)
+    """The newest mark of the frame whose run has come due at ``now``."""
+    settle = timedelta(seconds=lag_seconds(frame, settle_seconds))
     ny_now = now.astimezone(tz)
     for day in range(2):  # the newest settled close is at most one exchange day back
         date = ny_now.date() - timedelta(days=day)
