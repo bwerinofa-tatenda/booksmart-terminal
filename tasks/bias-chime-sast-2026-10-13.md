@@ -1,7 +1,7 @@
 # Bias: SAST clock, chime-lead run, DeepSeek-first (2026-10-13)
 
-**STATUS:** done, awaiting the operator's deploy word
-**LAST UPDATED:** 2026-10-13
+**STATUS:** done, deployed
+**LAST UPDATED:** 2026-10-14
 
 **DONE:**
 - Backend red `49551214`: 19 failing tests pinning the chime lead; backend green
@@ -15,16 +15,27 @@
 - DeepSeek verified live in the container through `models._chat` on `MODELS[0]`: `ok`.
 - D646 row appended to `docs/work-inventory.md` (red/green shas, deploy state).
 
-**NEXT:** the deploy is the operator's own, taken in words 2026-10-13: after the market
-closes at 23:00 local they will deploy (backend ships at the rebuild, the card at
-`scripts/deploy.ps1`). Either order is safe — the card's overdue window
-(close+2,190 s) exceeds both trigger times, so no false "no answer yet" appears
-while only one side is live. **What to expect at 23:00 local (17:00 New York):**
-the restarted service arms the 30m frame to 17:29 New York (23:29 local), so the
-first chime-lead run answers the day's last 17:00 close — the same break-bell
-behaviour the backend tests pin. At the operator's 2026-10-07 ruling the same
-rhythm is expected for the 4h frame (22:02:30 New York) and the session frame
-waits for a scheduled session open.
+**NEXT:** none. Deployed 2026-10-14T04:52-04:56Z on the operator's go in words
+(*"deploy these changes now"*, *"finish the deployment here"*): `scripts/deploy.ps1
+-Force` shipped image `fc814a3a-dirty`, DB at head 0051, health gate and caddy edge
+check PASSED, infra (`timescaledb`, `nats`) not recreated. The deploy took three
+attempts: one build refusal on a transient `mcr.microsoft.com` TLS timeout (the
+DNS probe read all-OK, retry succeeded), one tool-aborted run that had built the
+images and recreated the containers but died before the dist swap, and the
+convergent re-run that swapped the SPA and passed every gate.
+
+Live evidence, read after the deploy:
+- The served bundle (`frontend/dist/assets/index-TFpW7OMa.js`, mtime 04:52:36Z)
+  carries the SAST strings; the previous bundle did not.
+- All three products log `outlook.schedule_armed` with `due_30m` at
+  bell-minus-one-minute (04:59:00Z; the 4h and session frames unchanged on
+  close+150 s).
+- The first chime-lead runs, read from `booksmart_data.outlook_runs`: ES, GC and NQ
+  each fired at 04:59:00Z, bound the 04:30:00Z close, and answered with model
+  `deepseek-v4.1-flash` (status `answered`, generated 04:59:30-05:00:41Z).
+- Product restarts=1 with exit 0 is the recreate dance, not a crash; the ES
+  "stale log" reading was the documented `docker logs` stale-capture trap, and a
+  fresh `--since 3m` read 335 lines with the startup brief sent.
 
 **DECIDED:**
 - Scoped by the operator to: (1) bias-card times in SAST, (2) auto bias 1 minute
