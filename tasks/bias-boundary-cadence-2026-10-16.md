@@ -1,18 +1,24 @@
 # Bias: boundary-exact cadence, all frames (2026-10-16)
 
-**STATUS:** in progress
+**STATUS:** done, not yet deployed
 **LAST UPDATED:** 2026-10-16
 
 **DONE:**
-- Backend red `ce786865`: tests/outlook rewritten to on-mark expectations; shown 29
-  failing, 27 passing from the chime-lead and settle-only src.
-- Backend green in progress: `lag_seconds`, `PRE_CHIME_LAG_S`, `SETTLE_SECONDS` deleted in
-  `outlook/schedule.py` (marks-bind-themselves); `outlook/facts.py` cuts at `ref_epoch`;
-  outlook 199 passed; full suite 9,679 passed, 1 skipped; ruff clean; one-seam mutation
+- Backend red `ce786865`: tests/outlook rewritten to on-mark expectations; 29 failing,
+  27 passing from the chime-lead and settle-only src.
+- Backend green `c93410df`: `lag_seconds`, `PRE_CHIME_LAG_S`, `SETTLE_SECONDS` deleted in
+  `outlook/schedule.py` (marks bind themselves); `outlook/facts.py` cuts at `ref_epoch`;
+  outlook 199 passed; full suite 9,679 passed, 1 skipped; ruff clean; one-seam mutant
   (a 1 s lead on the mark comparison in `next_refresh`) killed by timeout, reverted.
+- Frontend red `4d7936a2` (15 failing), frontend green `71e30b71`: `OUTLOOK_TRIGGER_S`,
+  `CHIME_LEAD_S`, `OUTLOOK_SETTLE_S` gone from `intelTime.ts`; `nextRunAt` and
+  `nextSessionRunAt` return the first mark ahead; `latestDue`'s 30m branch collapses to
+  the 4h rule; the specialist strip's constant renamed `SPECIALIST_SETTLE_S` (value
+  unchanged). `tsc -b` rc 0; vitest 200 files, 2,993 passed.
+- D647 row appended to `docs/work-inventory.md`, highest-number check done (D646).
 
-**NEXT:** backend green commit, then frontend red (intelTime/intelView/wording tests) and
-frontend green, then the D647 row and a deploy ask.
+**NEXT:** deploy on the operator's go (`scripts/deploy.ps1` ships the image and the SPA;
+the change is a live cadence change on all three products).
 
 **Working-tree note:** `test_outlook_service.py` carried a pre-existing one-line edit
 (the session-open tick test's event list `["session"]` → `["30m", "session"]`). The
