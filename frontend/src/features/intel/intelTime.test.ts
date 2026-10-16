@@ -81,20 +81,20 @@ describe('the page clock rules', () => {
   });
 
   it.each([
-    { frame: '30m', nowS: NOW_S, at: 1_790_954_940 },
-    { frame: '4h', nowS: NOW_S, at: 1_790_964_150 },
-    { frame: '30m', nowS: 1_790_953_300, at: 1_790_954_940 },
-    { frame: '30m', nowS: 1_790_954_940, at: 1_790_956_740 },
-    { frame: '30m', nowS: 1_790_975_820, at: 1_790_976_540 },
-  ] as const)('the next run is the close plus its trigger lag ($frame at $nowS)', ({ frame, nowS, at }) => {
+    { frame: '30m', nowS: NOW_S, at: 1_790_955_000 },
+    { frame: '4h', nowS: NOW_S, at: 1_790_964_000 },
+    { frame: '30m', nowS: 1_790_953_300, at: 1_790_955_000 },
+    { frame: '30m', nowS: 1_790_954_940, at: 1_790_955_000 },
+    { frame: '30m', nowS: 1_790_975_820, at: 1_790_956_800 },
+  ] as const)('the next run is the first scheduled close ahead of now ($frame at $nowS)', ({ frame, nowS, at }) => {
     expect(nextRunAt(NY_CAL, frame, nowS)).toBe(at);
   });
 
-  it('the 30m run sits on the minute before the next half-hour bell', () => {
+  it('the 30m run sits on the half-hour bell itself', () => {
     const at = nextRunAt(NY_CAL, '30m', NOW_S);
-    expect(at).toBe(1_790_954_940);
-    expect(utcHm(at ?? 0)).toBe('15:29');
-    expect(sastHm(at ?? 0)).toBe('17:29');
+    expect(at).toBe(1_790_955_000);
+    expect(utcHm(at ?? 0)).toBe('15:30');
+    expect(sastHm(at ?? 0)).toBe('17:30');
   });
 
   it('the window starts 4,500 seconds before the 24th four-hour close', () => {
@@ -138,10 +138,10 @@ describe('the page clock rules', () => {
   });
 
   it.each([
-    { label: 'the open is still settling', nowS: LONDON_OPEN + 100, at: LONDON_OPEN + 150 },
-    { label: 'the run instant has come', nowS: LONDON_OPEN + 150, at: NY_OPEN + 150 },
-    { label: 'Friday, with no open before Sunday', nowS: NOW_S, at: SUNDAY_REOPEN + 150 },
-  ])('the next session run is the open plus the settle delay ($label)', ({ nowS, at }) => {
+    { label: 'the open is run the moment it arrives', nowS: LONDON_OPEN + 100, at: NY_OPEN },
+    { label: 'the run instant has come', nowS: LONDON_OPEN + 150, at: NY_OPEN },
+    { label: 'Friday, with no open before Sunday', nowS: NOW_S, at: SUNDAY_REOPEN },
+  ])('the next session run is the open itself ($label)', ({ nowS, at }) => {
     expect(nextSessionRunAt(NY_CAL, nowS)).toBe(at);
   });
 

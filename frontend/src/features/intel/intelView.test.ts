@@ -534,27 +534,27 @@ describe('the BIAS card', () => {
   });
 
   it.each([
-    { over: {}, line: 'next run 17:29 SAST, in 12 min' },
-    { over: { frame: '4h' as const }, line: 'next run 20:02 SAST, in 2 h 45 min' },
-    { over: { nowS: 1_790_975_820 }, line: 'next run 23:29 SAST, in 12 min' },
+    { over: {}, line: 'next run 17:30 SAST, in 13 min' },
+    { over: { frame: '4h' as const }, line: 'next run 20:00 SAST, in 2 h 43 min' },
+    { over: { nowS: 1_790_975_820 }, line: 'next run 23:30 SAST, in 6 min' },
   ])('the next run is told in minutes, then in hours ($line)', ({ over, line }) => {
     expect(bias(over).next).toBe(line);
   });
 
-  it('the 30m next run sits a minute before the half-hour bell, and late means that', () => {
+  it('a missing 30m run goes stale on the close, like the 4h rule', () => {
     const runs = [r(1_790_951_400)];
-    expect(bias({ runs, nowS: 1_790_955_390 }).status).toBe(
+    expect(bias({ runs, nowS: 1_790_953_650 }).status).toBe(
       'as of 16:32 SAST · after the 16:30 close · no answer yet for the 17:00 close',
     );
-    expect(bias({ runs, nowS: 1_790_955_389 }).status).toBe(
+    expect(bias({ runs, nowS: 1_790_953_649 }).status).toBe(
       'as of 16:32 SAST · after the 16:30 close',
     );
     // The waited close moves off its own bell: the overdue one does too.
-    expect(bias({ runs: [], nowS: 1_790_956_580 }).status).toBe(
-      'no answer yet for the 17:00 close',
-    );
-    expect(bias({ runs: [], nowS: 1_790_957_190 }).status).toBe(
+    expect(bias({ runs: [], nowS: 1_790_957_249 }).status).toBe(
       'no answer yet for the 17:30 close',
+    );
+    expect(bias({ runs: [], nowS: 1_790_957_250 }).status).toBe(
+      'no answer yet for the 18:00 close',
     );
   });
 
@@ -655,8 +655,8 @@ describe('the BIAS card on the session frame', () => {
   });
 
   it.each([
-    { nowS: NOW_S, line: 'next run 00:02 SAST, in 54 h 45 min' },
-    { nowS: LONDON_OPEN - 1_800, line: 'next run 09:02 SAST, in 32 min' },
+    { nowS: NOW_S, line: 'next run 00:00 SAST, in 54 h 43 min' },
+    { nowS: LONDON_OPEN - 1_800, line: 'next run 09:00 SAST, in 30 min' },
   ])('the next run is the next session open ($line)', ({ nowS, line }) => {
     expect(session({ nowS }).next).toBe(line);
   });
