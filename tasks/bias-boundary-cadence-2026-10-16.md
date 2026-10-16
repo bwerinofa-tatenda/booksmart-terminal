@@ -4,12 +4,15 @@
 **LAST UPDATED:** 2026-10-16
 
 **DONE:**
-- Backend red in progress: `tests/outlook/test_outlook_schedule.py` rewritten to the
-  on-mark expectations and the tick tests in `tests/outlook/test_outlook_service.py`
-  updated; shown 29 failing, 27 passing, all failures on the new cadence (2026-10-16).
+- Backend red `ce786865`: tests/outlook rewritten to on-mark expectations; shown 29
+  failing, 27 passing from the chime-lead and settle-only src.
+- Backend green in progress: `lag_seconds`, `PRE_CHIME_LAG_S`, `SETTLE_SECONDS` deleted in
+  `outlook/schedule.py` (marks-bind-themselves); `outlook/facts.py` cuts at `ref_epoch`;
+  outlook 199 passed; full suite 9,679 passed, 1 skipped; ruff clean; one-seam mutation
+  (a 1 s lead on the mark comparison in `next_refresh`) killed by timeout, reverted.
 
-**NEXT:** backend red commit, then green in `outlook/schedule.py` (delete the lag) and
-`outlook/facts.py` (`cutoff = ref_epoch`).
+**NEXT:** backend green commit, then frontend red (intelTime/intelView/wording tests) and
+frontend green, then the D647 row and a deploy ask.
 
 **Working-tree note:** `test_outlook_service.py` carried a pre-existing one-line edit
 (the session-open tick test's event list `["session"]` → `["30m", "session"]`). The

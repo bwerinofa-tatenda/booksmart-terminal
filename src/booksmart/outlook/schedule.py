@@ -1,4 +1,4 @@
-"""When each frame's outlook is due: a candle close or a session open, plus a settle delay."""
+"""When each frame's outlook is due: a candle close or a session open, run on the mark."""
 
 from __future__ import annotations
 
@@ -20,14 +20,6 @@ CLOSES = {
     "4h": tuple(hour * 60 for hour in (2, 6, 10, 14, 17, 22)),
 }
 
-# A candle counts as closed this long after its end, so its closing minute bar is written.
-SETTLE_SECONDS = 150
-
-# The 30m frame answers on the desk bell's cadence instead: its run fires 1,740 s
-# past its close, one minute before the next half-hour chime, and binds the same
-# close the settle path binds (operator 2026-10-13, tasks/bias-chime-sast-2026-10-13.md).
-PRE_CHIME_LAG_S = 1_740
-
 # The session frame's marks are session opens, not candle closes. The day frame has no marks:
 # it runs only on request.
 SESSION = "session"
@@ -39,13 +31,6 @@ def frame_of(value: object) -> str:
     """The scheduled frame a caller asked for; anything else is the 30m frame."""
     text = str(value or "").strip().lower()
     return text if text in SCHEDULED else "30m"
-
-
-def lag_seconds(frame: str, override: int | None) -> int:
-    """The seconds past a mark when its runs are due: a caller's value, or the frame's own."""
-    if override is not None:
-        return override
-    return PRE_CHIME_LAG_S if frame_of(frame) == "30m" else SETTLE_SECONDS
 
 
 def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
@@ -65,40 +50,33 @@ def _marks_on(date, frame: str, tz: ZoneInfo) -> list[datetime]:
     ]
 
 
-def next_refresh(
-    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int | None = None
-) -> datetime:
+def next_refresh(now: datetime, frame: str, *, tz: ZoneInfo) -> datetime:
     """The first mark that is due after ``now``, a candle close or a session open.
 
-    The lag past the mark is the frame's own: the 30m frame answers a minute
-    before the next chime, the others wait out the settle delay. A naive ``now``
-    is local time and so is the result; an aware ``now`` gets an aware result in
-    its own zone.
+    Each run binds the mark itself: the run at a half-hour mark answers the candle
+    that closes there, so the store row is bound to the mark (operator 2026-10-16,
+    tasks/bias-boundary-cadence-2026-10-16.md). A naive ``now`` is local time and so is
+    the result; an aware ``now`` gets an aware result in its own zone.
     """
-    settle = timedelta(seconds=lag_seconds(frame, settle_seconds))
     ny_now = (now.astimezone() if now.tzinfo is None else now).astimezone(tz)
     for day in range(2):  # a close is always at most one exchange day away
         date = ny_now.date() + timedelta(days=day)
         for mark in _marks_on(date, frame, tz):
-            due = mark + settle
-            if due > ny_now:
+            if mark > ny_now:
                 if now.tzinfo is None:
-                    return due.astimezone().replace(tzinfo=None)
-                return due.astimezone(now.tzinfo)
+                    return mark.astimezone().replace(tzinfo=None)
+                return mark.astimezone(now.tzinfo)
     raise AssertionError("every day has a candle close")  # pragma: no cover
 
 
-def latest_close(
-    now: datetime, frame: str, *, tz: ZoneInfo, settle_seconds: int | None = None
-) -> datetime:
-    """The newest mark of the frame whose run has come due at ``now``."""
-    settle = timedelta(seconds=lag_seconds(frame, settle_seconds))
+def latest_close(now: datetime, frame: str, *, tz: ZoneInfo) -> datetime:
+    """The newest mark of the frame at or before ``now``, the one the run reads."""
     ny_now = now.astimezone(tz)
-    for day in range(2):  # the newest settled close is at most one exchange day back
+    for day in range(2):  # the newest mark is at most one exchange day back
         date = ny_now.date() - timedelta(days=day)
-        for close in reversed(_marks_on(date, frame, tz)):
-            if close + settle <= ny_now:
-                return close.astimezone(now.tzinfo)
+        for mark in reversed(_marks_on(date, frame, tz)):
+            if mark <= ny_now:
+                return mark.astimezone(now.tzinfo)
     raise AssertionError("every day has a candle close")  # pragma: no cover
 
 

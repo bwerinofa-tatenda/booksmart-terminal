@@ -39,7 +39,6 @@ AVERAGE_MIN_SAMPLES = 3  # an average range over fewer earlier sessions or days 
 
 STALE_BAR_S = 600  # newest minute bar older than this: market closed or feed down, no model call
 STALE_BOOK_S = 900  # book snapshot older than this: book facts are left out
-SETTLE_S = 150  # a candle counts as closed this long after its end, so its last minute is written
 FLAT_FLOW_SHARE = 0.02  # same flat line as the candle model's FLOW_FLAT
 BOOK_BALANCE_RATIO = 1.5
 PRINTS_MIN_COUNT = 3
@@ -305,7 +304,8 @@ def _context(product: str, inputs: SheetInputs, timeframe: str) -> Context:
         cash_lo=cash_lo,
         cash_hi=cash_hi,
         phase=phase,
-        cutoff=ref_epoch - SETTLE_S,
+        # A run at a mark reads its own candle (2026-10-16 rule, outlook/schedule.py docstring).
+        cutoff=ref_epoch,
         bar_age=bar_age,
     )
 
