@@ -48,8 +48,8 @@ function fullWire(o: Over): Record<string, unknown> {
 }
 
 function propsOf(o: Over): Required<Props> {
-  // The default list carries the previous half-hour's run too: at NOW_S the card's
-  // overdue clock has already visited it, the way the chime-lead cadence arranges it.
+  // The default list carries the previous half-hour's run too: at NOW_S both half-hours
+  // have run, so the card's overdue clock has nothing to call missing.
   const held = o.runs ?? [leanWire(o), leanRun(8, '30m', 1_790_951_400)];
   const runs = held.map((row) => normalizeLeanRun(row)).filter((run): run is OutlookRunLean => run !== null);
   return {
@@ -248,7 +248,7 @@ describe('BiasCard', () => {
   it('the status line and the next run are the view\'s', () => {
     const { card, statusLine } = draw();
     expect(statusLine()).toHaveTextContent('as of 17:02 SAST · after the 17:00 close');
-    expect(card).toHaveTextContent('next run 17:29 SAST, in 12 min');
+    expect(card).toHaveTextContent('next run 17:30 SAST, in 13 min');
   });
 
   it('an answered run draws the verdict, the confidence, the since line and the summary', () => {

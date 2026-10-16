@@ -536,7 +536,7 @@ describe('the BIAS card', () => {
   it.each([
     { over: {}, line: 'next run 17:30 SAST, in 13 min' },
     { over: { frame: '4h' as const }, line: 'next run 20:00 SAST, in 2 h 43 min' },
-    { over: { nowS: 1_790_975_820 }, line: 'next run 23:30 SAST, in 6 min' },
+    { over: { nowS: 1_790_975_820 }, line: 'next run 00:30 SAST, in 49 h 13 min' },
   ])('the next run is told in minutes, then in hours ($line)', ({ over, line }) => {
     expect(bias(over).next).toBe(line);
   });
@@ -550,7 +550,7 @@ describe('the BIAS card', () => {
       'as of 16:32 SAST · after the 16:30 close',
     );
     // The waited close moves off its own bell: the overdue one does too.
-    expect(bias({ runs: [], nowS: 1_790_957_249 }).status).toBe(
+    expect(bias({ runs: [], nowS: 1_790_956_500 }).status).toBe(
       'no answer yet for the 17:30 close',
     );
     expect(bias({ runs: [], nowS: 1_790_957_250 }).status).toBe(
@@ -567,10 +567,10 @@ describe('the BIAS card', () => {
 
   it('with no run the line starts at its first part', () => {
     expect(bias({ runs: [], nowS: 1_790_953_650 }).status).toBe(
-      'no answer yet for the 16:30 close',
+      'no answer yet for the 17:00 close',
     );
     expect(bias({ runs: [], nowS: 1_790_953_650, phase: 'closed' }).status).toBe(
-      'no answer yet for the 16:30 close · market closed',
+      'no answer yet for the 17:00 close · market closed',
     );
   });
 

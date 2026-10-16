@@ -9,8 +9,7 @@
 import { currentSessionAnchor } from '../../products/tradingDay';
 import type { MarketCalendar } from '../../types/hello';
 import {
-  CHIME_LEAD_S,
-  OUTLOOK_SETTLE_S,
+  SPECIALIST_SETTLE_S,
   SPECIALIST_VALID_S,
   STALE_AFTER_S,
   calendarDayParts,
@@ -83,7 +82,7 @@ export function cycleInForce(
   column: { closeS: number; isNow: boolean },
   nowS: number,
 ): SpecialistCycle | null {
-  const newest = column.isNow ? nowS : column.closeS + OUTLOOK_SETTLE_S;
+  const newest = column.isNow ? nowS : column.closeS + SPECIALIST_SETTLE_S;
   const oldest = column.isNow ? nowS - SPECIALIST_VALID_S : column.closeS - SPECIALIST_VALID_S;
   let inForce: SpecialistCycle | null = null;
   for (const cycle of cycles) {
@@ -525,9 +524,8 @@ function sessionInstant(input: BiasInput, shown: OutlookRunLean | null): number 
 
 /**
  * The missing-answer words for `frame`, or null when every expected run is stored.
- * The 30m frame's run fires one minute before the next bell, so its close counts as
- * missing only once that trigger and the settle grace have gone by; the other frames
- * keep the close-and-settle rule.
+ * Every frame's run fires at its mark, so a close counts as missing only once the
+ * stale grace has gone by.
  */
 function latestDue(input: BiasInput): string | null {
   const { cal, frame, nowS, runs } = input;
@@ -539,10 +537,6 @@ function latestDue(input: BiasInput): string | null {
     return openS !== null && !stored(openS) && nowS >= openS + STALE_AFTER_S
       ? staleSessionSuffix(sessionNameAt(openS))
       : null;
-  }
-  if (frame === '30m') {
-    const bound = latestFrameClose(cal, '30m', nowS - CHIME_LEAD_S - STALE_AFTER_S);
-    return bound !== null && !stored(bound) ? staleSuffix(sastHm(bound)) : null;
   }
   const closeS = latestFrameClose(cal, frame, nowS);
   return closeS !== null && !stored(closeS) && nowS >= closeS + STALE_AFTER_S

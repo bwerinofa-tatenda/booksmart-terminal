@@ -85,7 +85,7 @@ describe('the page clock rules', () => {
     { frame: '4h', nowS: NOW_S, at: 1_790_964_000 },
     { frame: '30m', nowS: 1_790_953_300, at: 1_790_955_000 },
     { frame: '30m', nowS: 1_790_954_940, at: 1_790_955_000 },
-    { frame: '30m', nowS: 1_790_975_820, at: 1_790_956_800 },
+    { frame: '30m', nowS: 1_790_975_820, at: 1_791_153_000 },
   ] as const)('the next run is the first scheduled close ahead of now ($frame at $nowS)', ({ frame, nowS, at }) => {
     expect(nextRunAt(NY_CAL, frame, nowS)).toBe(at);
   });

@@ -10,19 +10,17 @@ import { etFields } from '../../products/tradingDay';
 import type { MarketCalendar } from '../../types/hello';
 import type { SessionName } from './wording';
 
-/** Seconds between a candle close and the run that reads it. */
-export const OUTLOOK_SETTLE_S = 150;
 /** Seconds a specialist read stays in force across the columns after its close. */
 export const SPECIALIST_VALID_S = 4_500;
 /** Seconds past a close with no run stored before the card calls it missing. */
 export const STALE_AFTER_S = 450;
-/** The 30m frame answers on the desk bell's cadence: one minute before the next half-hour chime. */
-export const CHIME_LEAD_S = 1_740;
-/** Seconds after a frame's mark when its scheduled run fires. */
-export const OUTLOOK_TRIGGER_S: Readonly<Record<Frame, number>> = {
-  '30m': CHIME_LEAD_S,
-  '4h': OUTLOOK_SETTLE_S,
-};
+/**
+ * Seconds a specialist cycle may be stamped after a close and still count for it.
+ * The candle payload the specialists read settles this long after the slot, so the
+ * window keeps the tail. Not the outlook's own cadence: a scheduled run fires at
+ * the mark itself and binds the horizon that closes there (operator 2026-10-16).
+ */
+export const SPECIALIST_SETTLE_S = 150;
 
 export type Grain = '30m' | '1h' | '4h';
 export type Frame = '30m' | '4h';
@@ -124,15 +122,12 @@ export function gridColumns(cal: MarketCalendar, nowS: number, grain: Grain): nu
   return columns.reverse();
 }
 
-/** The next run of `frame`: the earliest close whose trigger is still ahead. */
+/**
+ * The next run of `frame`: the first scheduled close ahead of `nowS`, the run itself.
+ */
 export function nextRunAt(cal: MarketCalendar, frame: Frame, nowS: number): number | null {
-  const lag = OUTLOOK_TRIGGER_S[frame];
-  // Closes are at least one step apart, so only the newest one at or before `nowS`
-  // can still be ahead of it; past that the answer is the first close after.
-  const latest = latestFrameClose(cal, frame, nowS);
-  if (latest !== null && latest + lag > nowS) return latest + lag;
   for (const closeS of walkForward(cal, nowS, frame)) {
-    return closeS + lag;
+    return closeS;
   }
   return null;
 }
@@ -203,15 +198,13 @@ export function latestSessionOpen(cal: MarketCalendar, atS: number): number | nu
   return null;
 }
 
-/** The next session run: the earliest scheduled open whose run is still ahead. */
+/** The next session run: the first scheduled open ahead of `nowS`, the run itself. */
 export function nextSessionRunAt(cal: MarketCalendar, nowS: number): number | null {
-  const latest = latestSessionOpen(cal, nowS);
-  if (latest !== null && latest + OUTLOOK_SETTLE_S > nowS) return latest + OUTLOOK_SETTLE_S;
   let after = nowS;
   for (let step = 0; step < MAX_OPENS; step += 1) {
     const ahead = sessionOpensNear(after).find((open) => open.openS > after);
     if (ahead === undefined) return null;
-    if (isScheduledOpen(cal, ahead.openS)) return ahead.openS + OUTLOOK_SETTLE_S;
+    if (isScheduledOpen(cal, ahead.openS)) return ahead.openS;
     after = ahead.openS;
   }
   return null;
