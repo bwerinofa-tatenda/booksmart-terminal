@@ -1,7 +1,7 @@
 # Bias: boundary-exact cadence, all frames (2026-10-16)
 
-**STATUS:** done, not yet deployed
-**LAST UPDATED:** 2026-10-16
+**STATUS:** done; DEPLOY RUNNING 2026-10-19 (operator go in words: "deploy the changes that have not been deployed")
+**LAST UPDATED:** 2026-10-19 21:16Z
 
 **DONE:**
 - Backend red `ce786865`: tests/outlook rewritten to on-mark expectations; 29 failing,
@@ -17,8 +17,16 @@
   unchanged). `tsc -b` rc 0; vitest 200 files, 2,993 passed.
 - D647 row appended to `docs/work-inventory.md`, highest-number check done (D646).
 
-**NEXT:** deploy on the operator's go (`scripts/deploy.ps1` ships the image and the SPA;
-the change is a live cadence change on all three products).
+**NEXT:** `scripts/deploy.ps1 -Force` started 2026-10-19 ~21:16Z in the 21:00-22:00Z break,
+background job, output file named in the dispatch turn. Image build before it: 2026-10-14T04:32Z;
+image paths clean at HEAD `01718fbe` (`git status --porcelain --untracked-files=all -- alembic
+alembic.ini config Dockerfile pyproject.toml scripts skills src frontend services deploy` was empty);
+`-Force` only because four docs/tasks files are dirty. The recreate of `booksmart-booksmart-1`
+kills the bias replay running in it (`tasks/bias-backtest-2026-10-19.md`); after the health gate,
+re-copy `src` and the script and relaunch with the launch line in
+`tasks/bias-replay-impl-report-2026-10-19.md` (resume skips finished marks). Check that the deploy
+landed: `docker image inspect booksmart-booksmart --format '{{.Created}}'` later than 21:16Z and the
+`.jsonl` still parses line by line.
 
 **Working-tree note:** `test_outlook_service.py` carried a pre-existing one-line edit
 (the session-open tick test's event list `["session"]` → `["30m", "session"]`). The
