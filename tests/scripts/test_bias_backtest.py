@@ -1,0 +1,473 @@
+"""The 30m bias backtest's own tests (plan: tasks/bias-backtest-2026-10-19.md).
+
+Synthetic 1m bars and runs only; ``query`` and ``load`` are the doors to the
+container and nothing here calls them. Every test asserts on the returned
+trades, outcomes or verdicts, never on the rendered report.
+
+A 5m bucket built by ``bucket`` has a range of exactly ``rng`` and opens at the
+previous close, so every true range, and so the ATR, equals ``rng``.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pytest
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "bias_backtest.py"
+_spec = importlib.util.spec_from_file_location("bias_backtest", _SCRIPT)
+assert _spec and _spec.loader
+S = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = S
+_spec.loader.exec_module(S)
+
+B = 300
+T0 = int(datetime(2026, 10, 14, 14, 0, tzinfo=timezone.utc).timestamp())
+GREENS = ((100.0, 100.5), (100.5, 101.0))
+
+
+# -- tape builders ------------------------------------------------------------
+
+
+def _bar(epoch, o, h, lo, c):
+    return S.Bar(epoch=epoch, open=o, high=h, low=lo, close=c)
+
+
+def bucket(start, o, c, rng=2.0):
+    """Five 1m bars forming one 5m bucket: open o, close c, range rng."""
+    pad = (rng - abs(c - o)) / 2
+    high, low = max(o, c) + pad, min(o, c) - pad
+    return [
+        _bar(start, o, o, o, o),
+        _bar(start + 60, o, o, o, o),
+        _bar(start + 120, o, high, low, o),
+        _bar(start + 180, o, o, o, o),
+        _bar(start + 240, o, max(o, c), min(o, c), c),
+    ]
+
+
+def flat_buckets(start, n, price, rng=2.0):
+    bars = []
+    for i in range(n):
+        bars += bucket(start + i * B, price, price, rng)
+    return bars
+
+
+def with_bar(bars, epoch, o, h, lo, c):
+    return [_bar(epoch, o, h, lo, c) if b.epoch == epoch else b for b in bars]
+
+
+def tape(*, rng=2.0, greens=GREENS, tail=10, warm=16, start=T0, price=100.0):
+    bars = flat_buckets(start - warm * B, warm, price, rng)
+    t = start
+    for o, c in greens:
+        bars += bucket(t, o, c, rng)
+        t += B
+    return bars + flat_buckets(t, tail, greens[-1][1], rng)
+
+
+def mirror(bars, centre=100.0):
+    return [
+        _bar(b.epoch, 2 * centre - b.open, 2 * centre - b.low, 2 * centre - b.high,
+             2 * centre - b.close)
+        for b in bars
+    ]
+
+
+def run(gen, as_of=T0, perm="LONG", status="answered"):
+    return S.Run(generated_at=gen, as_of=as_of, status=status, permission=perm)
+
+
+def sim(runs, bars, events=(), *, none_exits=False, product="ES"):
+    return S.simulate(product, runs, bars, list(events), exit_on_none=none_exits)
+
+
+def _stop_bucket(t, p, kind):
+    """The bucket that follows a fill at its first minute, ending red."""
+    flat = [_bar(t + 60 * i, p - 1, p - 1, p - 1, p - 1) for i in (1, 2, 3)]
+    if kind == "stop":
+        first = _bar(t, p, p + 0.2, p - 10, p - 1)
+        last, close = _bar(t + 240, p - 1, p - 1, p - 3, p - 3), p - 3
+    elif kind == "news":
+        first = _bar(t, p, p + 0.2, p - 0.5, p - 1)
+        last, close = _bar(t + 240, p - 1, p - 1, p - 3, p - 3), p - 3
+    else:
+        first = _bar(t, p, p + 0.2, p - 0.5, p - 0.5)
+        flat = [
+            _bar(t + 60, p - 8, p - 8, p - 9, p - 8.5),
+            *[_bar(t + 60 * i, p - 8.5, p - 8.5, p - 8.5, p - 8.5) for i in (2, 3)],
+        ]
+        last, close = _bar(t + 240, p - 8.5, p - 8.5, p - 8.5, p - 8.5), p - 8.5
+    return [first, *flat, last], close
+
+
+def cycle_tape(t0, kinds):
+    """Two greens, then one stopped-out cycle (red, green, green) per kind."""
+    bars = flat_buckets(t0 - 16 * B, 16, 100.0) + bucket(t0, 100.0, 100.5)
+    bars += bucket(t0 + B, 100.5, 101.0)
+    t, p, events = t0 + 2 * B, 101.0, []
+    for kind in kinds:
+        stop, q = _stop_bucket(t, p, kind)
+        if kind == "news":
+            events.append(t + 360)
+        bars += stop + bucket(t + B, q, q + 0.5) + bucket(t + 2 * B, q + 0.5, q + 1.0)
+        t, p = t + 3 * B, q + 1.0
+    return bars + flat_buckets(t, 6, p), events
+
+
+def doji_stop_tape(after):
+    """Greens, a bucket whose first minute stops the trade out and which closes
+    flat, then the buckets in ``after`` as (open, close) pairs."""
+    bars = flat_buckets(T0 - 16 * B, 16, 100.0) + bucket(T0, *GREENS[0])
+    bars += bucket(T0 + B, *GREENS[1])
+    bars += [
+        _bar(T0 + 2 * B, 101.0, 101.2, 97.0, 97.5),
+        *[_bar(T0 + 2 * B + 60 * i, 97.5, 97.5, 97.5, 97.5) for i in (1, 2, 3)],
+        _bar(T0 + 2 * B + 240, 97.5, 101.0, 97.5, 101.0),
+    ]
+    t = T0 + 3 * B
+    for o, c in after:
+        bars += bucket(t, o, c)
+        t += B
+    return bars + flat_buckets(t, 6, after[-1][1])
+
+
+# -- 5m buckets ---------------------------------------------------------------
+
+
+def test_a_bucket_with_four_of_five_minutes_exists_and_one_with_three_does_not():
+    minutes = [_bar(T0 + 60 * i, i + 1, 20, 0, i + 11) for i in range(5)]
+    four = S.five_minute_buckets(minutes[:4])
+    assert [(b.start, b.open, b.close, b.high, b.low) for b in four] == [(T0, 1, 14, 20, 0)]
+    assert S.five_minute_buckets(minutes[:3]) == [], "3 of 5 minutes must not form a bucket"
+
+
+# -- entry --------------------------------------------------------------------
+
+
+def test_two_greens_before_generated_at_fill_at_the_first_open_after_it_rounded_up():
+    result = sim([run(T0 + 1230)], tape())
+    (trade,) = result.trades
+    assert trade.fill_time == T0 + 1260, "fill must wait for generated_at rounded up"
+    assert trade.entry == pytest.approx(101.25), "open 101.0 plus one tick against"
+
+
+def test_a_green_bucket_that_ends_before_the_horizon_close_does_not_count():
+    assert sim([run(T0 + 660, as_of=T0 + 600)], tape()).trades == []
+    assert len(sim([run(T0 + 660, as_of=T0 + 300)], tape()).trades) == 1
+
+
+def test_a_short_needs_two_reds_and_mirrors_the_long():
+    bars = mirror(tape())
+    bars = with_bar(bars, T0 + 600, 99.0, 102.0, 94.0, 99.0)
+    (trade,) = sim([run(T0 + 600, perm="SHORT")], bars).trades
+    assert trade.side == "SHORT"
+    assert trade.entry == pytest.approx(98.75)
+    assert [leg.price for leg in trade.legs] == [pytest.approx(102.0)] * 2
+    assert trade.net == pytest.approx(-34.5)
+
+
+def test_a_signal_whose_fill_finds_a_different_permission_is_skipped():
+    runs = [run(T0 + 610), run(T0 + 630, as_of=T0 + 600, perm="NONE")]
+    result = sim(runs, tape())
+    assert result.trades == []
+    assert result.skips["permission"] == 1
+
+
+def test_signals_while_a_position_is_open_are_skipped():
+    greens = ((100.0, 100.5), (100.5, 101.0), (101.0, 101.5), (101.5, 102.0))
+    result = sim([run(T0 + 1230)], tape(greens=greens))
+    assert len(result.trades) == 1
+    assert result.skips["position_open"] == 2
+
+
+def test_no_signal_is_taken_without_an_atr():
+    result = sim([run(T0 + 600)], tape(warm=5))
+    assert result.trades == []
+    assert result.skips["no_atr"] == 1
+
+
+# -- stop and targets ---------------------------------------------------------
+
+
+def test_a_bar_that_reaches_both_the_stop_and_tp1_is_a_stop_for_both_contracts():
+    bars = with_bar(tape(), T0 + 600, 101.0, 106.0, 98.0, 101.0)
+    (trade,) = sim([run(T0 + 600)], bars).trades
+    assert [leg.reason for leg in trade.legs] == ["stop", "stop"]
+    assert [leg.price for leg in trade.legs] == [pytest.approx(98.0)] * 2
+    assert trade.net == pytest.approx(-34.5), "2 contracts x 3.25 pts x $5, less $2"
+    assert trade.r == pytest.approx(-1.15)
+    assert trade.floor_bound is False
+
+
+def test_after_tp1_the_second_contract_exits_at_entry_on_a_later_bar():
+    bars = with_bar(tape(), T0 + 600, 101.0, 105.5, 100.0, 101.0)
+    bars = with_bar(bars, T0 + 660, 101.5, 102.0, 101.0, 101.5)
+    (trade,) = sim([run(T0 + 600)], bars).trades
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [
+        ("tp1", pytest.approx(105.25)),
+        ("breakeven", pytest.approx(101.0)),
+    ]
+    assert trade.exit_time == T0 + 720, "break-even must wait for the bar after TP1"
+
+
+def test_an_open_beyond_the_stop_fills_at_the_open_not_the_stop():
+    cycle, _ = cycle_tape(T0, ["gap"])
+    (trade, *_) = sim([run(T0 + 600)], cycle).trades
+    assert trade.legs[0].price == pytest.approx(92.75), "open 93.0 less one tick"
+    assert trade.r == pytest.approx(-2.9)
+
+
+def test_when_1p5_atr_is_under_8_ticks_the_stop_is_8_ticks_and_targets_stay_on_the_atr():
+    bars = tape(rng=0.5, greens=((100.0, 100.25), (100.25, 100.5)))
+    bars = with_bar(bars, T0 + 600, 100.5, 102.5, 100.4, 100.5)
+    (trade,) = sim([run(T0 + 600)], bars).trades
+    assert trade.stop_distance == pytest.approx(2.0)
+    assert trade.floor_bound is True
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [
+        ("tp1", pytest.approx(101.75)),
+        ("tp2", pytest.approx(102.25)),
+    ]
+
+
+# -- bias flips ---------------------------------------------------------------
+
+
+def test_an_opposite_run_exits_at_the_next_open_with_one_tick_against():
+    runs = [run(T0 + 600), run(T0 + 1230, as_of=T0 + 1200, perm="SHORT")]
+    (trade,) = sim(runs, tape()).trades
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("flip", pytest.approx(100.75))] * 2
+    assert trade.exit_time == T0 + 1260
+
+
+@pytest.mark.parametrize(
+    ("second", "label"),
+    [
+        (run(T0 + 1230, as_of=T0 + 1200, perm="NONE"), "answered NONE"),
+        (run(T0 + 1230, as_of=T0 + 1200, perm=None, status="failed"), "unanswered"),
+    ],
+)
+def test_a_none_run_holds_in_the_base_case_and_exits_in_the_variant(second, label):
+    runs = [run(T0 + 600), second]
+    (held,) = sim(runs, tape()).trades
+    assert [leg.reason for leg in held.legs] == ["data_end"] * 2, label
+    (out,) = sim(runs, tape(), none_exits=True).trades
+    assert [(leg.reason, leg.price) for leg in out.legs] == [("none", pytest.approx(100.75))] * 2
+    assert out.exit_time == T0 + 1260
+
+
+def test_a_bias_that_expires_after_60_minutes_counts_as_none():
+    bars = tape(tail=14)
+    (held,) = sim([run(T0 + 600)], bars).trades
+    assert held.legs[0].reason == "data_end"
+    (out,) = sim([run(T0 + 600)], bars, none_exits=True).trades
+    assert out.legs[0].reason == "none"
+    assert out.exit_time == T0 + 4200
+
+
+# -- re-arming ----------------------------------------------------------------
+
+
+def test_after_an_exit_two_with_bias_closes_do_not_re_enter_without_a_counter_close():
+    bars = doji_stop_tape([(101.0, 101.5), (101.5, 102.0)])
+    assert len(sim([run(T0 + 600)], bars).trades) == 1
+
+
+def test_a_counter_close_then_two_with_bias_closes_re_enter():
+    bars = doji_stop_tape([(101.0, 100.5), (100.5, 101.0), (101.0, 101.5)])
+    first, second = sim([run(T0 + 600)], bars).trades
+    assert second.fill_time == T0 + 1800
+    assert second.signal_end > first.exit_time
+
+
+def test_a_permission_change_clears_the_re_arm_but_a_same_side_run_does_not():
+    bars = doji_stop_tape([(101.0, 101.5), (101.5, 102.0)])
+    through_none = [
+        run(T0 + 600),
+        run(T0 + 960, as_of=T0 + 900, perm="NONE"),
+        run(T0 + 1020, as_of=T0 + 900),
+    ]
+    assert len(sim(through_none, bars).trades) == 2
+    same_side = [run(T0 + 600), run(T0 + 960, as_of=T0 + 900)]
+    assert len(sim(same_side, bars).trades) == 1
+
+
+# -- news ---------------------------------------------------------------------
+
+
+def test_no_fill_inside_five_minutes_of_an_event():
+    blocked = sim([run(T0 + 600)], tape(), [T0 + 720])
+    assert blocked.trades == []
+    assert blocked.skips["news"] == 1
+    assert len(sim([run(T0 + 600)], tape(), [T0 + 10000]).trades) == 1
+
+
+def test_an_open_position_exits_five_minutes_before_an_event():
+    (trade,) = sim([run(T0 + 600)], tape(), [T0 + 1500]).trades
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("news", pytest.approx(100.75))] * 2
+    assert trade.exit_time == T0 + 1200
+
+
+# -- daily limits -------------------------------------------------------------
+
+
+def test_after_three_losing_trades_in_a_session_a_fourth_signal_is_skipped():
+    bars, events = cycle_tape(T0, ["news"] * 4)
+    result = sim([run(T0 + 600)], bars, events)
+    assert [t.net < 0 for t in result.trades] == [True] * 3
+    assert sum(t.r for t in result.trades) > -3, "the loss count alone must stop the fourth"
+    assert result.skips["daily_limit"] == 1
+
+
+def test_a_session_net_of_minus_three_r_stops_entries_before_a_third_loss():
+    bars, events = cycle_tape(T0, ["gap", "stop", "stop"])
+    result = sim([run(T0 + 600)], bars, events)
+    assert len(result.trades) == 2
+    assert result.skips["daily_limit"] == 1
+
+
+def test_the_limits_reset_for_the_next_session():
+    t0 = int(datetime(2026, 10, 14, 21, 10, tzinfo=timezone.utc).timestamp())
+    bars, events = cycle_tape(t0, ["stop"] * 4)
+    result = sim([run(t0 + 600, as_of=t0)], bars, events)
+    assert [t.session for t in result.trades] == [date(2026, 10, 14)] * 3 + [date(2026, 10, 15)]
+
+
+# -- Part A -------------------------------------------------------------------
+
+
+def _forward_tape():
+    bars = flat_buckets(T0 - 16 * B, 16 + 120, 100.0)
+    bars = with_bar(bars, T0 + 1200, 90.0, 100.5, 89.5, 100.0)
+    bars = with_bar(bars, T0 + 4740, 100.0, 101.0, 79.0, 80.0)
+    bars = with_bar(bars, T0 + 4800, 100.0, 101.0, 96.0, 97.0)
+    bars = with_bar(bars, T0 + 4860, 100.0, 120.0, 99.0, 120.0)
+    bars = with_bar(bars, T0 + 5400, 100.0, 105.0, 99.0, 104.0)
+    return with_bar(bars, T0 + 6000, 100.0, 101.0, 94.0, 95.0)
+
+
+def test_part_a_signs_the_move_by_the_permission_and_measures_it_over_60_minutes():
+    runs = [
+        run(T0 + 1230, perm="SHORT"),
+        run(T0 + 1830, perm="LONG"),
+        run(T0 + 2430, perm="NONE"),
+        run(T0 + 3030, perm=None, status="failed"),
+    ]
+    out = S.forward_outcomes("NQ", runs, _forward_tape())
+    assert [(o.side, o.points) for o in out] == [
+        ("SHORT", pytest.approx(3.0)),
+        ("LONG", pytest.approx(4.0)),
+        ("NONE", pytest.approx(5.0)),
+    ]
+    assert out[0].atr_units == pytest.approx(1.5), "3.0 points over an ATR of 2.0"
+
+
+def test_part_a_skips_a_run_whose_hour_is_not_on_the_tape():
+    bars = flat_buckets(T0 - 16 * B, 16 + 6, 100.0)
+    assert S.forward_outcomes("NQ", [run(T0 + 1230, perm="LONG")], bars) == []
+
+
+# -- statistics and clock -----------------------------------------------------
+
+
+def test_session_clustered_t_uses_the_cluster_sums():
+    t = S.clustered_t([1.0, 1.0, 3.0, 3.0], ["a", "a", "b", "b"])
+    assert t == pytest.approx(2.0), "mean 2, cluster-robust se 1"
+    assert S.clustered_t([1.0, 1.0], ["a", "a"]) is None, "one cluster has no se"
+
+
+def test_the_session_date_rolls_at_1800_new_york():
+    assert S.session_date(T0 + 8 * 3600 - 1) == date(2026, 10, 14)
+    assert S.session_date(T0 + 8 * 3600) == date(2026, 10, 15)
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "bucket", "slot"),
+    [
+        (13, 29, "overnight", "09:00"),
+        (13, 30, "cash open", "09:30"),
+        (14, 29, "cash open", "10:00"),
+        (14, 30, "midday", "10:30"),
+        (18, 59, "midday", "14:30"),
+        (19, 0, "close", "15:00"),
+        (19, 59, "close", "15:30"),
+        (20, 0, "overnight", "16:00"),
+    ],
+)
+def test_general_buckets_and_slots_follow_the_new_york_clock(hour, minute, bucket, slot):
+    at = int(datetime(2026, 10, 14, hour, minute, tzinfo=timezone.utc).timestamp())
+    assert S.general_bucket(at) == bucket
+    assert S.slot_label(at) == slot
+
+
+def _paired_obs(sessions, first, second):
+    out = []
+    for d in range(sessions):
+        day = int(datetime(2026, 10, 7 + d, 14, 0, tzinfo=timezone.utc).timestamp())
+        out += [S.Obs(day, first), S.Obs(day + 1800, second)]
+    return out
+
+
+def test_slot_permutation_passes_on_a_consistent_slot_effect():
+    result = S.slot_test(_paired_obs(10, 1.0, -1.0), n_perm=2000, seed=1)
+    assert result.p is not None
+    assert result.p < 0.05, f"two slots separated in every session, got p={result.p}"
+
+
+def test_slot_permutation_is_one_when_every_slot_looks_alike():
+    result = S.slot_test(_paired_obs(10, 0.5, 0.5), n_perm=200, seed=1)
+    assert result.stat == pytest.approx(0.0)
+    assert result.p == pytest.approx(1.0)
+
+
+def test_a_slot_under_five_rows_is_listed_and_not_tested():
+    result = S.slot_test(_paired_obs(4, 1.0, -1.0), n_perm=100, seed=1)
+    assert result.p is None
+    assert result.tested == []
+    assert sorted(label for label, _n in result.untested) == ["10:00", "10:30"]
+
+
+def _by_session(per_session):
+    values, sessions = [], []
+    for day, vals in per_session.items():
+        values += vals
+        sessions += [date(2026, 10, day)] * len(vals)
+    return values, sessions
+
+
+def test_edge_needs_t_two_and_a_positive_mean_in_both_halves():
+    good = {
+        7: [1.0, 1.2, 0.8],
+        8: [1.2, 1.4, 1.0],
+        9: [0.8, 1.0, 0.6],
+        10: [1.1, 1.3, 0.9],
+        14: [1.0, 1.2, 0.8],
+        15: [1.2, 1.2, 1.2],
+        16: [0.9, 1.1, 1.0],
+    }
+    assert S.edge_verdict(*_by_session(good)).edge is True
+    flat_holdout = {**good, 14: [-0.1, -0.1], 15: [-0.1, -0.1], 16: [-0.1, -0.1]}
+    verdict = S.edge_verdict(*_by_session(flat_holdout))
+    assert verdict.holdout_mean < 0
+    assert verdict.edge is False
+    noisy = {7: [3.0], 8: [-2.9], 14: [0.3], 15: [0.2]}
+    assert S.edge_verdict(*_by_session(noisy)).edge is False, "t under 2 is not an edge"
+
+
+# -- the whole pipeline -------------------------------------------------------
+
+
+def test_analyse_runs_both_parts_and_render_returns_text():
+    data = S.Data(
+        runs={"ES": [run(T0 + 600)]},
+        bars={"ES": with_bar(tape(), T0 + 600, 101.0, 106.0, 98.0, 101.0)},
+        events=[],
+    )
+    analysis = S.analyse(data)
+    assert len(analysis.base["ES"].trades) == 1
+    assert len(analysis.variant["ES"].trades) == 1
+    assert "ES" in analysis.outcomes
+    assert isinstance(S.render(analysis, n_perm=20), str)
