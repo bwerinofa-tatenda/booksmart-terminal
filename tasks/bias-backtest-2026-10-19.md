@@ -1,18 +1,15 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
-**STATUS:** planned, implementation dispatched
-**LAST UPDATED:** 2026-10-19
+**STATUS:** engine merged; stored-bias smoke run done (no edge); replay leg running
+**LAST UPDATED:** 2026-10-19 21:00Z
 
 **DONE:**
-- Plan written (this file).
+- Plan written (this file), e6f5100e.
+- Engine: 321aa0e0 (red), cdf6c13a (green), f59b6ee8 (mutation pins; 73 mutants, 2 equivalent).
+- Smoke run on the STORED biases (10-07 to 10-19): `tasks/bias-backtest-2026-10-19-stored-smoke.md`.
+  No edge in Part A or Part B. Not the honest test: those runs fired about 29 min late.
 
-**NEXT:** `sonnet-implementer-high` builds `scripts/bias_backtest.py` and
-`tests/scripts/test_bias_backtest.py` from this file in its own worktree. Report path:
-`tasks/bias-backtest-2026-10-19-impl-report.md`. It reads this plan at the commit that adds it.
-Leftover check: `git -C <worktree> status --short` and `ls tasks/bias-backtest-2026-10-19-impl-report.md`.
-After it returns: cherry-pick its commits, run the gates, then run the script from the MAIN tree
-(the worktree has no `.env.prod`) and write the output to `tasks/bias-backtest-2026-10-19-results.md`.
-Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
+**NEXT:** Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
 `tasks/bias-replay-brief-2026-10-19.md` in its own worktree, reading `main` at the commit that adds
 the brief. Report: `tasks/bias-replay-impl-report-2026-10-19.md`. Then cherry-pick, copy `src/` and
 the script into the `booksmart` container, launch it in the background before 01:00Z, and give the
