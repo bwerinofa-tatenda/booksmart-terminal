@@ -22,6 +22,14 @@ Measured the same day: every outlook input is queried at or before `ref` (`loade
 and bars, book snapshots and prints all exist for GC, ES and NQ from 2026-07-20 on, 5 to 6 days a
 week. A replay is waiting on the operator's go; the engine being built here takes the runs as
 input either way.
+Replay feasibility, measured 2026-10-19: 66 weekday sessions per product from 07-20 to 10-19;
+full bars on 61 to 63 (short: 09-07 Labor Day, 09-08 all three, GC 07-29 to 07-31, ES 07-31, NQ
+09-17); book snapshots median about 131 minutes per session, 3 to 4 thin sessions per product;
+prints present on 63 to 65. Rolls: GC Q6 to Z6 on 08-02/03, ES and NQ U6 to Z6 on 09-17/18. The
+fact sheet's first line carries the calendar date. Token probe, 6 live DeepSeek V4.1 Flash calls
+on stored sheets: prompt 2,807 to 3,199 tokens, completion 1,329 to 5,178 (mean about 3,650, of
+which reasoning 726 to 4,554). Stored runs average 1.41 calls each (0.41 failed or retried), and
+24% of runs since 10-12 were answered by the Qwen fallback.
 
 ---
 
