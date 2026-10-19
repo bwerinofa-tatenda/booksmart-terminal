@@ -12,6 +12,11 @@
 Leftover check: `git -C <worktree> status --short` and `ls tasks/bias-backtest-2026-10-19-impl-report.md`.
 After it returns: cherry-pick its commits, run the gates, then run the script from the MAIN tree
 (the worktree has no `.env.prod`) and write the output to `tasks/bias-backtest-2026-10-19-results.md`.
+Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
+`tasks/bias-replay-brief-2026-10-19.md` in its own worktree, reading `main` at the commit that adds
+the brief. Report: `tasks/bias-replay-impl-report-2026-10-19.md`. Then cherry-pick, copy `src/` and
+the script into the `booksmart` container, launch it in the background before 01:00Z, and give the
+backtest a way to read the replay file (CONTRACT amendment).
 
 **DECIDED:** see the CONTRACT and "Rules" below. Review need check: no review. This is a
 read-only measurement script; it doesn't reach the running system and its answer is a number.
