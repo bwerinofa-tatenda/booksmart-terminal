@@ -1,15 +1,24 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
-**STATUS:** engine merged; stored-bias smoke run done (no edge); replay leg running
-**LAST UPDATED:** 2026-10-19 21:00Z
+**STATUS:** engine merged; stored-bias smoke run done (no edge); REPLAY RUNNING in the container
+**LAST UPDATED:** 2026-10-19 21:06Z
 
 **DONE:**
 - Plan written (this file), e6f5100e.
 - Engine: 321aa0e0 (red), cdf6c13a (green), f59b6ee8 (mutation pins; 73 mutants, 2 equivalent).
 - Smoke run on the STORED biases (10-07 to 10-19): `tasks/bias-backtest-2026-10-19-stored-smoke.md`.
   No edge in Part A or Part B. Not the honest test: those runs fired about 29 min late.
+- Replay script: d4ba8900 (red), 8c65588b (green), bc32ba85 (report). Dry run clean, no date in
+  any sheet. Launched detached 2026-10-19 21:06Z inside `booksmart` from `/tmp/replay` (main at
+  bc32ba85), $17 budget, concurrency 4. Output `D:\booksmart-data\research\bias_replay_2026-10-19.jsonl`,
+  log beside it (`.log`). It exits 0 at 01:00Z (peak), on the budget, or when no mark is left.
+  Check: `docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "tail -n 3 /app/data/research/bias_replay_2026-10-19.log; wc -l /app/data/research/bias_replay_2026-10-19.jsonl"`.
+  Resume after a stop (off-peak only, needs `/tmp/replay` to still exist, else re-copy): the
+  launch line in `tasks/bias-replay-impl-report-2026-10-19.md`. Next off-peak window 10:00Z 10-20.
 
-**NEXT:** Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
+**NEXT:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
+contracts, bars back to 07-20, halves redefined), then run it into
+`tasks/bias-backtest-2026-10-19-results.md`. History of the second leg: Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
 `tasks/bias-replay-brief-2026-10-19.md` in its own worktree, reading `main` at the commit that adds
 the brief. Report: `tasks/bias-replay-impl-report-2026-10-19.md`. Then cherry-pick, copy `src/` and
 the script into the `booksmart` container, launch it in the background before 01:00Z, and give the
