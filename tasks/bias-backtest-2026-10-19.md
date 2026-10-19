@@ -1,0 +1,199 @@
+# 30m bias: forward-return check and a two-close backtest (2026-10-19)
+
+**STATUS:** planned, implementation dispatched
+**LAST UPDATED:** 2026-10-19
+
+**DONE:**
+- Plan written (this file).
+
+**NEXT:** `sonnet-implementer-high` builds `scripts/bias_backtest.py` and
+`tests/scripts/test_bias_backtest.py` from this file in its own worktree. Report path:
+`tasks/bias-backtest-2026-10-19-impl-report.md`. It reads this plan at the commit that adds it.
+Leftover check: `git -C <worktree> status --short` and `ls tasks/bias-backtest-2026-10-19-impl-report.md`.
+After it returns: cherry-pick its commits, run the gates, then run the script from the MAIN tree
+(the worktree has no `.env.prod`) and write the output to `tasks/bias-backtest-2026-10-19-results.md`.
+
+**DECIDED:** see the CONTRACT and "Rules" below. Review need check: no review. This is a
+read-only measurement script; it doesn't reach the running system and its answer is a number.
+
+**OPEN:** none.
+
+---
+
+## CONTRACT
+
+**FROZEN:** 2026-10-19
+
+Deliverables:
+1. `scripts/bias_backtest.py`: reads the 30m bias runs, the 1m bars and the high-impact USD
+   calendar for GC, ES and NQ through `psql` (the `score_directives.py` route), and prints a
+   markdown report (or writes it with `--out`). Writes nothing else.
+2. Part A of the report: the bias alone, 60-minute forward return after each run.
+3. Part B of the report: the strategy backtest under the Rules below, base case and variant
+   "exit on NONE".
+4. `tests/scripts/test_bias_backtest.py`: the behaviour tests listed under "Tests".
+
+Checks that decide done:
+- The tests listed under "Tests" pass, and each one fails if the rule it names is removed.
+- `python -m ruff check --no-cache scripts/bias_backtest.py tests/scripts/test_bias_backtest.py`
+  is clean.
+- The script runs against the live database and produces both parts for all three products.
+
+Anti-goals:
+- No product code: nothing under `src/`, `config/`, `skills/`, `frontend/`, and no database writes.
+- No tuning. Every parameter is fixed here; the report shows the result, not the best variant.
+- No time stop and no session-end exit (operator: skip for now, raise later).
+- No trailing stop (operator: later).
+- No other confidence filter than "any confidence".
+
+## Rules (operator answers of 2026-10-19, plus the coding decisions they left open)
+
+Products: GC, ES, NQ, traded as 2 micro contracts each (MGC $10/pt, MES $5/pt, MNQ $2/pt;
+tick GC 0.10, ES 0.25, NQ 0.25). Products are independent: one position at a time per product.
+
+**Bias stream.** Rows of `booksmart_data.outlook_runs` with `frame='30m'`, `trigger='scheduled'`
+and a non-null `generated_at`. A run whose `status` isn't `answered` counts as NONE. A run is in
+force from its `generated_at` until the earlier of the next scheduled run's `generated_at` (same
+product) and `generated_at + 60 min`; after that the bias is NONE.
+
+**Horizon close.** The operator's rule: the first 5m close the pattern may use is the close at
+the bias horizon (08:30 for the 08:30 bias, known at about 08:32). In the stored runs the
+horizon is the 5m boundary at or before `as_of`, because the run read the tape up to `as_of`
+(`loader.py:215`). For the on-mark cadence that is the mark itself; for runs from 10-14 on
+(D646, fired about 29 min after the mark) it is about 25 min after `close_at`. That keeps the
+backtest from using a bias before its information existed.
+
+**5m bars.** Built from 1m bars (timestamp = opening edge) on the 300 s epoch grid. Open = the
+first minute's open, close = the last minute's close. A bucket with fewer than 4 of its 5 minutes
+doesn't exist. Green = close > open, red = close < open; equal is neither.
+
+**Entry (LONG; SHORT is the mirror with red).** A signal fires at the end of 5m bucket k when
+buckets k-1 and k are adjacent, both green, and both end at or after the horizon close and at or
+before the bias expiry. Fill time = the later of bucket k's end and `generated_at` rounded up to
+the next whole minute. Fill price = the open of the first 1m bar starting at or after the fill
+time, plus 1 tick against the trade. Skip the signal (and count the reason) if the permission
+in force at fill time isn't the signal's side, a position is open, the news window is active,
+the daily limit is hit, or the ATR is None.
+
+**Re-arming.** After any exit, the next entry needs a counter-bias close (red for a long) that
+ends after the exit time, followed by the two with-bias closes. The requirement clears when the
+permission in force changes (any change, NONE included). A new run with the same side doesn't
+clear it.
+
+**ATR.** The project's `booksmart.signals.geometry.atr_from_minute_bars` with `bucket_minutes=5`,
+`min_bucket_bars=4`, period 14 (its default), `now_epoch` = bucket k's end. It needs 15 contiguous
+5m buckets, so it is None for 75 minutes after any break. Fixed at entry.
+
+**Stop and targets.** Stop distance = max(1.5 × ATR, 8 ticks) (operator: take the trade with a
+larger stop, never skip it; 8 ticks is my value). TP1 = entry ± 2 × ATR, TP2 = entry ± 3 × ATR,
+both on the ATR, not on the floored stop. Count how often the floor binds.
+
+**Exits, on 1m bars from the fill bar onward.** One contract exits at TP1, the other at TP2.
+Within one bar, in this order:
+1. A scheduled market exit at this bar's open (bias flip, news) fills at the open, 1 tick against.
+2. An open beyond the stop fills at the open, 1 tick against.
+3. If the bar's range reaches the stop, the stop fills first even when a target is also in range
+   (conservative), 1 tick against.
+4. Targets fill at the target price, no slippage. TP1 and TP2 can both fill in one bar.
+After TP1 fills, the remaining contract's stop moves to the entry price from the NEXT bar on.
+
+**Bias flip.** A run that makes the permission opposite to the open position schedules a market
+exit at the first 1m bar starting at or after its `generated_at` rounded up to the minute. Base
+case: NONE (including a non-answered run or expiry) holds the position. Variant: NONE also exits,
+the same way.
+
+**News.** Events: `booksmart_data.news_items` with `kind='econ_event'`, `impact='3'`,
+`country='USD'`, applied to all three products. No fill inside [event − 5 min, event + 5 min]. An
+open position exits at the open of the 1m bar at event − 5 min.
+
+**Daily limits.** Per product per CME session (session date = the New York date of
+`ts + 6 h`). No new entries after the third losing trade, or once the session's summed net R is
+≤ −3.
+
+**Costs.** $0.50 per contract per side (taken as per side, the conservative reading), so $2.00
+per round trip for the 2 contracts. Slippage 1 tick on every market fill, none on targets.
+
+**R.** 1R = stop distance × point value × 2 contracts. A trade's R = its net dollars / 1R.
+
+**Data end.** A position open at the last bar closes at that bar's close, flagged
+`data_end`.
+
+## Part A: the bias alone
+
+For every bias run in force (answered, scheduled): reference price = the open of the first 1m
+bar at or after `generated_at` rounded up to the minute. Outcome = the close of the 1m bar that
+ends at reference + 60 min (the newest bar at or before it if that one is missing; skip if none
+within 5 min) minus the reference price. For LONG and SHORT, sign it in favour of the bias. In
+points and in ATR units (ATR as above at the reference time; runs with no ATR count in points
+only). For NONE, report the mean absolute 60-minute move, as the control for how much the
+market moved.
+
+## Report contents
+
+Per product and pooled (pooled only in ATR units for Part A and in R for Part B):
+- Part A: n, mean signed move, hit rate (signed > 0), session-clustered t, split LONG / SHORT;
+  NONE n and mean absolute move.
+- Part B, base and variant: trades, win rate (net > 0), mean R, total R, total $, profit
+  factor, max drawdown in R, the break-even win rate implied by the realised mean win and loss,
+  exit-reason counts, TP1 and TP2 hit rates, stop-floor binds, and skipped signals by reason.
+- Both parts by **half**: discovery = sessions 2026-10-07 to 10-13, holdout = 10-14 to 10-19.
+  The holdout coincides with the D646 cadence (bias fired about 29 min late), so a difference
+  between the halves can't be pinned on chance or on the cadence alone; the report says so.
+
+**Timing (operator ruling 2026-09-24).** Buckets fixed here, before any number exists, on the New
+York clock with `cash_session` 09:30 to 16:00 (all three products):
+- General buckets: overnight (outside the cash session), cash open 09:30 to 10:30, midday 10:30
+  to 15:00, close 15:00 to 16:00; and day of week of the session date.
+- 30-minute slots on the New York clock (46 per Globex day). One question first: permute the
+  outcomes across slots within each session date (10,000 permutations, seed 20261019); the
+  statistic is Σ n_s × (mean_s − grand mean)² over slots with at least 5 rows. Slots under 5
+  rows are listed with "not tested". A single slot is read only if the permutation passes
+  (p < 0.05), and even then it is a candidate for a new holdout, never a result.
+- Per-session table (session date, n, mean, win rate) so a run of good or bad sessions shows.
+Part A uses the run time; Part B uses the fill time. Standard errors cluster by session date.
+
+**Edge bar, fixed now.** A part shows an edge only if its pooled mean (signed ATR for Part A, net
+R per trade for Part B) is > 0 with session-clustered t ≥ 2.0 over all sessions AND positive in
+both halves. With 9 sessions this is a smoke test; the report says that next to the verdict.
+
+## Tests (small; synthetic bars and runs, no database)
+
+Each names the rule it pins and asserts on the returned trades or outcomes, never on the
+rendered report:
+1. Two green closes before `generated_at` fill at the first 1m open at or after `generated_at`
+   rounded up, not earlier.
+2. A green bucket that ends before the horizon close doesn't count toward the two.
+3. A 1m bar that reaches both the stop and TP1 is a stop: both contracts lose.
+4. After TP1, the second contract exits at entry (break-even) on a later bar; it can't exit at
+   break-even in the TP1 bar.
+5. An opposite-side run exits at the first 1m open at or after its `generated_at` rounded up,
+   with 1 tick against; a NONE run holds in the base case and exits in the variant.
+6. After an exit, two with-bias closes without a counter close don't re-enter; a counter close
+   then two with-bias closes do.
+7. No fill inside an event's ±5 min window; an open position exits at event − 5 min.
+8. After three losing trades in a session, a fourth signal in that session is skipped.
+9. When 1.5 × ATR is under 8 ticks the stop is 8 ticks and the targets stay at 2 and 3 ATR.
+10. Part A: the outcome is signed by the permission and measured from the open at
+    `generated_at` rounded up to the close of the bar ending 60 min later.
+
+Verification (file-scoped):
+`PYTHONPATH=src python -m pytest tests/scripts/test_bias_backtest.py -q` and
+`python -m ruff check --no-cache scripts/bias_backtest.py tests/scripts/test_bias_backtest.py`.
+The dispatching session runs the full suite and the live script.
+
+## Premises
+
+| Claim | Label | Evidence | Date |
+|---|---|---|---|
+| The 30m bias is stored in `booksmart_data.outlook_runs` with `permission`, `confidence`, `close_at`, `as_of`, `generated_at`, `trigger`, `status` | measured | `information_schema` query; `outlook/store.py:41-56` | 2026-10-19 |
+| Answered 30m runs from 2026-10-06 22:30Z to 10-19 19:00Z: GC 396, ES 390, NQ 391; 13 `on_demand` rows have no `close_at` | measured | group-by query on `outlook_runs` | 2026-10-19 |
+| A run reads bars, book and prints up to its `as_of` | mechanism | `outlook/loader.py:215,224,232-233` | 2026-10-19 |
+| `as_of − close_at` was 150 to 535 s through 10-13 and about 1,740 to 1,932 s from 10-14 on | measured | per-date query on `outlook_runs` | 2026-10-19 |
+| The on-mark cadence (`c93410df`) isn't deployed | observed | `tasks/bias-boundary-cadence-2026-10-16.md:3` | 2026-10-19 |
+| Since 10-06 22:00Z `minute_bars` holds one contract per product (ESZ6, GCZ6, NQZ6) with no duplicate minute | measured | count vs count distinct per instrument | 2026-10-19 |
+| A full session holds 1,366 (ES, NQ) or 1,380 (GC) 1m bars, 10-16 included | measured | per-date count on `minute_bars` | 2026-10-19 |
+| A 1m bar's timestamp is its opening edge | mechanism | `feeds/bars/series.py:31`, `feeds/bars/repository.py:105` | 2026-10-19 |
+| The project ATR takes a bucket size and needs `period + 1` contiguous closed buckets | mechanism | `signals/geometry.py:197-212,240-282` | 2026-10-19 |
+| High-impact USD events in the window: 10 rows at 5 distinct times, stored in correct UTC (CPI at 12:30Z) | measured | `news_items` query | 2026-10-19 |
+| `cash_session` is 09:30 to 16:00 New York time for GC, ES and NQ | mechanism | `products/gc.py:63`, `es.py:80`, `nq.py:78` | 2026-10-19 |
+| Postgres is reached through `docker compose exec ... psql`, not a host port | mechanism | `scripts/score_directives.py:12-13,45-60` | 2026-10-19 |
