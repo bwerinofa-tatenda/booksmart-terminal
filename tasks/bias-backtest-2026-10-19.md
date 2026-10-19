@@ -30,6 +30,8 @@ fact sheet's first line carries the calendar date. Token probe, 6 live DeepSeek 
 on stored sheets: prompt 2,807 to 3,199 tokens, completion 1,329 to 5,178 (mean about 3,650, of
 which reasoning 726 to 4,554). Stored runs average 1.41 calls each (0.41 failed or retried), and
 24% of runs since 10-12 were answered by the Qwen fallback.
+Operator, 2026-10-19: this is a quick backtest; the replay's total spend is capped at $17 of Go
+quota, off-peak.
 
 ---
 
