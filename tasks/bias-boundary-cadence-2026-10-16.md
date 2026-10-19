@@ -1,7 +1,7 @@
 # Bias: boundary-exact cadence, all frames (2026-10-16)
 
-**STATUS:** done; DEPLOY RUNNING 2026-10-19 (operator go in words: "deploy the changes that have not been deployed")
-**LAST UPDATED:** 2026-10-19 21:16Z
+**STATUS:** deployed 2026-10-19 21:17Z (operator go in words: "deploy the changes that have not been deployed"); first live on-mark run (22:00Z) unchecked
+**LAST UPDATED:** 2026-10-19 21:33Z
 
 **DONE:**
 - Backend red `ce786865`: tests/outlook rewritten to on-mark expectations; 29 failing,
@@ -16,17 +16,32 @@
   the 4h rule; the specialist strip's constant renamed `SPECIALIST_SETTLE_S` (value
   unchanged). `tsc -b` rc 0; vitest 200 files, 2,993 passed.
 - D647 row appended to `docs/work-inventory.md`, highest-number check done (D646).
+- Deployed 2026-10-19: `scripts/deploy.ps1 -Force` ran 21:15:34Z to about 21:19Z in the break and
+  shipped `683985b8-dirty`. Image paths were clean (the empty `git status` over the Dockerfile's
+  COPY paths plus `frontend services deploy`); `-Force` was only for four dirty docs/tasks files.
+  Health gate passed on 5 containers, caddy edge check passed, `timescaledb` and `nats` stayed
+  Running (no tape cost). Image `booksmart-booksmart` created 21:16:46Z; the six app containers
+  created 21:16:58Z, started 21:17:14Z, 0 restarts. `outlook/facts.py` and `outlook/schedule.py`
+  in the container match the tree by md5. All three products logged `outlook.schedule_armed`
+  with `due_30m` 21:30:00Z, `due_4h` 02:00:00Z, `due_session` 22:00:00Z, which is the on-mark
+  cadence. Deploy log: scratchpad `deploy-2026-10-19.log` of that session (not tracked).
+- The recreate killed the bias replay in `booksmart-booksmart-1` at 125 finished runs (file intact,
+  125 lines all parse, 0.36 USD). It was resumed 21:20Z from a fresh `/tmp/replay` copy: log line
+  "125 already done, 8399 to run".
+- Rollback: `.\scripts\deploy.ps1 -Rollback` (with `CADDY_DOMAIN` set in the same command) undoes
+  this deploy, backend and `frontend/dist.rollback` together. Checked 21:21Z: `:rollback` on the
+  four Python images is the 2026-10-14T04:32Z build.
 
-**NEXT:** `scripts/deploy.ps1 -Force` started 2026-10-19 ~21:16Z in the 21:00-22:00Z break,
-background job, output file named in the dispatch turn. Image build before it: 2026-10-14T04:32Z;
-image paths clean at HEAD `01718fbe` (`git status --porcelain --untracked-files=all -- alembic
-alembic.ini config Dockerfile pyproject.toml scripts skills src frontend services deploy` was empty);
-`-Force` only because four docs/tasks files are dirty. The recreate of `booksmart-booksmart-1`
-kills the bias replay running in it (`tasks/bias-backtest-2026-10-19.md`); after the health gate,
-re-copy `src` and the script and relaunch with the launch line in
-`tasks/bias-replay-impl-report-2026-10-19.md` (resume skips finished marks). Check that the deploy
-landed: `docker image inspect booksmart-booksmart --format '{{.Created}}'` later than 21:16Z and the
-`.jsonl` still parses line by line.
+- The 21:30:00Z mark produced no `outlook.run_completed` line on GC, as the code says it should:
+  the candle 21:00-21:30 is inside the break, `schedule.is_scheduled_close` is false, so
+  `due_runs` runs nothing and re-arms. The control is the same second's `specialist.half_hour_tick`
+  with `reason=closed` on GC. Silence in the break is the healthy case, not evidence the tick fired.
+
+**NEXT:** read the first live on-mark runs, which are the session run at 22:00:00Z (the market
+opens into it) and the 30m run at 22:30:00Z (candle 22:00-22:30). Expect an `outlook.run_completed`
+line stamped within a few seconds of the mark, not at 22:02:30 or 22:59. Read with
+`cmd /c "docker logs booksmart-booksmart-1 --since 2026-10-19T21:59:30Z > f.txt 2>&1"` and grep
+`outlook`; the same for `-es-1` and `-nq-1`. The stored row's `close_at` is the mark.
 
 **Working-tree note:** `test_outlook_service.py` carried a pre-existing one-line edit
 (the session-open tick test's event list `["session"]` → `["30m", "session"]`). The
