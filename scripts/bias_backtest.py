@@ -1,14 +1,125 @@
-"""Stub for the 30m bias backtest; the behaviour lands in the next commit."""
+"""30m bias: a forward-return check and a two-close backtest (plan 2026-10-19).
+
+Reads ``booksmart_data.outlook_runs``, ``public.minute_bars`` and the high-impact
+USD rows of ``booksmart_data.news_items`` for GC, ES and NQ, and prints a
+markdown report (or writes it with ``--out``). Writes nothing to the database.
+Part A is the bias alone, Part B the strategy under the rules in
+``tasks/bias-backtest-2026-10-19.md``. Every parameter is fixed there.
+
+Run from the host: ``docker compose exec`` is the only route to Postgres here,
+because the caddy overlay clears its host port.
+"""
 
 from __future__ import annotations
 
-from collections import Counter
+import argparse
+import csv
+import io
+import math
+import subprocess
+import sys
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+import numpy as np
+
+sys.path.insert(0, "src")
+
+from booksmart.signals.geometry import ATR_PERIOD, atr_from_minute_bars  # noqa: E402
+
+PSQL = [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.prod",
+    "-p",
+    "booksmart",
+    "exec",
+    "-T",
+    "timescaledb",
+    "psql",
+    "-U",
+    "booksmart",
+    "-d",
+    "booksmart",
+]
+
+# minute_bars holds one contract per product from this moment (plan premises).
+BARS_FROM = "2026-10-06 22:00:00+00"
+
+RUNS_SQL = """
+COPY (
+    SELECT instrument, status, permission,
+           extract(epoch FROM generated_at) AS generated_at,
+           extract(epoch FROM as_of) AS as_of
+    FROM booksmart_data.outlook_runs
+    WHERE frame = '30m' AND trigger = 'scheduled' AND generated_at IS NOT NULL
+    ORDER BY instrument, generated_at
+) TO STDOUT WITH CSV HEADER
+"""
+
+BARS_SQL = f"""
+COPY (
+    SELECT instrument, extract(epoch FROM timestamp)::bigint AS epoch,
+           "open", high, low, "close"
+    FROM public.minute_bars
+    WHERE timestamp >= '{BARS_FROM}' AND instrument ~ '^(GC|ES|NQ)[A-Z][0-9]+$'
+    ORDER BY instrument, timestamp
+) TO STDOUT WITH CSV HEADER
+"""
+
+EVENTS_SQL = """
+COPY (
+    SELECT extract(epoch FROM event_time) AS event_time
+    FROM booksmart_data.news_items
+    WHERE kind = 'econ_event' AND impact = '3' AND country = 'USD'
+      AND event_time IS NOT NULL
+    ORDER BY event_time
+) TO STDOUT WITH CSV HEADER
+"""
+
+NY = ZoneInfo("America/New_York")
+BUCKET = 300
+MIN_BUCKET_MINUTES = 4
+ATR_BUCKET_MINUTES = 5
+ATR_LOOKBACK = (ATR_PERIOD + 6) * BUCKET
+BIAS_LIFE = 3600
+HORIZON = 3600
+FORWARD_SLACK = 300
+STOP_ATR, TP1_ATR, TP2_ATR = 1.5, 2.0, 3.0
+MIN_STOP_TICKS = 8
+CONTRACTS = 2
+COMMISSION = 0.50
+NEWS_GUARD = 300
+MAX_LOSSES = 3
+R_FLOOR = -3.0
+DISCOVERY_LAST = date(2026, 10, 13)
+EDGE_T = 2.0
+SLOT_MIN_ROWS = 5
+PERMUTATIONS = 10000
+PERMUTATION_SEED = 20261019
+
+
+@dataclass(frozen=True)
+class ProductSpec:
+    point_value: float
+    tick: float
+
+
+SPECS = {
+    "GC": ProductSpec(10.0, 0.10),
+    "ES": ProductSpec(5.0, 0.25),
+    "NQ": ProductSpec(2.0, 0.25),
+}
 
 
 @dataclass(frozen=True)
 class Bar:
+    """A 1m bar; ``epoch`` is its opening edge in seconds."""
+
     epoch: int
     open: float
     high: float
@@ -24,13 +135,46 @@ class Bucket:
     low: float
     close: float
 
+    @property
+    def end(self) -> int:
+        return self.start + BUCKET
+
+    @property
+    def color(self) -> str | None:
+        if self.close > self.open:
+            return "green"
+        return "red" if self.close < self.open else None
+
 
 @dataclass(frozen=True)
 class Run:
-    generated_at: int
-    as_of: int
+    generated_at: float
+    as_of: float
     status: str
     permission: str | None
+
+    @property
+    def side(self) -> str:
+        """LONG, SHORT or NONE; a run that isn't answered counts as NONE."""
+        if self.status == "answered" and self.permission in ("LONG", "SHORT"):
+            return self.permission
+        return "NONE"
+
+
+@dataclass(frozen=True)
+class Period:
+    start: float
+    end: float
+    side: str
+    run: Run
+
+
+@dataclass(frozen=True)
+class Signal:
+    side: str
+    index: int
+    end: int
+    run: Run
 
 
 @dataclass(frozen=True)
@@ -56,6 +200,14 @@ class Trade:
     session: date
     data_end: bool
 
+    @property
+    def tp1_hit(self) -> bool:
+        return self.legs[0].reason == "tp1"
+
+    @property
+    def tp2_hit(self) -> bool:
+        return self.legs[1].reason == "tp2"
+
 
 @dataclass(frozen=True)
 class Simulation:
@@ -67,7 +219,7 @@ class Simulation:
 class Outcome:
     product: str
     side: str
-    when: int
+    when: float
     session: date
     points: float
     atr_units: float | None
@@ -75,7 +227,7 @@ class Outcome:
 
 @dataclass(frozen=True)
 class Obs:
-    when: int
+    when: float
     value: float
 
 
@@ -83,8 +235,8 @@ class Obs:
 class SlotTest:
     stat: float
     p: float | None
-    tested: list
-    untested: list
+    tested: list[tuple[str, int, float]]
+    untested: list[tuple[str, int]]
 
 
 @dataclass(frozen=True)
@@ -99,57 +251,789 @@ class Verdict:
 
 @dataclass(frozen=True)
 class Data:
-    runs: dict
-    bars: dict
-    events: list
+    runs: dict[str, list[Run]]
+    bars: dict[str, list[Bar]]
+    events: list[float]
 
 
 @dataclass(frozen=True)
 class Analysis:
-    outcomes: dict
-    base: dict
-    variant: dict
+    outcomes: dict[str, list[Outcome]]
+    base: dict[str, Simulation]
+    variant: dict[str, Simulation]
 
 
-def five_minute_buckets(bars):
-    raise NotImplementedError
+@dataclass(frozen=True)
+class TradeStats:
+    n: int
+    win_rate: float
+    mean_r: float
+    total_r: float
+    total_usd: float
+    profit_factor: float | None
+    max_drawdown_r: float
+    breakeven_win_rate: float | None
+    tp1_rate: float
+    tp2_rate: float
+    floor_binds: int
+    reasons: Counter
 
 
-def simulate(product, runs, bars, events, *, exit_on_none=False):
-    raise NotImplementedError
+# -- clock --------------------------------------------------------------------
 
 
-def forward_outcomes(product, runs, bars):
-    raise NotImplementedError
+def _ceil_minute(t: float) -> int:
+    return math.ceil(t / 60) * 60
 
 
-def clustered_t(values, clusters):
-    raise NotImplementedError
+def _ny(epoch: float) -> datetime:
+    return datetime.fromtimestamp(epoch, NY)
 
 
-def session_date(epoch):
-    raise NotImplementedError
+def session_date(epoch: float) -> date:
+    """The CME session: the New York date six hours after the moment."""
+    return _ny(epoch + 6 * 3600).date()
 
 
-def general_bucket(epoch):
-    raise NotImplementedError
+def half_of(session: date) -> str:
+    return "discovery" if session <= DISCOVERY_LAST else "holdout"
 
 
-def slot_label(epoch):
-    raise NotImplementedError
+def general_bucket(epoch: float) -> str:
+    local = _ny(epoch)
+    minute = local.hour * 60 + local.minute
+    if 9 * 60 + 30 <= minute < 10 * 60 + 30:
+        return "cash open"
+    if 10 * 60 + 30 <= minute < 15 * 60:
+        return "midday"
+    if 15 * 60 <= minute < 16 * 60:
+        return "close"
+    return "overnight"
 
 
-def slot_test(obs, *, n_perm=10000, seed=20261019, min_rows=5):
-    raise NotImplementedError
+def slot_label(epoch: float) -> str:
+    local = _ny(epoch)
+    return f"{local.hour:02d}:{local.minute // 30 * 30:02d}"
 
 
-def edge_verdict(values, sessions):
-    raise NotImplementedError
+# -- bars and the bias stream -------------------------------------------------
 
 
-def analyse(data):
-    raise NotImplementedError
+def five_minute_buckets(bars: list[Bar]) -> list[Bucket]:
+    """5m buckets on the 300 s grid; one with fewer than 4 of its 5 minutes isn't built."""
+    grouped: dict[int, list[Bar]] = defaultdict(list)
+    for bar in bars:
+        grouped[bar.epoch // BUCKET * BUCKET].append(bar)
+    out = []
+    for start in sorted(grouped):
+        members = sorted(grouped[start], key=lambda b: b.epoch)
+        if len(members) < MIN_BUCKET_MINUTES:
+            continue
+        out.append(
+            Bucket(
+                start,
+                members[0].open,
+                max(b.high for b in members),
+                min(b.low for b in members),
+                members[-1].close,
+            )
+        )
+    return out
 
 
-def render(analysis, *, n_perm=10000):
-    raise NotImplementedError
+def bias_periods(runs: list[Run]) -> list[Period]:
+    """Each run holds until the next run or 60 minutes, whichever is first."""
+    ordered = sorted(runs, key=lambda r: r.generated_at)
+    out = []
+    for i, r in enumerate(ordered):
+        end = r.generated_at + BIAS_LIFE
+        if i + 1 < len(ordered):
+            end = min(end, ordered[i + 1].generated_at)
+        out.append(Period(r.generated_at, end, r.side, r))
+    return out
+
+
+class Timeline:
+    """The permission in force over time, as the moments it changes."""
+
+    def __init__(self, periods: list[Period]) -> None:
+        changes: list[tuple[float, str]] = []
+        current, prev_end = "NONE", None
+        for p in periods:
+            if prev_end is not None and prev_end < p.start and current != "NONE":
+                changes.append((prev_end, "NONE"))
+                current = "NONE"
+            if p.side != current:
+                changes.append((p.start, p.side))
+                current = p.side
+            prev_end = p.end
+        if prev_end is not None and current != "NONE":
+            changes.append((prev_end, "NONE"))
+        self.changes = changes
+        self._times = [t for t, _ in changes]
+
+    def side_at(self, t: float) -> str:
+        i = bisect_right(self._times, t)
+        return self.changes[i - 1][1] if i else "NONE"
+
+    def episode_at(self, t: float) -> int:
+        return bisect_right(self._times, t)
+
+
+def candidate_signals(buckets: list[Bucket], periods: list[Period]) -> list[Signal]:
+    """Two adjacent same-colour closes inside a run's horizon and expiry."""
+    by_side = {s: [p for p in periods if p.side == s] for s in ("LONG", "SHORT")}
+    out = []
+    for i in range(1, len(buckets)):
+        prev, cur = buckets[i - 1], buckets[i]
+        if cur.start - prev.start != BUCKET or prev.color is None or prev.color != cur.color:
+            continue
+        side = "LONG" if cur.color == "green" else "SHORT"
+        matches = [
+            p
+            for p in by_side[side]
+            if p.run.as_of // BUCKET * BUCKET <= prev.end and cur.end <= p.end
+        ]
+        if matches:
+            first = min(matches, key=lambda p: p.run.generated_at)
+            out.append(Signal(side, i, cur.end, first.run))
+    return out
+
+
+def _atr(bars: list[Bar], epochs: list[int], now: int) -> float | None:
+    window = bars[bisect_left(epochs, now - ATR_LOOKBACK) : bisect_left(epochs, now)]
+    return atr_from_minute_bars(
+        window,
+        now_epoch=now,
+        bucket_minutes=ATR_BUCKET_MINUTES,
+        min_bucket_bars=MIN_BUCKET_MINUTES,
+    )
+
+
+# -- Part B: the strategy -----------------------------------------------------
+
+
+def _scheduled_exit(
+    tl: Timeline,
+    events: list[float],
+    side: str,
+    fill_time: int,
+    fill_start: int,
+    exit_on_none: bool,
+) -> tuple[int, str] | None:
+    """The earliest market exit the bias or the calendar asks for after the fill."""
+    opposite = "SHORT" if side == "LONG" else "LONG"
+    found = []
+    for t, s in tl.changes:
+        if t > fill_time and (s == opposite or (exit_on_none and s == "NONE")):
+            found.append((_ceil_minute(t), "none" if s == "NONE" else "flip"))
+            break
+    for e in events:
+        if e - NEWS_GUARD > fill_start:
+            found.append((_ceil_minute(e - NEWS_GUARD), "news"))
+            break
+    return min(found) if found else None
+
+
+def _play(
+    bars: list[Bar],
+    fill_i: int,
+    side: str,
+    tick: float,
+    atr: float,
+    stop_distance: float,
+    scheduled: tuple[int, str] | None,
+    epochs: list[int],
+) -> tuple[float, list[Leg], int, bool]:
+    """Walk 1m bars from the fill bar; returns entry, the two legs, exit time, data_end."""
+    sign = 1 if side == "LONG" else -1
+    entry = bars[fill_i].open + sign * tick
+    stop = entry - sign * stop_distance
+    tp1, tp2 = entry + sign * TP1_ATR * atr, entry + sign * TP2_ATR * atr
+    sched_i = None
+    if scheduled is not None:
+        sched_i = max(bisect_left(epochs, scheduled[0]), fill_i + 1)
+    legs: list[Leg | None] = [None, None]
+    moved = False
+
+    def close_open(price: float, reason: str) -> None:
+        for j in (0, 1):
+            if legs[j] is None:
+                legs[j] = Leg(price, reason)
+
+    for i in range(fill_i, len(bars)):
+        b = bars[i]
+        if sched_i is not None and i == sched_i:
+            close_open(b.open - sign * tick, scheduled[1])
+            return entry, legs, b.epoch, False
+        if (b.open <= stop) if sign == 1 else (b.open >= stop):
+            close_open(b.open - sign * tick, "breakeven" if moved else "stop")
+            return entry, legs, b.epoch, False
+        if (b.low <= stop) if sign == 1 else (b.high >= stop):
+            close_open(stop - sign * tick, "breakeven" if moved else "stop")
+            return entry, legs, b.epoch + 60, False
+        if legs[0] is None and ((b.high >= tp1) if sign == 1 else (b.low <= tp1)):
+            legs[0] = Leg(tp1, "tp1")
+        if legs[1] is None and ((b.high >= tp2) if sign == 1 else (b.low <= tp2)):
+            legs[1] = Leg(tp2, "tp2")
+        if None not in legs:
+            return entry, legs, b.epoch + 60, False
+        if legs[0] is not None and not moved:
+            stop, moved = entry, True
+    close_open(bars[-1].close, "data_end")
+    return entry, legs, bars[-1].epoch + 60, True
+
+
+def _rearmed(
+    buckets: list[Bucket],
+    signal: Signal,
+    prior: tuple[int, int] | None,
+    episode: int,
+) -> bool:
+    """After an exit in the same episode, a counter-bias close must come first."""
+    if prior is None or prior[0] != episode:
+        return True
+    counter = "red" if signal.side == "LONG" else "green"
+    j = signal.index - 2
+    while j >= 0 and buckets[j].end > prior[1]:
+        if buckets[j].color == counter:
+            return True
+        j -= 1
+    return False
+
+
+def simulate(
+    product: str,
+    runs: list[Run],
+    bars: list[Bar],
+    events: list[float],
+    *,
+    exit_on_none: bool = False,
+) -> Simulation:
+    """Run the two-close strategy over one product's tape, one position at a time."""
+    spec = SPECS[product]
+    periods = bias_periods(runs)
+    tl = Timeline(periods)
+    buckets = five_minute_buckets(bars)
+    epochs = [b.epoch for b in bars]
+    events = sorted(events)
+    trades: list[Trade] = []
+    skips: Counter = Counter()
+    prior: tuple[int, int] | None = None
+
+    for sig in candidate_signals(buckets, periods):
+        fill_time = max(sig.end, _ceil_minute(sig.run.generated_at))
+        fill_i = bisect_left(epochs, fill_time)
+        if fill_i == len(bars):
+            skips["no_bar"] += 1
+            continue
+        fill_start = epochs[fill_i]
+        if tl.side_at(fill_time) != sig.side:
+            skips["permission"] += 1
+            continue
+        if trades and fill_time < trades[-1].exit_time:
+            skips["position_open"] += 1
+            continue
+        if not _rearmed(buckets, sig, prior, tl.episode_at(fill_time)):
+            continue
+        if any(e - NEWS_GUARD <= fill_start <= e + NEWS_GUARD for e in events):
+            skips["news"] += 1
+            continue
+        session = session_date(fill_start)
+        today = [t for t in trades if t.session == session]
+        if sum(t.net < 0 for t in today) >= MAX_LOSSES or sum(t.r for t in today) <= R_FLOOR:
+            skips["daily_limit"] += 1
+            continue
+        atr = _atr(bars, epochs, sig.end)
+        if atr is None:
+            skips["no_atr"] += 1
+            continue
+
+        floor = MIN_STOP_TICKS * spec.tick
+        stop_distance = max(STOP_ATR * atr, floor)
+        scheduled = _scheduled_exit(tl, events, sig.side, fill_time, fill_start, exit_on_none)
+        entry, legs, exit_time, data_end = _play(
+            bars, fill_i, sig.side, spec.tick, atr, stop_distance, scheduled, epochs
+        )
+        sign = 1 if sig.side == "LONG" else -1
+        gross = sum(sign * (leg.price - entry) * spec.point_value for leg in legs)
+        net = gross - COMMISSION * CONTRACTS * 2
+        trades.append(
+            Trade(
+                product=product,
+                side=sig.side,
+                signal_end=sig.end,
+                fill_time=fill_start,
+                entry=entry,
+                stop_distance=stop_distance,
+                atr=atr,
+                floor_bound=floor > STOP_ATR * atr,
+                legs=(legs[0], legs[1]),
+                exit_time=exit_time,
+                net=net,
+                r=net / (stop_distance * spec.point_value * CONTRACTS),
+                session=session,
+                data_end=data_end,
+            )
+        )
+        prior = (tl.episode_at(fill_time), exit_time)
+    return Simulation(trades, skips)
+
+
+# -- Part A: the bias alone ---------------------------------------------------
+
+
+def forward_outcomes(product: str, runs: list[Run], bars: list[Bar]) -> list[Outcome]:
+    """The 60-minute move after each answered run, signed in favour of its bias."""
+    epochs = [b.epoch for b in bars]
+    out = []
+    for r in sorted(runs, key=lambda r: r.generated_at):
+        if r.status != "answered":
+            continue
+        i = bisect_left(epochs, _ceil_minute(r.generated_at))
+        if i == len(bars):
+            continue
+        ref = bars[i]
+        target = ref.epoch + HORIZON - 60
+        j = bisect_right(epochs, target) - 1
+        if j < 0 or epochs[j] < target - FORWARD_SLACK:
+            continue
+        move = bars[j].close - ref.open
+        points = abs(move) if r.side == "NONE" else (move if r.side == "LONG" else -move)
+        atr = _atr(bars, epochs, ref.epoch)
+        out.append(
+            Outcome(
+                product,
+                r.side,
+                r.generated_at,
+                session_date(r.generated_at),
+                points,
+                points / atr if atr else None,
+            )
+        )
+    return out
+
+
+# -- statistics ---------------------------------------------------------------
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def clustered_t(values: list[float], clusters: list) -> float | None:
+    """Mean over its cluster-robust standard error, clustering by session.
+
+    ``se^2 = G/(G-1) * sum_c (sum of deviations in c)^2 / n^2``. None for fewer
+    than two clusters or no spread between them.
+    """
+    n = len(values)
+    if n < 2:
+        return None
+    mean = sum(values) / n
+    sums: dict = defaultdict(float)
+    for v, c in zip(values, clusters, strict=True):
+        sums[c] += v - mean
+    g = len(sums)
+    if g < 2:
+        return None
+    var = g / (g - 1) * sum(s * s for s in sums.values()) / (n * n)
+    return mean / math.sqrt(var) if var > 1e-18 else None
+
+
+def edge_verdict(values: list[float], sessions: list[date]) -> Verdict:
+    """The fixed edge bar: mean > 0, clustered t >= 2.0, and positive in both halves."""
+    mean = _mean(values)
+    t = clustered_t(values, sessions)
+    halves = {"discovery": [], "holdout": []}
+    for v, s in zip(values, sessions, strict=True):
+        halves[half_of(s)].append(v)
+    disc, hold = _mean(halves["discovery"]), _mean(halves["holdout"])
+    edge = bool(
+        mean is not None
+        and mean > 0
+        and t is not None
+        and t >= EDGE_T
+        and disc is not None
+        and disc > 0
+        and hold is not None
+        and hold > 0
+    )
+    return Verdict(len(values), mean, t, disc, hold, edge)
+
+
+def slot_test(
+    obs: list[Obs],
+    *,
+    n_perm: int = PERMUTATIONS,
+    seed: int = PERMUTATION_SEED,
+    min_rows: int = SLOT_MIN_ROWS,
+) -> SlotTest:
+    """One question over the 30-minute slots: permute outcomes within each session.
+
+    The statistic is the sum over slots with ``min_rows`` rows of
+    ``n_s * (mean_s - grand mean)^2``; the grand mean counts every row.
+    """
+    labels = [slot_label(o.when) for o in obs]
+    counts = Counter(labels)
+    kept = sorted(label for label, n in counts.items() if n >= min_rows)
+    untested = sorted((label, n) for label, n in counts.items() if n < min_rows)
+    if not kept:
+        return SlotTest(0.0, None, [], untested)
+
+    values = np.array([o.value for o in obs], dtype=float)
+    grand = values.mean()
+    slot_id = np.array([kept.index(label) if label in kept else -1 for label in labels])
+    in_slot = slot_id >= 0
+    sizes = np.array([counts[label] for label in kept], dtype=float)
+
+    def statistic(vals: np.ndarray) -> float:
+        sums = np.bincount(slot_id[in_slot], weights=vals[in_slot], minlength=len(kept))
+        return float((sizes * (sums / sizes - grand) ** 2).sum())
+
+    observed = statistic(values)
+    tested = [
+        (label, int(sizes[k]), float(values[slot_id == k].mean())) for k, label in enumerate(kept)
+    ]
+    by_session: dict[date, list[int]] = defaultdict(list)
+    for i, o in enumerate(obs):
+        by_session[session_date(o.when)].append(i)
+    groups = [np.array(ix) for ix in by_session.values()]
+    rng = np.random.default_rng(seed)
+    hits = 0
+    for _ in range(n_perm):
+        shuffled = values.copy()
+        for ix in groups:
+            shuffled[ix] = values[rng.permutation(ix)]
+        if statistic(shuffled) >= observed - 1e-12:
+            hits += 1
+    return SlotTest(observed, (1 + hits) / (1 + n_perm), tested, untested)
+
+
+def trade_stats(trades: list[Trade]) -> TradeStats | None:
+    if not trades:
+        return None
+    n = len(trades)
+    wins = [t.r for t in trades if t.net > 0]
+    losses = [abs(t.r) for t in trades if t.net <= 0]
+    cumulative = peak = drawdown = 0.0
+    for t in sorted(trades, key=lambda t: t.exit_time):
+        cumulative += t.r
+        peak = max(peak, cumulative)
+        drawdown = max(drawdown, peak - cumulative)
+    breakeven = None
+    if wins and losses:
+        win_mean, loss_mean = sum(wins) / len(wins), sum(losses) / len(losses)
+        breakeven = loss_mean / (win_mean + loss_mean)
+    reasons: Counter = Counter(leg.reason for t in trades for leg in t.legs)
+    return TradeStats(
+        n=n,
+        win_rate=len(wins) / n,
+        mean_r=sum(t.r for t in trades) / n,
+        total_r=sum(t.r for t in trades),
+        total_usd=sum(t.net for t in trades),
+        profit_factor=sum(wins) / sum(losses) if losses and sum(losses) > 0 else None,
+        max_drawdown_r=drawdown,
+        breakeven_win_rate=breakeven,
+        tp1_rate=sum(t.tp1_hit for t in trades) / n,
+        tp2_rate=sum(t.tp2_hit for t in trades) / n,
+        floor_binds=sum(t.floor_bound for t in trades),
+        reasons=reasons,
+    )
+
+
+# -- analysis and report ------------------------------------------------------
+
+
+def analyse(data: Data) -> Analysis:
+    products = [p for p in SPECS if p in data.runs]
+    outcomes, base, variant = {}, {}, {}
+    for p in products:
+        runs, bars = data.runs[p], data.bars.get(p, [])
+        outcomes[p] = forward_outcomes(p, runs, bars)
+        base[p] = simulate(p, runs, bars, data.events)
+        variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
+    return Analysis(outcomes, base, variant)
+
+
+def _f(value: float | None, places: int = 3) -> str:
+    return "n/a" if value is None else f"{value:.{places}f}"
+
+
+def _pct(value: float | None) -> str:
+    return "n/a" if value is None else f"{100 * value:.1f}%"
+
+
+def _md(headers: list[str], rows: list[list[str]]) -> list[str]:
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
+    return [*lines, ""]
+
+
+def _directional(outs: list[Outcome]) -> list[Outcome]:
+    return [o for o in outs if o.side in ("LONG", "SHORT")]
+
+
+def _part_a_rows(scope: str, outs: list[Outcome], pooled: bool) -> list[list[str]]:
+    rows = []
+    for label, subset in (
+        ("ALL", _directional(outs)),
+        ("LONG", [o for o in outs if o.side == "LONG"]),
+        ("SHORT", [o for o in outs if o.side == "SHORT"]),
+    ):
+        pts = [o.points for o in subset]
+        atr = [o for o in subset if o.atr_units is not None]
+        units = [o.atr_units for o in atr]
+        sample = units if pooled else pts
+        rows.append(
+            [
+                scope,
+                label,
+                str(len(subset)),
+                "-" if pooled else _f(_mean(pts), 2),
+                _pct(sum(v > 0 for v in sample) / len(sample)) if sample else "n/a",
+                "-" if pooled else _f(clustered_t(pts, [o.session for o in subset]), 2),
+                str(len(atr)),
+                _f(_mean(units)),
+                _f(clustered_t(units, [o.session for o in atr]), 2),
+            ]
+        )
+    return rows
+
+
+def _timing(title: str, obs: list[Obs], n_perm: int) -> list[str]:
+    lines = [f"#### Timing: {title}", ""]
+    if not obs:
+        return [*lines, "No rows.", ""]
+
+    def table(groups: dict[str, list[float]], order: list[str] | None = None) -> list[list[str]]:
+        keys = order or sorted(groups)
+        return [
+            [k, str(len(groups[k])), _f(_mean(groups[k])), _pct(sum(v > 0 for v in groups[k]) / len(groups[k]))]
+            for k in keys
+            if k in groups
+        ]
+
+    general: dict[str, list[float]] = defaultdict(list)
+    weekday: dict[str, list[float]] = defaultdict(list)
+    sessions: dict[str, list[float]] = defaultdict(list)
+    for o in obs:
+        s = session_date(o.when)
+        general[general_bucket(o.when)].append(o.value)
+        weekday[s.strftime("%a")].append(o.value)
+        sessions[s.isoformat()].append(o.value)
+    head = ["bucket", "n", "mean", "win rate"]
+    lines += _md(
+        head, table(general, ["overnight", "cash open", "midday", "close"])
+    )
+    lines += _md(
+        ["weekday of session", *head[1:]],
+        table(weekday, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
+    )
+    result = slot_test(obs, n_perm=n_perm)
+    if result.p is None:
+        lines.append("30-minute slots: no slot has enough rows to test.")
+    else:
+        verdict = "passes" if result.p < 0.05 else "does not pass"
+        lines.append(
+            f"30-minute slots, one question ({n_perm} permutations within each session, "
+            f"seed {PERMUTATION_SEED}): statistic {result.stat:.3f}, p = {result.p:.4f}, "
+            f"which {verdict} at 0.05. A single slot is read only if it passes, and even "
+            "then it is a candidate for a new holdout."
+        )
+        if result.p < 0.05:
+            lines += ["", *_md(["slot", "n", "mean"], [[a, str(b), _f(c)] for a, b, c in result.tested])]
+    if result.untested:
+        lines.append(
+            "Not tested (under 5 rows): " + ", ".join(f"{a} (n={b})" for a, b in result.untested)
+        )
+    lines += ["", *_md(["session", "n", "mean", "win rate"], table(sessions))]
+    return lines
+
+
+def _verdict_line(label: str, v: Verdict) -> str:
+    return (
+        f"**{label}: {'EDGE' if v.edge else 'NO EDGE'}** by the fixed bar "
+        f"(pooled mean {_f(v.mean)}, clustered t {_f(v.t, 2)}, discovery mean "
+        f"{_f(v.discovery_mean)}, holdout mean {_f(v.holdout_mean)}, n={v.n}). "
+        "With 9 sessions this is a smoke test, not proof."
+    )
+
+
+def _part_a(analysis: Analysis, n_perm: int) -> list[str]:
+    lines = ["## Part A: the bias alone, 60-minute forward return", ""]
+    every = [o for outs in analysis.outcomes.values() for o in outs]
+    rows = []
+    for product, outs in analysis.outcomes.items():
+        rows += _part_a_rows(product, outs, pooled=False)
+    rows += _part_a_rows("POOLED", every, pooled=True)
+    lines += _md(
+        ["scope", "side", "n", "mean pts", "hit rate", "t (pts)", "n ATR", "mean ATR", "t (ATR)"],
+        rows,
+    )
+    none_rows = []
+    for product, outs in analysis.outcomes.items():
+        nones = [o for o in outs if o.side == "NONE"]
+        units = [o.atr_units for o in nones if o.atr_units is not None]
+        none_rows.append([product, str(len(nones)), _f(_mean([o.points for o in nones]), 2), _f(_mean(units))])
+    lines += ["NONE runs, the control for how far the market moved (mean absolute move):", ""]
+    lines += _md(["product", "n", "mean abs pts", "mean abs ATR"], none_rows)
+
+    half_rows = []
+    for half in ("discovery", "holdout"):
+        for product, outs in analysis.outcomes.items():
+            sel = [o for o in _directional(outs) if half_of(o.session) == half]
+            half_rows.append(
+                [product, half, str(len(sel)), _f(_mean([o.points for o in sel]), 2), _f(_mean([o.atr_units for o in sel if o.atr_units is not None]))]
+            )
+        sel = [o for o in _directional(every) if half_of(o.session) == half and o.atr_units is not None]
+        half_rows.append(["POOLED", half, str(len(sel)), "-", _f(_mean([o.atr_units for o in sel]))])
+    lines += ["By half (the holdout coincides with the D646 cadence, bias fired about 29 minutes late, "
+              "so a difference between halves can't be pinned on chance or on the cadence alone):", ""]
+    lines += _md(["scope", "half", "n", "mean pts", "mean ATR"], half_rows)
+
+    pooled = [o for o in _directional(every) if o.atr_units is not None]
+    lines += [_verdict_line("Part A", edge_verdict([o.atr_units for o in pooled], [o.session for o in pooled])), ""]
+    lines += _timing("Part A, signed ATR by run time", [Obs(o.when, o.atr_units) for o in pooled], n_perm)
+    return lines
+
+
+def _stats_row(scope: str, trades: list[Trade]) -> list[str]:
+    s = trade_stats(trades)
+    if s is None:
+        return [scope, "0"] + ["n/a"] * 9
+    return [
+        scope,
+        str(s.n),
+        _pct(s.win_rate),
+        _f(s.mean_r),
+        _f(s.total_r, 2),
+        _f(s.total_usd, 0),
+        _f(s.profit_factor, 2),
+        _f(s.max_drawdown_r, 2),
+        _pct(s.breakeven_win_rate),
+        f"{_pct(s.tp1_rate)} / {_pct(s.tp2_rate)}",
+        str(s.floor_binds),
+    ]
+
+
+def _part_b_case(label: str, sims: dict[str, Simulation], n_perm: int) -> list[str]:
+    lines = [f"### {label}", ""]
+    every = [t for sim in sims.values() for t in sim.trades]
+    rows = [_stats_row(p, sim.trades) for p, sim in sims.items()] + [_stats_row("POOLED", every)]
+    lines += _md(
+        ["scope", "trades", "win rate", "mean R", "total R", "total $", "PF (R)", "max DD (R)",
+         "break-even win rate", "TP1 / TP2 hit", "floor binds"],
+        rows,
+    )
+    reasons = sorted({leg.reason for t in every for leg in t.legs})
+    reason_rows = []
+    for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", every)]:
+        counts = Counter(leg.reason for t in trades for leg in t.legs)
+        reason_rows.append([scope, *(str(counts[r]) for r in reasons)])
+    lines += ["Exit reasons, counted per contract:", ""]
+    lines += _md(["scope", *reasons], reason_rows)
+    skip_keys = sorted({k for s in sims.values() for k in s.skips})
+    lines += ["Skipped signals by reason:", ""]
+    lines += _md(["product", *skip_keys], [[p, *(str(s.skips[k]) for k in skip_keys)] for p, s in sims.items()])
+
+    half_rows = []
+    for half in ("discovery", "holdout"):
+        for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", every)]:
+            row = _stats_row(scope, [t for t in trades if half_of(t.session) == half])
+            half_rows.append([row[0], half, row[1], row[2], row[3], row[4]])
+    lines += ["By half:", ""]
+    lines += _md(["scope", "half", "trades", "win rate", "mean R", "total R"], half_rows)
+    lines += [_verdict_line(f"Part B, {label}", edge_verdict([t.r for t in every], [t.session for t in every])), ""]
+    lines += _timing(f"Part B, {label}, net R by fill time", [Obs(t.fill_time, t.r) for t in every], n_perm)
+    return lines
+
+
+def render(analysis: Analysis, *, n_perm: int = PERMUTATIONS) -> str:
+    """The markdown report: Part A, then Part B for the base case and the variant."""
+    lines = [
+        "# 30m bias: forward-return check and two-close backtest",
+        "",
+        "Plan: `tasks/bias-backtest-2026-10-19.md`. Discovery sessions 2026-10-07 to 10-13, "
+        "holdout 10-14 to 10-19. Edge bar, fixed in advance: pooled mean above zero, "
+        "session-clustered t of at least 2.0, and a positive mean in both halves. "
+        "Profit factor and drawdown are in R; exit reasons count contracts.",
+        "",
+        *_part_a(analysis, n_perm),
+        "## Part B: the two-close strategy",
+        "",
+        *_part_b_case("base case (NONE holds)", analysis.base, n_perm),
+        *_part_b_case("variant (NONE exits)", analysis.variant, n_perm),
+    ]
+    return "\n".join(lines)
+
+
+# -- the door to Postgres -----------------------------------------------------
+
+
+def query(sql: str) -> list[dict[str, str]]:
+    """Run one query through the container and parse its CSV."""
+    result = subprocess.run(
+        [*PSQL, "-c", sql],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"psql failed ({result.returncode}):\n{result.stderr}")
+    return list(csv.DictReader(io.StringIO(result.stdout)))
+
+
+def load() -> Data:
+    runs: dict[str, list[Run]] = defaultdict(list)
+    for row in query(RUNS_SQL):
+        product = row["instrument"][:2].upper()
+        if product in SPECS:
+            runs[product].append(
+                Run(
+                    generated_at=float(row["generated_at"]),
+                    as_of=float(row["as_of"]),
+                    status=row["status"],
+                    permission=row["permission"] or None,
+                )
+            )
+    bars: dict[str, list[Bar]] = defaultdict(list)
+    contracts: dict[str, set[str]] = defaultdict(set)
+    for row in query(BARS_SQL):
+        product = row["instrument"][:2]
+        contracts[product].add(row["instrument"])
+        bars[product].append(
+            Bar(
+                int(row["epoch"]),
+                float(row["open"]),
+                float(row["high"]),
+                float(row["low"]),
+                float(row["close"]),
+            )
+        )
+    for product, names in contracts.items():
+        if len(names) > 1:
+            raise SystemExit(f"{product} has more than one contract on the tape: {sorted(names)}")
+    events = sorted({float(row["event_time"]) for row in query(EVENTS_SQL)})
+    if not runs or not bars:
+        raise SystemExit("no bias runs or no bars")
+    return Data(dict(runs), dict(bars), events)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", help="write the report here instead of printing it")
+    parser.add_argument("--permutations", type=int, default=PERMUTATIONS)
+    args = parser.parse_args()
+    text = render(analyse(load()), n_perm=args.permutations)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text + "\n")
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()

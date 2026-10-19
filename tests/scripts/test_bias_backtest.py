@@ -118,10 +118,16 @@ def cycle_tape(t0, kinds):
     return bars + flat_buckets(t, 6, p), events
 
 
-def doji_stop_tape(after):
+def doji_stop_tape(after, *, early_red=False):
     """Greens, a bucket whose first minute stops the trade out and which closes
-    flat, then the buckets in ``after`` as (open, close) pairs."""
-    bars = flat_buckets(T0 - 16 * B, 16, 100.0) + bucket(T0, *GREENS[0])
+    flat, then the buckets in ``after`` as (open, close) pairs. ``early_red``
+    puts a red close well before the trade."""
+    if early_red:
+        bars = flat_buckets(T0 - 16 * B, 12, 100.0) + bucket(T0 - 4 * B, 100.0, 99.5)
+        bars += flat_buckets(T0 - 3 * B, 3, 100.0)
+    else:
+        bars = flat_buckets(T0 - 16 * B, 16, 100.0)
+    bars += bucket(T0, *GREENS[0])
     bars += bucket(T0 + B, *GREENS[1])
     bars += [
         _bar(T0 + 2 * B, 101.0, 101.2, 97.0, 97.5),
@@ -155,9 +161,34 @@ def test_two_greens_before_generated_at_fill_at_the_first_open_after_it_rounded_
     assert trade.entry == pytest.approx(101.25), "open 101.0 plus one tick against"
 
 
+def test_the_atr_is_read_as_of_the_signals_close_not_the_fill():
+    bars = tape()
+    wide = flat_buckets(T0 + 2 * B, 2, 101.0, rng=6.0)
+    bars = [b for b in bars if not T0 + 2 * B <= b.epoch < T0 + 4 * B] + wide
+    (trade,) = sim([run(T0 + 1230)], sorted(bars, key=lambda b: b.epoch)).trades
+    assert trade.atr == pytest.approx(2.0)
+    assert trade.stop_distance == pytest.approx(3.0)
+
+
 def test_a_green_bucket_that_ends_before_the_horizon_close_does_not_count():
     assert sim([run(T0 + 660, as_of=T0 + 600)], tape()).trades == []
     assert len(sim([run(T0 + 660, as_of=T0 + 300)], tape()).trades) == 1
+
+
+def test_the_horizon_is_the_5m_boundary_at_or_before_as_of():
+    assert len(sim([run(T0 + 660, as_of=T0 + 310)], tape()).trades) == 1
+
+
+def test_a_signal_after_the_60_minute_expiry_is_not_counted_at_all():
+    result = sim([run(T0 + 600)], tape(start=T0 + 4500))
+    assert result.trades == []
+    assert result.skips["permission"] == 0, "the run had expired, so it raised no signal"
+
+
+def test_a_signal_with_no_bar_to_fill_on_is_counted():
+    result = sim([run(T0 + 600)], tape(tail=0))
+    assert result.trades == []
+    assert result.skips["no_bar"] == 1
 
 
 def test_a_short_needs_two_reds_and_mirrors_the_long():
@@ -259,11 +290,12 @@ def test_a_none_run_holds_in_the_base_case_and_exits_in_the_variant(second, labe
     assert out.exit_time == T0 + 1260
 
 
-def test_a_bias_that_expires_after_60_minutes_counts_as_none():
+@pytest.mark.parametrize("later", [[], [run(T0 + 4800)]], ids=["last run", "gap before next"])
+def test_a_bias_that_expires_after_60_minutes_counts_as_none(later):
     bars = tape(tail=14)
-    (held,) = sim([run(T0 + 600)], bars).trades
+    (held,) = sim([run(T0 + 600), *later], bars).trades
     assert held.legs[0].reason == "data_end"
-    (out,) = sim([run(T0 + 600)], bars, none_exits=True).trades
+    (out,) = sim([run(T0 + 600), *later], bars, none_exits=True).trades
     assert out.legs[0].reason == "none"
     assert out.exit_time == T0 + 4200
 
@@ -271,8 +303,9 @@ def test_a_bias_that_expires_after_60_minutes_counts_as_none():
 # -- re-arming ----------------------------------------------------------------
 
 
-def test_after_an_exit_two_with_bias_closes_do_not_re_enter_without_a_counter_close():
-    bars = doji_stop_tape([(101.0, 101.5), (101.5, 102.0)])
+@pytest.mark.parametrize("early_red", [False, True], ids=["no red", "red before the trade"])
+def test_after_an_exit_two_with_bias_closes_do_not_re_enter_without_a_counter_close(early_red):
+    bars = doji_stop_tape([(101.0, 101.5), (101.5, 102.0)], early_red=early_red)
     assert len(sim([run(T0 + 600)], bars).trades) == 1
 
 
@@ -305,6 +338,12 @@ def test_no_fill_inside_five_minutes_of_an_event():
     assert len(sim([run(T0 + 600)], tape(), [T0 + 10000]).trades) == 1
 
 
+@pytest.mark.parametrize(("event", "blocked"), [(T0 + 900, True), (T0 + 300, True), (T0 + 960, False)])
+def test_the_five_minute_news_window_includes_both_ends(event, blocked):
+    result = sim([run(T0 + 600)], tape(), [event])
+    assert (result.trades == []) is blocked, f"event at T0+{event - T0}, fill at T0+600"
+
+
 def test_an_open_position_exits_five_minutes_before_an_event():
     (trade,) = sim([run(T0 + 600)], tape(), [T0 + 1500]).trades
     assert [(leg.reason, leg.price) for leg in trade.legs] == [("news", pytest.approx(100.75))] * 2
@@ -323,7 +362,7 @@ def test_after_three_losing_trades_in_a_session_a_fourth_signal_is_skipped():
 
 
 def test_a_session_net_of_minus_three_r_stops_entries_before_a_third_loss():
-    bars, events = cycle_tape(T0, ["gap", "stop", "stop"])
+    bars, events = cycle_tape(T0, ["gap", "stop"])
     result = sim([run(T0 + 600)], bars, events)
     assert len(result.trades) == 2
     assert result.skips["daily_limit"] == 1
@@ -428,6 +467,18 @@ def test_a_slot_under_five_rows_is_listed_and_not_tested():
     assert result.p is None
     assert result.tested == []
     assert sorted(label for label, _n in result.untested) == ["10:00", "10:30"]
+    assert S.slot_test(_paired_obs(5, 1.0, -1.0), n_perm=100, seed=1).p is not None
+
+
+def test_a_slot_effect_that_is_only_a_session_effect_does_not_pass():
+    obs = []
+    for d in range(10):
+        day = int(datetime(2026, 10, 7 + d, 14, 0, tzinfo=timezone.utc).timestamp())
+        value, offset = (1.0, 0) if d < 5 else (-1.0, 1800)
+        obs += [S.Obs(day + offset, value), S.Obs(day + offset + 60, value)]
+    result = S.slot_test(obs, n_perm=500, seed=1)
+    assert result.stat > 0
+    assert result.p == pytest.approx(1.0), "every session is uniform, so shuffling inside one changes nothing"
 
 
 def _by_session(per_session):
@@ -455,6 +506,27 @@ def test_edge_needs_t_two_and_a_positive_mean_in_both_halves():
     assert verdict.edge is False
     noisy = {7: [3.0], 8: [-2.9], 14: [0.3], 15: [0.2]}
     assert S.edge_verdict(*_by_session(noisy)).edge is False, "t under 2 is not an edge"
+    late = {
+        7: [-0.1, -0.2],
+        8: [-0.1, -0.1],
+        14: [1.0, 1.2, 0.8],
+        15: [1.2, 1.4, 1.0],
+        16: [0.9, 1.1, 1.0],
+        17: [1.1, 1.0, 1.2],
+    }
+    verdict = S.edge_verdict(*_by_session(late))
+    assert verdict.discovery_mean < 0 < verdict.mean
+    assert verdict.edge is False, "a negative discovery half is not an edge"
+
+
+def test_session_13_is_discovery_and_session_14_is_holdout():
+    values, sessions = _by_session(
+        {13: [1.0, 1.2, 0.8], 14: [1.2, 1.4, 1.0], 15: [0.8, 1.0, 0.6], 16: [1.1, 1.3, 0.9]}
+    )
+    verdict = S.edge_verdict(values, sessions)
+    assert verdict.discovery_mean == pytest.approx(1.0)
+    assert verdict.holdout_mean == pytest.approx(9.3 / 9)
+    assert verdict.edge is True
 
 
 # -- the whole pipeline -------------------------------------------------------
