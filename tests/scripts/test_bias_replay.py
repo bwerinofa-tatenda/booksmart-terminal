@@ -78,7 +78,7 @@ def test_strip_dates_removes_every_iso_date_and_weekday_or_month_name():
 def test_marks_start_with_the_newest_session_and_never_pass_the_start_time():
     marks = replay.build_marks(START, NEWEST, OLDEST)
     assert marks[0] == ("GC", datetime(2026, 10, 18, 22, 30, tzinfo=UTC))
-    assert marks[-1][1] <= START
+    assert max(mark for _, mark in marks) <= START, "a mark after the start time was listed"
     sessions = [replay.session_date(mark) for _, mark in marks]
     assert sessions == sorted(sessions, reverse=True), "sessions are not newest first"
     assert [d for i, d in enumerate(sessions) if i == 0 or sessions[i - 1] != d][:2] == [
