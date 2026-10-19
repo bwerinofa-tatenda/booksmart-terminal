@@ -16,7 +16,12 @@ After it returns: cherry-pick its commits, run the gates, then run the script fr
 **DECIDED:** see the CONTRACT and "Rules" below. Review need check: no review. This is a
 read-only measurement script; it doesn't reach the running system and its answer is a number.
 
-**OPEN:** none.
+**OPEN:** operator, 2026-10-19: the stored runs from 10-14 on fired about 29 min after their
+candle, so they may not test this strategy; the bias may have to be regenerated on the mark.
+Measured the same day: every outlook input is queried at or before `ref` (`loader.py:78-179`),
+and bars, book snapshots and prints all exist for GC, ES and NQ from 2026-07-20 on, 5 to 6 days a
+week. A replay is waiting on the operator's go; the engine being built here takes the runs as
+input either way.
 
 ---
 
