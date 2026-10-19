@@ -175,6 +175,14 @@ def test_a_green_bucket_that_ends_before_the_horizon_close_does_not_count():
     assert len(sim([run(T0 + 660, as_of=T0 + 300)], tape()).trades) == 1
 
 
+def test_two_greens_with_a_missing_bucket_between_them_are_not_adjacent():
+    bars = flat_buckets(T0 - 16 * B, 16, 100.0) + bucket(T0, *GREENS[0])
+    bars += bucket(T0 + 2 * B, *GREENS[1]) + flat_buckets(T0 + 3 * B, 10, 101.0)
+    result = sim([run(T0 + 600)], bars)
+    assert result.trades == []
+    assert not result.skips, f"no signal should be raised, but skips were {dict(result.skips)}"
+
+
 def test_the_horizon_is_the_5m_boundary_at_or_before_as_of():
     assert len(sim([run(T0 + 660, as_of=T0 + 310)], tape()).trades) == 1
 
@@ -262,6 +270,7 @@ def test_when_1p5_atr_is_under_8_ticks_the_stop_is_8_ticks_and_targets_stay_on_t
         ("tp1", pytest.approx(101.75)),
         ("tp2", pytest.approx(102.25)),
     ]
+    assert trade.exit_time == T0 + 660, "a trade that finishes in a bar is out at that bar's close"
 
 
 # -- bias flips ---------------------------------------------------------------
@@ -272,6 +281,14 @@ def test_an_opposite_run_exits_at_the_next_open_with_one_tick_against():
     (trade,) = sim(runs, tape()).trades
     assert [(leg.reason, leg.price) for leg in trade.legs] == [("flip", pytest.approx(100.75))] * 2
     assert trade.exit_time == T0 + 1260
+
+
+def test_a_flip_that_lands_before_a_late_fill_bar_exits_on_the_bar_after_it():
+    bars = [b for b in tape() if b.epoch != T0 + 600]
+    runs = [run(T0 + 600), run(T0 + 610, as_of=T0 + 600, perm="SHORT")]
+    (trade,) = sim(runs, bars).trades
+    assert trade.fill_time == T0 + 660, "the minute at 600 is missing, so the fill is a minute late"
+    assert trade.exit_time == T0 + 720, "a position can't be closed in the bar that opened it"
 
 
 @pytest.mark.parametrize(
@@ -285,9 +302,11 @@ def test_a_none_run_holds_in_the_base_case_and_exits_in_the_variant(second, labe
     runs = [run(T0 + 600), second]
     (held,) = sim(runs, tape()).trades
     assert [leg.reason for leg in held.legs] == ["data_end"] * 2, label
+    assert held.data_end is True
     (out,) = sim(runs, tape(), none_exits=True).trades
     assert [(leg.reason, leg.price) for leg in out.legs] == [("none", pytest.approx(100.75))] * 2
     assert out.exit_time == T0 + 1260
+    assert out.data_end is False
 
 
 @pytest.mark.parametrize("later", [[], [run(T0 + 4800)]], ids=["last run", "gap before next"])
@@ -381,6 +400,7 @@ def test_the_limits_reset_for_the_next_session():
 def _forward_tape():
     bars = flat_buckets(T0 - 16 * B, 16 + 120, 100.0)
     bars = with_bar(bars, T0 + 1200, 90.0, 100.5, 89.5, 100.0)
+    bars = with_bar(bars, T0 + 1860, 100.0, 102.5, 99.5, 102.0)
     bars = with_bar(bars, T0 + 4740, 100.0, 101.0, 79.0, 80.0)
     bars = with_bar(bars, T0 + 4800, 100.0, 101.0, 96.0, 97.0)
     bars = with_bar(bars, T0 + 4860, 100.0, 120.0, 99.0, 120.0)
@@ -452,6 +472,7 @@ def _paired_obs(sessions, first, second):
 
 def test_slot_permutation_passes_on_a_consistent_slot_effect():
     result = S.slot_test(_paired_obs(10, 1.0, -1.0), n_perm=2000, seed=1)
+    assert result.stat == pytest.approx(20.0), "10 rows per slot, each 1.0 from the grand mean 0"
     assert result.p is not None
     assert result.p < 0.05, f"two slots separated in every session, got p={result.p}"
 
@@ -506,6 +527,9 @@ def test_edge_needs_t_two_and_a_positive_mean_in_both_halves():
     assert verdict.edge is False
     noisy = {7: [3.0], 8: [-2.9], 14: [0.3], 15: [0.2]}
     assert S.edge_verdict(*_by_session(noisy)).edge is False, "t under 2 is not an edge"
+    middling = S.edge_verdict(*_by_session({7: [2.0], 8: [-0.5], 14: [1.5], 15: [-0.2]}))
+    assert 1.0 < middling.t < 1.2, f"t was {middling.t}; both halves and the mean are positive"
+    assert middling.edge is False, "a t of 1.1 is not an edge even with both halves positive"
     late = {
         7: [-0.1, -0.2],
         8: [-0.1, -0.1],
@@ -527,6 +551,39 @@ def test_session_13_is_discovery_and_session_14_is_holdout():
     assert verdict.discovery_mean == pytest.approx(1.0)
     assert verdict.holdout_mean == pytest.approx(9.3 / 9)
     assert verdict.edge is True
+
+
+# -- trade statistics ---------------------------------------------------------
+
+
+def _trade(exit_time, net, r, reasons=("stop", "stop"), floor_bound=False):
+    legs = tuple(S.Leg(100.0, reason) for reason in reasons)
+    return S.Trade(
+        product="ES", side="LONG", signal_end=0, fill_time=0, entry=100.0, stop_distance=1.0,
+        atr=1.0, floor_bound=floor_bound, legs=legs, exit_time=exit_time, net=net, r=r,
+        session=date(2026, 10, 14), data_end=False,
+    )
+
+
+def test_trade_stats_count_wins_losses_drawdown_and_the_breakeven_win_rate():
+    trades = [
+        _trade(300, -10.0, -1.0),
+        _trade(100, 20.0, 2.0, ("tp1", "breakeven"), floor_bound=True),
+        _trade(400, 0.0, 0.0),
+        _trade(200, -10.0, -1.0),
+    ]
+    stats = S.trade_stats(trades)
+    assert stats.n == 4
+    assert stats.win_rate == pytest.approx(0.25), "a trade that nets zero is not a win"
+    assert (stats.total_r, stats.total_usd) == (pytest.approx(0.0), pytest.approx(0.0))
+    assert stats.profit_factor == pytest.approx(1.0)
+    assert stats.max_drawdown_r == pytest.approx(2.0), "peak 2.0 at the first exit, 0.0 after the third"
+    assert stats.breakeven_win_rate == pytest.approx(0.25), "mean loss 2/3 over mean win 2 plus 2/3"
+    assert stats.tp1_rate == pytest.approx(0.25)
+    assert stats.tp2_rate == pytest.approx(0.0)
+    assert stats.floor_binds == 1
+    assert stats.reasons == {"stop": 6, "tp1": 1, "breakeven": 1}
+    assert S.trade_stats([]) is None
 
 
 # -- the whole pipeline -------------------------------------------------------
