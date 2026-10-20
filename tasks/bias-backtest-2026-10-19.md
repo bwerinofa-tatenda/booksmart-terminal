@@ -1,7 +1,7 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
 **STATUS:** engine merged; stored-bias smoke run done (no edge); REPLAY RUNNING in the container
-**LAST UPDATED:** 2026-10-20 06:25Z
+**LAST UPDATED:** 2026-10-20 07:10Z
 
 **DONE:**
 - Plan written (this file), e6f5100e.
@@ -55,6 +55,10 @@
   dashboard https://claude.ai/artifact/VJ8NfGvtqXwaK6bzusSho2 (assumed $10,000 start; trades
   exported from the engine, metrics computed in the page). Base pooled: end $13,327, max DD 8.0%,
   PF 1.21, Sharpe 6.35 on 21 sessions; variant end $9,169.
+- Operator: "list the trades, seperate by day - in the artefact". Page `files/index.html` v2: a
+  "Trades by day" card (one collapsible group per CME session, newest first, day totals from a
+  `daily` calc that reconciles with the metrics for all 8 case/scope pairs), and max DD now carried
+  negative in the data so the page's checker stops flagging the shown sign (10 flags on v1).
 
 **NEXT:** operator's call on rule 8 (time stop, session-end exit) and on where the daily limit
 resets; nothing is queued until they answer.
