@@ -1,7 +1,7 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
 **STATUS:** studies done (no edge in any case); replay resume NOT armed (see NEXT)
-**LAST UPDATED:** 2026-10-20, studies results
+**LAST UPDATED:** 2026-10-20, cases2 implementer dispatch
 
 **DONE:**
 - Plan written (this file), e6f5100e.
@@ -75,12 +75,16 @@
   mine. Live run: `tasks/bias-backtest-studies-results-2026-10-20.md`, no case has an edge (D650
   filled). Dashboard page v4 with all five cases, trades dataset v3, verdicts v2.
 
-**NEXT:** `opus-planner` (high, told to be quick) dispatched for two more cases ($400 on top of the
-existing limit; add-on stops that never loosen), operator go 2026-10-20 (`tasks/operator-rulings.md`).
-It reads main at 65609dea and writes `tasks/bias-backtest-cases2-plan-2026-10-20.md`; scope: plan
-only, no code. Check: `ls tasks/bias-backtest-cases2-plan-2026-10-20.md`. Then: freeze, amend this
-CONTRACT with a Dnnn, brief, `sonnet-implementer-high` in a worktree, merge, run, update the
-dashboard. Rule 8 (time stop, session-end exit) is still the
+- Cases2 plan by `opus-planner` (high), a delta on the D650 plan: frozen 2026-10-20 as D651 with the
+  brief `tasks/bias-backtest-cases2-brief-2026-10-20.md`, 51f08aa9. No review (need check in the
+  plan's STATUS).
+
+**NEXT:** `sonnet-implementer-high` dispatched on `tasks/bias-backtest-cases2-brief-2026-10-20.md`,
+worktree `../booksmart-terminal-wt-bias-cases2`, branch `bias-cases2` cut from 51f08aa9; scope: plan
+steps 1 to 4, `scripts/bias_backtest.py` and its test file only. Report
+`tasks/bias-backtest-cases2-impl-report-2026-10-20.md`. Check:
+`git -C ../booksmart-terminal-wt-bias-cases2 log --oneline main..bias-cases2`. Then: merge, full
+gates, live run, results file, fill D651, dashboard (two new cases). Rule 8 (time stop, session-end exit) is still the
 operator's call. The operator is discussing a no-LLM measurement of two-candle patterns on 30m bars
 (`tasks/operator-rulings.md` 2026-10-20, candles); no plan until they say so.
 The 10:00:30Z replay resume job was killed by Claude Code for host memory pressure while still in
