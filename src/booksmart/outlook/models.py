@@ -8,6 +8,7 @@ Model IDs are verified against GET https://opencode.ai/zen/go/v1/models.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -76,7 +77,7 @@ def _chat(model: dict, messages: list[dict], key: str, session: str) -> str:
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
         raise ModelError(f"HTTP {exc.code}: {detail}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise ModelError(f"no response: {exc}") from exc
     if "error" in data:
         raise ModelError(str(data["error"])[:300])

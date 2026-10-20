@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextvars
+import http.client
 import json
 import re
 import sys
@@ -148,7 +149,7 @@ def _chat_recording(model: dict, messages: list[dict], key: str, session: str) -
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
         raise models.ModelError(f"HTTP {exc.code}: {detail}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise models.ModelError(f"no response: {exc}") from exc
     log = _usage_log.get()
     if log is not None and isinstance(data.get("usage"), dict):
