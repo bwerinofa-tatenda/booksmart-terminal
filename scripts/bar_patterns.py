@@ -13,15 +13,32 @@ caddy overlay clears its host port. Statistics come from ``bias_backtest``, impo
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from bisect import bisect_left
+from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
+from statistics import NormalDist
 
 sys.path.insert(0, "src")
 
-from bias_backtest import Verdict, half_of  # noqa: E402
+from bias_backtest import (  # noqa: E402
+    EDGE_T,
+    PERMUTATION_SEED,
+    Obs,
+    SlotTest,
+    Verdict,
+    _f,
+    _md,
+    _pct,
+    clustered_t,
+    edge_verdict,
+    half_of,
+    query,
+    slot_test,
+)
 
 from booksmart.feeds.bars.series import Bar  # noqa: E402
 from booksmart.indicators.candles.model import (  # noqa: E402
@@ -80,6 +97,7 @@ MIN_ROWS = 30
 MIN_HALF_SESSIONS = 10
 SLOT_MIN_ROWS = 10
 ALPHA = 0.05
+CHANCE = 1 - NormalDist().cdf(EDGE_T)
 PERMUTATIONS = 10000
 WINDOW_ORDER = ("asia", "london", "us data", "cash open", "midday", "close", "late")
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
@@ -458,34 +476,500 @@ def measure(product: str, sessions: list[Session], timeframe: str) -> Measured:
     return Measured(events, baseline, no_unit, no_forward, {w: tuple(v) for w, v in shares.items()})
 
 
-def judge(cells: list[Cell]) -> Family:
-    verdicts = {c.key: CellVerdict(False, None, None, None, False, False) for c in cells}
-    return Family(verdicts, 0, 0, None, 0.0, [])
+# -- verdicts -----------------------------------------------------------------
 
 
 def stage_two_line(k: int) -> float | None:
-    return None
+    """The one-sided Bonferroni line over k candidates; None when there are none."""
+    return NormalDist().inv_cdf(1 - ALPHA / k) if k > 0 else None
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def _halves(cell: Cell) -> dict[str, list[Event]]:
+    split = DISCOVERY_LAST[cell.product]
+    halves: dict[str, list[Event]] = {"discovery": [], "holdout": []}
+    for e in cell.events:
+        halves[half_of(e.session, split)].append(e)
+    return halves
+
+
+def _t(events: list[Event]) -> float | None:
+    return clustered_t([e.excess for e in events], [e.session for e in events])
+
+
+def _is_tested(cell: Cell, halves: dict[str, list[Event]]) -> bool:
+    return len(cell.events) >= MIN_ROWS and all(
+        len({e.session for e in rows}) >= MIN_HALF_SESSIONS for rows in halves.values()
+    )
+
+
+def _confirmed(v: CellVerdict, line: float | None) -> bool:
+    """Stage two: a stage-one candidate whose holdout is positive and clears the line."""
+    return bool(
+        v.candidate
+        and line is not None
+        and v.fixed is not None
+        and v.fixed.holdout_mean is not None
+        and v.fixed.holdout_mean > 0
+        and v.holdout_t is not None
+        and v.holdout_t >= line
+    )
+
+
+def judge(cells: list[Cell]) -> Family:
+    """Fixed bar, stage-one screen and stage-two holdout confirmation for every cell."""
+    screened = {}
+    for cell in cells:
+        halves = _halves(cell)
+        if not _is_tested(cell, halves):
+            continue
+        fixed = edge_verdict(
+            [e.excess for e in cell.events],
+            [e.session for e in cell.events],
+            DISCOVERY_LAST[cell.product],
+        )
+        discovery_t = _t(halves["discovery"])
+        candidate = bool(
+            fixed.discovery_mean is not None
+            and fixed.discovery_mean > 0
+            and discovery_t is not None
+            and discovery_t >= EDGE_T
+        )
+        screened[cell.key] = (fixed, discovery_t, _t(halves["holdout"]), candidate)
+    k = sum(item[3] for item in screened.values())
+    line = stage_two_line(k)
+    verdicts = {}
+    for cell in cells:
+        if cell.key not in screened:
+            verdicts[cell.key] = CellVerdict(False, None, None, None, False, False)
+            continue
+        fixed, discovery_t, holdout_t, candidate = screened[cell.key]
+        staged = CellVerdict(True, fixed, discovery_t, holdout_t, candidate, False)
+        verdicts[cell.key] = replace(staged, passed=fixed.edge and _confirmed(staged, line))
+    return Family(
+        verdicts,
+        len(screened),
+        k,
+        line,
+        len(screened) * CHANCE,
+        [key for key, v in verdicts.items() if v.passed],
+    )
+
+
+def _bucket_groups(cell: Cell) -> dict[str, list[Event]]:
+    mh = get_product(cell.product).market_hours
+    groups: dict[str, list[Event]] = defaultdict(list)
+    for e in cell.events:
+        groups[window_of(e.when, mh)].append(e)
+        groups[e.session.strftime("%a")].append(e)
+    return groups
 
 
 def bucket_family(cells: list[Cell], verdicts: dict) -> BucketFamily:
-    return BucketFamily([], 0, None, 0, 0.0, [])
+    """Window and weekday cells of the tested cells that hold enough events."""
+    rows = []
+    for cell in cells:
+        verdict = verdicts.get(cell.key)
+        if verdict is None or not verdict.tested:
+            continue
+        for label, events in _bucket_groups(cell).items():
+            if len(events) >= MIN_ROWS:
+                mean = _mean([e.excess for e in events])
+                rows.append((cell.key, label, len(events), mean, _t(events)))
+    line = stage_two_line(len(rows))
+    return BucketFamily(
+        rows,
+        len(rows),
+        line,
+        sum(1 for r in rows if r[3] > 0 and r[4] is not None and r[4] >= EDGE_T),
+        len(rows) * CHANCE,
+        [r for r in rows if line is not None and r[3] > 0 and r[4] is not None and r[4] >= line],
+    )
 
 
 def runs_z(signs: list[int]) -> float | None:
-    return 0.0
+    """Wald-Wolfowitz z over a sign sequence; negative when the signs run in streaks."""
+    signs = [s for s in signs if s]
+    n1, n2 = sum(s > 0 for s in signs), sum(s < 0 for s in signs)
+    if n1 == 0 or n2 == 0:
+        return None
+    n = n1 + n2
+    runs = 1 + sum(a != b for a, b in zip(signs, signs[1:], strict=False))
+    var = 2 * n1 * n2 * (2 * n1 * n2 - n) / (n * n * (n - 1))
+    if var <= 0:
+        return None
+    return (runs - (2 * n1 * n2 / n + 1)) / math.sqrt(var)
 
 
-def render(*args, **kwargs) -> str:
-    raise NotImplementedError
+def _session_signs(cell: Cell) -> list[int]:
+    by_session: dict[date, list[float]] = defaultdict(list)
+    for e in cell.events:
+        by_session[e.session].append(e.excess)
+    means = [sum(v) / len(v) for _, v in sorted(by_session.items())]
+    return [(m > 0) - (m < 0) for m in means]
+
+
+def slot_pass(cells: list[Cell], verdicts: dict, n_perm: int) -> dict:
+    """One slot test per tested cell, over the excess of its events."""
+    return {
+        c.key: slot_test(
+            [Obs(e.when, e.excess) for e in c.events],
+            n_perm=n_perm,
+            seed=PERMUTATION_SEED,
+            min_rows=SLOT_MIN_ROWS,
+        )
+        for c in cells
+        if verdicts[c.key].tested
+    }
+
+
+# -- the study ----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Study:
+    sessions: dict[str, list[Session]]
+    measured: dict[tuple[str, str], Measured]
+    cells: list[Cell]
+    family: Family
+    buckets: BucketFamily
+    slots: dict[tuple[str, str, str, str], SlotTest]
+    n_perm: int
+
+
+def analyse(bars: dict[str, dict[str, list[Bar]]], n_perm: int) -> Study:
+    """Every product's sessions, measures, cells and verdicts from the loaded bars."""
+    sessions = {
+        p: build_sessions(p, bars.get(p, {}), get_product(p).market_hours) for p in PRODUCTS
+    }
+    measured = {(p, tf): measure(p, sessions[p], tf) for p in PRODUCTS for tf in TIMEFRAMES}
+    cells = [
+        Cell(
+            p,
+            tf,
+            pattern,
+            side,
+            [
+                e
+                for e in measured[(p, tf)].events
+                if e.pattern == pattern and e.side == side
+            ],
+        )
+        for p in PRODUCTS
+        for tf in TIMEFRAMES
+        for pattern in PATTERNS
+        for side in SIDES
+    ]
+    family = judge(cells)
+    buckets = bucket_family(cells, family.verdicts)
+    return Study(
+        sessions, measured, cells, family, buckets, slot_pass(cells, family.verdicts, n_perm), n_perm
+    )
+
+
+# -- the report ---------------------------------------------------------------
+
+
+def _key(key: tuple[str, str, str, str]) -> str:
+    return " ".join(key)
+
+
+def _share(part: int, whole: int) -> str:
+    return _pct(part / whole if whole else None)
+
+
+def _scope_section(study: Study, source: str) -> list[str]:
+    lines = [
+        "## Scope",
+        "",
+        f"Source: {source}",
+        "",
+        "Front-month windows by session date (plan D3), and the split date of each product (D9):",
+        "",
+    ]
+    rows = [
+        [p, contract, first.isoformat(), last.isoformat(), DISCOVERY_LAST[p].isoformat()]
+        for p in PRODUCTS
+        for contract, first, last in WINDOWS[p]
+    ]
+    lines += _md(["product", "contract", "first session", "last session", "discovery last"], rows)
+    rows = []
+    for p in PRODUCTS:
+        split = DISCOVERY_LAST[p]
+        days = [s.day for s in study.sessions[p]]
+        rows.append(
+            [
+                p,
+                str(len(days)),
+                str(sum(half_of(d, split) == "discovery" for d in days)),
+                str(sum(half_of(d, split) == "holdout" for d in days)),
+            ]
+        )
+    lines += _md(["product", "sessions", "discovery", "holdout"], rows)
+    rows = []
+    for (p, tf), m in study.measured.items():
+        candles = sum(len(s.candles.get(tf, [])) for s in study.sessions[p])
+        rows.append(
+            [p, tf, str(candles), str(len(m.events)), str(m.no_unit), str(m.no_forward)]
+        )
+    lines += _md(
+        ["product", "timeframe", "candles", "events", "candles with no unit", "events with no forward window"],
+        rows,
+    )
+    rows = []
+    for (p, tf), m in study.measured.items():
+        for window in WINDOW_ORDER:
+            with_unit, at_one, at_one_half = m.floor_share.get(window, (0, 0, 0))
+            rows.append(
+                [
+                    p,
+                    tf,
+                    window,
+                    str(with_unit),
+                    _share(at_one, with_unit),
+                    _share(at_one_half, with_unit),
+                ]
+            )
+    lines += [
+        "Share of candles at or over the size floor, by window (the floor's measured effect):",
+        "",
+        *_md(["product", "timeframe", "window", "candles", "R >= 1.0U", "R >= 1.5U"], rows),
+    ]
+    return lines
+
+
+def _slot_family(study: Study) -> tuple[int, float | None, list[tuple[str, str, str, str]]]:
+    """K_s, the line 0.05 / K_s, and the cells whose slot test clears it."""
+    with_p = [(k, s.p) for k, s in study.slots.items() if s.p is not None]
+    line = ALPHA / len(with_p) if with_p else None
+    return len(with_p), line, [k for k, p in with_p if line is not None and p < line]
+
+
+def _family_section(study: Study) -> list[str]:
+    fam, buckets = study.family, study.buckets
+    fixed_alone = sum(1 for v in fam.verdicts.values() if v.fixed is not None and v.fixed.edge)
+    confirmed = sum(_confirmed(v, fam.line) for v in fam.verdicts.values())
+    slot_k, slot_line, slot_clears = _slot_family(study)
+    z_values = [runs_z(_session_signs(c)) for c in study.cells if c.key in study.slots]
+    clustered = sum(1 for z in z_values if z is not None and z <= -2.0)
+    lines = ["## Family summary", ""]
+    lines += [
+        f"- Cells: {len(study.cells)}. Tested (at least {MIN_ROWS} events and {MIN_HALF_SESSIONS} "
+        f"sessions in each half): {fam.tested}. Thin: {len(study.cells) - fam.tested}.",
+        f"- Stage 1 (discovery mean > 0 and clustered t >= {EDGE_T}): {fam.candidates} candidates "
+        f"found against {_f(fam.expected_candidates, 2)} expected by chance "
+        f"({fam.tested} x {_f(CHANCE, 5)}).",
+        f"- Stage 2 line for K = {fam.candidates}: z* = {_f(fam.line)}. Confirmed in the holdout: "
+        f"{confirmed}.",
+        f"- Cells that clear the fixed bar alone (DE-83): {fixed_alone}.",
+        f"- **PASS** (fixed bar and confirmed): {len(fam.passes)}"
+        + (": " + ", ".join(_key(k) for k in fam.passes) if fam.passes else "."),
+        f"- Bucket family (window and weekday cells with at least {MIN_ROWS} events): "
+        f"K_b = {buckets.k}, line {_f(buckets.line)}. Reaching t >= {EDGE_T}: {buckets.over_two} "
+        f"against {_f(buckets.expected_over_two, 2)} expected. Timing candidates: "
+        f"{len(buckets.candidates)}.",
+        f"- Slot family: K_s = {slot_k} tested cells with a p, line {_f(slot_line, 5)} "
+        f"({study.n_perm} permutations, seed {PERMUTATION_SEED}). Cells that clear it: "
+        f"{len(slot_clears)}"
+        + (": " + ", ".join(_key(k) for k in slot_clears) if slot_clears else "."),
+        f"- Runs across sessions: {clustered} tested cells with z <= -2.0 against "
+        f"{_f(fam.tested * CHANCE, 2)} expected.",
+        "- A pass is a candidate for the replay re-test on new held-out sessions (DE-83). A timing "
+        "candidate is a candidate for the next discovery round, never an edge.",
+        "",
+    ]
+    return lines
+
+
+def _verdict_rows(study: Study) -> list[list[str]]:
+    rows = []
+    for c in study.cells:
+        v = study.family.verdicts[c.key]
+        head = [*c.key[:2], c.pattern, c.side]
+        if not v.tested or v.fixed is None:
+            sessions = len({e.session for e in c.events})
+            rows.append([*head, str(len(c.events)), str(sessions), *["-"] * 5, "thin", *["-"] * 8])
+            continue
+        events = c.events
+        raw = {h: [e.raw[h] for e in events if e.raw.get(h) is not None] for h in HORIZONS}
+        rows.append(
+            [
+                *head,
+                str(v.fixed.n),
+                str(v.fixed.sessions),
+                _f(_mean(raw[PRIMARY])),
+                _f(v.fixed.mean),
+                _f(v.fixed.t, 2),
+                _f(v.fixed.discovery_mean),
+                _f(v.fixed.holdout_mean),
+                "EDGE" if v.fixed.edge else "no",
+                "yes" if v.candidate else "no",
+                _f(v.holdout_t, 2),
+                "PASS" if v.passed else "no",
+                _pct(sum(x > 0 for x in raw[PRIMARY]) / len(raw[PRIMARY])),
+                _f(_mean(raw[1])),
+                _f(_mean(raw[4])),
+                _f(_mean([e.mfe for e in events])),
+                _f(_mean([e.mae for e in events])),
+            ]
+        )
+    return rows
+
+
+VERDICT_HEADERS = [
+    "product", "tf", "pattern", "side", "n", "sessions", "raw mean", "excess mean", "t",
+    "discovery mean", "holdout mean", "fixed bar", "stage 1", "holdout t", "PASS", "hit rate",
+    "mean at 1", "mean at 4", "MFE", "MAE",
+]  # fmt: skip
+
+
+def _mean_with_n(groups: dict[str, list[Event]], label: str) -> str:
+    events = groups.get(label, [])
+    return f"{_f(_mean([e.excess for e in events]))} ({len(events)})"
+
+
+def _timing_rows(study: Study) -> tuple[list[list[str]], list[list[str]]]:
+    windows, weekdays = [], []
+    for c in study.cells:
+        if not study.family.verdicts[c.key].tested:
+            continue
+        groups = _bucket_groups(c)
+        windows.append(
+            [
+                _key(c.key),
+                *[_mean_with_n(groups, w) for w in WINDOW_ORDER],
+                _f(study.slots[c.key].p, 4),
+                _f(runs_z(_session_signs(c)), 2),
+            ]
+        )
+        weekdays.append([_key(c.key), *[_mean_with_n(groups, d) for d in WEEKDAYS]])
+    return windows, weekdays
+
+
+def _detail_block(study: Study, cell: Cell, why: str) -> list[str]:
+    v = study.family.verdicts[cell.key]
+    lines = [f"### {_key(cell.key)} ({why})", ""]
+    groups = _bucket_groups(cell)
+    rows = [
+        [label, str(len(groups[label])), _f(_mean([e.excess for e in groups[label]])),
+         _f(_t(groups[label]), 2)]
+        for label in (*WINDOW_ORDER, *WEEKDAYS)
+        if label in groups
+    ]  # fmt: skip
+    lines += _md(["bucket", "n", "mean excess", "t"], rows)
+    slot = study.slots[cell.key]
+    if cell.key in _slot_family(study)[2]:
+        lines += [f"Slots clear the family line (p = {slot.p:.4f}):", ""]
+        lines += _md(["slot", "n", "mean excess"], [[a, str(b), _f(m)] for a, b, m in slot.tested])
+    weeks: dict[str, list[float]] = defaultdict(list)
+    for e in cell.events:
+        iso = e.session.isocalendar()
+        weeks[f"{iso[0]}-W{iso[1]:02d}"].append(e.excess)
+    lines += _md(
+        ["ISO week", "n", "mean excess"],
+        [[w, str(len(x)), _f(_mean(x))] for w, x in sorted(weeks.items())],
+    )
+    edge = "EDGE" if v.fixed is not None and v.fixed.edge else "no"
+    stage = "yes" if v.candidate else "no"
+    return [*lines, f"Fixed bar {edge}, stage 1 {stage}, PASS {'yes' if v.passed else 'no'}.", ""]
+
+
+def render(study: Study, source: str) -> str:
+    """The markdown report of plan D13."""
+    lines = ["# Bar patterns on GC, ES and NQ: results", ""]
+    lines += _scope_section(study, source)
+    lines += _family_section(study)
+    lines += ["## Verdict table", "", *_md(VERDICT_HEADERS, _verdict_rows(study))]
+    windows, weekdays = _timing_rows(study)
+    lines += [
+        "## Timing: windows, slot test and runs",
+        "",
+        "Mean excess (events) per window on the exchange clock, the slot-test p, and the runs z "
+        "(negative means wins and losses come in streaks).",
+        "",
+        *_md(["cell", *WINDOW_ORDER, "slot p", "runs z"], windows),
+        "## Timing: weekday of the session",
+        "",
+        *_md(["cell", *WEEKDAYS], weekdays),
+        "## Detail blocks",
+        "",
+    ]
+    fam = study.family
+    reasons: dict[tuple[str, str, str, str], list[str]] = defaultdict(list)
+    for key, v in fam.verdicts.items():
+        if v.candidate:
+            reasons[key].append("stage-1 candidate")
+        if v.passed:
+            reasons[key].append("PASS")
+    for key, label, *_ in study.buckets.candidates:
+        reasons[key].append(f"timing candidate in {label}")
+    by_key = {c.key: c for c in study.cells}
+    for key, why in reasons.items():
+        lines += _detail_block(study, by_key[key], ", ".join(why))
+    if not reasons:
+        lines += ["No cell is a stage-1 candidate, a pass or a timing candidate.", ""]
+    return "\n".join(lines)
+
+
+# -- the door to Postgres -----------------------------------------------------
+
+FIRST_BAR = "2026-03-22 22:00:00+00"
+LAST_BAR = "2026-10-19 21:00:00+00"
+CONTRACTS = tuple(contract for windows in WINDOWS.values() for contract, _, _ in windows)
+BARS_SQL = f"""
+COPY (
+    SELECT instrument, extract(epoch FROM timestamp)::bigint AS epoch,
+           "open", high, low, "close", source
+    FROM public.minute_bars
+    WHERE instrument IN ({", ".join(f"'{c}'" for c in CONTRACTS)})
+      AND timestamp >= '{FIRST_BAR}' AND timestamp < '{LAST_BAR}'
+    ORDER BY instrument, timestamp
+) TO STDOUT WITH CSV HEADER
+"""
+SOURCE = (
+    "`public.minute_bars`, all sources (history and live), the seven front-month contracts "
+    f"of D3, bars from {FIRST_BAR} to {LAST_BAR}"
+)
 
 
 def load() -> dict[str, dict[str, list[Bar]]]:
-    raise NotImplementedError
+    """Minute bars per product and contract, read through the container."""
+    bars: dict[str, dict[str, list[Bar]]] = {p: defaultdict(list) for p in PRODUCTS}
+    for row in query(BARS_SQL):
+        name = row["instrument"]
+        bars[name[:2]][name].append(
+            Bar(
+                int(row["epoch"]),
+                float(row["open"]),
+                float(row["high"]),
+                float(row["low"]),
+                float(row["close"]),
+                0,
+                0,
+                0,
+                0,
+                row["source"],
+            )
+        )
+    if not any(bars.values()):
+        raise SystemExit("no minute bars for the front-month contracts")
+    return {p: dict(by_contract) for p, by_contract in bars.items()}
 
 
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__)
-    raise NotImplementedError
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", help="write the report here instead of printing it")
+    parser.add_argument("--permutations", type=int, default=PERMUTATIONS)
+    args = parser.parse_args()
+    text = render(analyse(load(), args.permutations), SOURCE)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text + "\n")
+    else:
+        print(text)
 
 
 if __name__ == "__main__":
