@@ -12181,3 +12181,20 @@ https://claude.ai/artifact/8Bd8GqXuBjeouBJSM65DX5
 
 Later still: *"okay lets make a note of this: we need to extend the candlestick pattern study later
 to include returns after patterns etc"*. **Destination:** DE-83 in `docs/work-inventory.md`.
+
+## 2026-10-20, two more bias backtest cases: $400 on top, and add-on stops that never loosen
+
+I offered two cases after the studies' results; the operator: *"yes go ahead, seems fast lets do
+it, use the high effort planner and instruct it to be quick i need to move onto another task soon.
+remember to update the artefact"*.
+
+- Case A: the $400 account day limit ON TOP of the existing 3 losses / -3R per-product limit, not
+  instead of it.
+- Case B: add-ons where no stop ever loosens: each older entry keeps the tighter of its own stop
+  (or its breakeven) and the new shared stop.
+
+Both were my proposals (D298: the operator went with options I recommended). This is a go in
+words for plan and implementation; both touch only the research script.
+
+**Destination:** the plan `tasks/bias-backtest-cases2-plan-2026-10-20.md`, a CONTRACT amendment
+of `tasks/bias-backtest-2026-10-19.md` with its Dnnn row, and the dashboard.
