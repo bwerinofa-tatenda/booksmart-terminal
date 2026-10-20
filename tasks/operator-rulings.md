@@ -12167,3 +12167,14 @@ No plan is written until the operator says so.
 
 **Destination:** `tasks/bias-backtest-2026-10-19.md` NEXT; a plan under `tasks/` when the
 operator asks for one.
+
+Later the same day the operator narrowed the scope:
+
+> I want patterns relevant to the markets we are trading now, lets also focus on intraday patterns
+> that show up on 15,30m,1h,4h bars since thats what we will be using mostly
+
+**Scope (operator):** GC, ES and NQ futures, intraday bars of 15m, 30m, 1h and 4h. **My
+readings, recorded as mine:** patterns that need the second bar to open with a gap are out, because
+continuous futures bars gap only at the 17:00 Chicago reopen; short bar patterns of one to three
+bars that intraday futures traders use are in, beside the two-bar ones. Reference page:
+https://claude.ai/artifact/8Bd8GqXuBjeouBJSM65DX5
