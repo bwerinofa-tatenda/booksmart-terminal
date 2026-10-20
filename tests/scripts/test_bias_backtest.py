@@ -320,6 +320,46 @@ def test_a_bias_that_expires_after_60_minutes_counts_as_none(later):
     assert out.exit_time == T0 + 4200
 
 
+def _hold_tape():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 2, 101.0)
+    bars += bucket(T0 + 1200, 101.0, 100.5) + bucket(T0 + 1500, 100.5, 100.0)
+    return bars + flat_buckets(T0 + 1800, 8, 100.0)
+
+
+_HOLD_RUNS = [run(T0 + 600), run(T0 + 1230, as_of=T0 + 1200, perm="SHORT")]
+
+
+def test_with_the_flip_exit_off_an_opposite_run_neither_exits_nor_enters():
+    held = S.simulate("ES", _HOLD_RUNS, _hold_tape(), [], exit_on_flip=False)
+    (trade,) = held.trades
+    assert trade.side == "LONG"
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("data_end", pytest.approx(100.0))] * 2
+    assert trade.exit_time == T0 + 4200
+    assert trade.net == pytest.approx(-14.5)
+    assert held.skips["position_open"] == 1
+
+    flipped = S.simulate("ES", _HOLD_RUNS, _hold_tape(), [])
+    long_trade, short_trade = flipped.trades
+    assert [(leg.reason, leg.price) for leg in long_trade.legs] == [("flip", pytest.approx(100.75))] * 2
+    assert long_trade.exit_time == T0 + 1260
+    assert long_trade.net == pytest.approx(-7.0)
+    assert (short_trade.side, short_trade.fill_time) == ("SHORT", T0 + 1800)
+    assert short_trade.entry == pytest.approx(99.75)
+
+
+def test_with_the_flip_exit_off_the_news_exit_still_fires():
+    (trade,) = S.simulate("ES", [run(T0 + 600)], tape(), [T0 + 1500], exit_on_flip=False).trades
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("news", pytest.approx(100.75))] * 2
+    assert trade.exit_time == T0 + 1200
+
+
+def test_analyse_carries_the_hold_case():
+    data = S.Data(runs={"ES": _HOLD_RUNS}, bars={"ES": _hold_tape()}, events=[])
+    analysis = S.analyse(data)
+    assert analysis.hold["ES"].trades[0].legs[0].reason == "data_end"
+    assert analysis.base["ES"].trades[0].legs[0].reason == "flip"
+
+
 # -- re-arming ----------------------------------------------------------------
 
 
