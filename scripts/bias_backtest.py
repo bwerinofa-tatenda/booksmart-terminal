@@ -267,6 +267,7 @@ class Analysis:
     outcomes: dict[str, list[Outcome]]
     base: dict[str, Simulation]
     variant: dict[str, Simulation]
+    hold: dict[str, Simulation]
 
 
 @dataclass(frozen=True)
@@ -426,12 +427,13 @@ def _scheduled_exit(
     fill_time: int,
     fill_start: int,
     exit_on_none: bool,
+    exit_on_flip: bool,
 ) -> tuple[int, str] | None:
     """The earliest market exit the bias or the calendar asks for after the fill."""
     opposite = "SHORT" if side == "LONG" else "LONG"
     found = []
     for t, s in tl.changes:
-        if t > fill_time and (s == opposite or (exit_on_none and s == "NONE")):
+        if t > fill_time and ((exit_on_flip and s == opposite) or (exit_on_none and s == "NONE")):
             found.append((_ceil_minute(t), "none" if s == "NONE" else "flip"))
             break
     for e in events:
@@ -515,6 +517,7 @@ def simulate(
     events: list[float],
     *,
     exit_on_none: bool = False,
+    exit_on_flip: bool = True,
 ) -> Simulation:
     """Run the two-close strategy over one product's tape, one position at a time."""
     spec = SPECS[product]
@@ -557,7 +560,9 @@ def simulate(
 
         floor = MIN_STOP_TICKS * spec.tick
         stop_distance = max(STOP_ATR * atr, floor)
-        scheduled = _scheduled_exit(tl, events, sig.side, fill_time, fill_start, exit_on_none)
+        scheduled = _scheduled_exit(
+            tl, events, sig.side, fill_time, fill_start, exit_on_none, exit_on_flip
+        )
         entry, legs, exit_time, data_end = _play(
             bars, fill_i, sig.side, spec.tick, atr, stop_distance, scheduled, epochs
         )
@@ -755,13 +760,14 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
 
 def analyse(data: Data) -> Analysis:
     products = [p for p in SPECS if p in data.runs]
-    outcomes, base, variant = {}, {}, {}
+    outcomes, base, variant, hold = {}, {}, {}, {}
     for p in products:
         runs, bars = data.runs[p], data.bars.get(p, [])
         outcomes[p] = forward_outcomes(p, runs, bars)
         base[p] = simulate(p, runs, bars, data.events)
         variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
-    return Analysis(outcomes, base, variant)
+        hold[p] = simulate(p, runs, bars, data.events, exit_on_flip=False)
+    return Analysis(outcomes, base, variant, hold)
 
 
 def _f(value: float | None, places: int = 3) -> str:
@@ -978,7 +984,7 @@ def render(
     discovery_last: date = DISCOVERY_LAST,
     source: str = STORED_SOURCE,
 ) -> str:
-    """The markdown report: Part A, then Part B for the base case and the variant."""
+    """The markdown report: Part A, then one Part B section per case."""
     sessions = {o.session for outs in analysis.outcomes.values() for o in outs}
     discovery = [s for s in sessions if half_of(s, discovery_last) == "discovery"]
     holdout = [s for s in sessions if half_of(s, discovery_last) == "holdout"]
@@ -996,6 +1002,7 @@ def render(
         "",
         *_part_b_case("base case (NONE holds)", analysis.base, n_perm, discovery_last),
         *_part_b_case("variant (NONE exits)", analysis.variant, n_perm, discovery_last),
+        *_part_b_case("hold through the flip (flip exit off)", analysis.hold, n_perm, discovery_last),
     ]
     return "\n".join(lines)
 
