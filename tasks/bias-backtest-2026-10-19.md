@@ -34,6 +34,10 @@
   replay launch (the 10:00:30Z job launches regardless of the copy). Graph lock held by me; remove
   `graphify-out\.update.lock` when the deploy ends.
 
+- D648 DEPLOYED 05:51Z to 05:55Z (`26b11a30-dirty`, exit 0, all gates passed; graph lock released).
+  `/tmp/replay` re-copied 05:56Z; replay relaunched 05:56:20Z, the 4 failed rows re-ran and all
+  answered (file 2,819+ rows, 0 failed). It stops itself at 06:00Z peak; the 10:00:30Z job resumes.
+
 **NEXT (armed 2026-10-20 ~05:35Z):** a background PowerShell job in this session waits until
 10:00:30Z and runs the resume launch line, then prints the log tail. If the session died, run the
 launch line from `tasks/bias-replay-impl-report-2026-10-19.md` yourself after 10:00Z (re-copy
