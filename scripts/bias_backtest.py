@@ -252,6 +252,7 @@ class Verdict:
     discovery_mean: float | None
     holdout_mean: float | None
     edge: bool
+    sessions: int
 
 
 @dataclass(frozen=True)
@@ -666,7 +667,7 @@ def edge_verdict(
         and hold is not None
         and hold > 0
     )
-    return Verdict(len(values), mean, t, disc, hold, edge)
+    return Verdict(len(values), mean, t, disc, hold, edge, len(set(sessions)))
 
 
 def slot_test(
@@ -863,7 +864,7 @@ def _verdict_line(label: str, v: Verdict) -> str:
         f"**{label}: {'EDGE' if v.edge else 'NO EDGE'}** by the fixed bar "
         f"(pooled mean {_f(v.mean)}, clustered t {_f(v.t, 2)}, discovery mean "
         f"{_f(v.discovery_mean)}, holdout mean {_f(v.holdout_mean)}, n={v.n}). "
-        "With 9 sessions this is a smoke test, not proof."
+        f"With {v.sessions} sessions this is a smoke test, not proof."
     )
 
 
