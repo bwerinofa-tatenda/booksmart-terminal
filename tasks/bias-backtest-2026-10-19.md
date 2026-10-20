@@ -64,12 +64,16 @@
   account day limit) and took my four recommended rules: `tasks/operator-rulings.md` 2026-10-20,
   DE-82 for the add-sizing rules not run (73cdbb4f).
 
-**NEXT:** `opus-planner-xhigh` dispatched (operator: "run the planner at xhigh"; the `opus-planner`
-run was stopped and its 15-line stub moved to the session scratchpad) to write
-`tasks/bias-backtest-studies-plan-2026-10-20.md` (the three studies, the CONTRACT amendment
-wording, the implementer steps, the dashboard export fields). It reads main at 84cf77fd. Check: `ls tasks/bias-backtest-studies-plan-2026-10-20.md`. Then
-allocate the Dnnn, apply the amendment with its row in one commit, and dispatch
-`sonnet-implementer-high` on the plan (a measurement script: no go needed, AGENTS.md 2026-09-23).
+- Studies plan by `opus-planner-xhigh` (operator: "run the planner at xhigh"), f02b7187: 7 steps.
+  Frozen 2026-10-20, D650 allocated, CONTRACT amended and row added in the commit that adds the
+  brief `tasks/bias-backtest-studies-brief-2026-10-20.md`. No review (need check in the plan's
+  STATUS).
+
+**NEXT:** `sonnet-implementer-high` dispatched on the brief, in the worktree
+`..\booksmart-terminal-wt-bias-studies` (branch `bias-studies`, cut from main at the brief commit).
+Report path `tasks/bias-backtest-studies-impl-report-2026-10-20.md` in the worktree. Check:
+`git -C ../booksmart-terminal-wt-bias-studies log --oneline main..bias-studies`. Then merge, run
+the full gates, the live run with `--runs`, re-export and add the three cases to the dashboard.
 Rule 8 (time stop, session-end exit) is still the operator's call.
 Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
 the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
@@ -112,6 +116,7 @@ quota, off-peak.
 **AMENDED:** D649 the engine also reads the on-mark replay file (`--runs`), bars from 2026-09-20
 22:00Z, and replay halves 09-21 to 10-02 and 10-05 on; brief
 `tasks/bias-backtest-replay-input-brief-2026-10-20.md`.
+**AMENDED:** D650 Part B gains three cases beside the base case, each read alone on the same edge bar and halves: hold through the flip (the flip exit off), add-ons (up to 2 adds on a different same-side run, every stop moved to the newest entry's stop, each add about 1R of the first entry), and a $400 account day limit across GC, ES and NQ that flattens and stops for the session and replaces 3 losses / -3R; the add stop move is the operator's rule and not a trailing stop, and the $400 flatten is a loss limit and not a time stop; rules and tests in `tasks/bias-backtest-studies-plan-2026-10-20.md`.
 
 Deliverables:
 1. `scripts/bias_backtest.py`: reads the 30m bias runs, the 1m bars and the high-impact USD

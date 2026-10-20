@@ -6,6 +6,7 @@ LAST UPDATED: 2026-10-20T07:45:24Z, all sections written: CONTRACT, Premises, De
 TOOLS: Bash answered (git rev-parse HEAD = 43f4144abd46e119b45ca74dd19b1140176c4dfc, 2026-10-20T06:56:55Z and 07:34:19Z)
 DECIDED: D1 to D12 under Decisions (each case alone; hold = flip exit off only; one leg-by-leg walker; add checks and order; add size floor(2 x D_first / D_add) at least 1, split ceil/floor, 1 micro = TP1 leg only; shared stop to the newest entry's stop; per-entry breakeven, every add disarms; one position = one trade in first-entry R; $400 as an exact fixed point over sessions; touch at every open leg's extreme, flatten at extreme less a tick)
 OPEN: none blocking. Caller: date FROZEN, allocate the Dnnn, apply the parent amendment and the row, dispatch the implementer on Steps 1 to 7
+CALLER (2026-10-20): FROZEN dated; Dnnn is D650. Review need check: NO plan or code review. A read-only research script with every behaviour pinned red then green and the base and variant fingerprints held; nothing reaches the running system; the operator asked to save usage for implementation. Implementer: `sonnet-implementer-high` on `tasks/bias-backtest-studies-brief-2026-10-20.md`.
 ```
 
 Phase count: 7 steps (hold red, hold green, prefactor, add-on red, add-on green, day-limit red,
@@ -14,7 +15,7 @@ day-limit green). Parent plan: `tasks/bias-backtest-2026-10-19.md`. Operator rul
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-20
 
 Deliverables:
 1. **Hold through the flip.** `simulate(..., exit_on_flip=False)` turns the flip exit off and
