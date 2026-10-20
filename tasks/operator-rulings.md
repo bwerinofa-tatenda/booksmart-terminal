@@ -12225,3 +12225,20 @@ research script, so it runs once its plan is written. A prompt change is NOT par
 comes back to the operator only if a pattern passes its holdout.
 
 **Destination:** the plan `tasks/bar-patterns-plan-2026-10-20.md`, then its results file.
+
+## 2026-10-20, follow-through from the previous candle replaces the pattern framing
+
+The operator, after the bar-pattern null result: *"perhaps patterns is the wrong framing, and the
+right framing is follow through from previous candle, which is more informational. for example
+engulfing could mean a weak buy side push followed by strong sell indicating a reversal, can we put
+that thinking into a logic?"* I proposed a logic of two scores (bar 1's push with its flow, bar 2's
+follow-through F against it) tested as one slope per product at 30m. The operator: *"yes write the
+plan, while youre at it compare your latest study to the study you did before with one bar"*.
+
+- The operator went with the logic I recommended; the framing is theirs.
+- This is a go for the PLAN. The measurement script is read-only research, so by the 2026-09-23
+  narrowing it may run once the plan is written; I report the plan first.
+- The comparison is answered in the reply: the one-bar study is `tasks/candle-replay-results.md`.
+
+**Destination:** `tasks/follow-through-planner-brief-2026-10-20.md`, then
+`tasks/follow-through-plan-2026-10-20.md`.
