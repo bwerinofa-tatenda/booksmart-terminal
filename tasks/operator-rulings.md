@@ -12178,3 +12178,6 @@ readings, recorded as mine:** patterns that need the second bar to open with a g
 continuous futures bars gap only at the 17:00 Chicago reopen; short bar patterns of one to three
 bars that intraday futures traders use are in, beside the two-bar ones. Reference page:
 https://claude.ai/artifact/8Bd8GqXuBjeouBJSM65DX5
+
+Later still: *"okay lets make a note of this: we need to extend the candlestick pattern study later
+to include returns after patterns etc"*. **Destination:** DE-83 in `docs/work-inventory.md`.
