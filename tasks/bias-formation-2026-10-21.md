@@ -2,7 +2,7 @@
 
 **STATUS:** diagnosis complete; no product change made. Every change is waiting on the operator.
 **LAST UPDATED:** 2026-10-21
-**DONE:** this file and `tasks/bias-formation-2026-10-21/slice.py` (committed together).
+**DONE:** this file and `tasks/bias-formation-2026-10-21/slice.py` (774b5b03).
 **NEXT:** the operator picks from "Options" below. A pick that touches `src/` goes to a plan, then
 needs a go in words.
 **DECIDED:** the absorbed-delta lean fix isn't applied on my own authority. The fact sheet is a
