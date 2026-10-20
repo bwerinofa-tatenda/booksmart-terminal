@@ -1,16 +1,16 @@
 # Plan: does bar 2's answer to bar 1 carry information? (2026-10-20)
 
 ```
-STATUS: implementing (Steps 0-4 dispatched)
-LAST UPDATED: 2026-10-21, operator go ("continue"), CONTRACT frozen, implementer dispatched
-DONE: plan written, 7b703127; go recorded and CONTRACT frozen 2026-10-21 (the commit adding
-      tasks/follow-through-brief-2026-10-21.md)
-NEXT: RUNNING: sonnet-implementer-high on tasks/follow-through-brief-2026-10-21.md, worktree
-      ../booksmart-terminal-wt-follow-through, branch follow-through, cut from the brief commit.
-      Scope: Steps 0-4, scripts/follow_through.py and tests/scripts/test_follow_through.py only.
-      Report: tasks/follow-through-impl-report-2026-10-21.md in the worktree.
-      Check: git -C ../booksmart-terminal-wt-follow-through log --oneline main..follow-through
-      When it returns: rebase, fast-forward main, then Step 5 (smoke, full run in background).
+STATUS: Step 5 running (full run)
+LAST UPDATED: 2026-10-21, Steps 0-4 merged, smoke passed, full run started
+DONE: plan written, 7b703127; go recorded and CONTRACT frozen, 9f47c91d; Steps 1-4 red/green
+      52f01e47, 223b6d91, 02ca0371, 14e7c166, impl report 3657f3b3 (fast-forwarded to main,
+      152 passed, 4 mutants killed); smoke at --permutations 200 passed its checks (30m pairs
+      GC 6143, ES 3597, NQ 3680; 0 PASS in all four families)
+NEXT: RUNNING in background from the main tree at 3657f3b3:
+      python scripts/follow_through.py --out tasks/follow-through-results-2026-10-20.md
+      Check: ls tasks/follow-through-results-2026-10-20.md (absent until the run ends).
+      Then: Reading on top, ledger entry, gates, Vale, this STATUS, remove the worktree.
 TOOLS: Bash answered `git rev-parse HEAD` with a802d5d8496aae013635cc84cf65a0b538870c7b at 2026-10-20T15:37:01Z;
        PowerShell answered the same sha and ran the psql reads at 15:39Z
 DECIDED: (brief) 30m primary; slope of the 2-bar outcome on F; reuse the bar-pattern data, unit,
