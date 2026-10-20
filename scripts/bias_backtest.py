@@ -899,8 +899,11 @@ def _part_a(analysis: Analysis, n_perm: int, discovery_last: date) -> list[str]:
             if half_of(o.session, discovery_last) == half and o.atr_units is not None
         ]
         half_rows.append(["POOLED", half, str(len(sel)), "-", _f(_mean([o.atr_units for o in sel]))])
-    lines += ["By half (the holdout coincides with the D646 cadence, bias fired about 29 minutes late, "
-              "so a difference between halves can't be pinned on chance or on the cadence alone):", ""]
+    if discovery_last == DISCOVERY_LAST:
+        lines += ["By half (the holdout coincides with the D646 cadence, bias fired about 29 minutes late, "
+                  "so a difference between halves can't be pinned on chance or on the cadence alone):", ""]
+    else:
+        lines += ["By half:", ""]
     lines += _md(["scope", "half", "n", "mean pts", "mean ATR"], half_rows)
 
     pooled = [o for o in _directional(every) if o.atr_units is not None]
