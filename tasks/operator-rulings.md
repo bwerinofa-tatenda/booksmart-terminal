@@ -12242,3 +12242,13 @@ plan, while youre at it compare your latest study to the study you did before wi
 
 **Destination:** `tasks/follow-through-planner-brief-2026-10-20.md`, then
 `tasks/follow-through-plan-2026-10-20.md`.
+
+## 2026-10-21, the follow-through measurement gets its go
+
+I asked "Say go and I'll freeze the plan and start the implementer." The operator: *"continue"*.
+That is the go in words for `tasks/follow-through-plan-2026-10-20.md`: its CONTRACT is frozen
+2026-10-21, `sonnet-implementer-high` carries out Steps 0 to 4, and I run Step 5. A pass is still a
+candidate for new held-out sessions; wiring it into the 30m candles vote comes back to the operator.
+
+**Destination:** `tasks/follow-through-plan-2026-10-20.md` (FROZEN line and STATUS), then
+`tasks/follow-through-brief-2026-10-21.md`.
