@@ -11,6 +11,7 @@ previous close, so every true range, and so the ATR, equals ``rng``.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -551,6 +552,66 @@ def test_session_13_is_discovery_and_session_14_is_holdout():
     assert verdict.discovery_mean == pytest.approx(1.0)
     assert verdict.holdout_mean == pytest.approx(9.3 / 9)
     assert verdict.edge is True
+
+def test_replay_boundary_moves_the_halves_and_the_default_keeps_them():
+    assert S.half_of(date(2026, 10, 2), S.REPLAY_DISCOVERY_LAST) == "discovery"
+    assert S.half_of(date(2026, 10, 5), S.REPLAY_DISCOVERY_LAST) == "holdout"
+    assert S.half_of(date(2026, 10, 13)) == "discovery"
+    assert S.half_of(date(2026, 10, 14)) == "holdout"
+    values, sessions = _by_session({1: [1.0, 1.2], 2: [0.8], 5: [2.0, 2.2], 6: [1.8]})
+    replay = S.edge_verdict(values, sessions, discovery_last=S.REPLAY_DISCOVERY_LAST)
+    assert replay.discovery_mean == pytest.approx(1.0)
+    assert replay.holdout_mean == pytest.approx(2.0)
+    assert S.edge_verdict(values, sessions).holdout_mean is None, "the default boundary is 10-13"
+
+
+# -- the replay file ----------------------------------------------------------
+
+
+def _utc(*parts):
+    return datetime(*parts, tzinfo=timezone.utc).timestamp()
+
+
+def test_read_runs_parses_epochs_sorts_per_product_and_drops_runs_before_bars_from(tmp_path):
+    rows = [
+        {"instrument": "ES", "generated_at": "2026-10-18T22:32:00+00:00",
+         "as_of": "2026-10-18T22:30:00+00:00", "status": "answered", "permission": "SHORT",
+         "facts": {"ignored": True}},
+        {"instrument": "ES", "generated_at": "2026-10-05T00:32:00+02:00",
+         "as_of": "2026-10-05T00:30:00+02:00", "status": "answered", "permission": "LONG"},
+        {"instrument": "GC", "generated_at": "2026-09-20T22:00:00+00:00",
+         "as_of": "2026-09-20T21:58:00+00:00", "status": "answered", "permission": ""},
+        {"instrument": "GC", "generated_at": "2026-09-20T21:59:00+00:00",
+         "as_of": "2026-09-20T21:57:00+00:00", "status": "answered", "permission": "LONG"},
+        {"instrument": "NQ", "generated_at": "2026-10-01T10:00:00+00:00",
+         "as_of": "2026-10-01T09:58:00+00:00", "status": "answered"},
+    ]
+    path = tmp_path / "replay.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    runs, dropped = S.read_runs(str(path))
+
+    assert dropped == 1, "only the GC run a minute before BARS_FROM is dropped"
+    assert [(r.generated_at, r.as_of, r.permission) for r in runs["ES"]] == [
+        (_utc(2026, 10, 4, 22, 32), _utc(2026, 10, 4, 22, 30), "LONG"),
+        (_utc(2026, 10, 18, 22, 32), _utc(2026, 10, 18, 22, 30), "SHORT"),
+    ]
+    assert [(r.generated_at, r.permission, r.status) for r in runs["GC"]] == [
+        (_utc(2026, 9, 20, 22, 0), None, "answered"),
+    ], "an empty permission becomes None"
+    assert runs["NQ"][0].permission is None, "a missing permission becomes None"
+
+
+def test_render_names_its_input_and_accepts_the_replay_boundary():
+    data = S.Data(
+        runs={"ES": [run(T0 + 600)]},
+        bars={"ES": with_bar(tape(), T0 + 600, 101.0, 106.0, 98.0, 101.0)},
+        events=[],
+    )
+    text = S.render(
+        S.analyse(data), n_perm=20, discovery_last=S.REPLAY_DISCOVERY_LAST, source="the file replay.jsonl"
+    )
+    assert "the file replay.jsonl" in text
 
 
 # -- trade statistics ---------------------------------------------------------
