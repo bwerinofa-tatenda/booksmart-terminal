@@ -1,7 +1,7 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
 **STATUS:** engine merged; stored-bias smoke run done (no edge); REPLAY RUNNING in the container
-**LAST UPDATED:** 2026-10-19 21:06Z
+**LAST UPDATED:** 2026-10-20 06:25Z
 
 **DONE:**
 - Plan written (this file), e6f5100e.
@@ -38,10 +38,18 @@
   `/tmp/replay` re-copied 05:56Z; replay relaunched 05:56:20Z, the 4 failed rows re-ran and all
   answered (file 2,819+ rows, 0 failed). It stops itself at 06:00Z peak; the 10:00:30Z job resumes.
 
-**NEXT (armed 2026-10-20 ~05:35Z):** a background PowerShell job in this session waits until
-10:00:30Z and runs the resume launch line, then prints the log tail. If the session died, run the
-launch line from `tasks/bias-replay-impl-report-2026-10-19.md` yourself after 10:00Z (re-copy
-`/tmp/replay` first if the container was recreated).
+- 2026-10-20 06:25Z, operator: "lets run the backtest on the data we have now" (2,852 replay rows,
+  sessions 09-21 to 10-19). CONTRACT amended D649; brief
+  `tasks/bias-backtest-replay-input-brief-2026-10-20.md`.
+
+**NEXT (dispatched 2026-10-20 ~06:25Z):** `sonnet-implementer-high` on the D649 brief, in its own
+worktree, reading `main` at the commit that adds the brief. Scope: `scripts/bias_backtest.py` and
+its test only. Report: `tasks/bias-backtest-replay-input-report-2026-10-20.md` (check with `ls` on
+that path). Then cherry-pick, run the gates, and run
+`PYTHONPATH=src python scripts/bias_backtest.py --runs D:/booksmart-data/research/bias_replay_2026-10-19.jsonl --out tasks/bias-backtest-2026-10-19-results.md`.
+Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
+the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
+10:00Z (re-copy `/tmp/replay` first if the container was recreated).
 
 **THEN:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
 contracts, bars back to 07-20, halves redefined), then run it into
@@ -76,6 +84,10 @@ quota, off-peak.
 ## CONTRACT
 
 **FROZEN:** 2026-10-19
+
+**AMENDED:** D649 the engine also reads the on-mark replay file (`--runs`), bars from 2026-09-20
+22:00Z, and replay halves 09-21 to 10-02 and 10-05 on; brief
+`tasks/bias-backtest-replay-input-brief-2026-10-20.md`.
 
 Deliverables:
 1. `scripts/bias_backtest.py`: reads the 30m bias runs, the 1m bars and the high-impact USD
