@@ -95,6 +95,7 @@ FORWARD_SLACK = 300
 STOP_ATR, TP1_ATR, TP2_ATR = 1.5, 2.0, 3.0
 MIN_STOP_TICKS = 8
 CONTRACTS = 2
+MAX_ENTRIES = 3
 COMMISSION = 0.50
 NEWS_GUARD = 300
 MAX_LOSSES = 3
@@ -191,6 +192,18 @@ class Leg:
 
 
 @dataclass(frozen=True)
+class Add:
+    """A later entry in an open position; its legs share the position's stop."""
+
+    fill_time: int
+    entry: float
+    stop_distance: float
+    atr: float
+    floor_bound: bool
+    legs: tuple[Leg, ...]
+
+
+@dataclass(frozen=True)
 class Trade:
     product: str
     side: str
@@ -206,6 +219,19 @@ class Trade:
     r: float
     session: date
     data_end: bool
+    adds: tuple[Add, ...] = ()
+
+    @property
+    def all_legs(self) -> tuple[Leg, ...]:
+        return (*self.legs, *(leg for add in self.adds for leg in add.legs))
+
+    @property
+    def entries(self) -> int:
+        return 1 + len(self.adds)
+
+    @property
+    def micros(self) -> int:
+        return sum(leg.micros for leg in self.all_legs)
 
     @property
     def tp1_hit(self) -> bool:
@@ -270,6 +296,7 @@ class Analysis:
     base: dict[str, Simulation]
     variant: dict[str, Simulation]
     hold: dict[str, Simulation]
+    adds: dict[str, Simulation]
 
 
 @dataclass(frozen=True)
@@ -455,58 +482,122 @@ class _Slot:
     leg: Leg | None = None
 
 
+@dataclass(frozen=True)
+class _Order:
+    """One entry of a position: its fill bar, ATR, stop distance and contract count."""
+
+    fill_i: int
+    atr: float
+    stop_distance: float
+    micros: int
+
+
+@dataclass
+class _Entry:
+    price: float
+    slots: list[_Slot]
+    armed: bool = False
+    tp1_seen: bool = False
+
+    @property
+    def legs(self) -> list[Leg]:
+        return [slot.leg for slot in self.slots]
+
+
+@dataclass
+class _Position:
+    side: str
+    signal_end: int
+    session: date
+    scheduled: tuple[int, str] | None
+    orders: list[_Order]
+    runs: list[float]
+
+
+def _slots(price: float, sign: int, order: _Order) -> list[_Slot]:
+    """TP1 takes the larger half of the contracts and TP2 the smaller; one contract is TP1 alone."""
+    slots = [_Slot(price + sign * TP1_ATR * order.atr, "tp1", -(-order.micros // 2))]
+    if order.micros // 2:
+        slots.append(_Slot(price + sign * TP2_ATR * order.atr, "tp2", order.micros // 2))
+    return slots
+
+
 def _walk(
     bars: list[Bar],
-    fill_i: int,
     side: str,
     tick: float,
-    atr: float,
-    stop_distance: float,
+    orders: list[_Order],
     scheduled: tuple[int, str] | None,
     epochs: list[int],
-) -> tuple[float, list[Leg], int, bool]:
-    """Walk 1m bars from the fill bar; returns entry, the legs, exit time, data_end."""
+) -> tuple[list[_Entry], int, bool]:
+    """Walk 1m bars from the first fill; returns the entries, exit time and data_end.
+
+    Every open leg shares one stop, the newest entry's. Within a bar: the scheduled
+    exit and a gap through a stop at the open, a new entry at the open, stops, then
+    targets, then breakeven arming for the next bar.
+    """
     sign = 1 if side == "LONG" else -1
-    entry = bars[fill_i].open + sign * tick
-    stop = entry - sign * stop_distance
-    slots = [
-        _Slot(entry + sign * TP1_ATR * atr, "tp1"),
-        _Slot(entry + sign * TP2_ATR * atr, "tp2"),
-    ]
+    first_i = orders[0].fill_i
     sched_i = None
     if scheduled is not None:
-        sched_i = max(bisect_left(epochs, scheduled[0]), fill_i + 1)
-    armed = False
+        sched_i = max(bisect_left(epochs, scheduled[0]), first_i + 1)
+    entries: list[_Entry] = []
+    pending = list(orders)
+    shared = 0.0
 
-    def close_open(price: float, reason: str, when: int) -> None:
-        for slot in slots:
+    def stop_of(e: _Entry) -> tuple[float, str]:
+        if e.armed and ((e.price >= shared) if sign == 1 else (e.price <= shared)):
+            return e.price, "breakeven"
+        return shared, "stop"
+
+    def close_open(e: _Entry, price: float, reason: str, when: int) -> None:
+        for slot in e.slots:
             if slot.leg is None:
                 slot.leg = Leg(price, reason, slot.micros, when)
 
-    def done(exit_time: int, data_end: bool) -> tuple[float, list[Leg], int, bool]:
-        return entry, [slot.leg for slot in slots], exit_time, data_end
+    def all_closed() -> bool:
+        return bool(entries) and all(s.leg is not None for e in entries for s in e.slots)
 
-    for i in range(fill_i, len(bars)):
+    def done(data_end: bool) -> tuple[list[_Entry], int, bool]:
+        return entries, max(s.leg.time for e in entries for s in e.slots), data_end
+
+    for i in range(first_i, len(bars)):
         b = bars[i]
-        stop_reason = "breakeven" if armed else "stop"
-        if sched_i is not None and i == sched_i:
-            close_open(b.open - sign * tick, scheduled[1], b.epoch)
-            return done(b.epoch, False)
-        if (b.open <= stop) if sign == 1 else (b.open >= stop):
-            close_open(b.open - sign * tick, stop_reason, b.epoch)
-            return done(b.epoch, False)
-        if (b.low <= stop) if sign == 1 else (b.high >= stop):
-            close_open(stop - sign * tick, stop_reason, b.epoch + 60)
-            return done(b.epoch + 60, False)
-        for slot in slots:
-            if slot.leg is None and ((b.high >= slot.target) if sign == 1 else (b.low <= slot.target)):
-                slot.leg = Leg(slot.target, slot.reason, slot.micros, b.epoch + 60)
-        if all(slot.leg is not None for slot in slots):
-            return done(b.epoch + 60, False)
-        if slots[0].leg is not None and not armed:
-            stop, armed = entry, True
-    close_open(bars[-1].close, "data_end", bars[-1].epoch + 60)
-    return done(bars[-1].epoch + 60, True)
+        if sched_i == i:
+            for e in entries:
+                close_open(e, b.open - sign * tick, scheduled[1], b.epoch)
+            return done(False)
+        for e in entries:
+            level, reason = stop_of(e)
+            if (b.open <= level) if sign == 1 else (b.open >= level):
+                close_open(e, b.open - sign * tick, reason, b.epoch)
+        if all_closed():
+            return done(False)
+        if pending and pending[0].fill_i == i:
+            order = pending.pop(0)
+            price = b.open + sign * tick
+            for e in entries:
+                e.armed = False
+            entries.append(_Entry(price, _slots(price, sign, order)))
+            shared = price - sign * order.stop_distance
+        for e in entries:
+            level, reason = stop_of(e)
+            if (b.low <= level) if sign == 1 else (b.high >= level):
+                close_open(e, level - sign * tick, reason, b.epoch + 60)
+        for e in entries:
+            for slot in e.slots:
+                if slot.leg is None and (
+                    (b.high >= slot.target) if sign == 1 else (b.low <= slot.target)
+                ):
+                    slot.leg = Leg(slot.target, slot.reason, slot.micros, b.epoch + 60)
+        if all_closed():
+            return done(False)
+        for e in entries:
+            if not e.tp1_seen and e.slots[0].leg is not None and e.slots[0].leg.reason == "tp1":
+                e.tp1_seen = e.armed = True
+    for e in entries:
+        close_open(e, bars[-1].close, "data_end", bars[-1].epoch + 60)
+    return done(True)
 
 
 def _rearmed(
@@ -527,6 +618,58 @@ def _rearmed(
     return False
 
 
+def _trade_of(
+    product: str, pos: _Position, bars: list[Bar], epochs: list[int], spec: ProductSpec
+) -> Trade:
+    """Walk the position and settle it: net over every leg, R in the first entry's risk."""
+    entries, exit_time, data_end = _walk(bars, pos.side, spec.tick, pos.orders, pos.scheduled, epochs)
+    sign = 1 if pos.side == "LONG" else -1
+    legs = [(e, leg) for e in entries for leg in e.legs]
+    gross = sum(sign * (leg.price - e.price) * spec.point_value * leg.micros for e, leg in legs)
+    net = gross - COMMISSION * sum(leg.micros for _, leg in legs) * 2
+    floor = MIN_STOP_TICKS * spec.tick
+    head, first = pos.orders[0], entries[0]
+    adds = tuple(
+        Add(
+            epochs[o.fill_i], e.price, o.stop_distance, o.atr,
+            floor > STOP_ATR * o.atr, tuple(e.legs),
+        )
+        for o, e in zip(pos.orders[1:], entries[1:], strict=True)
+    )
+    return Trade(
+        product=product,
+        side=pos.side,
+        signal_end=pos.signal_end,
+        fill_time=epochs[head.fill_i],
+        entry=first.price,
+        stop_distance=head.stop_distance,
+        atr=head.atr,
+        floor_bound=floor > STOP_ATR * head.atr,
+        legs=(first.legs[0], first.legs[1]),
+        exit_time=exit_time,
+        net=net,
+        r=net / (head.stop_distance * spec.point_value * CONTRACTS),
+        session=pos.session,
+        data_end=data_end,
+        adds=adds,
+    )
+
+
+def _add_refusal(
+    sig: Signal, fill_i: int, fill_start: int, trade: Trade, pos: _Position
+) -> str | None:
+    """Why a signal that finds a position open is not an add, or None."""
+    if sig.side != pos.side:
+        return "position_open"
+    if sig.run.generated_at in pos.runs:
+        return "same_run"
+    if len(pos.orders) >= MAX_ENTRIES:
+        return "add_cap"
+    if fill_i <= pos.orders[-1].fill_i or fill_start >= trade.exit_time:
+        return "position_open"
+    return None
+
+
 def simulate(
     product: str,
     runs: list[Run],
@@ -535,6 +678,7 @@ def simulate(
     *,
     exit_on_none: bool = False,
     exit_on_flip: bool = True,
+    adds: bool = False,
 ) -> Simulation:
     """Run the two-close strategy over one product's tape, one position at a time."""
     spec = SPECS[product]
@@ -546,6 +690,7 @@ def simulate(
     trades: list[Trade] = []
     skips: Counter = Counter()
     prior: tuple[int, int] | None = None
+    pos: _Position | None = None
 
     for sig in candidate_signals(buckets, periods):
         fill_time = max(sig.end, _ceil_minute(sig.run.generated_at))
@@ -557,17 +702,25 @@ def simulate(
         if tl.side_at(fill_time) != sig.side:
             skips["permission"] += 1
             continue
+        is_add = False
         if trades and fill_time < trades[-1].exit_time:
-            skips["position_open"] += 1
-            continue
-        if not _rearmed(buckets, sig, prior, tl.episode_at(fill_time)):
+            refusal = (
+                _add_refusal(sig, fill_i, fill_start, trades[-1], pos) if adds else "position_open"
+            )
+            if refusal:
+                skips[refusal] += 1
+                continue
+            is_add = True
+        if not is_add and not _rearmed(buckets, sig, prior, tl.episode_at(fill_time)):
             continue
         if any(e - NEWS_GUARD <= fill_start <= e + NEWS_GUARD for e in events):
             skips["news"] += 1
             continue
         session = session_date(fill_start)
         today = [t for t in trades if t.session == session]
-        if sum(t.net < 0 for t in today) >= MAX_LOSSES or sum(t.r for t in today) <= R_FLOOR:
+        if not is_add and (
+            sum(t.net < 0 for t in today) >= MAX_LOSSES or sum(t.r for t in today) <= R_FLOOR
+        ):
             skips["daily_limit"] += 1
             continue
         atr = _atr(bars, epochs, sig.end)
@@ -575,36 +728,23 @@ def simulate(
             skips["no_atr"] += 1
             continue
 
-        floor = MIN_STOP_TICKS * spec.tick
-        stop_distance = max(STOP_ATR * atr, floor)
+        stop_distance = max(STOP_ATR * atr, MIN_STOP_TICKS * spec.tick)
+        if is_add:
+            size = math.floor(CONTRACTS * pos.orders[0].stop_distance / stop_distance + 1e-9)
+            pos.orders.append(_Order(fill_i, atr, stop_distance, max(1, size)))
+            pos.runs.append(sig.run.generated_at)
+            trades[-1] = _trade_of(product, pos, bars, epochs, spec)
+            prior = (prior[0], trades[-1].exit_time)
+            continue
         scheduled = _scheduled_exit(
             tl, events, sig.side, fill_time, fill_start, exit_on_none, exit_on_flip
         )
-        entry, legs, exit_time, data_end = _walk(
-            bars, fill_i, sig.side, spec.tick, atr, stop_distance, scheduled, epochs
+        pos = _Position(
+            sig.side, sig.end, session, scheduled,
+            [_Order(fill_i, atr, stop_distance, CONTRACTS)], [sig.run.generated_at],
         )
-        sign = 1 if sig.side == "LONG" else -1
-        gross = sum(sign * (leg.price - entry) * spec.point_value * leg.micros for leg in legs)
-        net = gross - COMMISSION * sum(leg.micros for leg in legs) * 2
-        trades.append(
-            Trade(
-                product=product,
-                side=sig.side,
-                signal_end=sig.end,
-                fill_time=fill_start,
-                entry=entry,
-                stop_distance=stop_distance,
-                atr=atr,
-                floor_bound=floor > STOP_ATR * atr,
-                legs=(legs[0], legs[1]),
-                exit_time=exit_time,
-                net=net,
-                r=net / (stop_distance * spec.point_value * CONTRACTS),
-                session=session,
-                data_end=data_end,
-            )
-        )
-        prior = (tl.episode_at(fill_time), exit_time)
+        trades.append(_trade_of(product, pos, bars, epochs, spec))
+        prior = (tl.episode_at(fill_time), trades[-1].exit_time)
     return Simulation(trades, skips)
 
 
@@ -744,7 +884,7 @@ def contract_reasons(trades: list[Trade]) -> Counter:
     """Exit reasons counted per contract."""
     counts: Counter = Counter()
     for t in trades:
-        for leg in t.legs:
+        for leg in t.all_legs:
             counts[leg.reason] += leg.micros
     return counts
 
@@ -785,14 +925,15 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
 
 def analyse(data: Data) -> Analysis:
     products = [p for p in SPECS if p in data.runs]
-    outcomes, base, variant, hold = {}, {}, {}, {}
+    outcomes, base, variant, hold, adds = {}, {}, {}, {}, {}
     for p in products:
         runs, bars = data.runs[p], data.bars.get(p, [])
         outcomes[p] = forward_outcomes(p, runs, bars)
         base[p] = simulate(p, runs, bars, data.events)
         variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
         hold[p] = simulate(p, runs, bars, data.events, exit_on_flip=False)
-    return Analysis(outcomes, base, variant, hold)
+        adds[p] = simulate(p, runs, bars, data.events, adds=True)
+    return Analysis(outcomes, base, variant, hold, adds)
 
 
 def _f(value: float | None, places: int = 3) -> str:
@@ -998,6 +1139,30 @@ def _part_b_case(
     return lines
 
 
+def _add_table(sims: dict[str, Simulation]) -> list[str]:
+    """Positions by number of adds, and the adds by contract count."""
+    sizes = sorted(
+        {sum(leg.micros for leg in a.legs) for s in sims.values() for t in s.trades for a in t.adds}
+    )
+    rows = []
+    for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", [t for s in sims.values() for t in s.trades])]:
+        by_size = Counter(sum(leg.micros for leg in a.legs) for t in trades for a in t.adds)
+        rows.append(
+            [
+                scope,
+                str(len(trades)),
+                str(sum(len(t.adds) == 1 for t in trades)),
+                str(sum(len(t.adds) == 2 for t in trades)),
+                *(str(by_size[n]) for n in sizes),
+            ]
+        )
+    return [
+        "Add counts (positions by number of adds, and adds by contract count):",
+        "",
+        *_md(["scope", "positions", "1 add", "2 adds", *(f"adds of {n}" for n in sizes)], rows),
+    ]
+
+
 def _half_span(sessions: list[date]) -> str:
     return f"{min(sessions)} to {max(sessions)}" if sessions else "none"
 
@@ -1028,6 +1193,8 @@ def render(
         *_part_b_case("base case (NONE holds)", analysis.base, n_perm, discovery_last),
         *_part_b_case("variant (NONE exits)", analysis.variant, n_perm, discovery_last),
         *_part_b_case("hold through the flip (flip exit off)", analysis.hold, n_perm, discovery_last),
+        *_part_b_case("add-ons (up to 2 adds, shared stop)", analysis.adds, n_perm, discovery_last),
+        *_add_table(analysis.adds),
     ]
     return "\n".join(lines)
 
