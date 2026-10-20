@@ -5,9 +5,12 @@ STATUS: complete
 LAST UPDATED: 2026-10-20T14:41:41Z, CONTRACT, Premises, Decisions D1-D13, Steps 0-5, Risks, Working notes
 TOOLS: Bash answered (git rev-parse HEAD -> 2dc93f79acc431520d12779668364cd339bca024) 2026-10-20T14:25Z;
        PowerShell answered the psql reads; HEAD re-read as 2c558834 at 14:35Z
-DONE: plan written (uncommitted; the caller commits it path-scoped)
-NEXT: caller dates **FROZEN:**, commits this file, writes the brief and dispatches
-      sonnet-implementer-high for Steps 0 to 4 in a worktree
+DONE: plan written; frozen 2026-10-20 with the brief, dab42556
+NEXT: sonnet-implementer-high dispatched on tasks/bar-patterns-brief-2026-10-20.md, worktree
+      ../booksmart-terminal-wt-bar-patterns, branch bar-patterns cut from dab42556; scope Steps 0-4,
+      the script and its test file only. Report tasks/bar-patterns-impl-report-2026-10-20.md.
+      Check: git -C ../booksmart-terminal-wt-bar-patterns log --oneline main..bar-patterns.
+      Then merge, full gates, Step 5 run (smoke at 200 permutations, then full in background).
 DECIDED: D1-D13 below; three phases (Steps 1-2, Steps 3-4, Step 5), so the high tier holds;
          review need check: not needed (D12)
 OPEN: none
