@@ -222,3 +222,154 @@ def test_pair_outcome_is_excess_signed_by_push():
     assert hit[0].f == pytest.approx(-0.1), f"f should be -0.1, got {hit[0].f}"
     assert hit[0].y == pytest.approx(-1 / 3, abs=1e-9), f"y should be -1/3, got {hit[0].y}"
     assert hit[0].raw[4] == pytest.approx(-0.9), f"raw[4] should be -0.9, got {hit[0].raw[4]}"
+
+
+# -- the statistics, the families and the timing -----------------------------------
+
+DISC = [
+    date(2026, 6, 18), date(2026, 6, 19), date(2026, 6, 22), date(2026, 6, 23),
+    date(2026, 6, 24), date(2026, 6, 25), date(2026, 6, 26), date(2026, 6, 29),
+    date(2026, 6, 30), date(2026, 7, 1),
+]  # fmt: skip
+HOLD = [
+    date(2026, 7, 2), date(2026, 7, 3), date(2026, 7, 6), date(2026, 7, 7),
+    date(2026, 7, 8), date(2026, 7, 9), date(2026, 7, 10), date(2026, 7, 13),
+    date(2026, 7, 14), date(2026, 7, 15),
+]  # fmt: skip
+SLOPE_X = [0.0, 1.0, 2.0, 0.0, 1.0, 2.0]
+SLOPE_Y = [0.0, 1.0, 3.0, 1.0, 2.0, 2.0]
+
+
+def noon(day):
+    return int(datetime.combine(day, time(12, 0), tzinfo=NY).timestamp())
+
+
+def slope_rows(days, sign, c, trend=1.0):
+    rows = []
+    for g, day in enumerate(days):
+        u = (-0.5, -0.5, 0.5) if g % 2 == 0 else (0.5, 0.5, -0.5)
+        rows += [
+            FT.Row(float(x), sign * (trend * x + c * u[x]), day, noon(day)) for x in range(3)
+        ]
+    return rows
+
+
+def counted_rows(per_day):
+    rows = []
+    for day, n in per_day:
+        rows += [FT.Row(0.0, float(len(rows) % 5), day, noon(day)) for _ in range(n)]
+    return rows
+
+
+def member(rows, name, kind="slope", family="primary"):
+    return FT.Member(family, (family, "GC", "30m", name), kind, "GC", rows)
+
+
+def verdict_of(fam, m):
+    assert m.key in fam.verdicts, f"no verdict for {m.key}"
+    return fam.verdicts[m.key]
+
+
+def test_clustered_slope_hand_computed():
+    first = FT.clustered_slope(SLOPE_X, SLOPE_Y, list("aaabbb"))
+    assert first is not None, "two clusters with spread in x should give a slope"
+    assert first == (pytest.approx(1.0), pytest.approx(2.0)), f"slope 1.0, t 2.0, got {first}"
+    assert FT.clustered_slope(SLOPE_X, SLOPE_Y, list("aaaaaa")) is None, "one cluster has no t"
+    assert FT.clustered_slope([1.0] * 6, SLOPE_Y, list("aaabbb")) is None, "constant x has no slope"
+
+
+def test_slope_on_indicator_is_mean_difference():
+    got = FT.clustered_slope([1, 1, 0, 0, 1, 0], [3, 5, 1, 2, 4, 0], list("abcdef"))
+    assert got is not None, "an indicator with both values should give a slope"
+    assert got[0] == pytest.approx(3.0), f"mean of ones 4 minus mean of zeros 1, got {got[0]}"
+
+
+def test_slope_contributions_average_to_slope():
+    z = FT.slope_contributions(SLOPE_X, SLOPE_Y)
+    assert len(z) == 6, f"one contribution per row, got {len(z)}"
+    assert sum(z) / len(z) == pytest.approx(1.0), "contributions should average to the slope"
+
+
+def test_member_gates():
+    a = member(counted_rows([(d, 2) for d in DISC] + [(d, 1) for d in HOLD])[:-1], "A", "mean")
+    b = member(counted_rows([(d, 2) for d in DISC] + [(d, 1) for d in HOLD]), "B", "mean")
+    days = DISC + HOLD
+    c_rows = counted_rows([(d, 3) for d in days])
+    c_rows = [FT.Row(1.0 if i < 10 else 0.0, r.y, r.session, r.when) for i, r in enumerate(c_rows)]
+    d_rows = counted_rows([(d, 3) for d in days])
+    pattern = {0: (1.0, 0.0, 1.0), 1: (0.0, 1.0, 0.0)}
+    d_rows = [
+        FT.Row(pattern[(i // 3) % 2][i % 3], r.y, r.session, r.when) for i, r in enumerate(d_rows)
+    ]
+    c = member(c_rows, "C", "contrast", "flow")
+    d = member(d_rows, "D", "contrast", "flow")
+    fam = FT.judge_family([a, b, c, d])
+    tested = [verdict_of(fam, m).tested for m in (a, b, c, d)]
+    assert tested == [False, True, False, True], f"gates A, B, C, D should read F, T, F, T: {tested}"
+
+
+def test_stage_one_is_two_sided():
+    n = member(slope_rows(DISC + HOLD, -1, 0.5), "N")
+    z = member(slope_rows(DISC + HOLD, 1, 0.5, trend=0.0), "Z")
+    fam = FT.judge_family([n, z])
+    vn, vz = verdict_of(fam, n), verdict_of(fam, z)
+    assert vn.candidate and vn.direction == -1, f"a negative slope should be a candidate: {vn}"
+    assert not vz.candidate, f"a flat slope should not be a candidate: {vz}"
+
+
+def test_confirmation_needs_same_sign_in_holdout():
+    p = member(slope_rows(DISC, -1, 0.5) + slope_rows(HOLD, -1, 0.5), "P")
+    q = member(slope_rows(DISC, -1, 0.5) + slope_rows(HOLD, 1, 0.5), "Q")
+    fam = FT.judge_family([p, q])
+    vp, vq = verdict_of(fam, p), verdict_of(fam, q)
+    assert vp.passed and vp.consistent, f"same sign in both halves should pass: {vp}"
+    assert vq.candidate and not vq.passed, f"a flipped holdout must not confirm: {vq}"
+    assert not vq.consistent, f"a flipped holdout is not consistent: {vq}"
+
+
+def test_stage_two_line_scales_with_candidate_count():
+    rows = slope_rows(DISC, 1, 0.5) + slope_rows(HOLD, 1, 3.0)
+    held_out = FT.clustered_slope(
+        [r.x for r in rows[30:]], [r.y for r in rows[30:]], [r.session for r in rows[30:]]
+    )
+    assert held_out is not None and held_out[1] == pytest.approx(2.0), f"arrange: {held_out}"
+    m, m2, m3 = (member(rows, name) for name in ("M", "M2", "M3"))
+    one = FT.judge_family([m])
+    three = FT.judge_family([m, m2, m3])
+    assert verdict_of(one, m).passed, "t 2.0 clears the line 1.645 for one candidate"
+    assert not any(verdict_of(three, x).passed for x in (m, m2, m3)), "t 2.0 misses 2.128"
+
+
+def test_expected_candidates_is_two_sided():
+    full = [(d, 2) for d in DISC] + [(d, 1) for d in HOLD]
+    thin = [(d, 1) for d in DISC]
+    members = [member(counted_rows(full), name, "mean") for name in ("a", "b", "c")]
+    members += [member(counted_rows(thin), name, "mean") for name in ("d", "e")]
+    fam = FT.judge_family(members)
+    assert fam.tested == 3, f"three of five members clear the gate, got {fam.tested}"
+    assert fam.expected_candidates == pytest.approx(3 * 2 * BP.CHANCE, rel=1e-3)
+
+
+def test_bucket_line_is_two_sided():
+    wednesdays = [date(2026, 7, 1) - timedelta(days=7 * i) for i in range(10)]
+    wednesdays += [date(2026, 7, 1) + timedelta(days=7 * i) for i in range(1, 11)]
+    rows = []
+    for day in wednesdays:
+        rows += [FT.Row(0.0, 1.0 if k % 2 == 0 else -0.5, day, noon(day)) for k in range(2)]
+    m = member(rows, "W", "mean", "readings")
+    fam = FT.judge_family([m])
+    buckets = FT.timing_buckets([m], fam.verdicts)
+    assert buckets.k == 2, f"one window and one weekday bucket expected, got {buckets.k}"
+    assert buckets.line == pytest.approx(BP.stage_two_line(4)), f"line was {buckets.line}"
+
+
+def test_timing_values_by_kind():
+    rows = [
+        FT.Row(x, y, DISC[i // 3], noon(DISC[i // 3]))
+        for i, (x, y) in enumerate(zip(SLOPE_X, SLOPE_Y, strict=True))
+    ]
+    slope = FT.timing_values(member(rows, "S"))
+    assert len(slope) == 6, f"one value per row, got {len(slope)}"
+    assert sum(slope) / 6 == pytest.approx(1.0), "slope values should average to the slope"
+    mean_rows = [FT.Row(0.0, y, DISC[0], noon(DISC[0])) for y in (0.5, -1.0, 2.0)]
+    assert FT.timing_values(member(mean_rows, "R", "mean", "readings")) == [0.5, -1.0, 2.0]
