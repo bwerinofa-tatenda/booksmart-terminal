@@ -335,3 +335,95 @@ def test_measure_baseline_is_per_half():
     baseline = PT.measure("GC", rising + falling, "30m").baseline
     assert baseline.get("discovery") == pytest.approx(0.2), f"discovery baseline {baseline}"
     assert baseline.get("holdout") == pytest.approx(-0.2), f"holdout baseline {baseline}"
+
+
+# -- verdicts and families ----------------------------------------------------
+
+GC_DISCOVERY = weekdays(date(2026, 6, 18), 10)
+GC_HOLDOUT = weekdays(date(2026, 7, 2), 10)
+ALTERNATING = [1.0, 0.8] * 5
+HOLDOUT_MIXED = [1.0, -0.2] * 5
+
+
+def event(day, value, pattern="OB", hh=12):
+    when = int(datetime.combine(day, time(hh, 0), tzinfo=NY).timestamp())
+    half = BB.half_of(day, PT.DISCOVERY_LAST["GC"])
+    return PT.Event("GC", "30m", pattern, "LONG", when, day, half, {2: value}, 0.0, 0.0, value)
+
+
+def cell_of(discovery, holdout, pattern="OB", per_session=2):
+    """Each session gets its own value from the list, repeated per_session times."""
+    events = [
+        event(d, v, pattern)
+        for days, values in ((GC_DISCOVERY, discovery), (GC_HOLDOUT, holdout))
+        for d, v in zip(days, values, strict=True)
+        for _ in range(per_session)
+    ]
+    return PT.Cell("GC", "30m", pattern, "LONG", events)
+
+
+def spread_cell(n, pattern="OB"):
+    """n events spread round-robin over ten discovery and ten holdout sessions."""
+    days = GC_DISCOVERY + GC_HOLDOUT
+    events = [event(days[k % 20], 0.5 + 0.1 * (k % 3), pattern) for k in range(n)]
+    return PT.Cell("GC", "30m", pattern, "LONG", events)
+
+
+def test_cell_under_min_rows_is_untested():
+    thin, enough = spread_cell(29, "OB"), spread_cell(30, "ENG")
+    verdicts = PT.judge([thin, enough]).verdicts
+    assert verdicts[thin.key].tested is False, "a cell of 29 events was tested"
+    assert verdicts[enough.key].tested is True, "a cell of 30 events over 20 sessions not tested"
+
+
+def test_candidate_needs_positive_discovery_t():
+    up = cell_of(ALTERNATING, HOLDOUT_MIXED, "OB")
+    down = cell_of([-v for v in ALTERNATING], HOLDOUT_MIXED, "ENG")
+    verdicts = PT.judge([up, down]).verdicts
+    assert verdicts[up.key].candidate is True, "positive discovery cell with t 27 not a candidate"
+    assert verdicts[down.key].candidate is False, "negative discovery cell was a candidate"
+
+
+def test_stage_two_line_values():
+    assert PT.stage_two_line(1) == pytest.approx(1.645, abs=1e-3)
+    assert PT.stage_two_line(10) == pytest.approx(2.576, abs=1e-3)
+    assert PT.stage_two_line(0) is None
+
+
+def test_stage_two_line_scales_with_candidate_count():
+    base = cell_of(ALTERNATING, HOLDOUT_MIXED, "OB")
+    holdout = [e for e in base.events if e.half == "holdout"]
+    t = BB.clustered_t([e.excess for e in holdout], [e.session for e in holdout])
+    assert t == pytest.approx(2.0), f"arrange: holdout clustered t is {t}, not 2.0"
+    copies = [cell_of(ALTERNATING, HOLDOUT_MIXED, code) for code in ("ENG", "KR")]
+    alone = PT.judge([base])
+    crowd = PT.judge([base, *copies])
+    assert alone.verdicts[base.key].passed is True, "a lone candidate at holdout t 2.0 did not pass"
+    assert crowd.candidates == 3, f"expected three stage-one candidates, got {crowd.candidates}"
+    passed = [crowd.verdicts[c.key].passed for c in (base, *copies)]
+    assert passed == [False, False, False], f"three candidates at t 2.0 should miss z* 2.128: {passed}"
+
+
+def test_expected_candidates_counts_tested_cells_only():
+    cells = [spread_cell(40, c) for c in ("OB", "ENG", "KR")]
+    cells += [spread_cell(10, c) for c in ("IB", "SC")]
+    family = PT.judge(cells)
+    assert family.tested == 3, f"expected 3 tested cells, got {family.tested}"
+    assert family.expected_candidates == pytest.approx(3 * 0.02275, rel=1e-3)
+
+
+def test_bucket_family_counts_populated_buckets():
+    wednesdays = [date(2026, 7, 1) - timedelta(days=7 * k) for k in range(10)]
+    wednesdays += [date(2026, 7, 8) + timedelta(days=7 * k) for k in range(10)]
+    events = [event(d, 1.0 if k % 2 else 0.5) for k, d in enumerate(wednesdays) for _ in range(2)]
+    cell = PT.Cell("GC", "30m", "OB", "LONG", events)
+    family = PT.judge([cell])
+    assert family.verdicts[cell.key].tested, "arrange: the Wednesday cell should be tested"
+    buckets = PT.bucket_family([cell], family.verdicts)
+    assert buckets.k == 2, f"one window and one weekday should make k 2, got {buckets.k}"
+
+
+def test_runs_z_sign():
+    assert PT.runs_z([1, 1, 1, 1, -1, -1, -1, -1]) < 0
+    assert PT.runs_z([1, -1] * 4) > 0
+    assert PT.runs_z([1, 1, 1]) is None
