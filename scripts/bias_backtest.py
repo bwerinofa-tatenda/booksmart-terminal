@@ -3,6 +3,7 @@
 Reads ``booksmart_data.outlook_runs``, ``public.minute_bars`` and the high-impact
 USD rows of ``booksmart_data.news_items`` for GC, ES and NQ, and prints a
 markdown report (or writes it with ``--out``). Writes nothing to the database.
+``--runs`` reads the runs from a replay JSONL instead of ``outlook_runs``.
 Part A is the bias alone, Part B the strategy under the rules in
 ``tasks/bias-backtest-2026-10-19.md``. Every parameter is fixed there.
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import math
 import subprocess
 import sys
@@ -48,7 +50,8 @@ PSQL = [
 ]
 
 # minute_bars holds one contract per product from this moment (plan premises).
-BARS_FROM = "2026-10-06 22:00:00+00"
+BARS_FROM = "2026-09-20 22:00:00+00"
+BARS_FROM_EPOCH = datetime.fromisoformat(BARS_FROM).timestamp()
 
 RUNS_SQL = """
 COPY (
@@ -97,6 +100,8 @@ NEWS_GUARD = 300
 MAX_LOSSES = 3
 R_FLOOR = -3.0
 DISCOVERY_LAST = date(2026, 10, 13)
+REPLAY_DISCOVERY_LAST = date(2026, 10, 2)
+STORED_SOURCE = "the stored runs (`booksmart_data.outlook_runs`)"
 EDGE_T = 2.0
 SLOT_MIN_ROWS = 5
 PERMUTATIONS = 10000
@@ -295,8 +300,8 @@ def session_date(epoch: float) -> date:
     return _ny(epoch + 6 * 3600).date()
 
 
-def half_of(session: date) -> str:
-    return "discovery" if session <= DISCOVERY_LAST else "holdout"
+def half_of(session: date, discovery_last: date = DISCOVERY_LAST) -> str:
+    return "discovery" if session <= discovery_last else "holdout"
 
 
 def general_bucket(epoch: float) -> str:
@@ -641,13 +646,15 @@ def clustered_t(values: list[float], clusters: list) -> float | None:
     return mean / math.sqrt(var) if var > 1e-18 else None
 
 
-def edge_verdict(values: list[float], sessions: list[date]) -> Verdict:
+def edge_verdict(
+    values: list[float], sessions: list[date], discovery_last: date = DISCOVERY_LAST
+) -> Verdict:
     """The fixed edge bar: mean > 0, clustered t >= 2.0, and positive in both halves."""
     mean = _mean(values)
     t = clustered_t(values, sessions)
     halves = {"discovery": [], "holdout": []}
     for v, s in zip(values, sessions, strict=True):
-        halves[half_of(s)].append(v)
+        halves[half_of(s, discovery_last)].append(v)
     disc, hold = _mean(halves["discovery"]), _mean(halves["holdout"])
     edge = bool(
         mean is not None
@@ -860,7 +867,7 @@ def _verdict_line(label: str, v: Verdict) -> str:
     )
 
 
-def _part_a(analysis: Analysis, n_perm: int) -> list[str]:
+def _part_a(analysis: Analysis, n_perm: int, discovery_last: date) -> list[str]:
     lines = ["## Part A: the bias alone, 60-minute forward return", ""]
     every = [o for outs in analysis.outcomes.values() for o in outs]
     rows = []
@@ -882,18 +889,22 @@ def _part_a(analysis: Analysis, n_perm: int) -> list[str]:
     half_rows = []
     for half in ("discovery", "holdout"):
         for product, outs in analysis.outcomes.items():
-            sel = [o for o in _directional(outs) if half_of(o.session) == half]
+            sel = [o for o in _directional(outs) if half_of(o.session, discovery_last) == half]
             half_rows.append(
                 [product, half, str(len(sel)), _f(_mean([o.points for o in sel]), 2), _f(_mean([o.atr_units for o in sel if o.atr_units is not None]))]
             )
-        sel = [o for o in _directional(every) if half_of(o.session) == half and o.atr_units is not None]
+        sel = [
+            o for o in _directional(every)
+            if half_of(o.session, discovery_last) == half and o.atr_units is not None
+        ]
         half_rows.append(["POOLED", half, str(len(sel)), "-", _f(_mean([o.atr_units for o in sel]))])
     lines += ["By half (the holdout coincides with the D646 cadence, bias fired about 29 minutes late, "
               "so a difference between halves can't be pinned on chance or on the cadence alone):", ""]
     lines += _md(["scope", "half", "n", "mean pts", "mean ATR"], half_rows)
 
     pooled = [o for o in _directional(every) if o.atr_units is not None]
-    lines += [_verdict_line("Part A", edge_verdict([o.atr_units for o in pooled], [o.session for o in pooled])), ""]
+    verdict = edge_verdict([o.atr_units for o in pooled], [o.session for o in pooled], discovery_last)
+    lines += [_verdict_line("Part A", verdict), ""]
     lines += _timing("Part A, signed ATR by run time", [Obs(o.when, o.atr_units) for o in pooled], n_perm)
     return lines
 
@@ -917,7 +928,9 @@ def _stats_row(scope: str, trades: list[Trade]) -> list[str]:
     ]
 
 
-def _part_b_case(label: str, sims: dict[str, Simulation], n_perm: int) -> list[str]:
+def _part_b_case(
+    label: str, sims: dict[str, Simulation], n_perm: int, discovery_last: date
+) -> list[str]:
     lines = [f"### {label}", ""]
     every = [t for sim in sims.values() for t in sim.trades]
     rows = [_stats_row(p, sim.trades) for p, sim in sims.items()] + [_stats_row("POOLED", every)]
@@ -940,30 +953,45 @@ def _part_b_case(label: str, sims: dict[str, Simulation], n_perm: int) -> list[s
     half_rows = []
     for half in ("discovery", "holdout"):
         for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", every)]:
-            row = _stats_row(scope, [t for t in trades if half_of(t.session) == half])
+            row = _stats_row(scope, [t for t in trades if half_of(t.session, discovery_last) == half])
             half_rows.append([row[0], half, row[1], row[2], row[3], row[4]])
     lines += ["By half:", ""]
     lines += _md(["scope", "half", "trades", "win rate", "mean R", "total R"], half_rows)
-    lines += [_verdict_line(f"Part B, {label}", edge_verdict([t.r for t in every], [t.session for t in every])), ""]
+    verdict = edge_verdict([t.r for t in every], [t.session for t in every], discovery_last)
+    lines += [_verdict_line(f"Part B, {label}", verdict), ""]
     lines += _timing(f"Part B, {label}, net R by fill time", [Obs(t.fill_time, t.r) for t in every], n_perm)
     return lines
 
 
-def render(analysis: Analysis, *, n_perm: int = PERMUTATIONS) -> str:
+def _half_span(sessions: list[date]) -> str:
+    return f"{min(sessions)} to {max(sessions)}" if sessions else "none"
+
+
+def render(
+    analysis: Analysis,
+    *,
+    n_perm: int = PERMUTATIONS,
+    discovery_last: date = DISCOVERY_LAST,
+    source: str = STORED_SOURCE,
+) -> str:
     """The markdown report: Part A, then Part B for the base case and the variant."""
+    sessions = {o.session for outs in analysis.outcomes.values() for o in outs}
+    discovery = [s for s in sessions if half_of(s, discovery_last) == "discovery"]
+    holdout = [s for s in sessions if half_of(s, discovery_last) == "holdout"]
     lines = [
         "# 30m bias: forward-return check and two-close backtest",
         "",
-        "Plan: `tasks/bias-backtest-2026-10-19.md`. Discovery sessions 2026-10-07 to 10-13, "
-        "holdout 10-14 to 10-19. Edge bar, fixed in advance: pooled mean above zero, "
+        f"Plan: `tasks/bias-backtest-2026-10-19.md`. Input: {source}. "
+        f"Discovery sessions {_half_span(discovery)}, holdout {_half_span(holdout)}. "
+        "Edge bar, fixed in advance: pooled mean above zero, "
         "session-clustered t of at least 2.0, and a positive mean in both halves. "
         "Profit factor and drawdown are in R; exit reasons count contracts.",
         "",
-        *_part_a(analysis, n_perm),
+        *_part_a(analysis, n_perm, discovery_last),
         "## Part B: the two-close strategy",
         "",
-        *_part_b_case("base case (NONE holds)", analysis.base, n_perm),
-        *_part_b_case("variant (NONE exits)", analysis.variant, n_perm),
+        *_part_b_case("base case (NONE holds)", analysis.base, n_perm, discovery_last),
+        *_part_b_case("variant (NONE exits)", analysis.variant, n_perm, discovery_last),
     ]
     return "\n".join(lines)
 
@@ -986,19 +1014,50 @@ def query(sql: str) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(result.stdout)))
 
 
-def load() -> Data:
+def read_runs(path: str) -> tuple[dict[str, list[Run]], int]:
+    """Read the replay JSONL; returns the runs per product and how many predate BARS_FROM."""
     runs: dict[str, list[Run]] = defaultdict(list)
-    for row in query(RUNS_SQL):
-        product = row["instrument"][:2].upper()
-        if product in SPECS:
+    dropped = 0
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            product = row["instrument"][:2].upper()
+            generated_at = datetime.fromisoformat(row["generated_at"]).timestamp()
+            if product not in SPECS:
+                continue
+            if generated_at < BARS_FROM_EPOCH:
+                dropped += 1
+                continue
             runs[product].append(
                 Run(
-                    generated_at=float(row["generated_at"]),
-                    as_of=float(row["as_of"]),
+                    generated_at=generated_at,
+                    as_of=datetime.fromisoformat(row["as_of"]).timestamp(),
                     status=row["status"],
-                    permission=row["permission"] or None,
+                    permission=row.get("permission") or None,
                 )
             )
+    for product_runs in runs.values():
+        product_runs.sort(key=lambda r: r.generated_at)
+    return dict(runs), dropped
+
+
+def load(runs: dict[str, list[Run]] | None = None) -> Data:
+    """Read bars and events from Postgres; the runs too unless ``runs`` is given."""
+    if runs is None:
+        runs = defaultdict(list)
+        for row in query(RUNS_SQL):
+            product = row["instrument"][:2].upper()
+            if product in SPECS:
+                runs[product].append(
+                    Run(
+                        generated_at=float(row["generated_at"]),
+                        as_of=float(row["as_of"]),
+                        status=row["status"],
+                        permission=row["permission"] or None,
+                    )
+                )
     bars: dict[str, list[Bar]] = defaultdict(list)
     contracts: dict[str, set[str]] = defaultdict(set)
     for row in query(BARS_SQL):
@@ -1026,8 +1085,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", help="write the report here instead of printing it")
     parser.add_argument("--permutations", type=int, default=PERMUTATIONS)
+    parser.add_argument("--runs", help="read the runs from this replay JSONL, not outlook_runs")
     args = parser.parse_args()
-    text = render(analyse(load()), n_perm=args.permutations)
+    runs, source, discovery_last = None, STORED_SOURCE, DISCOVERY_LAST
+    if args.runs:
+        runs, dropped = read_runs(args.runs)
+        kept = sum(len(v) for v in runs.values())
+        source = (
+            f"the replay file `{args.runs}` ({kept + dropped} runs read, {dropped} dropped "
+            f"as generated before {BARS_FROM})"
+        )
+        discovery_last = REPLAY_DISCOVERY_LAST
+    text = render(
+        analyse(load(runs)), n_perm=args.permutations, discovery_last=discovery_last, source=source
+    )
     if args.out:
         with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text + "\n")
