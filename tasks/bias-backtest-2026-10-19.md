@@ -126,6 +126,7 @@ quota, off-peak.
 22:00Z, and replay halves 09-21 to 10-02 and 10-05 on; brief
 `tasks/bias-backtest-replay-input-brief-2026-10-20.md`.
 **AMENDED:** D650 Part B gains three cases beside the base case, each read alone on the same edge bar and halves: hold through the flip (the flip exit off), add-ons (up to 2 adds on a different same-side run, every stop moved to the newest entry's stop, each add about 1R of the first entry), and a $400 account day limit across GC, ES and NQ that flattens and stops for the session and replaces 3 losses / -3R; the add stop move is the operator's rule and not a trailing stop, and the $400 flatten is a loss limit and not a time stop; rules and tests in `tasks/bias-backtest-studies-plan-2026-10-20.md`.
+**AMENDED:** D651 Part B gains two more cases, each read alone on the same edge bar: the $400 account day limit with 3 losses / -3R still on, and add-ons whose stops never loosen (each older entry keeps the tighter of its own stop or breakeven and the new shared stop); rules and tests in `tasks/bias-backtest-cases2-plan-2026-10-20.md`.
 
 Deliverables:
 1. `scripts/bias_backtest.py`: reads the 30m bias runs, the 1m bars and the high-impact USD
