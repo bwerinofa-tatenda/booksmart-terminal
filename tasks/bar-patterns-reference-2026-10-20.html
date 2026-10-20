@@ -1,0 +1,261 @@
+<title>Intraday Bar Patterns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a reference sheet. Intro, pattern cards with drawn bars and a testable definition, then the timeframe and session tables. */
+:root {
+  --bg: #f3f5f7;
+  --panel: #ffffff;
+  --ink: #18202a;
+  --muted: #5b6673;
+  --line: #d9dfe5;
+  --up: #11806a;
+  --down: #c2364b;
+  --accent: #2f5fa8;
+  --chip: #e7edf5;
+  --font-display: "Familjen Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa6b2; --line: #2b3540;
+    --up: #3cc4a3; --down: #f0697d; --accent: #7ea6e6; --chip: #22303e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa6b2; --line: #2b3540;
+  --up: #3cc4a3; --down: #f0697d; --accent: #7ea6e6; --chip: #22303e;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 72rem; margin-inline: auto; padding: 32px 16px 48px; display: grid; gap: 32px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.stack { display: grid; gap: 12px; }
+.lede { color: var(--muted); }
+.notes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 0.9rem; color: var(--muted); min-width: 0; }
+.note strong { color: var(--ink); }
+.sec-head { display: grid; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.sec-head p { color: var(--muted); font-size: 0.9rem; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-width: 0; }
+.card.focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.card-top { display: flex; gap: 12px; align-items: center; }
+.card-top svg { flex: none; width: 120px; height: 96px; }
+.card-name { display: grid; gap: 2px; min-width: 0; }
+.alias { font-size: 0.82rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-data); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; background: var(--chip); color: var(--ink); }
+.chip.ours { background: var(--accent); color: var(--bg); }
+dl { margin: 0; display: grid; gap: 6px; font-size: 0.88rem; }
+dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+dd { margin: 0; }
+dd.rule { font-family: var(--font-data); font-size: 0.78rem; background: var(--chip); border-radius: 4px; padding: 6px 8px; overflow-wrap: anywhere; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); align-items: center; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.mono { font-family: var(--font-data); font-size: 0.8rem; white-space: nowrap; }
+footer { color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+
+<div class="wrap">
+  <header class="stack">
+    <h1>Intraday Bar Patterns</h1>
+    <p class="lede">Short bar patterns that can actually form on GC, ES and NQ futures at 15m, 30m, 1h and 4h. Each card draws the bullish form (the bearish form is the mirror) and gives a definition precise enough to count on our bars.</p>
+    <div class="notes">
+      <p class="note"><strong>Nothing here is measured yet.</strong> These are the patterns intraday futures traders use (Al Brooks, Toby Crabel, Larry Williams). Their claims have not been tested on our bars; the order below is how central each is to intraday practice, not evidence that it works.</p>
+      <p class="note"><strong>Gap patterns are left out.</strong> Futures trade almost 23 hours, so each bar opens within a tick or two of the last close. A real gap appears only at the 17:00 Chicago reopen. The gap patterns and what they turn into without the gap are listed at the end.</p>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background: var(--up)"></span>Up bar</span>
+      <span><span class="sw" style="background: var(--down)"></span>Down bar</span>
+      <span>Dashed arrow: the move before the pattern</span>
+      <span class="chip ours">Your pattern</span>
+    </div>
+  </header>
+
+  <section class="stack">
+    <div class="sec-head">
+      <h2>Two-bar patterns</h2>
+      <p>The core set. CLV is where a bar closes in its own range: 0 at the low, 1 at the high. ATR is the bar size the measurement scales by.</p>
+    </div>
+    <div class="grid" id="two-bar"></div>
+  </section>
+
+  <section class="stack">
+    <div class="sec-head">
+      <h2>One- and three-bar patterns used with them</h2>
+      <p>Not two-bar patterns, but intraday traders read them the same way and they cost nothing extra to count.</p>
+    </div>
+    <div class="grid" id="other"></div>
+  </section>
+
+  <section class="stack">
+    <div class="sec-head">
+      <h2>Left out: they need a gap</h2>
+      <p>What each one becomes on continuous bars, where the second bar opens at the first bar's close.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Pattern</th><th>Needs</th><th>Without the gap it is</th></tr></thead>
+        <tbody>
+          <tr><td>Kicker</td><td>A gap the other way, then a full-bodied bar</td><td>A strong engulfing or outside bar</td></tr>
+          <tr><td>Piercing line / dark cloud cover</td><td>An open beyond the first bar's extreme</td><td>A bar that takes back more than half of the prior bar's body</td></tr>
+          <tr><td>Doji star, morning and evening star</td><td>A doji gapped away from the long bar</td><td>The three-bar reversal above</td></tr>
+          <tr><td>On-neck, in-neck, thrusting</td><td>An open below the first bar's low</td><td>A weak bounce after a down bar; no pattern</td></tr>
+          <tr><td>Meeting lines, separating lines</td><td>A gapped open</td><td>No pattern; the shape needs the gap</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="stack">
+    <div class="sec-head">
+      <h2>The four timeframes</h2>
+      <p>The CME futures day runs 17:00 to 16:00 Chicago time, with a one-hour halt. Bar counts are for that 23-hour day.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Bars</th><th>Per day</th><th>What changes</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">15m</td><td class="mono">92</td><td>Most patterns and most noise. Asia-hours bars on GC are tiny, so a pattern needs a size floor in ATR or it counts ripples.</td></tr>
+          <tr><td class="mono">30m</td><td class="mono">46</td><td>The bias frame today. The 08:30 Chicago bar holds the ES and NQ cash open and most US data reactions.</td></tr>
+          <tr><td class="mono">1h</td><td class="mono">23</td><td>Fewer, cleaner patterns. One bar can hold a data release and the move after it, so the second bar of a pattern is often the reaction.</td></tr>
+          <tr><td class="mono">4h</td><td class="mono">6</td><td>Bar edges depend on the anchor. Anchored at the 17:00 reopen, the bars are 17 to 21, 21 to 01, 01 to 05, 05 to 09, 09 to 13 and a short 13 to 16, so the last bar is 3 hours and the first one holds the only real gap. Few patterns a day: the sample is thin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="stack">
+    <div class="sec-head">
+      <h2>Where in the day it forms</h2>
+      <p>The same shape in thin Asia trade and at the cash open are different events, so the measurement splits every pattern by time of day (Chicago time).</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Window</th><th>GC</th><th>ES and NQ</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">17:00 to 02:00</td><td>Asia; thin, small bars</td><td>Overnight; thin</td></tr>
+          <tr><td class="mono">02:00 to 07:00</td><td>London open; volume steps up</td><td>Europe; moderate</td></tr>
+          <tr><td class="mono">07:00 to 08:30</td><td>US data at 07:30, COMEX activity builds</td><td>US data at 07:30</td></tr>
+          <tr><td class="mono">08:30 to 15:00</td><td>US session</td><td>Cash session; the 08:30 open is the busiest bar</td></tr>
+          <tr><td class="mono">15:00 to 16:00</td><td>Late, thinning</td><td>After the cash close</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>The next step, when you say so, is a plan to count each pattern on GC, ES and NQ history and read the move after it in ATR, with discovery and holdout halves and the timing split, before any of them goes near the bias prompt.</footer>
+</div>
+
+<script>
+// Bars are [open, high, low, close] on a 0 to 100 price scale.
+const TWO = [
+  { name: 'Outside bar', alias: 'Outside reversal; range engulfing', kind: 'Reversal or continuation',
+    c: [[55, 65, 45, 50], [50, 78, 36, 75]], trend: 'down',
+    claim: 'The second bar takes out both sides of the first; where it closes says who won.',
+    rule: 'H2 > H1 and L2 < L1. Bullish if CLV2 >= 0.67, bearish if CLV2 <= 0.33.' },
+  { name: 'Engulfing (bodies)', alias: 'Bullish or bearish engulfing, no gap needed', kind: 'Reversal',
+    c: [[62, 64, 48, 50], [50, 74, 47, 70]], trend: 'down',
+    claim: 'On continuous bars the second bar opens at the first close, so engulfing means it closes past the first bar\'s open.',
+    rule: 'Bar 1 down, bar 2 up, C2 > O1. Same against the trend is the "last engulfing" variant.' },
+  { name: 'Inside bar after a wide bar', alias: 'Mother bar and inside bar; harami; homing pigeon', kind: 'Continuation or breakout', ours: true,
+    c: [[30, 82, 28, 80], [72, 79, 64, 76]], trend: 'up',
+    claim: 'A big bar, then a small bar inside it. Your version: the small bar closes in the top or bottom of the big bar\'s range, read as continuation that way.',
+    rule: 'Range1 >= k x ATR, H2 <= H1, L2 >= L1. Position of C2 in bar 1\'s range: top third or bottom third.' },
+  { name: 'Two-bar reversal', alias: 'Tweezer bottom or top; matching low or high', kind: 'Reversal',
+    c: [[70, 72, 30, 34], [34, 70, 30, 66]], trend: 'down',
+    claim: 'The same extreme twice, and the second bar closes strongly away from it.',
+    rule: '|L2 - L1| <= 0.1 x ATR, bar 1 down, bar 2 up with CLV2 >= 0.67.' },
+  { name: 'Key reversal bar', alias: 'Failed breakout of the prior bar; hook', kind: 'Reversal',
+    c: [[60, 66, 44, 46], [46, 70, 40, 68]], trend: 'down', note: 'Drawn bullish: a new low, then a close above bar 1\'s close.',
+    claim: 'The second bar breaks the first bar\'s extreme, fails, and closes back past the first close.',
+    rule: 'L2 < L1 and C2 > C1 with CLV2 >= 0.67 (bullish).' },
+  { name: 'Follow-through bar', alias: 'Momentum continuation', kind: 'Continuation',
+    c: [[30, 66, 28, 64], [64, 82, 62, 80]], trend: 'up',
+    claim: 'A wide bar, then a bar that closes beyond its extreme: the move has buyers behind it.',
+    rule: 'Range1 >= k x ATR, bar 1 up, C2 > H1. Its absence after a wide bar is the inside bar above.' },
+];
+const OTHER = [
+  { name: 'Pin bar', alias: 'Rejection wick', kind: 'Reversal', bars: 'One bar',
+    c: [[60, 68, 46, 50], [52, 56, 26, 54]], trend: 'down',
+    claim: 'A long wick through the prior bar\'s low and a close back inside its range.',
+    rule: 'Lower wick >= 2/3 of range2, L2 < L1, C2 inside bar 1\'s range.' },
+  { name: 'Three-bar reversal', alias: 'Morning or evening star without the gap', kind: 'Reversal', bars: 'Three bars',
+    c: [[78, 80, 40, 42], [42, 46, 36, 40], [40, 72, 39, 70]], trend: 'down',
+    claim: 'A wide bar, a small bar, then a wide bar the other way.',
+    rule: 'Range1 >= k x ATR, range2 small, C3 above the midpoint of bar 1\'s body.' },
+  { name: 'NR7', alias: 'Narrowest range of 7 bars (Crabel); NR4 is the 4-bar version', kind: 'Breakout', bars: 'Seven bars',
+    c: [[40, 62, 34, 58], [58, 70, 50, 52], [52, 60, 42, 56], [56, 64, 48, 50], [50, 58, 44, 54], [54, 60, 47, 49], [50, 54, 48, 52]], trend: null,
+    claim: 'Range contraction comes before expansion; the next bar\'s breakout sets the direction.',
+    rule: 'Range7 < each of the 6 before it. Read the move after a break of its high or low.' },
+];
+
+const NS = 'http://www.w3.org/2000/svg';
+const node = (tag, attrs, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+function draw(p) {
+  const W = 120, H = 96, pad = 6, n = p.c.length;
+  const svg = node('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${p.name}, drawn` });
+  const y = (v) => pad + (100 - v) * (H - 2 * pad) / 100;
+  const x0 = p.trend ? 46 : 14, x1 = W - 14;
+  if (p.trend) {
+    const [a, b] = p.trend === 'down' ? [y(92), y(56)] : [y(28), y(64)];
+    node('line', { x1: 6, y1: a, x2: 32, y2: b, stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: 0.7 }, svg);
+    const dy = p.trend === 'down' ? -1 : 1;
+    node('path', { d: `M32 ${b} l-6 ${2 * dy} l2 ${5 * dy} z`, fill: 'var(--muted)', opacity: 0.7 }, svg);
+  }
+  const step = n > 1 ? Math.min(30, (x1 - x0) / (n - 1)) : 0;
+  const bw = Math.min(18, step * 0.6 || 18);
+  const start = n > 1 ? x0 + ((x1 - x0) - step * (n - 1)) / 2 : (x0 + x1) / 2;
+  p.c.forEach(([o, h, l, c], i) => {
+    const x = start + i * step, colour = c >= o ? 'var(--up)' : 'var(--down)';
+    node('line', { x1: x, x2: x, y1: y(h), y2: y(l), stroke: colour, 'stroke-width': 2 }, svg);
+    node('rect', { x: x - bw / 2, y: y(Math.max(o, c)), width: bw, height: Math.max(2, Math.abs(y(o) - y(c))), rx: 1.5, fill: colour }, svg);
+  });
+  return svg;
+}
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+function fill(id, list) {
+  const grid = document.getElementById(id);
+  for (const p of list) {
+    const card = el('article', 'card' + (p.ours ? ' focus' : ''));
+    const top = el('div', 'card-top');
+    const nm = el('div', 'card-name');
+    nm.append(el('h3', null, p.name), el('span', 'alias', p.alias));
+    top.append(draw(p), nm);
+    const chips = el('div', 'chips');
+    chips.append(el('span', 'chip', p.kind));
+    if (p.bars) chips.append(el('span', 'chip', p.bars));
+    if (p.ours) chips.append(el('span', 'chip ours', 'Your pattern'));
+    const dl = el('dl');
+    dl.append(el('dt', null, 'What traders claim'), el('dd', null, p.claim + (p.note ? ' ' + p.note : '')));
+    dl.append(el('dt', null, 'Definition to count'), el('dd', 'rule', p.rule));
+    card.append(top, chips, dl);
+    grid.append(card);
+  }
+}
+fill('two-bar', TWO);
+fill('other', OTHER);
+</script>

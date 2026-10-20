@@ -12213,3 +12213,15 @@ artefact"*.
 - The two $400 cases leave the dashboard.
 
 **Destination:** `tasks/bias-backtest-quickrun-2026-10-20.md` (results) and the dashboard.
+
+## 2026-10-20, the bar-pattern measurement gets its go
+
+The operator: *"we're back, run those tests on the candles we left open from the las time"*.
+
+This is the go for the measurement recorded above (2026-10-20, two-candle patterns): the intraday
+bar patterns of the reference page on 15m, 30m, 1h and 4h bars for GC, ES and NQ, measured on the
+tape without the model, with the returns after each pattern (DE-83 folds in). It is a read-only
+research script, so it runs once its plan is written. A prompt change is NOT part of this go; it
+comes back to the operator only if a pattern passes its holdout.
+
+**Destination:** the plan `tasks/bar-patterns-plan-2026-10-20.md`, then its results file.
