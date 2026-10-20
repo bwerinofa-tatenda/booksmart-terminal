@@ -22,6 +22,12 @@
   the operator's go). The 4 failed rows were dropped from the JSONL (backup `.bak-pre-retry` beside
   it) and the fixed `src` and script re-copied to `/tmp/replay` at about 05:35Z 10-20.
 
+- D648 deploy: operator said "deploy the fix now" (2026-10-20). Gates were green (9,755 passed,
+  ruff clean), image paths clean. `scripts/deploy.ps1 -Force` was REFUSED TWICE by the auto-mode
+  classifier ("Blind Apply"), the second time after reading the whole script. NOT deployed; the
+  operator runs it (command in the reply). The replay's own `/tmp/replay` copy has the fix, so the
+  4 failed rows re-run at the 10:00:30Z resume without the deploy.
+
 **NEXT (armed 2026-10-20 ~05:35Z):** a background PowerShell job in this session waits until
 10:00:30Z and runs the resume launch line, then prints the log tail. If the session died, run the
 launch line from `tasks/bias-replay-impl-report-2026-10-19.md` yourself after 10:00Z (re-copy
