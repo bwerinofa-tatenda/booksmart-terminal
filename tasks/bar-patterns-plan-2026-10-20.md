@@ -10,9 +10,9 @@ DONE: plan written; frozen 2026-10-20 with the brief, dab42556
       3cae2745 red, afcf9bad green, 0b1fe836 report; 3 of 3 mutations killed.
       Smoke run at 200 permutations: 25 s, clean. Real-data check: excess == raw - signed baseline
       on all 20,646 events (the implementer's OPEN 1 mutant has no test; the behaviour is right).
-NEXT: full run in background (job bdiqfc1d4), writing tasks/bar-patterns-results-2026-10-20.md.
-      Check: ls that file and its line count. Full suite + ruff + Vale in background (bytmvqz8e).
-      Then: reading on top of the results, DE-83 status, ledger entry, worktree removal.
+      Full run at 10,000 permutations, 14:57-15:03Z: no pattern passes (results file, "Reading").
+      Gates: 9825 passed, ruff clean. DE-83 marked DONE; ledger 8.78.
+NEXT: none. Worktree booksmart-terminal-wt-bar-patterns and branch bar-patterns removed.
 DECIDED: D1-D13 below; three phases (Steps 1-2, Steps 3-4, Step 5), so the high tier holds;
          review need check: not needed (D12)
 OPEN: none

@@ -8570,3 +8570,38 @@ overlap, since each reads up to a day of the same prints. It needs its own held-
 *not measured and it matters*: which half hours are different. The test says the day isn't flat. It
 doesn't say which slot is the cause, and a slot picked from this table is picked on noise until
 other days confirm it.
+
+## 8.78 The common bar patterns don't say where price goes in the next two bars, on gold, the S&P or the Nasdaq, at any timeframe from 15 minutes to 4 hours
+
+**Manual:** trader. **Evidence:** as marked. **Source:**
+`tasks/bar-patterns-results-2026-10-20.md`, "Reading"; the script is `scripts/bar_patterns.py`.
+**Date:** 2026-10-20.
+
+What was tested. Ten patterns, each on its long and short side: the outside bar, the engulfing bar,
+the inside bar, a small bar after a wide one, the tweezer, the key reversal, follow-through,
+the pin bar, the three-bar reversal, and the narrowest range of seven. They were found on 15-minute,
+30-minute, 1-hour and 4-hour bars of the front month, from March (gold) or June (the S&P and the
+Nasdaq) to 2026-10-19. The outcome is the move over the next two bars on the pattern's side, less
+what the product drifted on average in the same half of the days, in units of the mean bar range of
+the previous five sessions. Each product's sessions were split at the median date. A pattern had to
+reach a session-clustered t of 2 on the earlier half and then hold on the later half. The patterns,
+the horizon and the bar were fixed before any number was read.
+
+*measured*, 2026-10-20: 240 cells, 142 with enough events to test (at least 30 events and 10
+sessions in each half).
+
+| Step | Cells | Chance gives |
+| --- | --- | --- |
+| Clear the earlier half | 2 | 3.23 |
+| Then hold on the later half | 0 | |
+| Window or weekday cell at t >= 2 | 8 of 412 | 9.37 |
+| Half-hour slot test clearing its line | 0 of 89 | |
+
+Both cells that cleared the earlier half were the S&P inside bar on the short side, at 15 and 30
+minutes, and both faded on the later half (+0.512 to -0.276, and +0.901 to +0.068 units). Hit rates
+across the table sit between about 47% and 60%, and the best and worst excursions after a pattern
+are of similar size. So none of these patterns is a direction on its own on these bars.
+
+*not measured and it matters*: whether a pattern helps in context, at a level the trader already
+has, or together with the tape. This study read the pattern alone. The published evidence for these
+patterns is on daily stock charts, and nothing here tests it there.
