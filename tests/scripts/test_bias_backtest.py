@@ -435,6 +435,152 @@ def test_the_limits_reset_for_the_next_session():
     assert [t.session for t in result.trades] == [date(2026, 10, 14)] * 3 + [date(2026, 10, 15)]
 
 
+# -- add-ons ------------------------------------------------------------------
+
+
+def _legs(trade):
+    return [(leg.reason, leg.price) for leg in trade.legs]
+
+
+def _add_legs(trade, k):
+    return [(leg.reason, leg.price) for leg in trade.adds[k].legs]
+
+
+def _add_tape_a():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 4, 101.0)
+    bars += bucket(T0 + 1800, 101.0, 101.5) + bucket(T0 + 2100, 101.5, 102.0)
+    bars += flat_buckets(T0 + 2400, 2, 102.0)
+    bars += bucket(T0 + 3000, 102.0, 101.5) + bucket(T0 + 3300, 101.5, 102.0)
+    bars += bucket(T0 + 3600, 102.0, 102.5) + flat_buckets(T0 + 3900, 6, 102.5)
+    return with_bar(bars, T0 + 2700, 102.0, 102.0, 99.0, 99.5)
+
+
+_ADD_RUNS_A = [run(T0 + 600), run(T0 + 1830, as_of=T0 + 1800)]
+
+
+def test_an_add_on_another_run_moves_every_stop_to_the_new_entrys_stop():
+    (first, second) = S.simulate("ES", _ADD_RUNS_A, _add_tape_a(), [], adds=True).trades
+    assert (first.entries, first.micros) == (2, 4)
+    assert first.adds[0].entry == pytest.approx(102.25)
+    assert _legs(first) == [("stop", pytest.approx(99.0))] * 2
+    assert _add_legs(first, 0) == [("stop", pytest.approx(99.0))] * 2
+    assert first.exit_time == T0 + 2760
+    assert first.net == pytest.approx(-59.0)
+    assert first.r == pytest.approx(-59.0 / 30)
+    assert second.fill_time == T0 + 3900
+
+    (alone,) = S.simulate("ES", _ADD_RUNS_A, _add_tape_a(), [], adds=False).trades
+    assert _legs(alone) == [("data_end", pytest.approx(102.5))] * 2
+    assert (alone.entries, alone.micros) == (1, 2)
+
+
+def test_a_one_micro_add_has_a_tp1_leg_only_and_its_looser_stop_holds():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 5, 101.0, rng=4.0)
+    bars += bucket(T0 + 2100, 101.0, 101.5, rng=4.0) + bucket(T0 + 2400, 101.5, 102.0, rng=4.0)
+    bars += flat_buckets(T0 + 2700, 8, 102.0)
+    bars = with_bar(bars, T0 + 3000, 102.0, 102.0, 98.0, 98.5)
+    bars = with_bar(bars, T0 + 3300, 102.0, 102.0, 97.5, 98.0)
+    runs = [run(T0 + 600), run(T0 + 2430, as_of=T0 + 2400)]
+    (trade,) = S.simulate("ES", runs, bars, [], adds=True).trades
+    assert len(trade.adds[0].legs) == 1
+    assert trade.adds[0].legs[0].micros == 1
+    assert _legs(trade) == [("stop", pytest.approx(97.5))] * 2
+    assert _add_legs(trade, 0) == [("stop", pytest.approx(97.5))]
+    assert trade.exit_time == T0 + 3360
+    assert trade.net == pytest.approx(-64.25)
+    assert trade.micros == 3
+
+
+def test_a_floor_bound_add_takes_three_micros_split_two_and_one_with_its_own_breakeven():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 5, 101.0, rng=0.5)
+    bars += bucket(T0 + 2100, 101.0, 101.25, rng=0.5) + bucket(T0 + 2400, 101.25, 101.5, rng=0.5)
+    bars += flat_buckets(T0 + 2700, 8, 101.5, rng=0.5)
+    bars = with_bar(bars, T0 + 3000, 101.5, 104.5, 101.5, 101.5)
+    bars = with_bar(bars, T0 + 3300, 99.0, 99.0, 98.5, 98.5)
+    runs = [run(T0 + 600), run(T0 + 2430, as_of=T0 + 2400)]
+    (trade,) = S.simulate("ES", runs, bars, [], adds=True).trades
+    assert trade.adds[0].floor_bound is True
+    assert trade.adds[0].stop_distance == pytest.approx(2.0)
+    assert [(leg.reason, leg.price, leg.micros) for leg in trade.adds[0].legs] == [
+        ("tp1", pytest.approx(104.25), 2),
+        ("breakeven", pytest.approx(101.25), 1),
+    ]
+    assert _legs(trade) == [("stop", pytest.approx(98.75))] * 2
+    assert trade.exit_time == T0 + 3300
+    assert trade.net == pytest.approx(-7.5)
+    assert trade.r == pytest.approx(-0.25)
+    assert trade.micros == 5
+
+
+def test_an_add_moves_an_armed_breakeven_to_the_looser_shared_stop():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 1, 101.0)
+    bars += bucket(T0 + 900, 101.0, 102.5) + flat_buckets(T0 + 1200, 1, 102.5)
+    bars += bucket(T0 + 1500, 102.5, 103.0) + bucket(T0 + 1800, 103.0, 103.5)
+    bars += flat_buckets(T0 + 2100, 8, 103.5)
+    bars = with_bar(bars, T0 + 1320, 102.5, 107.0, 101.5, 102.5)
+    bars = with_bar(bars, T0 + 2400, 103.5, 103.5, 101.0, 101.5)
+    bars = with_bar(bars, T0 + 2700, 103.5, 103.5, 100.0, 100.5)
+    runs = [run(T0 + 600), run(T0 + 1830, as_of=T0 + 1800)]
+    (trade,) = S.simulate("ES", runs, bars, [], adds=True).trades
+    assert _legs(trade) == [("tp1", pytest.approx(105.25)), ("stop", pytest.approx(100.125))]
+    assert _add_legs(trade, 0) == [("stop", pytest.approx(100.125))]
+    assert trade.exit_time == T0 + 2760
+    assert trade.net == pytest.approx(-6.75)
+    assert trade.r == pytest.approx(-0.225)
+
+
+def test_breakeven_armed_after_an_add_stays_on_a_tighter_shared_stop():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 1, 101.0)
+    bars += bucket(T0 + 900, 101.0, 102.5) + flat_buckets(T0 + 1200, 1, 102.5)
+    bars += bucket(T0 + 1500, 102.5, 103.75) + flat_buckets(T0 + 1800, 1, 103.75)
+    bars += bucket(T0 + 2100, 103.75, 104.0) + bucket(T0 + 2400, 104.0, 104.25)
+    bars += flat_buckets(T0 + 2700, 8, 104.25)
+    bars = with_bar(bars, T0 + 3000, 104.25, 104.25, 101.4, 101.6)
+    runs = [run(T0 + 600), run(T0 + 2430, as_of=T0 + 2400)]
+    (trade,) = S.simulate("ES", runs, bars, [], adds=True).trades
+    assert _legs(trade) == [("tp1", pytest.approx(105.25)), ("stop", pytest.approx(101.25))]
+    assert _add_legs(trade, 0) == [("stop", pytest.approx(101.25))] * 2
+    assert trade.exit_time == T0 + 3060
+    assert trade.net == pytest.approx(-16.5)
+    assert trade.r == pytest.approx(-0.55)
+
+
+def test_at_most_two_adds_per_position():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 1, 101.0)
+    bars += bucket(T0 + 900, 101.0, 101.5) + bucket(T0 + 1200, 101.5, 102.0)
+    bars += flat_buckets(T0 + 1500, 1, 102.0)
+    bars += bucket(T0 + 1800, 102.0, 102.5) + bucket(T0 + 2100, 102.5, 103.0)
+    bars += flat_buckets(T0 + 2400, 1, 103.0)
+    bars += bucket(T0 + 2700, 103.0, 103.5) + bucket(T0 + 3000, 103.5, 104.0)
+    bars += flat_buckets(T0 + 3300, 6, 104.0)
+    runs = [
+        run(T0 + 600),
+        run(T0 + 930, as_of=T0 + 900),
+        run(T0 + 1830, as_of=T0 + 1800),
+        run(T0 + 2730, as_of=T0 + 2700),
+    ]
+    result = S.simulate("ES", runs, bars, [], adds=True)
+    (trade,) = result.trades
+    assert trade.entries == 3
+    assert result.skips["add_cap"] == 1
+
+
+def test_a_second_signal_from_the_same_run_is_not_an_add():
+    greens = ((100.0, 100.5), (100.5, 101.0), (101.0, 101.5), (101.5, 102.0))
+    result = S.simulate("ES", [run(T0 + 600)], tape(greens=greens), [], adds=True)
+    (trade,) = result.trades
+    assert trade.entries == 1
+    assert result.skips["same_run"] == 2
+    assert "position_open" not in result.skips
+
+
+def test_analyse_carries_the_add_on_case():
+    data = S.Data(runs={"ES": _ADD_RUNS_A}, bars={"ES": _add_tape_a()}, events=[])
+    analysis = S.analyse(data)
+    assert analysis.adds["ES"].trades[0].entries == 2
+    assert analysis.base["ES"].trades[0].entries == 1
+
+
 # -- Part A -------------------------------------------------------------------
 
 
