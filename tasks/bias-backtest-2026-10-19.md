@@ -28,6 +28,12 @@
   operator runs it (command in the reply). The replay's own `/tmp/replay` copy has the fix, so the
   4 failed rows re-run at the 10:00:30Z resume without the deploy.
 
+- 05:51Z: operator approved the two deploy permissions in words ("permissions approved, run it");
+  `scripts/deploy.ps1 -Force` started, output in the scratchpad task file bvlwlzmue. It recreates the
+  `booksmart` container, so `/tmp/replay` there is lost: re-copy `src` and the script before any
+  replay launch (the 10:00:30Z job launches regardless of the copy). Graph lock held by me; remove
+  `graphify-out\.update.lock` when the deploy ends.
+
 **NEXT (armed 2026-10-20 ~05:35Z):** a background PowerShell job in this session waits until
 10:00:30Z and runs the resume launch line, then prints the log tail. If the session died, run the
 launch line from `tasks/bias-replay-impl-report-2026-10-19.md` yourself after 10:00Z (re-copy
