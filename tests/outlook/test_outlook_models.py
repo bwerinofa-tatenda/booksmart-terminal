@@ -1,5 +1,7 @@
 """Unit tests for the OpenCode Go inference backend wiring (no network calls)."""
 
+import http.client
+
 from booksmart.outlook import models
 
 
@@ -190,4 +192,26 @@ def test_an_unavailable_model_is_skipped_without_a_retry(monkeypatch):
     result, calls = _ask_with(monkeypatch, [models.ModelError("HTTP 400"), "{}"])
     assert result["model"] == models.MODELS[1]["label"]
     assert calls == [models.MODELS[0]["id"], models.MODELS[1]["id"]]
+
+
+def test_a_dropped_connection_falls_through_to_the_next_model(monkeypatch):
+    outcomes = [
+        http.client.RemoteDisconnected("Remote end closed connection without response"),
+        FakeResponse({"choices": [{"message": {"content": "{}"}}]}),
+    ]
+
+    def fake_urlopen(req, timeout=None):  # noqa: ANN001, ARG001
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setenv(models.API_KEY_ENV, "test-key")
+    monkeypatch.setattr(models.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(models, "validate", lambda raw, facts, leans: (_answer(), []))
+
+    result = models.ask("ES", "FACTS", {"S1": "NONE"})
+
+    assert result["answer"] is not None, f"the run failed instead of falling through: {result}"
+    assert result["model"] == models.MODELS[1]["label"]
 
