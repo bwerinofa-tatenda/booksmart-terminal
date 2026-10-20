@@ -733,6 +733,37 @@ def test_simulate_account_flattens_every_product_and_resumes_next_session():
     assert analysis.day_limit["ES"].trades[0].legs[0].reason == "account_limit"
 
 
+def test_the_account_limit_can_keep_the_per_product_limit_on():
+    bars, events = cycle_tape(T0, ["news"] * 4)
+    runs = {"ES": [run(T0 + 600)]}
+    sims, touches = S.simulate_account(runs, {"ES": bars}, events, daily_limit=True)
+    assert len(sims["ES"].trades) == 3
+    assert sims["ES"].skips["daily_limit"] == 1
+    assert touches == {}
+    sims_off, _ = S.simulate_account(runs, {"ES": bars}, events)
+    assert len(sims_off["ES"].trades) == 4
+
+
+def test_the_account_limit_on_top_still_flattens_and_resumes_next_session():
+    runs, bars = _account_tapes()
+    sims, touches = S.simulate_account(runs, bars, [], daily_limit=True)
+    assert touches == {DAY: T1 + 1200}
+    assert _legs(sims["GC"].trades[0]) == [("stop", pytest.approx(87.0))] * 2
+    es_first, es_second = sims["ES"].trades
+    assert _legs(es_first) == [("account_limit", pytest.approx(91.75))] * 2
+    assert es_first.net == pytest.approx(-107.0)
+    assert sims["ES"].skips["account_limit"] == 1
+    assert es_second.fill_time == T1 + 4200
+
+
+def test_analyse_carries_the_day_limit_on_top_case():
+    bars, events = cycle_tape(T0, ["news"] * 4)
+    analysis = S.analyse(S.Data(runs={"ES": [run(T0 + 600)]}, bars={"ES": bars}, events=events))
+    assert len(analysis.daylimit_on_top["ES"].trades) == 3
+    assert len(analysis.day_limit["ES"].trades) == 4
+    assert analysis.touches_on_top == {}
+
+
 # -- Part A -------------------------------------------------------------------
 
 
