@@ -86,6 +86,10 @@
   edge in either case (D651 filled). Dashboard page v5 with seven cases, trades v4, verdicts v3.
   Worktree and branch removed.
 
+- Quick run, operator's word: 5 losses / -5R per product, ES at 4 micros, $400 cases off the
+  dashboard. Scratchpad wrapper over the engine, no code change:
+  `tasks/bias-backtest-quickrun-2026-10-20.md`, no edge (base +3.70R). Dashboard page v6.
+
 **NEXT:** nothing queued on this plan. Rule 8 (time stop, session-end exit) is still the
 operator's call. The operator is discussing a no-LLM measurement of two-candle patterns on 30m bars
 (`tasks/operator-rulings.md` 2026-10-20, candles); no plan until they say so.

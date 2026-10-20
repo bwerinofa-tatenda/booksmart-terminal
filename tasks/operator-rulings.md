@@ -12198,3 +12198,18 @@ words for plan and implementation; both touch only the research script.
 
 **Destination:** the plan `tasks/bias-backtest-cases2-plan-2026-10-20.md`, a CONTRACT amendment
 of `tasks/bias-backtest-2026-10-19.md` with its Dnnn row, and the dashboard.
+
+## 2026-10-20, bias backtest quick run: 5-loss limit, ES at 4 micros, drop the $400 cases
+
+The operator: *"quick run: update max loss per product to 5 and increase es contract count to 4
+(double nq and gc) - I doubt this needs a plan. also remove the $400 limit studies from the
+artefact"*.
+
+- Per-product day limit 5 losses / -5R (was 3 / -3R). Reading "max loss 5" as both halves of the
+  pair is my interpretation, stated in the reply.
+- ES trades 4 micros a position, GC and NQ stay at 2.
+- Run as a scratchpad wrapper that patches the committed engine's constants; the engine, its
+  frozen CONTRACT and the D650/D651 results are unchanged.
+- The two $400 cases leave the dashboard.
+
+**Destination:** `tasks/bias-backtest-quickrun-2026-10-20.md` (results) and the dashboard.
