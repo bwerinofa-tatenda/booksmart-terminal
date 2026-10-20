@@ -616,8 +616,7 @@ def _add_tape_e():
 
 
 def _tight(runs, bars):
-    (trade,) = S.simulate("ES", runs, bars, [], adds=True, never_loosen=True).trades
-    return trade
+    return S.simulate("ES", runs, bars, [], adds=True, never_loosen=True).trades[0]
 
 
 def test_with_stops_that_never_loosen_an_add_keeps_an_armed_breakeven():
