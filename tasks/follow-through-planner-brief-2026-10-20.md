@@ -1,12 +1,10 @@
 # Planner brief: does bar 2's answer to bar 1 carry information? (2026-10-20)
 
 ```
-STATUS: planner dispatched
-LAST UPDATED: 2026-10-20, brief written
-DONE: brief written (this file)
-NEXT: opus-planner writes tasks/follow-through-plan-2026-10-20.md from this brief, reading main at
-      the commit that adds this file. Check: ls tasks/follow-through-plan-2026-10-20.md.
-      Scope: the plan only. No product code, no script, no worktree.
+STATUS: complete; the plan carries the STATUS from here
+LAST UPDATED: 2026-10-20, plan returned
+DONE: brief written, a802d5d8; plan written by opus-planner, 7b703127 (3 phases, OPEN none)
+NEXT: see tasks/follow-through-plan-2026-10-20.md (operator go, then date FROZEN, then dispatch)
 DECIDED: the framing and the two scores below (my proposal, which the operator took with
          "yes write the plan"); 30m primary; reuse the bar-pattern engine's data, unit, split and
          verdict machinery
