@@ -8605,3 +8605,40 @@ are of similar size. So none of these patterns is a direction on its own on thes
 *not measured and it matters*: whether a pattern helps in context, at a level the trader already
 has, or together with the tape. This study read the pattern alone. The published evidence for these
 patterns is on daily stock charts, and nothing here tests it there.
+
+## 8.79 How far a bar carries on from the one before it doesn't say where price goes next, and the candle's flow doesn't change that
+
+**Manual:** trader. **Evidence:** as marked. **Source:**
+`tasks/follow-through-results-2026-10-20.md`, "Reading"; the script is `scripts/follow_through.py`.
+**Date:** 2026-10-21.
+
+What was tested. Every pair of consecutive bars of one session, on 15-minute, 30-minute and 1-hour
+bars of the front month, on the same data, unit, outcome, and split as 8.78. Bar 1 is the push, scored
+by its direction, body, size and whether its delta agreed with its body. Bar 2 is the answer,
+scored by how far its close carried on in bar 1's direction, as a share of bar 1's range (F). The
+primary question was one slope per product at 30 minutes: does the move over the next two bars, on
+bar 1's side and net of the drift, rise with F? The second was the engulfing case with flow: when
+bar 2 closes past bar 1's open, is the move different if bar 1's flow opposed its body and bar 2's
+flow agreed with its own? Four readings (continuation, pause, reversal, failed push) were reported
+as cells. All cut points were fixed before any number was read.
+
+*measured*, 2026-10-21:
+
+| Question | Tested | Clear the earlier half | Chance gives | Then hold |
+| --- | --- | --- | --- | --- |
+| 30m slope on F | 3 | 1 | 0.14 | 0 |
+| 15m and 1h slopes | 6 | 0 | 0.27 | 0 |
+| Flow contrast, 30m | 3 | 0 | 0.14 | 0 |
+| Four readings | 32 | 2 | 1.46 | 0 |
+
+The three 30m slopes are all slightly negative (gold -0.006, the S&P -0.042, the Nasdaq -0.052 units
+per unit of F), so more carry on bar 2 came with a little less move after it. The flow contrast is
+within 0.04 units of zero on all three products. No window, weekday or half-hour slot clears its
+line.
+
+*observed*, not tested: the bars that carried furthest (F at least 1) were followed by a give-back
+on all three products at 30 minutes, -0.07 to -0.19 units.
+
+*not measured and it matters*: whether the answer of bar 2 means more at a level the trader
+already has, or on the days a move starts. This read every pair alike, and the question was chosen
+after 8.78 had been read on the same months.
