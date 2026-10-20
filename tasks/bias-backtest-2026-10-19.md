@@ -51,6 +51,11 @@
   holdout, not a result. Measured: the daily limit is hit in 61 of 63 product-sessions, 56 of them
   before 09:00 New York, which is why 343 of 353 base fills are overnight.
 
+- 2026-10-20 06:35Z, operator asked for an artifact of the results with portfolio metrics:
+  dashboard https://claude.ai/artifact/VJ8NfGvtqXwaK6bzusSho2 (assumed $10,000 start; trades
+  exported from the engine, metrics computed in the page). Base pooled: end $13,327, max DD 8.0%,
+  PF 1.21, Sharpe 6.35 on 21 sessions; variant end $9,169.
+
 **NEXT:** operator's call on rule 8 (time stop, session-end exit) and on where the daily limit
 resets; nothing is queued until they answer.
 Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
