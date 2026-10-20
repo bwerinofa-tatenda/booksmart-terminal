@@ -1,6 +1,6 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
-**STATUS:** studies done (no edge in any case); replay resume armed for 10:00:30Z
+**STATUS:** studies done (no edge in any case); replay resume NOT armed (see NEXT)
 **LAST UPDATED:** 2026-10-20, studies results
 
 **DONE:**
@@ -78,9 +78,10 @@
 **NEXT:** nothing queued on the studies. Rule 8 (time stop, session-end exit) is still the
 operator's call. The operator is discussing a no-LLM measurement of two-candle patterns on 30m bars
 (`tasks/operator-rulings.md` 2026-10-20, candles); no plan until they say so.
-Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
-the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
-10:00Z (re-copy `/tmp/replay` first if the container was recreated).
+The 10:00:30Z replay resume job was killed by Claude Code for host memory pressure while still in
+its wait loop (empty output), so the resume never launched. It restarts only on the operator's
+word: the launch line in `tasks/bias-replay-impl-report-2026-10-19.md`, off-peak, after checking
+host memory and that `/tmp/replay` still exists in `booksmart`.
 
 **THEN:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
 contracts, bars back to 07-20, halves redefined), then run it into
