@@ -12147,3 +12147,23 @@ beside the base, not stacked.
 
 **Destination:** the CONTRACT amendment and plan in `tasks/bias-backtest-2026-10-19.md`, its Dnnn
 row in `docs/work-inventory.md`, and DE-82.
+
+## 2026-10-20, two-candle patterns: measure on the tape before any prompt change
+
+After the GC inside bar at the 2026-10-18 open, the operator endorsed my proposed order, then
+asked to discuss it further before any plan:
+
+> with this: 1. Measure the pattern first, without the model. On the 30m minute_bars tape, find
+> small candles that close in the top or bottom of a big prior candle's range, inside bars
+> included. Then read the move over the next 60 minutes in ATR, split into discovery and holdout
+> halves like the bias test, with the timing split. [...] 2. Only if it holds up, add the fact to
+> the bias prompt. Then re-test on the replay with new held-out sessions. [...] lets chat about it
+> a bit more, list all 2 candle candlestick patterns that exist in financial markets, ranked by
+> stength or effectiveness
+
+**Status:** direction, not a go. The order (measure without the model first; a prompt change only
+after a pattern passes, and then re-tested on new held-out replay sessions) was my recommendation.
+No plan is written until the operator says so.
+
+**Destination:** `tasks/bias-backtest-2026-10-19.md` NEXT; a plan under `tasks/` when the
+operator asks for one.

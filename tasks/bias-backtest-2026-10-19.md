@@ -1,7 +1,7 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
-**STATUS:** engine merged; stored-bias smoke run done (no edge); REPLAY RUNNING in the container
-**LAST UPDATED:** 2026-10-20 07:35Z
+**STATUS:** studies done (no edge in any case); replay resume armed for 10:00:30Z
+**LAST UPDATED:** 2026-10-20, studies results
 
 **DONE:**
 - Plan written (this file), e6f5100e.
@@ -69,12 +69,15 @@
   brief `tasks/bias-backtest-studies-brief-2026-10-20.md`. No review (need check in the plan's
   STATUS).
 
-**NEXT:** `sonnet-implementer-high` dispatched on the brief, in the worktree
-`..\booksmart-terminal-wt-bias-studies` (branch `bias-studies`, cut from main at the brief commit).
-Report path `tasks/bias-backtest-studies-impl-report-2026-10-20.md` in the worktree. Check:
-`git -C ../booksmart-terminal-wt-bias-studies log --oneline main..bias-studies`. Then merge, run
-the full gates, the live run with `--runs`, re-export and add the three cases to the dashboard.
-Rule 8 (time stop, session-end exit) is still the operator's call.
+- Studies implemented by `sonnet-implementer-high`: 8c79fb84/ae6487cc hold, 3b7699dd prefactor,
+  d745556e/f2fc19fd add-ons, 92ba006e/166c5b7f $400 limit, a0177407 report. Fast-forwarded to main.
+  Gates at a0177407: 9,777 passed, 1 skipped; ruff clean; Vale 2 hits, both in untracked files not
+  mine. Live run: `tasks/bias-backtest-studies-results-2026-10-20.md`, no case has an edge (D650
+  filled). Dashboard page v4 with all five cases, trades dataset v3, verdicts v2.
+
+**NEXT:** nothing queued on the studies. Rule 8 (time stop, session-end exit) is still the
+operator's call. The operator is discussing a no-LLM measurement of two-candle patterns on 30m bars
+(`tasks/operator-rulings.md` 2026-10-20, candles); no plan until they say so.
 Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
 the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
 10:00Z (re-copy `/tmp/replay` first if the container was recreated).
