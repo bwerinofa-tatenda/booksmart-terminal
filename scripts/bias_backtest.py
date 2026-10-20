@@ -302,6 +302,7 @@ class Analysis:
     touches: dict[date, int]
     daylimit_on_top: dict[str, Simulation]
     touches_on_top: dict[date, int]
+    adds_tight: dict[str, Simulation]
 
 
 @dataclass(frozen=True)
@@ -503,6 +504,8 @@ class _Entry:
     slots: list[_Slot]
     armed: bool = False
     tp1_seen: bool = False
+    stop: float = 0.0
+    stop_reason: str = "stop"
 
     @property
     def legs(self) -> list[Leg]:
@@ -518,6 +521,7 @@ class _Position:
     orders: list[_Order]
     runs: list[float]
     flatten_at: int | None = None
+    never_loosen: bool = False
 
 
 def _slots(price: float, sign: int, order: _Order) -> list[_Slot]:
@@ -536,12 +540,14 @@ def _walk(
     scheduled: tuple[int, str] | None,
     epochs: list[int],
     flatten_at: int | None = None,
+    never_loosen: bool = False,
 ) -> tuple[list[_Entry], int, bool]:
     """Walk 1m bars from the first fill; returns the entries, exit time and data_end.
 
-    Every open leg shares one stop, the newest entry's. Within a bar: the scheduled
-    exit and a gap through a stop at the open, a new entry at the open, stops, the
-    account flatten, then targets, then breakeven arming for the next bar.
+    Every open leg shares one stop, the newest entry's; with ``never_loosen`` each
+    entry keeps its own stop and an add or breakeven only tightens it. Within a bar:
+    the scheduled exit and a gap through a stop at the open, a new entry at the open,
+    stops, the account flatten, then targets, then breakeven arming for the next bar.
     """
     sign = 1 if side == "LONG" else -1
     first_i = orders[0].fill_i
@@ -553,6 +559,8 @@ def _walk(
     shared = 0.0
 
     def stop_of(e: _Entry) -> tuple[float, str]:
+        if never_loosen:
+            return e.stop, e.stop_reason
         if e.armed and ((e.price >= shared) if sign == 1 else (e.price <= shared)):
             return e.price, "breakeven"
         return shared, "stop"
@@ -583,10 +591,13 @@ def _walk(
         if pending and pending[0].fill_i == i:
             order = pending.pop(0)
             price = b.open + sign * tick
-            for e in entries:
-                e.armed = False
-            entries.append(_Entry(price, _slots(price, sign, order)))
             shared = price - sign * order.stop_distance
+            for e in entries:
+                if not never_loosen:
+                    e.armed = False
+                elif (e.stop < shared) if sign == 1 else (e.stop > shared):
+                    e.stop, e.stop_reason = shared, "stop"
+            entries.append(_Entry(price, _slots(price, sign, order), stop=shared))
         for e in entries:
             level, reason = stop_of(e)
             if (b.low <= level) if sign == 1 else (b.high >= level):
@@ -606,6 +617,8 @@ def _walk(
         for e in entries:
             if not e.tp1_seen and e.slots[0].leg is not None and e.slots[0].leg.reason == "tp1":
                 e.tp1_seen = e.armed = True
+                if never_loosen and ((e.price >= e.stop) if sign == 1 else (e.price <= e.stop)):
+                    e.stop, e.stop_reason = e.price, "breakeven"
     for e in entries:
         close_open(e, bars[-1].close, "data_end", bars[-1].epoch + 60)
     return done(True)
@@ -634,7 +647,8 @@ def _trade_of(
 ) -> Trade:
     """Walk the position and settle it: net over every leg, R in the first entry's risk."""
     entries, exit_time, data_end = _walk(
-        bars, pos.side, spec.tick, pos.orders, pos.scheduled, epochs, pos.flatten_at
+        bars, pos.side, spec.tick, pos.orders, pos.scheduled, epochs, pos.flatten_at,
+        pos.never_loosen,
     )
     sign = 1 if pos.side == "LONG" else -1
     legs = [(e, leg) for e in entries for leg in e.legs]
@@ -692,6 +706,7 @@ def simulate(
     exit_on_none: bool = False,
     exit_on_flip: bool = True,
     adds: bool = False,
+    never_loosen: bool = False,
     daily_limit: bool = True,
     blackouts: dict[date, int] | None = None,
 ) -> Simulation:
@@ -764,6 +779,7 @@ def simulate(
             sig.side, sig.end, session, scheduled,
             [_Order(fill_i, atr, stop_distance, CONTRACTS)], [sig.run.generated_at],
             min((v for v in blackouts.values() if v >= fill_start), default=None),
+            never_loosen,
         )
         trades.append(_trade_of(product, pos, bars, epochs, spec))
         prior = (tl.episode_at(fill_time), trades[-1].exit_time)
@@ -1039,7 +1055,7 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
 
 def analyse(data: Data) -> Analysis:
     products = [p for p in SPECS if p in data.runs]
-    outcomes, base, variant, hold, adds = {}, {}, {}, {}, {}
+    outcomes, base, variant, hold, adds, adds_tight = {}, {}, {}, {}, {}, {}
     for p in products:
         runs, bars = data.runs[p], data.bars.get(p, [])
         outcomes[p] = forward_outcomes(p, runs, bars)
@@ -1047,13 +1063,14 @@ def analyse(data: Data) -> Analysis:
         variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
         hold[p] = simulate(p, runs, bars, data.events, exit_on_flip=False)
         adds[p] = simulate(p, runs, bars, data.events, adds=True)
+        adds_tight[p] = simulate(p, runs, bars, data.events, adds=True, never_loosen=True)
     account_runs = {p: data.runs[p] for p in products}
     day_limit, touches = simulate_account(account_runs, data.bars, data.events)
     on_top, touches_on_top = simulate_account(
         account_runs, data.bars, data.events, daily_limit=True
     )
     return Analysis(
-        outcomes, base, variant, hold, adds, day_limit, touches, on_top, touches_on_top
+        outcomes, base, variant, hold, adds, day_limit, touches, on_top, touches_on_top, adds_tight
     )
 
 
@@ -1338,6 +1355,9 @@ def render(
             discovery_last,
         ),
         _touch_line(analysis.touches_on_top, sessions),
+        "",
+        *_part_b_case("add-ons, stops never loosen", analysis.adds_tight, n_perm, discovery_last),
+        *_add_table(analysis.adds_tight),
         "",
     ]
     return "\n".join(lines)
