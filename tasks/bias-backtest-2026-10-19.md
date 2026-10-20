@@ -64,9 +64,10 @@
   account day limit) and took my four recommended rules: `tasks/operator-rulings.md` 2026-10-20,
   DE-82 for the add-sizing rules not run (73cdbb4f).
 
-**NEXT:** `opus-planner` dispatched to write `tasks/bias-backtest-studies-plan-2026-10-20.md`
-(the three studies, the CONTRACT amendment wording, the implementer steps, the dashboard export
-fields). It reads main at 73cdbb4f. Check: `ls tasks/bias-backtest-studies-plan-2026-10-20.md`. Then
+**NEXT:** `opus-planner-xhigh` dispatched (operator: "run the planner at xhigh"; the `opus-planner`
+run was stopped and its 15-line stub moved to the session scratchpad) to write
+`tasks/bias-backtest-studies-plan-2026-10-20.md` (the three studies, the CONTRACT amendment
+wording, the implementer steps, the dashboard export fields). It reads main at 84cf77fd. Check: `ls tasks/bias-backtest-studies-plan-2026-10-20.md`. Then
 allocate the Dnnn, apply the amendment with its row in one commit, and dispatch
 `sonnet-implementer-high` on the plan (a measurement script: no go needed, AGENTS.md 2026-09-23).
 Rule 8 (time stop, session-end exit) is still the operator's call.
