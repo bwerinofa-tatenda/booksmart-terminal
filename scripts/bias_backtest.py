@@ -186,6 +186,8 @@ class Signal:
 class Leg:
     price: float
     reason: str
+    micros: int = 1
+    time: int = 0
 
 
 @dataclass(frozen=True)
@@ -443,7 +445,17 @@ def _scheduled_exit(
     return min(found) if found else None
 
 
-def _play(
+@dataclass
+class _Slot:
+    """One target leg of a position, open until its target or an exit closes it."""
+
+    target: float
+    reason: str
+    micros: int = 1
+    leg: Leg | None = None
+
+
+def _walk(
     bars: list[Bar],
     fill_i: int,
     side: str,
@@ -453,43 +465,48 @@ def _play(
     scheduled: tuple[int, str] | None,
     epochs: list[int],
 ) -> tuple[float, list[Leg], int, bool]:
-    """Walk 1m bars from the fill bar; returns entry, the two legs, exit time, data_end."""
+    """Walk 1m bars from the fill bar; returns entry, the legs, exit time, data_end."""
     sign = 1 if side == "LONG" else -1
     entry = bars[fill_i].open + sign * tick
     stop = entry - sign * stop_distance
-    tp1, tp2 = entry + sign * TP1_ATR * atr, entry + sign * TP2_ATR * atr
+    slots = [
+        _Slot(entry + sign * TP1_ATR * atr, "tp1"),
+        _Slot(entry + sign * TP2_ATR * atr, "tp2"),
+    ]
     sched_i = None
     if scheduled is not None:
         sched_i = max(bisect_left(epochs, scheduled[0]), fill_i + 1)
-    legs: list[Leg | None] = [None, None]
-    moved = False
+    armed = False
 
-    def close_open(price: float, reason: str) -> None:
-        for j in (0, 1):
-            if legs[j] is None:
-                legs[j] = Leg(price, reason)
+    def close_open(price: float, reason: str, when: int) -> None:
+        for slot in slots:
+            if slot.leg is None:
+                slot.leg = Leg(price, reason, slot.micros, when)
+
+    def done(exit_time: int, data_end: bool) -> tuple[float, list[Leg], int, bool]:
+        return entry, [slot.leg for slot in slots], exit_time, data_end
 
     for i in range(fill_i, len(bars)):
         b = bars[i]
+        stop_reason = "breakeven" if armed else "stop"
         if sched_i is not None and i == sched_i:
-            close_open(b.open - sign * tick, scheduled[1])
-            return entry, legs, b.epoch, False
+            close_open(b.open - sign * tick, scheduled[1], b.epoch)
+            return done(b.epoch, False)
         if (b.open <= stop) if sign == 1 else (b.open >= stop):
-            close_open(b.open - sign * tick, "breakeven" if moved else "stop")
-            return entry, legs, b.epoch, False
+            close_open(b.open - sign * tick, stop_reason, b.epoch)
+            return done(b.epoch, False)
         if (b.low <= stop) if sign == 1 else (b.high >= stop):
-            close_open(stop - sign * tick, "breakeven" if moved else "stop")
-            return entry, legs, b.epoch + 60, False
-        if legs[0] is None and ((b.high >= tp1) if sign == 1 else (b.low <= tp1)):
-            legs[0] = Leg(tp1, "tp1")
-        if legs[1] is None and ((b.high >= tp2) if sign == 1 else (b.low <= tp2)):
-            legs[1] = Leg(tp2, "tp2")
-        if None not in legs:
-            return entry, legs, b.epoch + 60, False
-        if legs[0] is not None and not moved:
-            stop, moved = entry, True
-    close_open(bars[-1].close, "data_end")
-    return entry, legs, bars[-1].epoch + 60, True
+            close_open(stop - sign * tick, stop_reason, b.epoch + 60)
+            return done(b.epoch + 60, False)
+        for slot in slots:
+            if slot.leg is None and ((b.high >= slot.target) if sign == 1 else (b.low <= slot.target)):
+                slot.leg = Leg(slot.target, slot.reason, slot.micros, b.epoch + 60)
+        if all(slot.leg is not None for slot in slots):
+            return done(b.epoch + 60, False)
+        if slots[0].leg is not None and not armed:
+            stop, armed = entry, True
+    close_open(bars[-1].close, "data_end", bars[-1].epoch + 60)
+    return done(bars[-1].epoch + 60, True)
 
 
 def _rearmed(
@@ -563,12 +580,12 @@ def simulate(
         scheduled = _scheduled_exit(
             tl, events, sig.side, fill_time, fill_start, exit_on_none, exit_on_flip
         )
-        entry, legs, exit_time, data_end = _play(
+        entry, legs, exit_time, data_end = _walk(
             bars, fill_i, sig.side, spec.tick, atr, stop_distance, scheduled, epochs
         )
         sign = 1 if sig.side == "LONG" else -1
-        gross = sum(sign * (leg.price - entry) * spec.point_value for leg in legs)
-        net = gross - COMMISSION * CONTRACTS * 2
+        gross = sum(sign * (leg.price - entry) * spec.point_value * leg.micros for leg in legs)
+        net = gross - COMMISSION * sum(leg.micros for leg in legs) * 2
         trades.append(
             Trade(
                 product=product,
@@ -723,6 +740,15 @@ def slot_test(
     return SlotTest(observed, (1 + hits) / (1 + n_perm), tested, untested)
 
 
+def contract_reasons(trades: list[Trade]) -> Counter:
+    """Exit reasons counted per contract."""
+    counts: Counter = Counter()
+    for t in trades:
+        for leg in t.legs:
+            counts[leg.reason] += leg.micros
+    return counts
+
+
 def trade_stats(trades: list[Trade]) -> TradeStats | None:
     if not trades:
         return None
@@ -738,7 +764,6 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
     if wins and losses:
         win_mean, loss_mean = sum(wins) / len(wins), sum(losses) / len(losses)
         breakeven = loss_mean / (win_mean + loss_mean)
-    reasons: Counter = Counter(leg.reason for t in trades for leg in t.legs)
     return TradeStats(
         n=n,
         win_rate=len(wins) / n,
@@ -751,7 +776,7 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
         tp1_rate=sum(t.tp1_hit for t in trades) / n,
         tp2_rate=sum(t.tp2_hit for t in trades) / n,
         floor_binds=sum(t.floor_bound for t in trades),
-        reasons=reasons,
+        reasons=contract_reasons(trades),
     )
 
 
@@ -949,10 +974,10 @@ def _part_b_case(
          "break-even win rate", "TP1 / TP2 hit", "floor binds"],
         rows,
     )
-    reasons = sorted({leg.reason for t in every for leg in t.legs})
+    reasons = sorted(contract_reasons(every))
     reason_rows = []
     for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", every)]:
-        counts = Counter(leg.reason for t in trades for leg in t.legs)
+        counts = contract_reasons(trades)
         reason_rows.append([scope, *(str(counts[r]) for r in reasons)])
     lines += ["Exit reasons, counted per contract:", ""]
     lines += _md(["scope", *reasons], reason_rows)
