@@ -582,6 +582,81 @@ def test_analyse_carries_the_add_on_case():
     assert analysis.base["ES"].trades[0].entries == 1
 
 
+def _add_tape_b():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 5, 101.0, rng=4.0)
+    bars += bucket(T0 + 2100, 101.0, 101.5, rng=4.0) + bucket(T0 + 2400, 101.5, 102.0, rng=4.0)
+    bars += flat_buckets(T0 + 2700, 8, 102.0)
+    bars = with_bar(bars, T0 + 3000, 102.0, 102.0, 98.0, 98.5)
+    return with_bar(bars, T0 + 3300, 102.0, 102.0, 97.5, 98.0)
+
+
+_ADD_RUNS_B = [run(T0 + 600), run(T0 + 2430, as_of=T0 + 2400)]
+
+
+def _add_tape_d():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 1, 101.0)
+    bars += bucket(T0 + 900, 101.0, 102.5) + flat_buckets(T0 + 1200, 1, 102.5)
+    bars += bucket(T0 + 1500, 102.5, 103.0) + bucket(T0 + 1800, 103.0, 103.5)
+    bars += flat_buckets(T0 + 2100, 8, 103.5)
+    bars = with_bar(bars, T0 + 1320, 102.5, 107.0, 101.5, 102.5)
+    bars = with_bar(bars, T0 + 2400, 103.5, 103.5, 101.0, 101.5)
+    return with_bar(bars, T0 + 2700, 103.5, 103.5, 100.0, 100.5)
+
+
+_ADD_RUNS_D = [run(T0 + 600), run(T0 + 1830, as_of=T0 + 1800)]
+
+
+def _add_tape_e():
+    bars = tape(greens=GREENS, tail=0) + flat_buckets(T0 + 600, 1, 101.0)
+    bars += bucket(T0 + 900, 101.0, 102.5) + flat_buckets(T0 + 1200, 1, 102.5)
+    bars += bucket(T0 + 1500, 102.5, 103.75) + flat_buckets(T0 + 1800, 1, 103.75)
+    bars += bucket(T0 + 2100, 103.75, 104.0) + bucket(T0 + 2400, 104.0, 104.25)
+    bars += flat_buckets(T0 + 2700, 8, 104.25)
+    return with_bar(bars, T0 + 3000, 104.25, 104.25, 101.4, 101.6)
+
+
+def _tight(runs, bars):
+    (trade,) = S.simulate("ES", runs, bars, [], adds=True, never_loosen=True).trades
+    return trade
+
+
+def test_with_stops_that_never_loosen_an_add_keeps_an_armed_breakeven():
+    trade = _tight(_ADD_RUNS_D, _add_tape_d())
+    assert _legs(trade) == [("tp1", pytest.approx(105.25)), ("breakeven", pytest.approx(101.0))]
+    assert _add_legs(trade, 0) == [("stop", pytest.approx(100.125))]
+    assert trade.exit_time == T0 + 2760
+    assert trade.net == pytest.approx(-2.375)
+    assert trade.r == pytest.approx(-2.375 / 30)
+
+
+def test_with_stops_that_never_loosen_a_looser_add_stop_leaves_the_first_entrys_stop():
+    trade = _tight(_ADD_RUNS_B, _add_tape_b())
+    assert _legs(trade) == [("stop", pytest.approx(98.0))] * 2
+    assert _add_legs(trade, 0) == [("stop", pytest.approx(97.5))]
+    assert trade.exit_time == T0 + 3360
+    assert trade.net == pytest.approx(-59.25)
+    assert trade.r == pytest.approx(-1.975)
+    assert trade.micros == 3
+
+
+def test_with_stops_that_never_loosen_a_tighter_shared_stop_still_applies():
+    a = _tight(_ADD_RUNS_A, _add_tape_a())
+    assert _legs(a) == [("stop", pytest.approx(99.0))] * 2
+    assert a.net == pytest.approx(-59.0)
+
+    e = _tight([run(T0 + 600), run(T0 + 2430, as_of=T0 + 2400)], _add_tape_e())
+    assert _legs(e) == [("tp1", pytest.approx(105.25)), ("stop", pytest.approx(101.25))]
+    assert _add_legs(e, 0) == [("stop", pytest.approx(101.25))] * 2
+    assert e.net == pytest.approx(-16.5)
+
+
+def test_analyse_carries_the_never_loosen_add_on_case():
+    data = S.Data(runs={"ES": _ADD_RUNS_D}, bars={"ES": _add_tape_d()}, events=[])
+    analysis = S.analyse(data)
+    assert analysis.adds_tight["ES"].trades[0].legs[1].reason == "breakeven"
+    assert analysis.adds["ES"].trades[0].legs[1].reason == "stop"
+
+
 # -- the $400 account day limit -----------------------------------------------
 
 T1 = int(datetime(2026, 10, 14, 21, 0, tzinfo=timezone.utc).timestamp())
