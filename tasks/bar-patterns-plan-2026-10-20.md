@@ -6,11 +6,13 @@ LAST UPDATED: 2026-10-20T14:41:41Z, CONTRACT, Premises, Decisions D1-D13, Steps 
 TOOLS: Bash answered (git rev-parse HEAD -> 2dc93f79acc431520d12779668364cd339bca024) 2026-10-20T14:25Z;
        PowerShell answered the psql reads; HEAD re-read as 2c558834 at 14:35Z
 DONE: plan written; frozen 2026-10-20 with the brief, dab42556
-NEXT: sonnet-implementer-high dispatched on tasks/bar-patterns-brief-2026-10-20.md, worktree
-      ../booksmart-terminal-wt-bar-patterns, branch bar-patterns cut from dab42556; scope Steps 0-4,
-      the script and its test file only. Report tasks/bar-patterns-impl-report-2026-10-20.md.
-      Check: git -C ../booksmart-terminal-wt-bar-patterns log --oneline main..bar-patterns.
-      Then merge, full gates, Step 5 run (smoke at 200 permutations, then full in background).
+      Steps 0-4 by sonnet-implementer-high, rebased and fast-forwarded: 96097899 red, 43625fd8 green,
+      3cae2745 red, afcf9bad green, 0b1fe836 report; 3 of 3 mutations killed.
+      Smoke run at 200 permutations: 25 s, clean. Real-data check: excess == raw - signed baseline
+      on all 20,646 events (the implementer's OPEN 1 mutant has no test; the behaviour is right).
+NEXT: full run in background (job bdiqfc1d4), writing tasks/bar-patterns-results-2026-10-20.md.
+      Check: ls that file and its line count. Full suite + ruff + Vale in background (bytmvqz8e).
+      Then: reading on top of the results, DE-83 status, ledger entry, worktree removal.
 DECIDED: D1-D13 below; three phases (Steps 1-2, Steps 3-4, Step 5), so the high tier holds;
          review need check: not needed (D12)
 OPEN: none
