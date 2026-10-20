@@ -18,12 +18,14 @@
 
 - Replay night 1 stopped for peak at 01:00Z 10-20: 2,819 rows (4 failed), $7.86, 10-19 back to 09-21.
 
-**NEXT (in flight 2026-10-20 ~03:10Z):** `sonnet-implementer-high` fixes the dropped-connection
-defect from `tasks/outlook-transport-error-brief-2026-10-20.md` in its own worktree, reading main
-at the commit that adds the brief. Report: `tasks/outlook-transport-error-report-2026-10-20.md`
-(`ls` it to see whether it finished). Then cherry-pick, gates, a Dnnn row, and before the 10:00Z
-resume: drop the 4 failed lines from the JSONL and re-copy `src` and the script into `/tmp/replay`.
-The live fix needs a deploy, which waits for the operator's go.
+- Dropped-connection fix D648: red 3475391a, green 68429179, report 88284735. Not deployed (needs
+  the operator's go). The 4 failed rows were dropped from the JSONL (backup `.bak-pre-retry` beside
+  it) and the fixed `src` and script re-copied to `/tmp/replay` at about 05:35Z 10-20.
+
+**NEXT (armed 2026-10-20 ~05:35Z):** a background PowerShell job in this session waits until
+10:00:30Z and runs the resume launch line, then prints the log tail. If the session died, run the
+launch line from `tasks/bias-replay-impl-report-2026-10-19.md` yourself after 10:00Z (re-copy
+`/tmp/replay` first if the container was recreated).
 
 **THEN:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
 contracts, bars back to 07-20, halves redefined), then run it into
