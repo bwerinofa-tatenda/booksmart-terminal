@@ -16,7 +16,16 @@
   Resume after a stop (off-peak only, needs `/tmp/replay` to still exist, else re-copy): the
   launch line in `tasks/bias-replay-impl-report-2026-10-19.md`. Next off-peak window 10:00Z 10-20.
 
-**NEXT:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
+- Replay night 1 stopped for peak at 01:00Z 10-20: 2,819 rows (4 failed), $7.86, 10-19 back to 09-21.
+
+**NEXT (in flight 2026-10-20 ~03:10Z):** `sonnet-implementer-high` fixes the dropped-connection
+defect from `tasks/outlook-transport-error-brief-2026-10-20.md` in its own worktree, reading main
+at the commit that adds the brief. Report: `tasks/outlook-transport-error-report-2026-10-20.md`
+(`ls` it to see whether it finished). Then cherry-pick, gates, a Dnnn row, and before the 10:00Z
+resume: drop the 4 failed lines from the JSONL and re-copy `src` and the script into `/tmp/replay`.
+The live fix needs a deploy, which waits for the operator's go.
+
+**THEN:** when the replay stops, amend the CONTRACT (Dnnn) so the engine reads the JSONL (per-session
 contracts, bars back to 07-20, halves redefined), then run it into
 `tasks/bias-backtest-2026-10-19-results.md`. History of the second leg: Second leg, dispatched 2026-10-19 ~21:05Z: `sonnet-implementer-high` builds the bias replay from
 `tasks/bias-replay-brief-2026-10-19.md` in its own worktree, reading `main` at the commit that adds
