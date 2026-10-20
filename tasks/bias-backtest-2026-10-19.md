@@ -1,7 +1,7 @@
 # 30m bias: forward-return check and a two-close backtest (2026-10-19)
 
 **STATUS:** engine merged; stored-bias smoke run done (no edge); REPLAY RUNNING in the container
-**LAST UPDATED:** 2026-10-20 07:10Z
+**LAST UPDATED:** 2026-10-20 07:35Z
 
 **DONE:**
 - Plan written (this file), e6f5100e.
@@ -60,8 +60,16 @@
   `daily` calc that reconciles with the metrics for all 8 case/scope pairs), and max DD now carried
   negative in the data so the page's checker stops flagging the shown sign (10 flags on v1).
 
-**NEXT:** operator's call on rule 8 (time stop, session-end exit) and on where the daily limit
-resets; nothing is queued until they answer.
+- 2026-10-20 ~07:30Z, operator asked for three studies (hold through the flip, add-ons, a $400
+  account day limit) and took my four recommended rules: `tasks/operator-rulings.md` 2026-10-20,
+  DE-82 for the add-sizing rules not run (73cdbb4f).
+
+**NEXT:** `opus-planner` dispatched to write `tasks/bias-backtest-studies-plan-2026-10-20.md`
+(the three studies, the CONTRACT amendment wording, the implementer steps, the dashboard export
+fields). It reads main at 73cdbb4f. Check: `ls tasks/bias-backtest-studies-plan-2026-10-20.md`. Then
+allocate the Dnnn, apply the amendment with its row in one commit, and dispatch
+`sonnet-implementer-high` on the plan (a measurement script: no go needed, AGENTS.md 2026-09-23).
+Rule 8 (time stop, session-end exit) is still the operator's call.
 Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
 the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
 10:00Z (re-copy `/tmp/replay` first if the container was recreated).
