@@ -300,6 +300,8 @@ class Analysis:
     adds: dict[str, Simulation]
     day_limit: dict[str, Simulation]
     touches: dict[date, int]
+    daylimit_on_top: dict[str, Simulation]
+    touches_on_top: dict[date, int]
 
 
 @dataclass(frozen=True)
@@ -830,18 +832,25 @@ def account_touches(sims: dict[str, Simulation], bars: dict[str, list[Bar]]) -> 
 
 
 def simulate_account(
-    runs: dict[str, list[Run]], bars: dict[str, list[Bar]], events: list[float]
+    runs: dict[str, list[Run]],
+    bars: dict[str, list[Bar]],
+    events: list[float],
+    *,
+    daily_limit: bool = False,
 ) -> tuple[dict[str, Simulation], dict[date, int]]:
     """All products under one $400 account day limit, found as a fixed point.
 
     The products meet only through the limit, and its only effect is a blackout per
     session. So run them with the blackouts found so far, take the earliest touch not
-    yet a blackout, and repeat until every touch is one.
+    yet a blackout, and repeat until every touch is one. The per-product 3 losses /
+    -3R limit is off unless ``daily_limit`` asks for it.
     """
     blackouts: dict[date, int] = {}
     while True:
         sims = {
-            p: simulate(p, runs[p], bars.get(p, []), events, daily_limit=False, blackouts=blackouts)
+            p: simulate(
+                p, runs[p], bars.get(p, []), events, daily_limit=daily_limit, blackouts=blackouts
+            )
             for p in SPECS
             if p in runs
         }
@@ -1038,10 +1047,14 @@ def analyse(data: Data) -> Analysis:
         variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
         hold[p] = simulate(p, runs, bars, data.events, exit_on_flip=False)
         adds[p] = simulate(p, runs, bars, data.events, adds=True)
-    day_limit, touches = simulate_account(
-        {p: data.runs[p] for p in products}, data.bars, data.events
+    account_runs = {p: data.runs[p] for p in products}
+    day_limit, touches = simulate_account(account_runs, data.bars, data.events)
+    on_top, touches_on_top = simulate_account(
+        account_runs, data.bars, data.events, daily_limit=True
     )
-    return Analysis(outcomes, base, variant, hold, adds, day_limit, touches)
+    return Analysis(
+        outcomes, base, variant, hold, adds, day_limit, touches, on_top, touches_on_top
+    )
 
 
 def _f(value: float | None, places: int = 3) -> str:
@@ -1317,6 +1330,14 @@ def render(
             "$400 account day limit (replaces 3 losses / -3R)", analysis.day_limit, n_perm, discovery_last
         ),
         _touch_line(analysis.touches, sessions),
+        "",
+        *_part_b_case(
+            "$400 account day limit on top of 3 losses / -3R",
+            analysis.daylimit_on_top,
+            n_perm,
+            discovery_last,
+        ),
+        _touch_line(analysis.touches_on_top, sessions),
         "",
     ]
     return "\n".join(lines)
