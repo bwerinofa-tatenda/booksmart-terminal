@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -579,6 +580,157 @@ def test_analyse_carries_the_add_on_case():
     analysis = S.analyse(data)
     assert analysis.adds["ES"].trades[0].entries == 2
     assert analysis.base["ES"].trades[0].entries == 1
+
+
+# -- the $400 account day limit -----------------------------------------------
+
+T1 = int(datetime(2026, 10, 14, 21, 0, tzinfo=timezone.utc).timestamp())
+DAY = date(2026, 10, 14)
+
+
+def _held(product, entry, fill, closes, net, session=DAY):
+    """A long of two contracts whose legs closed as ``closes``: (price, reason, time) twice."""
+    legs = tuple(S.Leg(price, reason, time=when) for price, reason, when in closes)
+    return S.Trade(
+        product=product, side="LONG", signal_end=fill, fill_time=fill, entry=entry,
+        stop_distance=10.0, atr=5.0, floor_bound=False, legs=legs,
+        exit_time=max(leg.time for leg in legs), net=net, r=net / 100, session=session,
+        data_end=False,
+    )
+
+
+def _bars_from(product_bars):
+    return [_bar(epoch, o, h, lo, c) for epoch, o, h, lo, c in product_bars]
+
+
+def test_a_blackout_flattens_open_legs_at_the_bars_adverse_extreme():
+    bars = with_bar(tape(), T0 + 1200, 101.0, 101.5, 100.0, 100.5)
+    result = S.simulate(
+        "ES", [run(T0 + 600)], bars, [], daily_limit=False, blackouts={DAY: T0 + 1200}
+    )
+    (trade,) = result.trades
+    assert _legs(trade) == [("account_limit", pytest.approx(99.75))] * 2
+    assert trade.exit_time == T0 + 1260
+    assert trade.net == pytest.approx(-17.0)
+
+
+def test_no_entry_after_the_touch_in_the_same_session():
+    bars = with_bar(tape(), T0 + 1200, 101.0, 101.5, 100.0, 100.5)
+    result = S.simulate(
+        "ES", [run(T0 + 600)], bars, [], daily_limit=False, blackouts={DAY: T0 + 300}
+    )
+    assert result.trades == []
+    assert result.skips["account_limit"] == 1
+
+
+def test_an_entry_on_the_touch_minute_is_flattened_in_its_fill_bar():
+    bars = with_bar(tape(), T0 + 1200, 101.0, 101.5, 100.0, 100.5)
+    result = S.simulate(
+        "ES", [run(T0 + 600)], bars, [], daily_limit=False, blackouts={DAY: T0 + 600}
+    )
+    (trade,) = result.trades
+    assert _legs(trade) == [("account_limit", pytest.approx(100.75))] * 2
+    assert trade.exit_time == T0 + 660
+
+
+def test_daily_limit_off_drops_three_losses_and_minus_three_r():
+    bars, events = cycle_tape(T0, ["news"] * 4)
+    result = S.simulate("ES", [run(T0 + 600)], bars, events, daily_limit=False)
+    assert len(result.trades) == 4
+    assert "daily_limit" not in result.skips
+
+
+def _gc_five_minutes():
+    return _bars_from(
+        [
+            (T0, 2000, 2000, 2000, 2000),
+            (T0 + 60, 2000, 2000, 1990, 1995),
+            (T0 + 120, 1995, 1995, 1987.5, 1990),
+            (T0 + 180, 1990, 2000, 1990, 2000),
+            (T0 + 240, 2000, 2000, 2000, 2000),
+        ]
+    )
+
+
+def _es_five_minutes():
+    lows = (6000, 5985, 5984, 6000, 6000)
+    return _bars_from([(T0 + 60 * k, 6000, 6000, low, 6000) for k, low in enumerate(lows)])
+
+
+def test_the_account_touch_sums_products_in_the_same_minute():
+    news = [(2000.0, "news", T0 + 240)] * 2
+    gc = S.Simulation([_held("GC", 2000.0, T0, news, -2.0)], Counter())
+    es_news = [(6000.0, "news", T0 + 240)] * 2
+    es = S.Simulation([_held("ES", 6000.0, T0, es_news, -2.0)], Counter())
+    bars = {"GC": _gc_five_minutes(), "ES": _es_five_minutes()}
+    assert S.account_touches({"GC": gc, "ES": es}, bars) == {DAY: T0 + 120}
+    assert S.account_touches({"GC": gc}, bars) == {}, "GC alone reaches -252 only"
+    assert S.account_touches({"ES": es}, bars) == {}, "ES alone reaches -162 only"
+
+
+def test_a_carried_position_counts_only_its_loss_since_the_session_start():
+    start = T1 + 3600
+    flat = [(start - 600 + 60 * k, 2000, 2000, 2000, 2000) for k in range(9)]
+    bars = _bars_from(
+        [
+            *flat,
+            (start - 60, 2000, 2000, 1985, 1985),
+            (start, 1985, 1985, 1978, 1980),
+            (start + 60, 1980, 1980, 1965, 1970),
+            (start + 120, 1970, 1970, 1970, 1970),
+        ]
+    )
+    closes = [(1970.0, "news", start + 120)] * 2
+    gc = S.Simulation([_held("GC", 2000.0, start - 600, closes, -602.0)], Counter())
+    assert S.account_touches({"GC": gc}, {"GC": bars}) == {date(2026, 10, 15): start + 60}
+
+
+def test_a_target_filled_in_the_touch_bar_counts_at_the_extreme():
+    bars = _bars_from(
+        [
+            (T1, 2000, 2000, 2000, 2000),
+            (T1 + 60, 2000, 2010, 1980, 2005),
+            (T1 + 120, 2005, 2005, 2005, 2005),
+        ]
+    )
+    closes = [(2010.0, "tp1", T1 + 120), (2005.0, "news", T1 + 120)]
+    gc = S.Simulation([_held("GC", 2000.0, T1, closes, 148.0)], Counter())
+    assert S.account_touches({"GC": gc}, {"GC": bars}) == {DAY: T1 + 60}
+
+
+def _account_tapes():
+    greens = ((100.0, 101.0), (101.0, 102.0))
+    gc = with_bar(tape(rng=10.0, greens=greens, tail=30, start=T1), T1 + 1200, 102.0, 102.0, 85.0, 86.0)
+    es = tape(rng=10.0, greens=greens, tail=0, start=T1) + flat_buckets(T1 + 600, 3, 102.0, rng=10.0)
+    es += bucket(T1 + 1500, 102.0, 101.0, rng=10.0) + bucket(T1 + 1800, 101.0, 102.0, rng=10.0)
+    es += bucket(T1 + 2100, 102.0, 103.0, rng=10.0) + flat_buckets(T1 + 2400, 4, 103.0, rng=10.0)
+    es += bucket(T1 + 3600, 103.0, 104.0, rng=10.0) + bucket(T1 + 3900, 104.0, 105.0, rng=10.0)
+    es += flat_buckets(T1 + 4200, 6, 105.0, rng=10.0)
+    es = with_bar(es, T1 + 1200, 102.0, 102.0, 92.0, 93.0)
+    runs = {
+        "GC": [run(T1 + 600, as_of=T1)],
+        "ES": [run(T1 + 600, as_of=T1), run(T1 + 3630, as_of=T1 + 3600)],
+    }
+    return runs, {"GC": gc, "ES": es}
+
+
+def test_simulate_account_flattens_every_product_and_resumes_next_session():
+    runs, bars = _account_tapes()
+    sims, touches = S.simulate_account(runs, bars, [])
+    assert touches == {DAY: T1 + 1200}
+    assert _legs(sims["GC"].trades[0]) == [("stop", pytest.approx(87.0))] * 2
+    es_first, es_second = sims["ES"].trades
+    assert _legs(es_first) == [("account_limit", pytest.approx(91.75))] * 2
+    assert es_first.exit_time == T1 + 1260
+    assert es_first.net == pytest.approx(-107.0)
+    assert sims["ES"].skips["account_limit"] == 1
+    assert es_second.fill_time == T1 + 4200
+    assert es_second.session == date(2026, 10, 15)
+    assert S.account_touches(sims, bars) == touches
+
+    analysis = S.analyse(S.Data(runs=runs, bars=bars, events=[]))
+    assert analysis.touches == touches
+    assert analysis.day_limit["ES"].trades[0].legs[0].reason == "account_limit"
 
 
 # -- Part A -------------------------------------------------------------------
