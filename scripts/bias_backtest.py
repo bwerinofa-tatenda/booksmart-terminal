@@ -96,6 +96,7 @@ STOP_ATR, TP1_ATR, TP2_ATR = 1.5, 2.0, 3.0
 MIN_STOP_TICKS = 8
 CONTRACTS = 2
 MAX_ENTRIES = 3
+DAY_LIMIT_USD = 400.0
 COMMISSION = 0.50
 NEWS_GUARD = 300
 MAX_LOSSES = 3
@@ -297,6 +298,8 @@ class Analysis:
     variant: dict[str, Simulation]
     hold: dict[str, Simulation]
     adds: dict[str, Simulation]
+    day_limit: dict[str, Simulation]
+    touches: dict[date, int]
 
 
 @dataclass(frozen=True)
@@ -512,6 +515,7 @@ class _Position:
     scheduled: tuple[int, str] | None
     orders: list[_Order]
     runs: list[float]
+    flatten_at: int | None = None
 
 
 def _slots(price: float, sign: int, order: _Order) -> list[_Slot]:
@@ -529,12 +533,13 @@ def _walk(
     orders: list[_Order],
     scheduled: tuple[int, str] | None,
     epochs: list[int],
+    flatten_at: int | None = None,
 ) -> tuple[list[_Entry], int, bool]:
     """Walk 1m bars from the first fill; returns the entries, exit time and data_end.
 
     Every open leg shares one stop, the newest entry's. Within a bar: the scheduled
-    exit and a gap through a stop at the open, a new entry at the open, stops, then
-    targets, then breakeven arming for the next bar.
+    exit and a gap through a stop at the open, a new entry at the open, stops, the
+    account flatten, then targets, then breakeven arming for the next bar.
     """
     sign = 1 if side == "LONG" else -1
     first_i = orders[0].fill_i
@@ -584,6 +589,10 @@ def _walk(
             level, reason = stop_of(e)
             if (b.low <= level) if sign == 1 else (b.high >= level):
                 close_open(e, level - sign * tick, reason, b.epoch + 60)
+        if flatten_at is not None and b.epoch >= flatten_at:
+            for e in entries:
+                close_open(e, (b.low - tick) if sign == 1 else (b.high + tick), "account_limit", b.epoch + 60)
+            return done(False)
         for e in entries:
             for slot in e.slots:
                 if slot.leg is None and (
@@ -622,7 +631,9 @@ def _trade_of(
     product: str, pos: _Position, bars: list[Bar], epochs: list[int], spec: ProductSpec
 ) -> Trade:
     """Walk the position and settle it: net over every leg, R in the first entry's risk."""
-    entries, exit_time, data_end = _walk(bars, pos.side, spec.tick, pos.orders, pos.scheduled, epochs)
+    entries, exit_time, data_end = _walk(
+        bars, pos.side, spec.tick, pos.orders, pos.scheduled, epochs, pos.flatten_at
+    )
     sign = 1 if pos.side == "LONG" else -1
     legs = [(e, leg) for e in entries for leg in e.legs]
     gross = sum(sign * (leg.price - e.price) * spec.point_value * leg.micros for e, leg in legs)
@@ -679,6 +690,8 @@ def simulate(
     exit_on_none: bool = False,
     exit_on_flip: bool = True,
     adds: bool = False,
+    daily_limit: bool = True,
+    blackouts: dict[date, int] | None = None,
 ) -> Simulation:
     """Run the two-close strategy over one product's tape, one position at a time."""
     spec = SPECS[product]
@@ -691,6 +704,7 @@ def simulate(
     skips: Counter = Counter()
     prior: tuple[int, int] | None = None
     pos: _Position | None = None
+    blackouts = blackouts or {}
 
     for sig in candidate_signals(buckets, periods):
         fill_time = max(sig.end, _ceil_minute(sig.run.generated_at))
@@ -718,10 +732,15 @@ def simulate(
             continue
         session = session_date(fill_start)
         today = [t for t in trades if t.session == session]
-        if not is_add and (
-            sum(t.net < 0 for t in today) >= MAX_LOSSES or sum(t.r for t in today) <= R_FLOOR
+        if (
+            daily_limit
+            and not is_add
+            and (sum(t.net < 0 for t in today) >= MAX_LOSSES or sum(t.r for t in today) <= R_FLOOR)
         ):
             skips["daily_limit"] += 1
+            continue
+        if fill_start > blackouts.get(session, fill_start):
+            skips["account_limit"] += 1
             continue
         atr = _atr(bars, epochs, sig.end)
         if atr is None:
@@ -742,10 +761,96 @@ def simulate(
         pos = _Position(
             sig.side, sig.end, session, scheduled,
             [_Order(fill_i, atr, stop_distance, CONTRACTS)], [sig.run.generated_at],
+            min((v for v in blackouts.values() if v >= fill_start), default=None),
         )
         trades.append(_trade_of(product, pos, bars, epochs, spec))
         prior = (tl.episode_at(fill_time), trades[-1].exit_time)
     return Simulation(trades, skips)
+
+
+_STOP_LIKE = ("stop", "breakeven", "account_limit")
+
+
+def _marks(trade: Trade, b: Bar, spec: ProductSpec) -> tuple[float, float]:
+    """The trade's value in one bar: at the adverse extreme, and at the close.
+
+    Commission for every leg is charged from the fill. A leg closed before the bar,
+    or inside it on a stop, counts at its own price in the worst case; a target
+    filled inside the bar counts at the extreme.
+    """
+    sign = 1 if trade.side == "LONG" else -1
+    extreme = b.low if sign == 1 else b.high
+    priced = [(trade.entry, leg) for leg in trade.legs]
+    priced += [(add.entry, leg) for add in trade.adds for leg in add.legs]
+    worst = close = -COMMISSION * trade.micros * 2
+    for entry, leg in priced:
+        scale = sign * spec.point_value * leg.micros
+        at_leg = leg.time <= b.epoch or (leg.time == b.epoch + 60 and leg.reason in _STOP_LIKE)
+        worst += scale * ((leg.price if at_leg else extreme) - entry)
+        close += scale * ((leg.price if leg.time <= b.epoch + 60 else b.close) - entry)
+    return worst, close
+
+
+def account_touches(sims: dict[str, Simulation], bars: dict[str, list[Bar]]) -> dict[date, int]:
+    """Per CME session, the first minute the account's session P&L is at or below -$400.
+
+    Session P&L is the account's value at the worst price less its value at the close
+    just before the session's first minute, so a carried position counts only what it
+    lost in the session. Every open leg of every product is taken at its adverse
+    extreme in the same minute, which is conservative.
+    """
+    updates: dict[int, list[tuple[tuple[str, int], float, float]]] = defaultdict(list)
+    minutes: set[int] = set()
+    for product, sim in sims.items():
+        spec, product_bars = SPECS[product], bars.get(product, [])
+        epochs = [b.epoch for b in product_bars]
+        minutes.update(epochs)
+        for k, t in enumerate(sim.trades):
+            for j in range(bisect_left(epochs, t.fill_time), len(product_bars)):
+                if product_bars[j].epoch >= t.exit_time:
+                    break
+                updates[epochs[j]].append(((product, k), *_marks(t, product_bars[j], spec)))
+            updates[t.exit_time].append(((product, k), t.net, t.net))
+    worst: dict[tuple[str, int], float] = defaultdict(float)
+    close: dict[tuple[str, int], float] = defaultdict(float)
+    worst_sum = close_sum = baseline = 0.0
+    current: date | None = None
+    touches: dict[date, int] = {}
+    for m in sorted(minutes | updates.keys()):
+        day = session_date(m)
+        if day != current:
+            current, baseline = day, close_sum
+        for key, w, c in updates.get(m, []):
+            worst_sum += w - worst[key]
+            close_sum += c - close[key]
+            worst[key], close[key] = w, c
+        if day not in touches and worst_sum - baseline <= -DAY_LIMIT_USD + 1e-6:
+            touches[day] = m
+    return touches
+
+
+def simulate_account(
+    runs: dict[str, list[Run]], bars: dict[str, list[Bar]], events: list[float]
+) -> tuple[dict[str, Simulation], dict[date, int]]:
+    """All products under one $400 account day limit, found as a fixed point.
+
+    The products meet only through the limit, and its only effect is a blackout per
+    session. So run them with the blackouts found so far, take the earliest touch not
+    yet a blackout, and repeat until every touch is one.
+    """
+    blackouts: dict[date, int] = {}
+    while True:
+        sims = {
+            p: simulate(p, runs[p], bars.get(p, []), events, daily_limit=False, blackouts=blackouts)
+            for p in SPECS
+            if p in runs
+        }
+        touches = account_touches(sims, bars)
+        fresh = [d for d in touches if d not in blackouts]
+        if not fresh:
+            return sims, touches
+        earliest = min(fresh)
+        blackouts[earliest] = touches[earliest]
 
 
 # -- Part A: the bias alone ---------------------------------------------------
@@ -933,7 +1038,10 @@ def analyse(data: Data) -> Analysis:
         variant[p] = simulate(p, runs, bars, data.events, exit_on_none=True)
         hold[p] = simulate(p, runs, bars, data.events, exit_on_flip=False)
         adds[p] = simulate(p, runs, bars, data.events, adds=True)
-    return Analysis(outcomes, base, variant, hold, adds)
+    day_limit, touches = simulate_account(
+        {p: data.runs[p] for p in products}, data.bars, data.events
+    )
+    return Analysis(outcomes, base, variant, hold, adds, day_limit, touches)
 
 
 def _f(value: float | None, places: int = 3) -> str:
@@ -1163,6 +1271,16 @@ def _add_table(sims: dict[str, Simulation]) -> list[str]:
     ]
 
 
+def _touch_line(touches: dict[date, int], sessions: set[date]) -> str:
+    days = ", ".join(d.isoformat() for d in sorted(touches)) or "none"
+    return (
+        f"The $400 limit touched {len(touches)} of {len(sessions)} sessions ({days}). "
+        "Every open leg of every product is marked at its adverse extreme in the same "
+        "minute and commission is charged in full at the fill, so this limit fires at "
+        "least as often as it would on a real account."
+    )
+
+
 def _half_span(sessions: list[date]) -> str:
     return f"{min(sessions)} to {max(sessions)}" if sessions else "none"
 
@@ -1195,6 +1313,11 @@ def render(
         *_part_b_case("hold through the flip (flip exit off)", analysis.hold, n_perm, discovery_last),
         *_part_b_case("add-ons (up to 2 adds, shared stop)", analysis.adds, n_perm, discovery_last),
         *_add_table(analysis.adds),
+        *_part_b_case(
+            "$400 account day limit (replaces 3 losses / -3R)", analysis.day_limit, n_perm, discovery_last
+        ),
+        _touch_line(analysis.touches, sessions),
+        "",
     ]
     return "\n".join(lines)
 
