@@ -12120,3 +12120,30 @@ Given about 00:30 local, at the start of the diagnostics-removal task. What is r
 
 **Destination:** `AGENTS.md` (unchanged; it already carries the binding half)
 and `tasks/lessons.md`.
+
+## 2026-10-20, three more bias backtest studies: hold through the flip, add-ons, a $400 day limit
+
+> now i want you to do 2 things. add a study for if we held despite the bias flip. and then add
+> position adding logic, like the same entry logic happens after the initial entry(on a different
+> 30m bias) and all stops move to the new stop for the new position - sizing logic should be
+> different here as well. Also I want to see what it would look like if we enforced a max loss of
+> $400 per day.
+
+Answers to my four questions, each the option I recommended (D298: the operator went with
+decisions I recommended):
+
+- Add sizing: each add sized so its own loss to the new shared stop is about 1R of the first
+  entry, at least 1 micro. *"I'll go with option 1 but record the other optiosn somewhere I may
+  want to test them later"*: the other three rules are DE-82.
+- Stops and targets: every open contract moves to the new entry's stop, even where that is looser;
+  each entry keeps its own TP1 and TP2.
+- At most 2 adds, so 3 entries in one position.
+- $400: account-wide across GC, ES and NQ, closed plus open losses; at -$400 everything is
+  flattened and nothing new is taken until the next CME session. It replaces 3 losses / -3R.
+
+**My readings, recorded as mine:** holding through the flip turns the flip exit off and nothing
+else; an opposite-side signal is ignored while a position is open. Each study is its own case
+beside the base, not stacked.
+
+**Destination:** the CONTRACT amendment and plan in `tasks/bias-backtest-2026-10-19.md`, its Dnnn
+row in `docs/work-inventory.md`, and DE-82.
