@@ -42,11 +42,17 @@
   sessions 09-21 to 10-19). CONTRACT amended D649; brief
   `tasks/bias-backtest-replay-input-brief-2026-10-20.md`.
 
-**NEXT (dispatched 2026-10-20 ~06:25Z):** `sonnet-implementer-high` on the D649 brief, in its own
-worktree, reading `main` at the commit that adds the brief. Scope: `scripts/bias_backtest.py` and
-its test only. Report: `tasks/bias-backtest-replay-input-report-2026-10-20.md` (check with `ls` on
-that path). Then cherry-pick, run the gates, and run
-`PYTHONPATH=src python scripts/bias_backtest.py --runs D:/booksmart-data/research/bias_replay_2026-10-19.jsonl --out tasks/bias-backtest-2026-10-19-results.md`.
+- D649 landed: amendment edd2585d, red 404c0720, green f4af1b14, report 30c5fd02, plus my two
+  report-text fixes 75cbbadb (session count in the verdict) and 93aad1a8 (late-cadence caveat only
+  for stored runs). 57 passed, ruff clean.
+- Replay backtest run 2026-10-20 06:45Z: `tasks/bias-backtest-2026-10-19-results.md`, 2,852 runs,
+  21 sessions. NO EDGE in Part A (-0.108 ATR, t -1.25) or Part B (base +0.077R t 1.70, holdout
+  -0.026R; variant -0.038R). Part A's 30m-slot question passes (p 0.0044): a candidate for its own
+  holdout, not a result. Measured: the daily limit is hit in 61 of 63 product-sessions, 56 of them
+  before 09:00 New York, which is why 343 of 353 base fills are overnight.
+
+**NEXT:** operator's call on rule 8 (time stop, session-end exit) and on where the daily limit
+resets; nothing is queued until they answer.
 Still armed: a background PowerShell job waits until 10:00:30Z and runs the replay resume line. If
 the session died, run the launch line from `tasks/bias-replay-impl-report-2026-10-19.md` after
 10:00Z (re-copy `/tmp/replay` first if the container was recreated).
