@@ -1,7 +1,7 @@
 # Bias backtest: optimising the base case on GC + NQ (2026-10-21)
 
-**STATUS:** cases C1 to C5 built and run in-sample; forward replay running for session 2026-10-20
-**LAST UPDATED:** 2026-10-21 13:31Z (phase framing probe and dashboard F1 to F3; ideas doc written)
+**STATUS:** study extended to session 2026-10-21 on the live runs; late stored runs replaced (D653)
+**LAST UPDATED:** 2026-10-21 14:00Z (extend_probe; D653 data fix)
 
 **DONE:**
 - Dashboard reverted to the seven-case page (index v7, trades v6, verdicts v5),
@@ -87,15 +87,22 @@
   on those signals, F3 -$1,174). Adds lose almost nothing themselves (2 losers of 36, -$17), but
   they cut the runner: in the 10-13 to 10-19 fall F3 lost $1,113 where F1 lost $121 on the same
   signals. Output in `drawdown_probe.md`.
+- D653 (operator, 2026-10-21): the 502 stored 30m runs that fired about 29 minutes late (10-14
+  to 10-19) were replaced in place with the on-mark replay's answers, after a copy into
+  `research.outlook_runs_late_backup_20261021`; script `fix_late_runs.py`, b98b8d7b.
+- `extend_probe.py` (operator, 2026-10-21, "extend the study to today"): replay runs through session
+  10-19, live runs from 2026-10-19 21:30Z. Sessions to 10-19 reproduce exactly for all six cases.
+  The live and forward-replay answers for 10-20 agree on 34 of 46 GC marks and 35 of 45 NQ, and
+  F1 on 10-20 reads +0.4R on the live runs against -2.7R on the replay. New sessions on F1: 10-20
+  +0.4R, 10-21 -3.7R, all 19 trades in Asia. Whole run to 10-21: F1 251 trades +35.8R, +0.143R (t
+  +2.41), +40.0% at 8.0%; F3 242 trades +37.7R, +46.4% at 10.7%. Output in `extend_probe.md`.
 - Entry and bias-formation ideas (operator question, 2026-10-21), as a doc with a recommended order:
   https://claude.ai/artifact/AnV2CArhh1FnMDrRuZp1CJ ("30m bias: entry and bias-formation ideas").
 
-**NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
-`/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
-replay it off-peak the same way with `--oldest 2026-10-21 --newest 2026-10-21` into
-`bias_replay_forward_2026-10-21.jsonl`, re-copying `/tmp/replay` first (launch procedure in
-`tasks/bias-replay-impl-report-2026-10-19.md`). The forward reading (plan step C-5) waits for 11
-sessions, about 2026-11-03.
+**NEXT:** no more forward replays: the live runs are on the mark from session 2026-10-20 (D647),
+and the operator asked for the study to read them (`tasks/operator-rulings.md`, 2026-10-21). Re-run
+`extend_probe.py` after each session closes (22:00Z) to extend it. The forward reading (plan step
+C-5) waits for 11 sessions after 10-19, about 2026-11-03.
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
