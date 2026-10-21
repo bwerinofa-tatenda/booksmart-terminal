@@ -10,6 +10,7 @@ previous close, so every true range, and so the ATR, equals ``rng``.
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import json
 import sys
@@ -1246,3 +1247,110 @@ def test_no_bias_control_rearms_by_the_trade_side():
     back = S.simulate("ES", [run(T0 + 600)], counter, [], **C5).trades
     assert [t.side for t in back] == ["LONG", "LONG"]
     assert back[1].fill_time == T0 + 1800
+
+
+def test_analyse_carries_the_five_cases_on_gc_and_nq_only():
+    data = S.Data(
+        runs={"GC": [run(T0 + 600)], "ES": [run(T0 + 600)]},
+        bars={"GC": tape(), "ES": tape()},
+        events=[],
+    )
+    analysis = S.analyse(data)
+    assert list(analysis.cases) == ["C1", "C2", "C3", "C4", "C5"]
+    assert all(list(sims) == ["GC"] for sims in analysis.cases.values()), "ES is not a case product"
+    assert analysis.cases["C1"]["GC"].trades == analysis.base["GC"].trades
+    assert all(analysis.forward[name] == {} for name in analysis.cases)
+    assert analysis.forward_sessions == []
+
+
+T2 = T0 + 9 * 3600
+
+
+def _forward_data(with_forward=True):
+    bars = tape(tail=0) + flat_buckets(T0 + 600, 106, 101.0)
+    bars += bucket(T2, 101.0, 101.5) + bucket(T2 + 300, 101.5, 102.0)
+    bars += flat_buckets(T2 + 600, 6, 102.0)
+    extra = {"forward_runs": {"GC": [run(T2 + 30, as_of=T2)]}} if with_forward else {}
+    return S.Data(
+        runs={"GC": [run(T0 + 600)], "ES": [run(T0 + 600)]},
+        bars={"GC": bars, "ES": bars},
+        events=[],
+        **extra,
+    )
+
+
+def test_forward_runs_are_simulated_apart_from_the_in_sample_runs():
+    analysis = S.analyse(_forward_data())
+    for name in ("C1", "C5"):
+        in_sample = analysis.cases[name]["GC"].trades
+        assert [t.fill_time for t in in_sample] == [T0 + 600], f"{name} in-sample"
+        (fwd,) = analysis.forward[name]["GC"].trades
+        assert fwd.fill_time == T2 + 600, f"{name} forward fill"
+        assert fwd.entry == pytest.approx(102.1)
+    assert analysis.forward_sessions == [date(2026, 10, 15)]
+    assert [t.fill_time for t in analysis.base["GC"].trades] == [T0 + 600]
+
+
+def test_forward_runs_on_an_in_sample_session_are_refused():
+    data = S.Data(
+        runs={"GC": [run(T0 + 600)]},
+        bars={"GC": tape()},
+        events=[],
+        forward_runs={"GC": [run(T0 + 900)]},
+    )
+    with pytest.raises(ValueError, match="2026-10-14"):
+        S.analyse(data)
+
+
+def test_portfolio_stats_follow_the_dashboard():
+    trades = [
+        _trade(300, -100.0, -1.0),
+        _trade(100, 200.0, 2.0),
+        _trade(200, -50.0, -0.5),
+        _trade(400, 0.0, 0.0),
+    ]
+    stats = S.portfolio_stats(trades)
+    assert stats.trades == 4
+    assert stats.return_pct == pytest.approx(0.005)
+    assert stats.max_dd_usd == pytest.approx(150.0), "peak 10200 after the first exit, 10050 low"
+    assert stats.max_dd_pct == pytest.approx(150.0 / 10200.0)
+    assert stats.total_r == pytest.approx(0.5)
+    assert stats.win_rate == pytest.approx(0.25), "a trade that nets zero is not a win"
+    assert stats.profit_factor == pytest.approx(200.0 / 150.0)
+    assert S.portfolio_stats([]) is None
+
+
+def _halves(discovery_r, holdout_r):
+    early = dataclasses.replace(_trade(100, discovery_r, discovery_r), session=date(2026, 9, 22))
+    return {"GC": S.Simulation([early, _trade(200, holdout_r, holdout_r)], Counter())}
+
+
+def test_beats_needs_more_total_r_pooled_and_in_each_half():
+    last = S.REPLAY_DISCOVERY_LAST
+    assert S.beats(_halves(2.0, 1.0), _halves(1.0, 0.5), last) is True
+    assert S.beats(_halves(3.0, -1.0), _halves(0.5, 0.0), last) is False, "holdout is lower"
+    assert S.beats(_halves(2.0, 1.0), _halves(2.0, 1.0), last) is False, "strictly more"
+
+
+def _rs(*values):
+    trades = [_trade(100 + i, r, r) for i, r in enumerate(values)]
+    return {"GC": S.Simulation(trades, Counter())}
+
+
+def test_confirms_reads_only_from_eleven_forward_sessions():
+    ten = [date(2026, 10, 20 + i) for i in range(10)]
+    eleven = [date(2026, 10, 20 + i) for i in range(11)]
+    assert S.confirms(_rs(0.5, 0.5), _rs(0.5), ten) is None, "10 sessions are not read"
+    assert S.confirms(_rs(0.5, 0.5), _rs(0.5), eleven) is True
+    assert S.confirms(_rs(0.5, 0.5), _rs(2.0), eleven) is False, "less total R than b"
+    assert S.confirms(_rs(-0.5), _rs(-1.0), eleven) is False, "a's mean R is not above zero"
+
+
+def test_render_appends_part_c_with_the_forward_block():
+    kw = {"n_perm": 20, "discovery_last": S.REPLAY_DISCOVERY_LAST}
+    text = S.render(S.analyse(_forward_data()), **kw)
+    plain = S.render(S.analyse(_forward_data(with_forward=False)), **kw)
+    marker = "## Part C"
+    assert marker in text
+    assert text.split(marker)[0] == plain.split(marker)[0], "forward runs must not move Parts A, B"
+    assert "2026-10-15" in text.split(marker)[1]

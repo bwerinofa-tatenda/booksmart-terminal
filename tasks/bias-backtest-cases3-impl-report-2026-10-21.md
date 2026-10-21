@@ -1,11 +1,11 @@
 # Implementation report: bias backtest cases C1 to C5 (Steps 1.1 to 3.3)
 
 ```
-STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.7
+STATUS: in progress, Phase 2
+LAST UPDATED: 2026-10-21 (implementer), after Step 2.1
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 (green, sha in the next update)
-NEXT: Step 2.1 (red, forward reading and Part C)
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 (red, sha in the next update)
+NEXT: Step 2.2 (green): Data.forward_runs, Analysis.cases/forward, portfolio_stats, beats, confirms, Part C, --forward-runs
 OPEN: none
 ```
 
@@ -106,3 +106,23 @@ Ruff: `All checks passed!`
 - Engine tests: `97 passed in 0.59s`
 - Ruff: `All checks passed!`
 - Fingerprint N=24: `fingerprint N=24 exit=0` (24 lines kept: nine existing, C1 to C5)
+
+## Step 2.1 red, forward reading and Part C
+
+Seven tests appended, plus `import dataclasses` at the top of the test file (`dataclasses.replace`
+in the `beats` test). Helpers `_forward_data`, `_halves`, `_rs`, constant `T2`. Red run:
+
+```
+E  AttributeError: 'Analysis' object has no attribute 'cases'
+E  TypeError: Data.__init__() got an unexpected keyword argument 'forward_runs'   (x3)
+E  AttributeError: module 'bias_backtest' has no attribute 'portfolio_stats'
+E  AttributeError: module 'bias_backtest' has no attribute 'beats'
+E  AttributeError: module 'bias_backtest' has no attribute 'confirms'
+7 failed, 97 passed in 1.21s
+```
+
+Ruff: `All checks passed!`. The messages and the order match the plan's Step 2.1.
+
+Line endings: the working copy of both engine files is CRLF while the index is LF (autocrlf). My early
+appends to the test file were LF, which left it mixed in the working tree; I normalised it to CRLF
+before this step. Git shows no diff from that.
