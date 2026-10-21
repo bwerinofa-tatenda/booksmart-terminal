@@ -12267,3 +12267,19 @@ strat? we can also consider position sizing based on stop distance."*
 - Adds after TP1 and sizing by stop distance became cases C2 to C4 of a plan I offered; no go yet.
 
 **Destination:** `tasks/bias-backtest-optimise-2026-10-21.md`.
+
+## 2026-10-21, the optimisation cases and the forward replay get their go
+
+I listed five next steps in the doc "Bias backtest: optimisation review" and in the reply. The
+operator: *"proceed with all steps"*.
+
+- Go in words for the cases plan C1 to C5 (C5, the no-bias control, was my recommendation and is
+  in), its implementation, and the run. Read-only research code under `scripts/`.
+- Go for replaying the sessions dated 2026-10-20 and later, GC and NQ only, which spends model budget.
+- No shape was given for a dynamic loss limit, so none is built: 3 losses / -3R stays, which is
+  the recommendation I made and the operator went with.
+- Step 5 was the operator's own pick among the bias-formation options; "proceed" doesn't pick one,
+  so it goes back to them with my recommendation.
+
+**Destination:** `tasks/bias-backtest-optimise-2026-10-21.md` (STATUS), then
+`tasks/bias-backtest-cases3-planner-brief-2026-10-21.md` and the plan it produces.

@@ -1,7 +1,7 @@
 # Bias backtest: optimising the base case on GC + NQ (2026-10-21)
 
-**STATUS:** measurements done and reported to the operator; the cases plan (C1 to C4) waits on a go
-**LAST UPDATED:** 2026-10-21 00:15Z, results written
+**STATUS:** go given for the cases plan C1 to C5 and the forward replay; planner dispatched
+**LAST UPDATED:** 2026-10-21 (planner brief written and dispatched)
 
 **DONE:**
 - Dashboard reverted to the seven-case page (index v7, trades v6, verdicts v5),
@@ -22,9 +22,18 @@
 - The reply of 2026-10-21 as a doc, with the next steps, at the operator's request:
   https://claude.ai/artifact/99DnnG9M3WsoTHBt17cBa7 ("Bias backtest: optimisation review").
 
-**NEXT:** the operator's answer on three things: the cases plan C1 to C4 below, whether a dynamic
-loss limit still goes in after the numbers in section 3, and the no-bias control. On a go for the
-plan, dispatch `opus-planner` (high) with a brief that points here.
+- The operator's go, "proceed with all steps", recorded in `tasks/operator-rulings.md` under
+  2026-10-21 with the brief `tasks/bias-backtest-cases3-planner-brief-2026-10-21.md`.
+
+**NEXT:** `opus-planner` (high) is writing the cases plan from the brief, dispatched in the commit
+that wrote the brief.
+- Report path: `tasks/bias-backtest-cases3-plan-2026-10-21.md`.
+- Reading: main at the commit that adds the brief (`git log -1 --format=%h -- tasks/bias-backtest-cases3-planner-brief-2026-10-21.md`).
+- Scope: C1 to C5 on GC and NQ in `scripts/bias_backtest.py`, date and product arguments for
+  `scripts/bias_replay.py`, the report; plan only, no code.
+- Check: `ls tasks/bias-backtest-cases3-plan-2026-10-21.md`.
+Then: read the plan, decide whether it needs a plan review, write the implementer brief, dispatch
+`sonnet-implementer-high`, run the gates and the cases, launch the forward replay off-peak.
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
@@ -35,8 +44,10 @@ plan, dispatch `opus-planner` (high) with a brief that points here.
 - Breakeven before TP1, a time stop, and a looser or per-phase loss limit are rejected on these
   numbers (sections 2 and 3).
 
+- No dynamic loss limit is built: no shape was given, and keeping 3 / -3R was my recommendation,
+  which the operator went with in the go. C5, the no-bias control, is in the plan.
+
 **OPEN:**
-- The dynamic loss limit: asked for by the operator, measured against here, waiting on the answer.
 - The bias-formation option in `tasks/bias-formation-2026-10-21.md`, still the operator's pick.
 
 ## 1. The base case and how long trades last
