@@ -11,9 +11,9 @@ Product-sessions whose limit fired in Asia: 20; Asia trades differing between ba
 | 07:15 (first half of London's 08:00 to 16:30) | 54 | -0.106 (-0.98) | -5.7 | 37 | -0.4 | -5.3 | +24.2 | +27.6% | 10.4% |
 | 09:30 (all of London) | 84 | -0.085 (-0.80) | -7.2 | 39 | +3.5 | -10.6 | +22.7 | +26.5% | 14.5% |
 
-### The same extra London trades by fill hour, New York time
+### The same extra trades by fill hour
 
-| fill hour | n | mean R | total R | win % | first half R | second half R |
+| fill hour (NY) | n | mean R | total R | win % | first half R | second half R |
 |---|---|---|---|---|---|---|
 | 03:00 | 14 | -0.210 | -2.9 | 36 | +0.9 | -3.8 |
 | 04:00 | 12 | +0.312 | +3.7 | 50 | -0.4 | +4.1 |

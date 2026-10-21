@@ -91,8 +91,8 @@ for label, cut in CUTOFFS:
           f"{half_r(extra, 'disc'):+.1f} | {half_r(extra, 'hold'):+.1f} | {s.total_r:+.1f} | "
           f"{s.return_pct:+.1%} | {s.max_dd_pct:.1%} |")
 
-print("\n### The same extra London trades by fill hour, New York time\n")
-print("| fill hour | n | mean R | total R | win % | first half R | second half R |")
+print("\n### The same extra trades by fill hour\n")
+print("| fill hour (NY) | n | mean R | total R | win % | first half R | second half R |")
 print("|---|---|---|---|---|---|---|")
 for hour in range(3, 10):
     hs = [t for t in london if ny_minute(t.fill_time) // 60 == hour]
