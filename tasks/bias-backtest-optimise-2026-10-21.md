@@ -43,6 +43,10 @@
 - `confidence_probe.py` (operator question, 2026-10-21): HIGH-confidence biases don't do better.
   HIGH is 21 of 1,213 LONG/SHORT runs and 2 of 243 C1 trades; LOW trades averaged +0.226R (t
   +1.69), MEDIUM +0.078R (t +1.38), both near zero in the holdout. Output in `confidence_probe.md`.
+- `leak_probe.py` (operator question, 2026-10-21, "are we still leaking alpha" after the limit fires
+  in Asia): no. The C1 limit fires in 41 of 42 product-sessions (Asia 20, London 19, US 2). The
+  trades it skips, with the limit reset at London and US, lose: London 116 at -0.085R, US 159 at
+  -0.070R, -20.9R in all, negative in both halves. Output in `leak_probe.md`.
 
 **NEXT:** check the forward replay with
 `docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "tail -n 3
