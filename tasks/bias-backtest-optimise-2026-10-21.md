@@ -48,13 +48,12 @@
   trades it skips, with the limit reset at London and US, lose: London 116 at -0.085R, US 159 at
   -0.070R, -20.9R in all, negative in both halves. Output in `leak_probe.md`.
 
-**NEXT:** check the forward replay with
-`docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "tail -n 3
-/app/data/research/bias_replay_forward_2026-10-20.log; wc -l
-/app/data/research/bias_replay_forward_2026-10-20.jsonl"`. It stops itself at 06:00Z (peak) and
-resumes with the same command after 10:00Z on a weekday, re-copying `/tmp/replay` first (launch
-procedure in `tasks/bias-replay-impl-report-2026-10-19.md`). Later sessions go in later files with a
-later `--newest`; the forward reading (plan step C-5) waits for 11 sessions, about 2026-11-03.
+**NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
+`/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
+replay it off-peak the same way with `--oldest 2026-10-21 --newest 2026-10-21` into
+`bias_replay_forward_2026-10-21.jsonl`, re-copying `/tmp/replay` first (launch procedure in
+`tasks/bias-replay-impl-report-2026-10-19.md`). The forward reading (plan step C-5) waits for 11
+sessions, about 2026-11-03.
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
