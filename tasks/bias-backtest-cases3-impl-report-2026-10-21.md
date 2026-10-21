@@ -1,10 +1,10 @@
 # Implementation report: bias backtest cases C1 to C5 (Steps 1.1 to 3.3)
 
 ```
-STATUS: all steps committed; final report-only commit pending the last sha
+STATUS: complete, Steps 1.1 to 3.3 committed
 LAST UPDATED: 2026-10-21 (implementer), after Step 3.3
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 17a1fd49; 3.2 440e66b7; 3.3 (green, sha in the closing line below)
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 17a1fd49; 3.2 440e66b7; 3.3 13b8da2b
 NEXT: caller runs the gates (full suite, ruff over src scripts tests, vale) and C-2 onward
 OPEN: none that blocks. Plan text for Step 3.2 test 3 names AttributeError; it fails with SystemExit 2 (see Step 3.2)
 ```
@@ -230,4 +230,4 @@ Commits on `bias-cases3` after the cut (8f596e64):
 | 2.2 | 82729a13 | feat(bias): add Part C and the forward block to the backtest |
 | 3.1 | 17a1fd49 | refactor(bias): take replay arguments from parse_args |
 | 3.2 | 440e66b7 | test(bias): pin the replay date and product arguments |
-| 3.3 | (this commit) | feat(bias): take replay dates and products as arguments |
+| 3.3 | 13b8da2b | feat(bias): take replay dates and products as arguments |
