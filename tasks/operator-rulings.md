@@ -12283,3 +12283,21 @@ operator: *"proceed with all steps"*.
 
 **Destination:** `tasks/bias-backtest-optimise-2026-10-21.md` (STATUS), then
 `tasks/bias-backtest-cases3-planner-brief-2026-10-21.md` and the plan it produces.
+
+## 2026-10-21, the live bias extends the study; the late stored runs are replaced
+
+The operator: *"I think you can extend the study to today given that the bias has been auto
+generating in the backend sincce monday the 19th(check if this is true)"*, then *"if changed with
+our last deployment, fix the few runs that are 29 minutes late and update the records in the
+database"*.
+
+- Measured: the live 30m runs are on the mark from 2026-10-19 22:30Z (session 10-20), after the
+  deployment of 10-19 21:17Z that shipped c93410df (D647). Before that, 502 stored runs (GC 170, NQ
+  166, ES 166, marks 10-14 04:30Z to 10-19 20:30Z) fired about 29 minutes late (D646).
+- The study now reads the live runs from session 10-20 on, in place of the forward replay.
+- The 502 late rows are copied to a backup table, then overwritten in place with the on-mark replay
+  answer for the same mark (`D:/booksmart-data/research/bias_replay_2026-10-19.jsonl`). I offered
+  four ways; backup then replace was my recommendation, and the operator went with it.
+
+**Destination:** `tasks/bias-backtest-optimise-2026-10-21.md` (STATUS) and a `Dnnn` row in
+`docs/work-inventory.md`.
