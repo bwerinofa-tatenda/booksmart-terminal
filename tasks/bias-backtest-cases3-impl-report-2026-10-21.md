@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 2
-LAST UPDATED: 2026-10-21 (implementer), after Step 2.1
+LAST UPDATED: 2026-10-21 (implementer), after Step 2.2
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 (red, sha in the next update)
-NEXT: Step 2.2 (green): Data.forward_runs, Analysis.cases/forward, portfolio_stats, beats, confirms, Part C, --forward-runs
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 (green, sha in the next update)
+NEXT: Step 3.1 (prefactor, replay): extract parse_args from main
 OPEN: none
 ```
 
@@ -126,3 +126,36 @@ Ruff: `All checks passed!`. The messages and the order match the plan's Step 2.1
 Line endings: the working copy of both engine files is CRLF while the index is LF (autocrlf). My early
 appends to the test file were LF, which left it mixed in the working tree; I normalised it to CRLF
 before this step. Git shows no diff from that.
+
+## Step 2.2 green, forward reading and Part C
+
+In `scripts/bias_backtest.py`: constants `CASE_PRODUCTS`, `CASES`, `CASE_LABELS`, `START_EQUITY`,
+`FORWARD_MIN_SESSIONS`; `Data.forward_runs` (defaulted, last field); `Analysis.cases`, `.forward`,
+`.forward_sessions`; `PortfolioStats`, `portfolio_stats`, `beats`, `confirms`; the overlap guard in
+`analyse` (message lists dates with `isoformat()`); `_part_c` with `_portfolio_table` and
+`_forward_block`, appended by `render` after the last existing line; `--forward-runs` in `main`
+(read with `read_runs`, set with `dataclasses.replace`, named in the report's source text).
+
+- Engine tests: `104 passed in 0.78s`
+- Ruff: `All checks passed!`
+- Fingerprint N=30: `fingerprint N=30 exit=0` (30 lines kept: nine existing, C1 to C5 and the
+  `forward sessions` and five `forward Cn` lines)
+- Cross-check against P36 by rendering the pickle (scratch `impl/render_probe.py`, not committed):
+  the portfolio table prints C1 243 / 32.8% / 7.7% ($1100) / 29.89R / 48.6% / 1.25; C2 229 / 42.4% /
+  7.8% / 29.34 / 45.4% / 1.33; C3 221 / 28.0% / 10.3% / 21.94 / 43.0% / 1.20; C4 223 / 42.6% / 9.6% /
+  31.23 / 43.5% / 1.30; C5 224 / -12.6% / 23.6% / -15.38 / 43.3% / 0.91; candidates: C4 only; control:
+  C1 beats C5. With the pickle's last four sessions split off as forward runs, the forward block
+  prints "not read (fewer than 11 forward sessions)" for each confirmation line.
+
+Decided where the plan was silent:
+- `_part_b_case` gained a defaulted `part: str = "Part B"` so Part C's verdict and timing headings read
+  "Part C, ..." instead of "Part B, ..."; Parts A and B print byte for byte as before (fingerprint
+  unaffected, and `test_render_appends_part_c_with_the_forward_block` pins the text before the marker).
+- The stats-table header list of `_part_b_case` moved to a module constant `_STATS_HEAD` so the
+  forward block reuses it; no output change.
+- The forward block's per-session table lists the union of the forward run sessions and the sessions
+  the forward trades fill in (a fill after 18:00 New York lands in the next session).
+- Candidate lines print for C2, C3, C4 with "a candidate" / "not a candidate"; the forward block puts
+  only the in-sample candidates to `confirms`, and the control always.
+- The DC-9 disclosure is printed as a sentence that does not state which case the in-sample block
+  names, so it stays true on other data.

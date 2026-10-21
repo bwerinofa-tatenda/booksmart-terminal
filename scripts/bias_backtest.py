@@ -22,7 +22,7 @@ import subprocess
 import sys
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -104,6 +104,23 @@ R_FLOOR = -3.0
 DISCOVERY_LAST = date(2026, 10, 13)
 REPLAY_DISCOVERY_LAST = date(2026, 10, 2)
 RISK_USD = 121.0
+CASE_PRODUCTS = ("GC", "NQ")
+CASES = (
+    ("C1", {}),
+    ("C2", {"adds": True, "never_loosen": True, "adds_after_tp1": True}),
+    ("C3", {"structure_stop": True}),
+    ("C4", {"adds": True, "never_loosen": True, "adds_after_tp1": True, "structure_stop": True}),
+    ("C5", {"no_bias": True, "exit_on_flip": False}),
+)
+CASE_LABELS = {
+    "C1": "C1 base",
+    "C2": "C2 adds only after TP1, stops never loosen",
+    "C3": "C3 structure stop, $121 risk",
+    "C4": "C4 C2 and C3",
+    "C5": "C5 no-bias control (candle colour, no flip exit)",
+}
+START_EQUITY = 10_000.0
+FORWARD_MIN_SESSIONS = 11
 STORED_SOURCE = "the stored runs (`booksmart_data.outlook_runs`)"
 EDGE_T = 2.0
 SLOT_MIN_ROWS = 5
@@ -290,6 +307,7 @@ class Data:
     runs: dict[str, list[Run]]
     bars: dict[str, list[Bar]]
     events: list[float]
+    forward_runs: dict[str, list[Run]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -304,6 +322,22 @@ class Analysis:
     daylimit_on_top: dict[str, Simulation]
     touches_on_top: dict[date, int]
     adds_tight: dict[str, Simulation]
+    cases: dict[str, dict[str, Simulation]]
+    forward: dict[str, dict[str, Simulation]]
+    forward_sessions: list[date]
+
+
+@dataclass(frozen=True)
+class PortfolioStats:
+    """A case traded on a $10,000 account, trades settled in exit order."""
+
+    trades: int
+    return_pct: float
+    max_dd_usd: float
+    max_dd_pct: float
+    total_r: float
+    win_rate: float
+    profit_factor: float | None
 
 
 @dataclass(frozen=True)
@@ -1096,10 +1130,73 @@ def trade_stats(trades: list[Trade]) -> TradeStats | None:
     )
 
 
+def portfolio_stats(trades: list[Trade]) -> PortfolioStats | None:
+    """Equity moves by each trade's net at its exit; drawdown falls from the running high."""
+    if not trades:
+        return None
+    equity = peak = START_EQUITY
+    drawdown = drawdown_pct = 0.0
+    for t in sorted(trades, key=lambda t: t.exit_time):
+        equity += t.net
+        if equity >= peak:
+            peak = equity
+        else:
+            drawdown = max(drawdown, peak - equity)
+            drawdown_pct = max(drawdown_pct, (peak - equity) / peak)
+    gross_win = sum(t.net for t in trades if t.net > 0)
+    gross_loss = -sum(t.net for t in trades if t.net < 0)
+    return PortfolioStats(
+        trades=len(trades),
+        return_pct=(equity - START_EQUITY) / START_EQUITY,
+        max_dd_usd=drawdown,
+        max_dd_pct=drawdown_pct,
+        total_r=sum(t.r for t in trades),
+        win_rate=sum(t.net > 0 for t in trades) / len(trades),
+        profit_factor=gross_win / gross_loss if gross_loss else None,
+    )
+
+
+def _pooled(sims: dict[str, Simulation]) -> list[Trade]:
+    return [t for sim in sims.values() for t in sim.trades]
+
+
+def beats(
+    a: dict[str, Simulation], b: dict[str, Simulation], discovery_last: date
+) -> bool:
+    """Case ``a`` has strictly more total R than ``b``, pooled and in each half."""
+    ta, tb = _pooled(a), _pooled(b)
+    if not sum(t.r for t in ta) > sum(t.r for t in tb):
+        return False
+    for half in ("discovery", "holdout"):
+        ra = sum(t.r for t in ta if half_of(t.session, discovery_last) == half)
+        rb = sum(t.r for t in tb if half_of(t.session, discovery_last) == half)
+        if not ra > rb:
+            return False
+    return True
+
+
+def confirms(
+    a: dict[str, Simulation], b: dict[str, Simulation], sessions: list[date]
+) -> bool | None:
+    """On the forward block: more total R than ``b`` and a mean R above zero; None under 11 sessions."""
+    if len(sessions) < FORWARD_MIN_SESSIONS:
+        return None
+    ta, tb = _pooled(a), _pooled(b)
+    if not ta:
+        return False
+    total = sum(t.r for t in ta)
+    return total > sum(t.r for t in tb) and total / len(ta) > 0
+
+
 # -- analysis and report ------------------------------------------------------
 
 
 def analyse(data: Data) -> Analysis:
+    inside = {session_date(r.generated_at) for runs in data.runs.values() for r in runs}
+    ahead = {session_date(r.generated_at) for runs in data.forward_runs.values() for r in runs}
+    if inside & ahead:
+        shared = ", ".join(d.isoformat() for d in sorted(inside & ahead))
+        raise ValueError(f"forward sessions are also in-sample sessions: {shared}")
     products = [p for p in SPECS if p in data.runs]
     outcomes, base, variant, hold, adds, adds_tight = {}, {}, {}, {}, {}, {}
     for p in products:
@@ -1115,8 +1212,28 @@ def analyse(data: Data) -> Analysis:
     on_top, touches_on_top = simulate_account(
         account_runs, data.bars, data.events, daily_limit=True
     )
+    cases = {
+        name: {
+            p: simulate(p, data.runs[p], data.bars.get(p, []), data.events, **keywords)
+            for p in CASE_PRODUCTS
+            if p in data.runs
+        }
+        for name, keywords in CASES
+    }
+    forward = {
+        name: {
+            p: simulate(p, data.forward_runs[p], data.bars.get(p, []), data.events, **keywords)
+            for p in CASE_PRODUCTS
+            if p in data.forward_runs
+        }
+        for name, keywords in CASES
+    }
+    forward_sessions = sorted(
+        {session_date(r.generated_at) for p in CASE_PRODUCTS for r in data.forward_runs.get(p, [])}
+    )
     return Analysis(
-        outcomes, base, variant, hold, adds, day_limit, touches, on_top, touches_on_top, adds_tight
+        outcomes, base, variant, hold, adds, day_limit, touches, on_top, touches_on_top, adds_tight,
+        cases, forward, forward_sessions,
     )
 
 
@@ -1269,6 +1386,12 @@ def _part_a(analysis: Analysis, n_perm: int, discovery_last: date) -> list[str]:
     return lines
 
 
+_STATS_HEAD = [
+    "trades", "win rate", "mean R", "total R", "total $", "PF (R)", "max DD (R)",
+    "break-even win rate", "TP1 / TP2 hit", "floor binds",
+]
+
+
 def _stats_row(scope: str, trades: list[Trade]) -> list[str]:
     s = trade_stats(trades)
     if s is None:
@@ -1289,16 +1412,16 @@ def _stats_row(scope: str, trades: list[Trade]) -> list[str]:
 
 
 def _part_b_case(
-    label: str, sims: dict[str, Simulation], n_perm: int, discovery_last: date
+    label: str,
+    sims: dict[str, Simulation],
+    n_perm: int,
+    discovery_last: date,
+    part: str = "Part B",
 ) -> list[str]:
     lines = [f"### {label}", ""]
     every = [t for sim in sims.values() for t in sim.trades]
     rows = [_stats_row(p, sim.trades) for p, sim in sims.items()] + [_stats_row("POOLED", every)]
-    lines += _md(
-        ["scope", "trades", "win rate", "mean R", "total R", "total $", "PF (R)", "max DD (R)",
-         "break-even win rate", "TP1 / TP2 hit", "floor binds"],
-        rows,
-    )
+    lines += _md(["scope", *_STATS_HEAD], rows)
     reasons = sorted(contract_reasons(every))
     reason_rows = []
     for scope, trades in [*((p, s.trades) for p, s in sims.items()), ("POOLED", every)]:
@@ -1318,8 +1441,8 @@ def _part_b_case(
     lines += ["By half:", ""]
     lines += _md(["scope", "half", "trades", "win rate", "mean R", "total R"], half_rows)
     verdict = edge_verdict([t.r for t in every], [t.session for t in every], discovery_last)
-    lines += [_verdict_line(f"Part B, {label}", verdict), ""]
-    lines += _timing(f"Part B, {label}, net R by fill time", [Obs(t.fill_time, t.r) for t in every], n_perm)
+    lines += [_verdict_line(f"{part}, {label}", verdict), ""]
+    lines += _timing(f"{part}, {label}, net R by fill time", [Obs(t.fill_time, t.r) for t in every], n_perm)
     return lines
 
 
@@ -1359,6 +1482,124 @@ def _touch_line(touches: dict[date, int], sessions: set[date]) -> str:
 
 def _half_span(sessions: list[date]) -> str:
     return f"{min(sessions)} to {max(sessions)}" if sessions else "none"
+
+
+def _portfolio_table(
+    cases: dict[str, dict[str, Simulation]], discovery_last: date | None
+) -> list[str]:
+    """One row per case on the $10,000 account; the R by half only when a split is given."""
+    head = ["case", "trades", "return", "max DD ($)", "max DD (%)", "total R", "win rate", "PF ($)"]
+    if discovery_last is not None:
+        head += ["R discovery", "R holdout"]
+    rows = []
+    for name, sims in cases.items():
+        every = _pooled(sims)
+        stats = portfolio_stats(every)
+        if stats is None:
+            rows.append([name, "0", *["n/a"] * (len(head) - 2)])
+            continue
+        row = [
+            name, str(stats.trades), _pct(stats.return_pct), _f(stats.max_dd_usd, 0),
+            _pct(stats.max_dd_pct), _f(stats.total_r, 2), _pct(stats.win_rate),
+            _f(stats.profit_factor, 2),
+        ]
+        if discovery_last is not None:
+            row += [
+                _f(sum(t.r for t in every if half_of(t.session, discovery_last) == half), 2)
+                for half in ("discovery", "holdout")
+            ]
+        rows.append(row)
+    return _md(head, rows)
+
+
+def _confirmation(result: bool | None) -> str:
+    if result is None:
+        return f"not read (fewer than {FORWARD_MIN_SESSIONS} forward sessions)"
+    return "confirms" if result else "does not confirm"
+
+
+def _forward_block(analysis: Analysis, candidates: list[str]) -> list[str]:
+    lines = ["### Forward block: confirmation only", ""]
+    sessions, forward = analysis.forward_sessions, analysis.forward
+    if not sessions:
+        return [*lines, "No forward runs were given.", ""]
+    lines += [
+        f"{len(sessions)} forward sessions, {_half_span(sessions)}. No time buckets, slots or "
+        "halves are read here: a confirmation round is not re-sliced.",
+        "",
+        *_md(
+            ["case", *_STATS_HEAD],
+            [_stats_row(name, _pooled(sims)) for name, sims in forward.items()],
+        ),
+        *_portfolio_table(forward, None),
+    ]
+    t_rows = []
+    for name, sims in forward.items():
+        every = _pooled(sims)
+        t_rows.append(
+            [
+                name,
+                str(len(every)),
+                _f(_mean([t.r for t in every])),
+                _f(clustered_t([t.r for t in every], [t.session for t in every]), 2),
+            ]
+        )
+    lines += _md(["case", "trades", "mean R", "clustered t of R"], t_rows)
+    per_session: dict[date, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for name, sims in forward.items():
+        for t in _pooled(sims):
+            per_session[t.session][name] += t.r
+    days = sorted(set(sessions) | set(per_session))
+    lines += ["Total R per session:", ""]
+    lines += _md(
+        ["session", *forward],
+        [[d.isoformat(), *(_f(per_session[d][name], 2) for name in forward)] for d in days],
+    )
+    for name in candidates:
+        result = confirms(forward[name], forward["C1"], sessions)
+        lines.append(f"{CASE_LABELS[name]} against C1 on the forward block: {_confirmation(result)}.")
+    if not candidates:
+        lines.append("No case was a candidate in-sample, so nothing is put to the forward block.")
+    control = confirms(forward["C1"], forward["C5"], sessions)
+    lines += [f"Control, C1 against C5 on the forward block: {_confirmation(control)}.", ""]
+    return lines
+
+
+def _part_c(analysis: Analysis, n_perm: int, discovery_last: date) -> list[str]:
+    lines = ["## Part C: cases C1 to C5 on GC and NQ", ""]
+    if not analysis.cases["C1"]:
+        return [*lines, "There are no GC or NQ runs, so there is nothing to read.", ""]
+    for name, sims in analysis.cases.items():
+        lines += _part_b_case(CASE_LABELS[name], sims, n_perm, discovery_last, part="Part C")
+        if name in ("C2", "C4"):
+            lines += _add_table(sims)
+    lines += ["### Portfolio on a $10,000 account", ""]
+    lines += _portfolio_table(analysis.cases, discovery_last)
+    candidates = [
+        name
+        for name in ("C2", "C3", "C4")
+        if beats(analysis.cases[name], analysis.cases["C1"], discovery_last)
+    ]
+    lines += [
+        "### Candidates and the control",
+        "",
+        "A case beats another when it has strictly more total R, pooled and in each half. "
+        "A case that beats C1 is a candidate; the control holds when C1 beats C5.",
+        "",
+    ]
+    for name in ("C2", "C3", "C4"):
+        lines.append(f"- {CASE_LABELS[name]}: {'a candidate' if name in candidates else 'not a candidate'}.")
+    held = beats(analysis.cases["C1"], analysis.cases["C5"], discovery_last)
+    lines += [
+        f"- Control: C1 {'beats' if held else 'does not beat'} C5.",
+        "",
+        "The candidate rule was written to the plan after its author had seen the in-sample "
+        "numbers, so these lines describe the in-sample block and do not test it. Only the "
+        "forward block confirms.",
+        "",
+        *_forward_block(analysis, candidates),
+    ]
+    return lines
 
 
 def render(
@@ -1405,6 +1646,7 @@ def render(
         *_part_b_case("add-ons, stops never loosen", analysis.adds_tight, n_perm, discovery_last),
         *_add_table(analysis.adds_tight),
         "",
+        *_part_c(analysis, n_perm, discovery_last),
     ]
     return "\n".join(lines)
 
@@ -1499,6 +1741,7 @@ def main() -> None:
     parser.add_argument("--out", help="write the report here instead of printing it")
     parser.add_argument("--permutations", type=int, default=PERMUTATIONS)
     parser.add_argument("--runs", help="read the runs from this replay JSONL, not outlook_runs")
+    parser.add_argument("--forward-runs", help="a second replay JSONL, read only by Part C's forward block")
     args = parser.parse_args()
     runs, source, discovery_last = None, STORED_SOURCE, DISCOVERY_LAST
     if args.runs:
@@ -1509,9 +1752,16 @@ def main() -> None:
             f"as generated before {BARS_FROM})"
         )
         discovery_last = REPLAY_DISCOVERY_LAST
-    text = render(
-        analyse(load(runs)), n_perm=args.permutations, discovery_last=discovery_last, source=source
-    )
+    data = load(runs)
+    if args.forward_runs:
+        forward_runs, dropped = read_runs(args.forward_runs)
+        kept = sum(len(v) for v in forward_runs.values())
+        source += (
+            f"; forward block from the replay file `{args.forward_runs}` "
+            f"({kept + dropped} runs read, {dropped} dropped as generated before {BARS_FROM})"
+        )
+        data = replace(data, forward_runs=forward_runs)
+    text = render(analyse(data), n_perm=args.permutations, discovery_last=discovery_last, source=source)
     if args.out:
         with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text + "\n")
