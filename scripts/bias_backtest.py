@@ -103,6 +103,7 @@ MAX_LOSSES = 3
 R_FLOOR = -3.0
 DISCOVERY_LAST = date(2026, 10, 13)
 REPLAY_DISCOVERY_LAST = date(2026, 10, 2)
+RISK_USD = 121.0
 STORED_SOURCE = "the stored runs (`booksmart_data.outlook_runs`)"
 EDGE_T = 2.0
 SLOT_MIN_ROWS = 5
@@ -708,6 +709,18 @@ def _add_refusal(
     return None
 
 
+def _structure_distance(
+    buckets: list[Bucket], sig: Signal, open_: float, cap: float, spec: ProductSpec
+) -> float:
+    """Fill to one tick beyond the signal's two candles, at least 8 ticks and at most ``cap``."""
+    pair = (buckets[sig.index - 1], buckets[sig.index])
+    if sig.side == "LONG":
+        raw = (open_ + spec.tick) - (min(b.low for b in pair) - spec.tick)
+    else:
+        raw = (max(b.high for b in pair) + spec.tick) - (open_ - spec.tick)
+    return min(max(raw, MIN_STOP_TICKS * spec.tick), cap)
+
+
 def simulate(
     product: str,
     runs: list[Run],
@@ -719,6 +732,7 @@ def simulate(
     adds: bool = False,
     never_loosen: bool = False,
     adds_after_tp1: bool = False,
+    structure_stop: bool = False,
     daily_limit: bool = True,
     blackouts: dict[date, int] | None = None,
 ) -> Simulation:
@@ -779,6 +793,14 @@ def simulate(
             continue
 
         stop_distance = max(STOP_ATR * atr, MIN_STOP_TICKS * spec.tick)
+        micros = CONTRACTS
+        if structure_stop:
+            stop_distance = _structure_distance(
+                buckets, sig, bars[fill_i].open, stop_distance, spec
+            )
+            micros = max(
+                CONTRACTS, math.floor(RISK_USD / (stop_distance * spec.point_value) + 1e-9)
+            )
         if is_add:
             head = pos.orders[0]
             size = math.floor(head.micros * head.stop_distance / stop_distance + 1e-9)
@@ -792,7 +814,7 @@ def simulate(
         )
         pos = _Position(
             sig.side, sig.end, session, scheduled,
-            [_Order(fill_i, atr, stop_distance, CONTRACTS)], [sig.run.generated_at],
+            [_Order(fill_i, atr, stop_distance, micros)], [sig.run.generated_at],
             min((v for v in blackouts.values() if v >= fill_start), default=None),
             never_loosen,
         )

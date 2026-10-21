@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.4
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.5
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 (red, sha in the next update)
-NEXT: Step 1.5 (green, C3 and C4): RISK_USD and structure_stop
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 (green, sha in the next update)
+NEXT: Step 1.6 (red, C5)
 OPEN: none
 ```
 
@@ -67,3 +67,15 @@ FAILED test_c4_sizes_the_add_on_the_structure_stop
 
 Ruff: `All checks passed!`. (The C4 test fails on `structure_stop` too, since `**C4` carries both keywords
 and Python reports the first unknown one in the call; `adds_after_tp1` exists now.)
+
+## Step 1.5 green, C3 and C4
+
+`RISK_USD = 121.0` beside `REPLAY_DISCOVERY_LAST`; `simulate(structure_stop=False)`; a module helper
+`_structure_distance(buckets, sig, open_, cap, spec)` (fill = `open_ + sign x tick`, level one tick
+beyond the two candles, `min(max(raw, 8 ticks), cap)` with `cap` C1's distance). First-entry micros
+`max(CONTRACTS, floor(RISK_USD / (distance x point_value) + 1e-9))`, carried by the first `_Order`;
+an add keeps the DC-3 formula on `pos.orders[0].micros` with its own structure distance.
+
+- Engine tests: `92 passed in 0.63s`
+- Ruff: `All checks passed!`
+- Fingerprint N=21: `fingerprint N=21 exit=0` (21 lines kept: nine existing, C1 to C4)
