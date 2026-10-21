@@ -13,8 +13,12 @@
   5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
      size. The C: source is still there.
-- **NEXT:** background job `bwoo59h0h` in session `221b759a` runs
-  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\221b759a-2302-4d8b-b352-d5448814fc0c\scratchpad\docker-move.ps1`.
+- **NEXT:** the Docker move is NOT running. Background job `bwoo59h0h` was killed by Claude Code
+  at about 16:45Z because the host was low on memory (2.8 of 15.7 GB free at 16:47Z). It died in
+  its wait loop: no log, no `D:\Docker`, settings untouched, autoheal task Ready, 8 containers up.
+  To run it, start
+  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\221b759a-2302-4d8b-b352-d5448814fc0c\scratchpad\docker-move.ps1`
+  again; a PowerShell window the operator opens is outside Claude Code's memory reaper.
   It waits until 21:02Z, copies `docker_data.vhdx` to `D:\Docker\disk\`, checks SHA-256, sets
   `CustomWslDistroDir` to `D:\Docker` in `%APPDATA%\Docker\settings-store.json`, starts Docker and
   checks that the D: copy is the attached one. It reverts the setting on any failed check. Its log is
