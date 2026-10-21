@@ -13,7 +13,11 @@
   5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
      size. The C: source is still there.
-- **NEXT (18:30Z):** `docker-move.ps1` runs in its own PowerShell window, PID 33048, started with
+- **NEXT (19:00Z):** the Docker move is NOT running again. Claude Code reaped watcher `b8gltksoj`
+  on low memory, and the move window PID 33048 was gone at 19:00Z with no log, so it died in its
+  wait loop and changed nothing. Whether the reaper took it or the window was closed isn't known.
+  The operator starts it from a PowerShell window they open themselves.
+- **Superseded NEXT (18:30Z):** `docker-move.ps1` runs in its own PowerShell window, PID 33048, started with
   `Start-Process` so Claude Code's memory reaper can't stop it. It acts at 21:02Z. Watcher job
   `b8gltksoj` in session `221b759a` exits when `docker-move.log` shows `autoheal task enabled` or
   `ABORT`, or at 22:05Z. After `DONE`, the operator deletes the C: `docker_data.vhdx`.
