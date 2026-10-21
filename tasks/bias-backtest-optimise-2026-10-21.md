@@ -19,6 +19,9 @@
   - `plateau_side_probe.py`: each half by side and by the session's net move, and the bias's own
     60-minute forward move by half.
 
+- The reply of 2026-10-21 as a doc, with the next steps, at the operator's request:
+  https://claude.ai/artifact/99DnnG9M3WsoTHBt17cBa7 ("Bias backtest: optimisation review").
+
 **NEXT:** the operator's answer on three things: the cases plan C1 to C4 below, whether a dynamic
 loss limit still goes in after the numbers in section 3, and the no-bias control. On a go for the
 plan, dispatch `opus-planner` (high) with a brief that points here.
