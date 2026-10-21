@@ -52,6 +52,13 @@
   nothing. New entries until 06:15 NY: 39 trades at -0.010R (t -0.07), account +29.5R against
   +29.9R, max drawdown 7.7% to 11.6%. Until 05:00 +0.8R, until 07:15 -5.7R, all of London -7.2R.
   Cut-offs chosen after seeing the data. Output in `london_probe.md`.
+- `sizing_probe.py` (operator question, 2026-10-21, size -1 micro after a loss and +1 after a win, per
+  product): no rule beats flat 2 micros on return per drawdown. Flat +32.8% at 7.7% max drawdown;
+  step (1 after a loss, 3 after a win) reset each session +36.7% at 10.0%, carried +31.0% at 10.5%;
+  cumulative ladder reset +36.9% at 15.9%, carried +43.3% at 32.3% (up to 13 micros). The gain is
+  the first half: trades after a win averaged +0.361R and after a loss +0.113R to 10-02, then
+  +0.045R and -0.044R after. Every rule but step-carried loses more than flat after 10-02. Output in
+  `sizing_probe.md`.
 
 **NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
 `/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
