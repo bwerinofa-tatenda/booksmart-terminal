@@ -675,7 +675,7 @@ def _trade_of(
         legs=(first.legs[0], first.legs[1]),
         exit_time=exit_time,
         net=net,
-        r=net / (head.stop_distance * spec.point_value * CONTRACTS),
+        r=net / (head.stop_distance * spec.point_value * head.micros),
         session=pos.session,
         data_end=data_end,
         adds=adds,
@@ -766,7 +766,8 @@ def simulate(
 
         stop_distance = max(STOP_ATR * atr, MIN_STOP_TICKS * spec.tick)
         if is_add:
-            size = math.floor(CONTRACTS * pos.orders[0].stop_distance / stop_distance + 1e-9)
+            head = pos.orders[0]
+            size = math.floor(head.micros * head.stop_distance / stop_distance + 1e-9)
             pos.orders.append(_Order(fill_i, atr, stop_distance, max(1, size)))
             pos.runs.append(sig.run.generated_at)
             trades[-1] = _trade_of(product, pos, bars, epochs, spec)
