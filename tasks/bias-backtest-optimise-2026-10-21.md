@@ -28,14 +28,16 @@
 - The cases plan `tasks/bias-backtest-cases3-plan-2026-10-21.md`, frozen 2026-10-21; the planner
   stopped on the session limit after writing every section, and I closed its STATUS.
 
-**NEXT:** `sonnet-implementer-high` carries out `tasks/bias-backtest-cases3-brief-2026-10-21.md`.
-- Report path: `tasks/bias-backtest-cases3-impl-report-2026-10-21.md` on branch `bias-cases3`.
-- Reading: main at the commit that adds the brief, in the worktree
-  `../booksmart-terminal-wt-bias-cases3`.
-- Scope: plan Steps 1.1 to 3.3; four files.
-- Check: `git -C ../booksmart-terminal-wt-bias-cases3 log --oneline main..bias-cases3`.
-Then: merge, full gates, records (C-2), the in-sample run (C-3), the dashboard, and the forward
-launch off-peak (C-4).
+- Implementation, Steps 1.1 to 3.3, fast-forwarded to main at 9f58b319 (report
+  `tasks/bias-backtest-cases3-impl-report-2026-10-21.md`). Full suite 9878 passed, 1 skipped;
+  ruff clean. Worktree removed.
+- D652 and the parent CONTRACT's `**AMENDED:**` line; the in-sample run
+  `tasks/bias-backtest-cases3-results-2026-10-21.md` (C4 the only candidate, control holds, no
+  edge; numbers in D652).
+
+**NEXT:** the dashboard gets Part C, then the forward replay launches off-peak for session
+2026-10-20 (plan step C-4, `--newest 2026-10-20`, output
+`/app/data/research/bias_replay_forward_2026-10-20.jsonl`); check it with that file's `.log`.
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
