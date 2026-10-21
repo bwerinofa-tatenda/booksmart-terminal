@@ -119,3 +119,9 @@ fact.
 3. **Measure before changing:** replay the same 21 sessions through the changed sheet and prompt
    and score them against these numbers, with a fresh holdout of sessions after 10-19 as the
    real test.
+
+**My recommendation (2026-10-21), offered to the operator, not yet taken:** option 3 as the way to
+run options 1 and 2. Build the sheet fix and the prompt change in a replay-only path, replay the 21
+sessions and the forward sessions, and ship to live only what beats today's bias on the forward
+block. The forward replay of today's bias, already approved in the cases go, is the comparison
+it needs. The prompt's new wording is the operator's to write or approve.
