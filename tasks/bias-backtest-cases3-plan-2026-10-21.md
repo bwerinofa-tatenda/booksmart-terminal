@@ -1,15 +1,13 @@
 # Plan: bias backtest cases C1 to C5 and a forward replay (2026-10-21)
 
 ```
-STATUS: plan complete and frozen; implementation dispatched
-LAST UPDATED: 2026-10-21 03:10Z (caller)
+STATUS: implemented (main 9f58b319), C-1 to C-3 done (36c40e8a), C-4 forward replay running
+LAST UPDATED: 2026-10-21 05:50Z (caller)
 TOOLS: Bash answered git rev-parse HEAD with 3477ef0258d14d69261ac822585df07dbbfccf0e at 2026-10-21T00:24:53Z, and 448879c2122d1049e3024d67852c8f63e051adee at 00:47:20Z, 00:51:46Z, 00:55:03Z and 01:03:29Z
 DONE: the planner wrote every section, the CONTRACT last at 01:04Z, then stopped on the account's
       session limit before closing STATUS; the caller read the plan whole and closed it.
-NEXT: sonnet-implementer-high carries out tasks/bias-backtest-cases3-brief-2026-10-21.md in the
-      worktree booksmart-terminal-wt-bias-cases3 (branch bias-cases3); its report is
-      tasks/bias-backtest-cases3-impl-report-2026-10-21.md on that branch; check with
-      git -C ../booksmart-terminal-wt-bias-cases3 log --oneline main..bias-cases3
+NEXT: the forward replay and its later sessions are tracked in the STATUS of
+      tasks/bias-backtest-optimise-2026-10-21.md; C-5 reads them from 11 sessions
 DECIDED: inputs fixed by the brief's "Decided before the plan"; DC-1 to DC-17 below.
          Review need check (caller): no plan review and no code review. Research code under
          scripts/ with no path to the running system, and every case is pinned by red tests and

@@ -1,7 +1,7 @@
 # Bias backtest: optimising the base case on GC + NQ (2026-10-21)
 
-**STATUS:** go given for the cases plan C1 to C5 and the forward replay; planner dispatched
-**LAST UPDATED:** 2026-10-21 (planner brief written and dispatched)
+**STATUS:** cases C1 to C5 built and run in-sample; forward replay running for session 2026-10-20
+**LAST UPDATED:** 2026-10-21 05:50Z (dashboard Part C written; forward replay launched)
 
 **DONE:**
 - Dashboard reverted to the seven-case page (index v7, trades v6, verdicts v5),
@@ -34,10 +34,20 @@
 - D652 and the parent CONTRACT's `**AMENDED:**` line; the in-sample run
   `tasks/bias-backtest-cases3-results-2026-10-21.md` (C4 the only candidate, control holds, no
   edge; numbers in D652).
+- Dashboard Part C: cases C1 to C5 added (index v8, trades v7, verdicts v6), exported with the
+  scratch `export.py` reading `an.cases`.
+- Forward replay launched 2026-10-21 05:48Z at main 36c40e8a (plan step C-4): `bias_replay.py
+  --oldest 2026-10-20 --newest 2026-10-20 --products GC NQ --budget-usd 5 --concurrency 4`, 91 marks.
+  The only commit on the prompt paths since 10-18 is 68429179, an error-handling fix, so no prompt
+  change is mixed in.
 
-**NEXT:** the dashboard gets Part C, then the forward replay launches off-peak for session
-2026-10-20 (plan step C-4, `--newest 2026-10-20`, output
-`/app/data/research/bias_replay_forward_2026-10-20.jsonl`); check it with that file's `.log`.
+**NEXT:** check the forward replay with
+`docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "tail -n 3
+/app/data/research/bias_replay_forward_2026-10-20.log; wc -l
+/app/data/research/bias_replay_forward_2026-10-20.jsonl"`. It stops itself at 06:00Z (peak) and
+resumes with the same command after 10:00Z on a weekday, re-copying `/tmp/replay` first (launch
+procedure in `tasks/bias-replay-impl-report-2026-10-19.md`). Later sessions go in later files with a
+later `--newest`; the forward reading (plan step C-5) waits for 11 sessions, about 2026-11-03.
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
