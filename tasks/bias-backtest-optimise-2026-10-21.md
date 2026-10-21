@@ -9,7 +9,8 @@
 - Probes, run on `scripts/bias_backtest.py` at main and the replay
   `D:/booksmart-data/research/bias_replay_2026-10-19.jsonl` (21 sessions, 09-21 to 10-19, split at
   `REPLAY_DISCOVERY_LAST` = 2026-10-02). Scripts and their outputs are in
-  `tasks/bias-backtest-optimise-2026-10-21/`. Run one with
+  `tasks/bias-backtest-optimise-2026-10-21/`, committed with this file, the ES ruling and ledger 8.80
+  in 1901b29c. Run one with
   `$env:PYTHONPATH="src;scripts"; $env:PYTHONIOENCODING="utf-8"; python tasks/bias-backtest-optimise-2026-10-21/<name>.py`.
   - `optimise_probe.py`: durations, the path before the first half exits, breakeven before TP1,
     a time stop, loss limits through the engine, add legs by TP1 state, 1R in dollars.
