@@ -93,15 +93,17 @@ def iso(moment: datetime) -> str:
     return moment.astimezone(UTC).isoformat()
 
 
-def build_marks(start: datetime, newest: date, oldest: date) -> list[tuple[str, datetime]]:
+def build_marks(
+    start: datetime, newest: date, oldest: date, products: tuple[str, ...] = PRODUCTS
+) -> list[tuple[str, datetime]]:
     """(product, mark) pairs, newest session first, oldest mark first, products interleaved."""
-    hours = {root: get_product(root).market_hours for root in PRODUCTS}
+    hours = {root: get_product(root).market_hours for root in products}
     cursor = datetime.combine(oldest - timedelta(days=1), time(0), tzinfo=UTC)
     rows = []
     while cursor <= start:
         day = session_date(cursor)
         if oldest <= day <= newest and day not in SKIP_ALL:
-            for index, root in enumerate(PRODUCTS):
+            for index, root in enumerate(products):
                 if root != "GC" and day in SKIP_ES_NQ:
                     continue
                 if is_scheduled_mark("30m", cursor, hours[root]):
@@ -255,9 +257,9 @@ async def _connect():
     return BarRepository(session_factory=get_pg_session), get_pg_session
 
 
-async def _dry_run(marks: list[tuple[str, datetime]]) -> None:
+async def _dry_run(marks: list[tuple[str, datetime]], products: tuple[str, ...]) -> None:
     bar_repo, pg_session_factory = await _connect()
-    for root in PRODUCTS:
+    for root in products:
         mark = max(mark for inst, mark in marks if inst == root)
         try:
             sheet, text = await _prepare(root, mark, bar_repo, pg_session_factory)
@@ -325,14 +327,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--budget-usd", type=float, default=17.0)
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--newest", type=date.fromisoformat, default=NEWEST)
+    parser.add_argument("--oldest", type=date.fromisoformat, default=OLDEST)
+    parser.add_argument("--products", nargs="+", choices=PRODUCTS, default=list(PRODUCTS))
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     models._chat = _chat_recording
-    marks = build_marks(datetime.now(UTC), NEWEST, OLDEST)
-    asyncio.run(_dry_run(marks) if args.dry_run else _replay(args, marks))
+    products = tuple(args.products)
+    marks = build_marks(datetime.now(UTC), args.newest, args.oldest, products)
+    asyncio.run(_dry_run(marks, products) if args.dry_run else _replay(args, marks))
     return 0
 
 

@@ -1,12 +1,12 @@
 # Implementation report: bias backtest cases C1 to C5 (Steps 1.1 to 3.3)
 
 ```
-STATUS: in progress, Phase 3
-LAST UPDATED: 2026-10-21 (implementer), after Step 3.2
+STATUS: all steps committed; final report-only commit pending the last sha
+LAST UPDATED: 2026-10-21 (implementer), after Step 3.3
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 17a1fd49; 3.2 (red, sha in the next update)
-NEXT: Step 3.3 (green): --newest, --oldest, --products and build_marks(products=)
-OPEN: Step 3.2, test 3 fails with SystemExit 2 where the plan names AttributeError (see Step 3.2)
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 17a1fd49; 3.2 440e66b7; 3.3 (green, sha in the closing line below)
+NEXT: caller runs the gates (full suite, ruff over src scripts tests, vale) and C-2 onward
+OPEN: none that blocks. Plan text for Step 3.2 test 3 names AttributeError; it fails with SystemExit 2 (see Step 3.2)
 ```
 
 Baselines at the cut: engine tests 83 passed, replay tests 21 passed.
@@ -192,3 +192,42 @@ argparse refuses an unknown option before any attribute is read, so it fails wit
 ("unrecognized arguments"), the same as test 4. Only test 2 (no arguments) gives the AttributeError.
 The reason for the red is the one the plan means (the CLI doesn't take the arguments yet); the test
 text is the plan's and was not edited.
+
+## Step 3.3 green, replay arguments
+
+`parse_args` gains `--newest` and `--oldest` (`type=date.fromisoformat`, defaults `NEWEST`, `OLDEST`) and
+`--products` (`nargs="+"`, `choices=PRODUCTS`, default `list(PRODUCTS)`). `build_marks` takes
+`products: tuple[str, ...] = PRODUCTS` for the hours lookup and the interleave loop. `_dry_run` takes
+the products tuple. `main` passes `args.newest`, `args.oldest` and `tuple(args.products)`.
+
+- Replay tests: `25 passed in 1.11s`
+- Engine tests: `104 passed in 1.03s`; both files together `129 passed in 1.82s`
+- Ruff: `All checks passed!`
+
+## Closing gates (after Step 3.3)
+
+| gate | result |
+|---|---|
+| `PYTHONPATH=src python -m pytest tests/scripts/test_bias_backtest.py -q` | `104 passed` |
+| `PYTHONPATH=src python -m pytest tests/scripts/test_bias_replay.py -q` | `25 passed` |
+| ruff on the four files | `All checks passed!` |
+| fingerprint N=30 (run after Step 2.2; Step 3.3 touches only `scripts/bias_replay.py`) | exit 0, nothing printed |
+| full suite, `ruff src scripts tests`, vale | not run (the caller's) |
+| replay launch, merge, push, deploy | not done |
+
+Commits on `bias-cases3` after the cut (8f596e64):
+
+| step | sha | subject |
+|---|---|---|
+| 1.1 | cc6281e2 | refactor(bias): read R and add size from first entry |
+| 1.2 | 88af378d | test(bias): pin case C2, adds only after the first TP1 |
+| 1.3 | 7f65786f | feat(bias): case C2 refuses an add before the first TP1 |
+| 1.4 | 8683b626 | test(bias): pin cases C3 and C4, the structure stop |
+| 1.5 | 2b27f925 | feat(bias): cases C3 and C4 stop beyond the signal candles |
+| 1.6 | de5390a6 | test(bias): pin case C5, the no-bias control |
+| 1.7 | 2e349a2f | feat(bias): case C5, a control that ignores the bias |
+| 2.1 | e7dd6222 | test(bias): pin the forward reading and Part C |
+| 2.2 | 82729a13 | feat(bias): add Part C and the forward block to the backtest |
+| 3.1 | 17a1fd49 | refactor(bias): take replay arguments from parse_args |
+| 3.2 | 440e66b7 | test(bias): pin the replay date and product arguments |
+| 3.3 | (this commit) | feat(bias): take replay dates and products as arguments |
