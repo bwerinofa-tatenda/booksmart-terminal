@@ -1,0 +1,183 @@
+# Bias backtest: optimising the base case on GC + NQ (2026-10-21)
+
+**STATUS:** measurements done and reported to the operator; the cases plan (C1 to C4) waits on a go
+**LAST UPDATED:** 2026-10-21 00:15Z, results written
+
+**DONE:**
+- Dashboard reverted to the seven-case page (index v7, trades v6, verdicts v5),
+  https://claude.ai/artifact/VJ8NfGvtqXwaK6bzusSho2.
+- Probes, run on `scripts/bias_backtest.py` at main and the replay
+  `D:/booksmart-data/research/bias_replay_2026-10-19.jsonl` (21 sessions, 09-21 to 10-19, split at
+  `REPLAY_DISCOVERY_LAST` = 2026-10-02). Scripts and their outputs are in
+  `tasks/bias-backtest-optimise-2026-10-21/`. Run one with
+  `$env:PYTHONPATH="src;scripts"; $env:PYTHONIOENCODING="utf-8"; python tasks/bias-backtest-optimise-2026-10-21/<name>.py`.
+  - `optimise_probe.py`: durations, the path before the first half exits, breakeven before TP1,
+    a time stop, loss limits through the engine, add legs by TP1 state, 1R in dollars.
+  - `cluster_probe.py`: with no limit, a trade's result by the losses before it in the session.
+  - `plateau_probe.py`: the two halves compared, R by session, a session-shuffle control.
+  - `plateau_side_probe.py`: each half by side and by the session's net move, and the bias's own
+    60-minute forward move by half.
+
+**NEXT:** the operator's answer on three things: the cases plan C1 to C4 below, whether a dynamic
+loss limit still goes in after the numbers in section 3, and the no-bias control. On a go for the
+plan, dispatch `opus-planner` (high) with a brief that points here.
+
+**DECIDED:**
+- ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
+  is GC + NQ, 2 micros a position, $10,000 start.
+- Nothing here is an edge test: every figure is in-sample on the same 21 sessions, and the second
+  half is the replay's holdout. A change goes forward only as a pre-named case, read by half and
+  then on sessions after 10-19.
+- Breakeven before TP1, a time stop, and a looser or per-phase loss limit are rejected on these
+  numbers (sections 2 and 3).
+
+**OPEN:**
+- The dynamic loss limit: asked for by the operator, measured against here, waiting on the answer.
+- The bias-formation option in `tasks/bias-formation-2026-10-21.md`, still the operator's pick.
+
+## 1. The base case and how long trades last
+
+Base, GC + NQ: 243 trades, +$3,284, +32.8%, max drawdown 7.7%, +29.9R. First half +30.6R (127
+trades), second half -0.7R (116).
+
+| Measure (minutes, fill to exit) | n | Mode | p25 | Median | p75 |
+| --- | --- | --- | --- | --- | --- |
+| Winners, whole position | 118 | 10 to 20 (16) | 24 | 44 | 72 |
+| Losers, whole position | 125 | 10 to 20 (29) | 10 | 21 | 37 |
+| Fill to TP1 | 105 | 10 to 20 (23) | 12 | 28 | 40 |
+| Fill to full stop | 93 | 10 to 20 (28) | 10 | 19 | 32 |
+
+TP1 fills within 60 minutes in 92 of 105; a full stop within 60 minutes in 88 of 93.
+
+## 2. Exits: breakeven before TP1, a time stop, a structure stop
+
+Stop 1.5 ATR, TP1 2 ATR (1.33R), TP2 3 ATR (2R). Breakeven is armed today after TP1, on the runner.
+
+Path before the first half exits: 60 of 93 full stops first reached +0.25R, 38 reached +0.5R, 18
+reached +0.75R, 4 reached +1R. Of the 105 TP1 winners, 56 first went -0.25R against, 29 went -0.5R,
+13 went -0.75R.
+
+Breakeven armed at +X R before TP1, an estimate on the same trades:
+
+| Trigger | Trades changed | Stops turned to scratch | TP1 winners turned to scratch | Delta R | First half | Second half |
+| --- | --- | --- | --- | --- | --- | --- |
+| +0.5R | 91 | 38 | 33 | -1.8 | -6.8 | +5.0 |
+| +0.75R | 52 | 18 | 21 | -10.0 | -10.0 | +0.0 |
+| +1.0R | 23 | 4 | 9 | -7.7 | -5.7 | -2.0 |
+
+Time stop, exit at the open N minutes after the fill if TP1 hasn't filled:
+
+| N | Trades cut | Their actual R | R if cut | Delta R | First half | Second half |
+| --- | --- | --- | --- | --- | --- | --- |
+| 30 | 101 | +28.9 | +22.6 | -6.3 | -13.8 | +7.5 |
+| 60 | 29 | +9.6 | +7.3 | -2.3 | -1.7 | -0.6 |
+| 90 | 10 | +4.3 | +2.4 | -1.9 | -1.8 | -0.2 |
+| 120 | 5 | +3.2 | +1.3 | -1.9 | -1.7 | -0.2 |
+
+Both lose pooled. The two that help the second half (+0.5R, 30 minutes) cost more in the first, so
+neither is a consistent lever.
+
+Structure stop, the two 5-minute signal candles' extreme plus 1 tick: from entry it is p25 0.61R,
+median 0.88R, p75 1.11R of today's stop. 12 of the 105 TP1 winners went beyond it first (they would
+have been stopped), and in 53 of the 93 full stops it was tighter than 1.5 ATR (they would have lost
+less). Not run through the engine; that is case C3.
+
+## 3. Loss limits
+
+Through the engine, per product:
+
+| Limit | Trades | Net $ | Return | Max DD | Total R | First half R | Second half R |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 losses / -3R a session (base) | 243 | +3,284 | +32.8% | 7.7% | +29.9 | +30.6 | -0.7 |
+| 2 / -2R a session | 147 | +545 | +5.4% | 16.1% | +2.3 | +6.3 | -4.0 |
+| 3 / -3R per phase (Asia, London, US) | 517 | -535 | -5.4% | 33.2% | +7.4 | +24.5 | -17.2 |
+| 2 / -2R per phase | 391 | -1,314 | -13.1% | 27.0% | -4.5 | +7.8 | -12.3 |
+| No limit | 633 | -3,592 | -35.9% | 46.7% | -14.1 | +6.7 | -20.8 |
+
+With no limit, fills by phase: Asia 237 trades +8.7R (+13.5 / -4.8), London 191 trades +1.2R
+(+11.9 / -10.7), US 205 trades -24.1R (-18.8 / -5.3).
+
+With no limit, by the product's losses earlier in the same session (`cluster_probe.md`, t clustered by
+session):
+
+| Losses before it | n | Mean R | t | Total R | First half mean | Second half mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 73 | -0.073 | -0.48 | -5.3 | +0.045 | -0.195 |
+| 1 | 73 | +0.082 | +0.64 | +6.0 | +0.129 | +0.038 |
+| 2 | 96 | +0.288 | +2.70 | +27.6 | +0.449 | +0.079 |
+| 3 or more | 391 | -0.108 | -1.96 | -42.4 | -0.134 | -0.087 |
+
+Reading: the limit works as a chop filter. Trades after a third loss lose in both halves, and the
+extra trades a looser or per-phase limit lets in fall mostly in London and the US, which lose. The
+limit also sits on a sharp peak: 2 / -2R earns +2.3R against +29.9R, and the gap is the 96 trades
+taken after exactly two losses, a cell that shrank from +0.449R to +0.079R a trade in the second
+half. So 3 / -3R stays the pre-named rule and is not tuned. The loss streak and the session's running
+R showed no pattern.
+
+## 4. Add-ons and sizing
+
+The add-ons case, its add legs alone, by whether the first entry had already filled TP1:
+
+| When the add filled | Adds | Net $ | R | First half R | Second half R |
+| --- | --- | --- | --- | --- | --- |
+| After TP1 (first entry's runner at breakeven) | 29 | +2,119 | +12.2 | +10.1 | +2.0 |
+| Before TP1 | 54 | -606 | -5.6 | -1.5 | -4.2 |
+
+In that case an add also moves the shared stop to the new entry's stop and disarms the older
+entry's breakeven, unless `never_loosen` is set.
+
+1R in dollars at 2 micros: GC median $111 (p25 93, p75 138, range 33 to 408), NQ median $118
+(p25 92, p75 148, range 52 to 280). The same trades at a constant $121 risk each (the mean 1R,
+fractional size allowed): +36.2%, max drawdown 7.7%. Not split by half.
+
+Prop sizing: the risk manual's R is 0.2% of equity, against about 1.2% here. Scaled to 0.2%, the
+same trades give about +6% with about a 1.3% drawdown, and on a $10,000 account that is $20 a trade,
+below one micro at a typical stop. A day where both products hit -3R at today's size is about -$700,
+over a 3% daily loss limit.
+
+## 5. Why the equity curve flattens after 10-02
+
+10-02 is `REPLAY_DISCOVERY_LAST`, so the flat part is the replay's holdout. The 10-20 report already
+had it with ES included: base +0.177R a trade in discovery, -0.026R in the holdout, +0.077R pooled
+with clustered t 1.70, so no edge by its fixed bar (`tasks/bias-backtest-2026-10-19-results.md`). The rules were fixed before that run, so this is not a
+tuning artefact.
+
+| Product | Half | Trades | Win % | TP1 % | Full stop % | Mean win R | Mean loss R | Total R |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GC | first | 60 | 52 | 47 | 35 | +1.23 | -0.89 | +12.4 |
+| GC | second | 65 | 49 | 46 | 40 | +1.17 | -0.92 | +6.8 |
+| NQ | first | 67 | 55 | 48 | 31 | +1.19 | -0.86 | +18.1 |
+| NQ | second | 51 | 35 | 29 | 49 | +1.14 | -0.85 | -7.5 |
+
+- **NQ's hit rate collapsed; win and loss sizes didn't change.** NQ longs in the second half: 20
+  trades, 20% won, -10.1R. NQ trades against the session's net move (hindsight, a diagnostic only):
+  21 trades, 14% won, -11.5R.
+- **The first half was lumpy.** 09-22 (+3.0R), 09-25 (+8.5R) and 09-28 (+9.5R) made +21.5R of its
+  +30.6R; the other seven sessions made +9.1R. The second half's sessions ran -3.5R to +4.8R.
+- **GC's first half came from shorts**: +17.7R on 32 shorts, -5.3R on 28 longs. Its second half was
+  even across sides (+3.7 / +3.1).
+- **The bias itself got worse at being right.** Its 60-minute forward move in the bias direction:
+  GC -0.063 ATR (first half, 269 runs) to -0.292 (298), NQ -0.034 (260) to -0.165 (289). It was
+  negative in both halves, so the bias alone never showed a forward edge; the profit came from the
+  trade layer (trigger, exits, limit) in the sessions that ran.
+- **Not chance alone, by one control.** Shuffling whole sessions between the halves (20,000 times,
+  seed 20261021) gives a gap of at least +31.2R in 1.3% of shuffles. With 21 sessions it can't tell
+  a change in the market from a lucky early stretch.
+- **Market shape doesn't explain it.** Share of the session range kept at the close: GC 0.47 to
+  0.42, NQ 0.43 to 0.49. NQ got slightly trendier while its trades got worse. Median ranges: GC 72.9
+  to 59.9 points, NQ 454.8 to 478.4.
+- The daily limit was hit in 19 of 20 product-sessions in the first half and 22 of 22 in the second.
+
+## 6. Proposed next: a cases plan
+
+Pre-named, GC + NQ, each read pooled, by half, and by time of day (ruling 2026-09-24), then on
+sessions after 10-19 as they are replayed:
+
+- **C1**: the base case on GC + NQ.
+- **C2**: adds only after the first entry's TP1, older stops never loosen.
+- **C3**: structure stop (two-candle extreme plus 1 tick, floor 8 ticks, cap 1.5 ATR) with constant
+  dollar risk.
+- **C4**: C2 and C3 together.
+
+Offered, not run (no unrequested control arm): the no-bias control. It takes the same trigger and
+management on either side with no bias, and says what the bias is worth in R.

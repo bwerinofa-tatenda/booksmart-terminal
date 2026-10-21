@@ -8642,3 +8642,25 @@ on all three products at 30 minutes, -0.07 to -0.19 units.
 *not measured and it matters*: whether the answer of bar 2 means more at a level the trader
 already has, or on the days a move starts. This read every pair alike, and the question was chosen
 after 8.78 had been read on the same months.
+
+## 8.80 A session that has stopped out three two-close entries tends to keep stopping them out
+
+**Manual:** trader. **Evidence:** as marked. **Source:**
+`tasks/bias-backtest-optimise-2026-10-21.md`, section 3; the script is
+`tasks/bias-backtest-optimise-2026-10-21/cluster_probe.py`. **Date:** 2026-10-21.
+
+What was tested. The 30m-bias backtest on gold and the Nasdaq, 21 sessions (2026-09-21 to 10-19),
+run with no daily loss limit: an entry on two adjacent 5-minute closes on the bias side, a 1.5 ATR
+stop, and targets at 2 and 3 ATR. Each trade was grouped by how many losses the same product had
+already taken in that session.
+
+*measured*, 2026-10-21: 391 trades taken after a third loss averaged -0.108R (t -1.96, clustered by
+session), and they lost in both halves of the sample (-0.134R, then -0.087R). The same run, unlimited,
+returned -35.9% against +32.8% with a stop after three losses or -3R.
+
+*observed*, not tested: the trades after exactly two losses averaged +0.288R, but that fell from
++0.449R to +0.079R between the halves, so the cut at three is not a measured optimum.
+
+*not measured and it matters*: whether this is the market (chop that persists through a session) or
+this entry rule (one that keeps firing into the same range). Nothing here measures the session apart
+from the rule.

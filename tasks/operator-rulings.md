@@ -12252,3 +12252,18 @@ candidate for new held-out sessions; wiring it into the 30m candles vote comes b
 
 **Destination:** `tasks/follow-through-plan-2026-10-20.md` (FROZEN line and STATUS), then
 `tasks/follow-through-brief-2026-10-21.md`.
+
+## 2026-10-21, bias strategy: drop ES; a dynamic loss limit asked for
+
+The operator, on optimising the base case: *"I noticed that too about daily limit getting used up
+quickly, lets implement a dynamic loss limit"* and *"we can drop ES. also the add ons variation is
+interesting, could allow more profit while locking in current profits, how can we optimise this
+strat? we can also consider position sizing based on stop distance."*
+
+- ES leaves the bias strategy's backtests from here on; GC and NQ stay.
+- The dynamic loss limit is NOT built yet. Every reading I could build (a looser limit, a budget per
+  phase, no limit) lost against today's 3 losses / -3R, and I recommended keeping it; the numbers
+  went back to the operator, who hasn't answered.
+- Adds after TP1 and sizing by stop distance became cases C2 to C4 of a plan I offered; no go yet.
+
+**Destination:** `tasks/bias-backtest-optimise-2026-10-21.md`.
