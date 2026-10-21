@@ -81,6 +81,12 @@
   and +30.0R here against regime_probe's 218 and +28.4R, because this probe takes the session from
   the fill bar and regime_probe from the signal's end. Output in `framing_probe.md`. Added to the
   dashboard as cases F1 (C1), F2 (C1 with add-ons) and F3 (C2): index v13, trades v9, verdicts v8.
+- `drawdown_probe.py` (operator question, 2026-10-21, "whats causing the draw downs in f3"): seven
+  falls of 3% or more. The deepest, 8.1% from 09-28 to 10-01, is runs of full 1R stops on single
+  2-micro positions in the first hours of Asia on both products, the same trades F1 takes (F1 -$916
+  on those signals, F3 -$1,174). Adds lose almost nothing themselves (2 losers of 36, -$17), but
+  they cut the runner: in the 10-13 to 10-19 fall F3 lost $1,113 where F1 lost $121 on the same
+  signals. Output in `drawdown_probe.md`.
 - Entry and bias-formation ideas (operator question, 2026-10-21), as a doc with a recommended order:
   https://claude.ai/artifact/AnV2CArhh1FnMDrRuZp1CJ ("30m bias: entry and bias-formation ideas").
 
