@@ -67,6 +67,10 @@
   after 10-02; GC Asia held (+7.9R / +5.9R). Low ATR beat high ATR in both halves, by less. Named
   as candidates on 2026-10-21, before any new session is read: K1 "only against the prior
   session", K2 "no NQ entries in Asia". Output in `regime_probe.md`.
+- K1 by phase (operator question, 2026-10-21): London 69 trades +0.306R (t +2.26), +13.4R / +7.7R;
+  New York 33 trades -1.3R (+2.2R / -3.5R); Asia 116 trades +8.6R (+9.5R / -0.9R). K1's rules,
+  the result and the phase table added to the review doc
+  https://claude.ai/artifact/99DnnG9M3WsoTHBt17cBa7 as "Trading against the previous session".
 
 **NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
 `/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),

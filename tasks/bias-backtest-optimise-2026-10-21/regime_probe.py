@@ -117,3 +117,20 @@ for label, ts in (("C1", trades), ("C1, only against the prior session", faded))
           f"{sum(t.r for t in ts if not disc(t)):+.1f} | "
           f"{sum(t.r for t in ts if not disc(t) and t.product == 'NQ'):+.1f} | "
           f"{s.return_pct:+.1%} | {s.max_dd_pct:.1%} |")
+
+print("\n| case | phase of fill | n | mean R (t) | win % | total R | to 10-02 R (n) | after R (n) | NQ after R (n) |")
+print("|---|---|---|---|---|---|---|---|---|")
+for label, ts in (("C1", trades), ("against the prior session", faded)):
+    for ph in ("Asia", "London", "US"):
+        cell = [t for t in ts if phase(t.fill_time) == ph]
+        if not cell:
+            continue
+        r = [t.r for t in cell]
+        t_ = bb.clustered_t(r, [t.session for t in cell])
+        t_text = "-" if t_ is None else f"{t_:+.2f}"
+        d = [t.r for t in cell if disc(t)]
+        h = [t.r for t in cell if not disc(t)]
+        nq = [t.r for t in cell if not disc(t) and t.product == "NQ"]
+        win = 100 * sum(t.net > 0 for t in cell) / len(cell)
+        print(f"| {label} | {ph} | {len(r)} | {sum(r) / len(r):+.3f} ({t_text}) | {win:.0f} | {sum(r):+.1f} | "
+              f"{sum(d):+.1f} ({len(d)}) | {sum(h):+.1f} ({len(h)}) | {sum(nq):+.1f} ({len(nq)}) |")
