@@ -683,9 +683,18 @@ def _trade_of(
 
 
 def _add_refusal(
-    sig: Signal, fill_i: int, fill_start: int, trade: Trade, pos: _Position
+    sig: Signal,
+    fill_i: int,
+    fill_start: int,
+    trade: Trade,
+    pos: _Position,
+    after_tp1: bool = False,
 ) -> str | None:
-    """Why a signal that finds a position open is not an add, or None."""
+    """Why a signal that finds a position open is not an add, or None.
+
+    With ``after_tp1`` the first entry's TP1 must have filled in a bar that closed
+    by the time the add's fill bar opens.
+    """
     if sig.side != pos.side:
         return "position_open"
     if sig.run.generated_at in pos.runs:
@@ -694,6 +703,8 @@ def _add_refusal(
         return "add_cap"
     if fill_i <= pos.orders[-1].fill_i or fill_start >= trade.exit_time:
         return "position_open"
+    if after_tp1 and not (trade.legs[0].reason == "tp1" and trade.legs[0].time <= fill_start):
+        return "before_tp1"
     return None
 
 
@@ -707,6 +718,7 @@ def simulate(
     exit_on_flip: bool = True,
     adds: bool = False,
     never_loosen: bool = False,
+    adds_after_tp1: bool = False,
     daily_limit: bool = True,
     blackouts: dict[date, int] | None = None,
 ) -> Simulation:
@@ -736,7 +748,9 @@ def simulate(
         is_add = False
         if trades and fill_time < trades[-1].exit_time:
             refusal = (
-                _add_refusal(sig, fill_i, fill_start, trades[-1], pos) if adds else "position_open"
+                _add_refusal(sig, fill_i, fill_start, trades[-1], pos, adds_after_tp1)
+                if adds
+                else "position_open"
             )
             if refusal:
                 skips[refusal] += 1

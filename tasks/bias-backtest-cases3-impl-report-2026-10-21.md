@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.2
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.3
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 (red, sha in the next update)
-NEXT: Step 1.3 (green, C2): adds_after_tp1 keyword and the before_tp1 refusal
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 (green, sha in the next update)
+NEXT: Step 1.4 (red, C3 and C4)
 OPEN: none
 ```
 
@@ -39,3 +39,13 @@ FAILED test_tp1_in_the_add_fill_bar_refuses_the_add
 ```
 
 Ruff: `All checks passed!`
+
+## Step 1.3 green, C2
+
+`simulate(adds_after_tp1=False)`, passed to `_add_refusal(..., after_tp1)` as the last parameter;
+the new check is last and returns `"before_tp1"` unless `trade.legs[0].reason == "tp1"` and
+`trade.legs[0].time <= fill_start`.
+
+- Engine tests: `86 passed in 0.58s`
+- Ruff: `All checks passed!`
+- Fingerprint N=15: `fingerprint N=15 exit=0` (15 lines kept, none "absent": nine existing, C1, C2)
