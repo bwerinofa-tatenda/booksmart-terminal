@@ -59,6 +59,14 @@
   the first half: trades after a win averaged +0.361R and after a loss +0.113R to 10-02, then
   +0.045R and -0.044R after. Every rule but step-carried loses more than flat after 10-02. Output in
   `sizing_probe.md`.
+- `regime_probe.py` (operator question, 2026-10-21, "what can we do to improve October"): four
+  fill-time filters named before the numbers. Only one is positive in both halves: trades against
+  the previous session's net move (+25.6R / +5.3R, against +5.2R / -5.9R with it). Re-simulated
+  as an entry filter: 218 trades, +28.4R, after 10-02 +3.3R against C1's -0.7R, return +35.6% at
+  6.9% max drawdown (C1 +32.8% at 7.7%). The October drag is NQ in Asia, -10.6R on 45 trades
+  after 10-02; GC Asia held (+7.9R / +5.9R). Low ATR beat high ATR in both halves, by less. Named
+  as candidates on 2026-10-21, before any new session is read: K1 "only against the prior
+  session", K2 "no NQ entries in Asia". Output in `regime_probe.md`.
 
 **NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
 `/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
