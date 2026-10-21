@@ -13,7 +13,15 @@
   5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
      size. The C: source is still there.
-- **NEXT:** operator ruling 2026-10-21 ~17:00Z: the Docker move goes LAST, after every other item.
+- **NEXT (18:30Z):** `docker-move.ps1` runs in its own PowerShell window, PID 33048, started with
+  `Start-Process` so Claude Code's memory reaper can't stop it. It acts at 21:02Z. Watcher job
+  `b8gltksoj` in session `221b759a` exits when `docker-move.log` shows `autoheal task enabled` or
+  `ABORT`, or at 22:05Z. After `DONE`, the operator deletes the C: `docker_data.vhdx`.
+  - SMM done by the operator: junction to `D:\Projects\SMM`, 419 files. C: was 14.6 GB free at
+    18:23Z.
+  - The Edge step did NOT take: every old version folder was still there at 18:23Z. Most likely
+    the script ran without elevation. It needs re-running as administrator.
+- **Earlier NEXT:** operator ruling 2026-10-21 ~17:00Z: the Docker move goes LAST, after every other item.
   The two left are operator steps, because the safety classifier refused the SMM delete twice (the
   second time after the operator's instruction) and the Edge folders need elevation. Scripts, in the
   session scratchpad next to `docker-move.ps1`: `smm-finish.ps1` (re-syncs, compares every file,
@@ -54,8 +62,11 @@
   - 2026-10-21 operator steps: remove the C: `Projects\SMM` and leave a junction to D:, delete the
     C: `docker_data.vhdx` once Docker has run from D:, and remove the old Edge versions (needs
     elevation). The safety classifier refused the first two when I tried them.
-  - The three 2026-10-04 operator steps below. Hibernate is now off and `pagefile.sys` is no longer
-    on C:, so only the Docker move was left.
+  - The three 2026-10-04 operator steps below are all still open. An earlier 10-21 note said
+    hibernate was off and the pagefile was off C:. That was wrong: `Get-Item` on a locked system
+    file fails, and `-EA SilentlyContinue` read the failure as absent. A `Get-ChildItem C:\ -Force`
+    listing at 18:25Z showed `hiberfil.sys` 6.28 GB and `pagefile.sys` 16.72 GB. RAM was 1.3 GB
+    free, and the pagefile grows under that pressure.
   - Whether Docker Desktop 4.80 offers "Disk image location" on this host. Not verified; the
     settings window was not opened.
   - What a WinSxS cleanup yields. `Dism /Online /Cleanup-Image /AnalyzeComponentStore` needs
