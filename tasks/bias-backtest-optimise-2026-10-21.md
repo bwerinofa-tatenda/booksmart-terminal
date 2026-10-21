@@ -1,7 +1,7 @@
 # Bias backtest: optimising the base case on GC + NQ (2026-10-21)
 
 **STATUS:** cases C1 to C5 built and run in-sample; forward replay running for session 2026-10-20
-**LAST UPDATED:** 2026-10-21 05:50Z (dashboard Part C written; forward replay launched)
+**LAST UPDATED:** 2026-10-21 13:31Z (phase framing probe and dashboard F1 to F3; ideas doc written)
 
 **DONE:**
 - Dashboard reverted to the seven-case page (index v7, trades v6, verdicts v5),
@@ -71,6 +71,18 @@
   New York 33 trades -1.3R (+2.2R / -3.5R); Asia 116 trades +8.6R (+9.5R / -0.9R). K1's rules,
   the result and the phase table added to the review doc
   https://claude.ai/artifact/99DnnG9M3WsoTHBt17cBa7 as "Trading against the previous session".
+- `framing_probe.py` (operator question, 2026-10-21, "find the most optimal for asia framing and
+  london framing", and how C1 and C1 with adds do under it): each of Asia and London takes C1, K1 or
+  off for new positions, US off, chosen once on C1 as the highest total R to 10-02. Chosen: Asia C1,
+  London K1, US off. On C1 232 trades, +39.1R (+34.1R / +5.0R), +0.169R (t +2.86), +44.6% at 6.2%
+  max drawdown; with add-ons 206 trades, +32.1R (+33.6R / -1.4R), 10.6% drawdown; on C2 223 trades,
+  +42.0R (+36.7R / +5.3R), +52.9% at 8.1%. NQ in Asia still loses after 10-02 (-10.6R on C1). K1 was
+  named after October was seen, so the framing is a candidate only. K1 everywhere reads 219 trades
+  and +30.0R here against regime_probe's 218 and +28.4R, because this probe takes the session from
+  the fill bar and regime_probe from the signal's end. Output in `framing_probe.md`. Added to the
+  dashboard as cases F1 (C1), F2 (C1 with add-ons) and F3 (C2): index v13, trades v9, verdicts v8.
+- Entry and bias-formation ideas (operator question, 2026-10-21), as a doc with a recommended order:
+  https://claude.ai/artifact/AnV2CArhh1FnMDrRuZp1CJ ("30m bias: entry and bias-formation ideas").
 
 **NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
 `/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
@@ -93,6 +105,8 @@ sessions, about 2026-11-03.
 
 **OPEN:**
 - The bias-formation option in `tasks/bias-formation-2026-10-21.md`, still the operator's pick.
+- Whether steps 1 to 3 of the ideas doc's order (B1 and B2, then E3, E1 and E4, then B4 and B5 on
+  years of bars) run now or after the forward sessions; asked in a comment on the doc.
 
 ## 1. The base case and how long trades last
 
