@@ -12301,3 +12301,16 @@ database"*.
 
 **Destination:** `tasks/bias-backtest-optimise-2026-10-21.md` (STATUS) and a `Dnnn` row in
 `docs/work-inventory.md`.
+
+## 2026-10-21, focus on F1 and F3; research the funded-account evaluations
+
+The operator: *"ok lets focus on f1 and f3 for now. here's the next task, I want these algos to be
+able to pass funded account evals, so research what the evals conditions are for 25/50k accounts
+with the top 3 firms that offer automated trading for futures trading"*.
+
+- The bias work narrows to F1 and F3; C1 to C5 and F2 are no longer carried forward.
+- The goal is an automated F1 or F3 that passes a 25K or 50K evaluation. The firms chosen
+  (Topstep, Tradeify, MyFundedFutures) were my reading of "top 3"; Apex was excluded because it
+  bans automation.
+
+**Destination:** `tasks/prop-eval-rules-2026-10-21.md`.
