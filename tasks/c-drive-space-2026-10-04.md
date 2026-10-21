@@ -2,17 +2,30 @@
 
 ## STATUS
 
-- **STATUS:** the four steps that need no elevation are done. C: went from 4.0 GB free to 25.8 GB.
-  Three operator steps are open, worth about 65 GB more.
-- **LAST UPDATED:** 2026-10-04 15:08Z
+- **STATUS:** second round, 2026-10-21. C: was back down to 5.1 GB free. The Docker move is
+  scheduled for the 21:00Z break; see NEXT.
+- **LAST UPDATED:** 2026-10-21 16:40Z
 - **DONE:** host actions, so there is no sha for the work itself; this file is the record.
   1. Ubuntu-22.04 WSL disk moved to `D:\wsl\Ubuntu-22.04` (7.68 GB).
   2. Temp files older than 7 days deleted, with the scratch folders of idle Claude sessions (2.43 GB).
   3. Regenerable caches and updater leftovers cleared (5.10 GB).
   4. Old graphify snapshots and `opencode.db` archived to `D:\archive-c-drive\` (4.76 GB).
-- **NEXT:** the operator runs `powercfg /h off` in an elevated terminal (6.3 GB, instant), then moves
-  the Docker disk image to D: while the market is closed. See "Open operator steps".
+  5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
+  6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
+     size. The C: source is still there.
+- **NEXT:** background job `bwoo59h0h` in session `221b759a` runs
+  `%TEMP%\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\221b759a-2302-4d8b-b352-d5448814fc0c\scratchpad\docker-move.ps1`.
+  It waits until 21:02Z, copies `docker_data.vhdx` to `D:\Docker\disk\`, checks SHA-256, sets
+  `CustomWslDistroDir` to `D:\Docker` in `%APPDATA%\Docker\settings-store.json`, starts Docker and
+  checks that the D: copy is the attached one. It reverts the setting on any failed check. Its log is
+  `docker-move.log` next to the script; `Test-Path D:\Docker\disk\docker_data.vhdx` shows whether it
+  left a copy behind.
 - **DECIDED:**
+  - 2026-10-21: the Docker disk is copied, not moved, and the C: original stays until the operator
+    deletes it after a verified run from D:. The target is the new folder `D:\Docker`, because
+    `D:\DockerDesktopWSL\disk\` already holds a stale 2.42 GB disk image from 2026-03-11.
+  - 2026-10-21: both Playwright Chromium builds stay. `webapp-testing` uses build 1223, which the
+    first report wrongly called the old one, and no install was found that names build 1228.
   - Docker's disk is moved, not pruned. `docker_data.vhdx` isn't sparse, so a prune returns nothing
     to C: (measured 2026-08-07, memory `docker-vhdx-not-sparse-no-reclaim`).
   - The pagefile is moved to D:, not shrunk. The Docker wedge is pinned on Windows memory pressure,
@@ -21,7 +34,17 @@
   - Worktrees are left alone: 32 of them hold 4.75 GB, and only 1.05 GB is merged and clean.
   - The list of four steps was my recommendation; the operator went with it (D298).
 - **OPEN:**
-  - The three operator steps below.
+  - 2026-10-21 incident: the Temp sweep was meant to skip `Temp\claude`, and didn't. `$env:TEMP` is
+    the 8.3 short path `C:\Users\TATEND~1\...` while the folder walk returns long paths, so the
+    exclusion never matched. It deleted files older than 7 days in the scratch folders of sessions
+    idle since 2026-10-07 or earlier, and emptied the harness folders `bundled-skills` and
+    `bash-edit-diff`. The deletions are permanent. Restarting Claude Code should re-create the
+    harness folders; not verified.
+  - 2026-10-21 operator steps: remove the C: `Projects\SMM` and leave a junction to D:, delete the
+    C: `docker_data.vhdx` once Docker has run from D:, and remove the old Edge versions (needs
+    elevation). The safety classifier refused the first two when I tried them.
+  - The three 2026-10-04 operator steps below. Hibernate is now off and `pagefile.sys` is no longer
+    on C:, so only the Docker move was left.
   - Whether Docker Desktop 4.80 offers "Disk image location" on this host. Not verified; the
     settings window was not opened.
   - What a WinSxS cleanup yields. `Dism /Online /Cleanup-Image /AnalyzeComponentStore` needs
