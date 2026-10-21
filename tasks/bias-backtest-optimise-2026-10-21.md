@@ -40,6 +40,9 @@
   --oldest 2026-10-20 --newest 2026-10-20 --products GC NQ --budget-usd 5 --concurrency 4`, 91 marks.
   The only commit on the prompt paths since 10-18 is 68429179, an error-handling fix, so no prompt
   change is mixed in.
+- `confidence_probe.py` (operator question, 2026-10-21): HIGH-confidence biases don't do better.
+  HIGH is 21 of 1,213 LONG/SHORT runs and 2 of 243 C1 trades; LOW trades averaged +0.226R (t
+  +1.69), MEDIUM +0.078R (t +1.38), both near zero in the holdout. Output in `confidence_probe.md`.
 
 **NEXT:** check the forward replay with
 `docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "tail -n 3
