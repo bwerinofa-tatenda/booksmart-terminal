@@ -13,7 +13,14 @@
   5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
      size. The C: source is still there.
-- **NEXT:** the Docker move is NOT running. Background job `bwoo59h0h` was killed by Claude Code
+- **NEXT:** operator ruling 2026-10-21 ~17:00Z: the Docker move goes LAST, after every other item.
+  The two left are operator steps, because the safety classifier refused the SMM delete twice (the
+  second time after the operator's instruction) and the Edge folders need elevation. Scripts, in the
+  session scratchpad next to `docker-move.ps1`: `smm-finish.ps1` (re-syncs, compares every file,
+  then deletes and leaves a junction) and `edge-old-versions.ps1` (elevated; removes version folders
+  older than the installed `155.0.4283.62`; Widgets holds WebView2 `.45` and SearchHost holds `.60`,
+  and it stops both first). After the operator confirms both, launch the Docker move.
+  The Docker move is NOT running. Background job `bwoo59h0h` was killed by Claude Code
   at about 16:45Z because the host was low on memory (2.8 of 15.7 GB free at 16:47Z). It died in
   its wait loop: no log, no `D:\Docker`, settings untouched, autoheal task Ready, 8 containers up.
   To run it, start
