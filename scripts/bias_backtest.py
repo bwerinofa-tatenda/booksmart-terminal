@@ -423,9 +423,16 @@ class Timeline:
         return bisect_right(self._times, t)
 
 
-def candidate_signals(buckets: list[Bucket], periods: list[Period]) -> list[Signal]:
-    """Two adjacent same-colour closes inside a run's horizon and expiry."""
-    by_side = {s: [p for p in periods if p.side == s] for s in ("LONG", "SHORT")}
+def candidate_signals(
+    buckets: list[Bucket], periods: list[Period], any_side: bool = False
+) -> list[Signal]:
+    """Two adjacent same-colour closes inside a run's horizon and expiry.
+
+    With ``any_side`` every period matches both colours, whatever it permits.
+    """
+    by_side = {
+        s: periods if any_side else [p for p in periods if p.side == s] for s in ("LONG", "SHORT")
+    }
     out = []
     for i in range(1, len(buckets)):
         prev, cur = buckets[i - 1], buckets[i]
@@ -628,8 +635,8 @@ def _walk(
 def _rearmed(
     buckets: list[Bucket],
     signal: Signal,
-    prior: tuple[int, int] | None,
-    episode: int,
+    prior: tuple[int | str, int] | None,
+    episode: int | str,
 ) -> bool:
     """After an exit in the same episode, a counter-bias close must come first."""
     if prior is None or prior[0] != episode:
@@ -733,6 +740,7 @@ def simulate(
     never_loosen: bool = False,
     adds_after_tp1: bool = False,
     structure_stop: bool = False,
+    no_bias: bool = False,
     daily_limit: bool = True,
     blackouts: dict[date, int] | None = None,
 ) -> Simulation:
@@ -745,20 +753,21 @@ def simulate(
     events = sorted(events)
     trades: list[Trade] = []
     skips: Counter = Counter()
-    prior: tuple[int, int] | None = None
+    prior: tuple[int | str, int] | None = None
     pos: _Position | None = None
     blackouts = blackouts or {}
 
-    for sig in candidate_signals(buckets, periods):
+    for sig in candidate_signals(buckets, periods, any_side=no_bias):
         fill_time = max(sig.end, _ceil_minute(sig.run.generated_at))
         fill_i = bisect_left(epochs, fill_time)
         if fill_i == len(bars):
             skips["no_bar"] += 1
             continue
         fill_start = epochs[fill_i]
-        if tl.side_at(fill_time) != sig.side:
+        if not no_bias and tl.side_at(fill_time) != sig.side:
             skips["permission"] += 1
             continue
+        episode = sig.side if no_bias else tl.episode_at(fill_time)
         is_add = False
         if trades and fill_time < trades[-1].exit_time:
             refusal = (
@@ -770,7 +779,7 @@ def simulate(
                 skips[refusal] += 1
                 continue
             is_add = True
-        if not is_add and not _rearmed(buckets, sig, prior, tl.episode_at(fill_time)):
+        if not is_add and not _rearmed(buckets, sig, prior, episode):
             continue
         if any(e - NEWS_GUARD <= fill_start <= e + NEWS_GUARD for e in events):
             skips["news"] += 1
@@ -819,7 +828,7 @@ def simulate(
             never_loosen,
         )
         trades.append(_trade_of(product, pos, bars, epochs, spec))
-        prior = (tl.episode_at(fill_time), trades[-1].exit_time)
+        prior = (episode, trades[-1].exit_time)
     return Simulation(trades, skips)
 
 

@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.6
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.7
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 (red, sha in the next update)
-NEXT: Step 1.7 (green, C5): no_bias and any_side
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 (green, sha in the next update)
+NEXT: Step 2.1 (red, forward reading and Part C)
 OPEN: none
 ```
 
@@ -95,3 +95,14 @@ FAILED test_no_bias_control_rearms_by_the_trade_side
 ```
 
 Ruff: `All checks passed!`
+
+## Step 1.7 green, C5
+
+`candidate_signals(..., any_side=False)`: with it every period matches both colours.
+`simulate(no_bias=False)`: passes `any_side=no_bias`, skips the permission check, and a local
+`episode` (`sig.side` under `no_bias`, `tl.episode_at(fill_time)` otherwise) feeds `_rearmed` and
+`prior`. The `prior` and `_rearmed` annotations widen to `int | str` for that.
+
+- Engine tests: `97 passed in 0.59s`
+- Ruff: `All checks passed!`
+- Fingerprint N=24: `fingerprint N=24 exit=0` (24 lines kept: nine existing, C1 to C5)
