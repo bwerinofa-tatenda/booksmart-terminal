@@ -25,15 +25,17 @@
 - The operator's go, "proceed with all steps", recorded in `tasks/operator-rulings.md` under
   2026-10-21 with the brief `tasks/bias-backtest-cases3-planner-brief-2026-10-21.md`.
 
-**NEXT:** `opus-planner` (high) is writing the cases plan from the brief, dispatched in the commit
-that wrote the brief.
-- Report path: `tasks/bias-backtest-cases3-plan-2026-10-21.md`.
-- Reading: main at the commit that adds the brief (`git log -1 --format=%h -- tasks/bias-backtest-cases3-planner-brief-2026-10-21.md`).
-- Scope: C1 to C5 on GC and NQ in `scripts/bias_backtest.py`, date and product arguments for
-  `scripts/bias_replay.py`, the report; plan only, no code.
-- Check: `ls tasks/bias-backtest-cases3-plan-2026-10-21.md`.
-Then: read the plan, decide whether it needs a plan review, write the implementer brief, dispatch
-`sonnet-implementer-high`, run the gates and the cases, launch the forward replay off-peak.
+- The cases plan `tasks/bias-backtest-cases3-plan-2026-10-21.md`, frozen 2026-10-21; the planner
+  stopped on the session limit after writing every section, and I closed its STATUS.
+
+**NEXT:** `sonnet-implementer-high` carries out `tasks/bias-backtest-cases3-brief-2026-10-21.md`.
+- Report path: `tasks/bias-backtest-cases3-impl-report-2026-10-21.md` on branch `bias-cases3`.
+- Reading: main at the commit that adds the brief, in the worktree
+  `../booksmart-terminal-wt-bias-cases3`.
+- Scope: plan Steps 1.1 to 3.3; four files.
+- Check: `git -C ../booksmart-terminal-wt-bias-cases3 log --oneline main..bias-cases3`.
+Then: merge, full gates, records (C-2), the in-sample run (C-3), the dashboard, and the forward
+launch off-peak (C-4).
 
 **DECIDED:**
 - ES leaves the bias strategy (operator, 2026-10-21, `tasks/operator-rulings.md`). Every number here
