@@ -47,6 +47,11 @@
   in Asia): no. The C1 limit fires in 41 of 42 product-sessions (Asia 20, London 19, US 2). The
   trades it skips, with the limit reset at London and US, lose: London 116 at -0.085R, US 159 at
   -0.070R, -20.9R in all, negative in both halves. Output in `leak_probe.md`.
+- `london_probe.py` (operator question, 2026-10-21, "include the first half of the London session"):
+  in the 20 product-sessions whose limit fired in Asia, a fresh 3 / -3R budget from 03:00 NY adds
+  nothing. New entries until 06:15 NY: 39 trades at -0.010R (t -0.07), account +29.5R against
+  +29.9R, max drawdown 7.7% to 11.6%. Until 05:00 +0.8R, until 07:15 -5.7R, all of London -7.2R.
+  Cut-offs chosen after seeing the data. Output in `london_probe.md`.
 
 **NEXT:** session 2026-10-20 is done (91 of 91 runs answered, $0.28, finished 05:57Z, in
 `/app/data/research/bias_replay_forward_2026-10-20.jsonl`). After session 2026-10-21 closes (22:00Z),
