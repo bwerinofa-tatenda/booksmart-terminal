@@ -1208,3 +1208,41 @@ def test_c4_sizes_the_add_on_the_structure_stop():
     assert trade.exit_time == T0 + 2460
     assert trade.net == pytest.approx(-45.0)
     assert trade.r == pytest.approx(-0.4)
+
+
+C5 = {"no_bias": True, "exit_on_flip": False}
+
+
+@pytest.mark.parametrize(
+    ("perm", "status"), [("SHORT", "answered"), ("NONE", "answered"), (None, "failed")]
+)
+def test_no_bias_control_trades_the_candle_colour_whatever_the_run_says(perm, status):
+    runs = [run(T0 + 600, perm=perm, status=status)]
+    (trade,) = S.simulate("ES", runs, tape(), [], **C5).trades
+    assert trade.side == "LONG"
+    assert trade.entry == pytest.approx(101.25)
+    assert trade.net == pytest.approx(-4.5)
+    assert S.simulate("ES", runs, tape(), []).trades == [], "the bias case takes no such trade"
+
+
+def test_no_bias_control_has_no_flip_exit():
+    result = S.simulate("ES", _HOLD_RUNS, _hold_tape(), [], **C5)
+    (trade,) = result.trades
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("data_end", 100.0)] * 2
+    assert trade.exit_time == T0 + 4200
+    assert trade.net == pytest.approx(-14.5)
+    assert result.skips["position_open"] == 1
+
+
+def test_no_bias_control_rearms_by_the_trade_side():
+    opposite = doji_stop_tape([(101.0, 100.5), (100.5, 100.0)])
+    trades = S.simulate("ES", [run(T0 + 600)], opposite, [], **C5).trades
+    assert [t.side for t in trades] == ["LONG", "SHORT"]
+    assert trades[1].fill_time == T0 + 1500
+    assert trades[1].entry == pytest.approx(99.75)
+    same = doji_stop_tape([(101.0, 101.5), (101.5, 102.0)])
+    assert len(S.simulate("ES", [run(T0 + 600)], same, [], **C5).trades) == 1, "no counter close"
+    counter = doji_stop_tape([(101.0, 100.5), (100.5, 101.0), (101.0, 101.5)])
+    back = S.simulate("ES", [run(T0 + 600)], counter, [], **C5).trades
+    assert [t.side for t in back] == ["LONG", "LONG"]
+    assert back[1].fill_time == T0 + 1800

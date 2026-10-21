@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.5
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.6
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 (green, sha in the next update)
-NEXT: Step 1.6 (red, C5)
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 (red, sha in the next update)
+NEXT: Step 1.7 (green, C5): no_bias and any_side
 OPEN: none
 ```
 
@@ -79,3 +79,19 @@ an add keeps the DC-3 formula on `pos.orders[0].micros` with its own structure d
 - Engine tests: `92 passed in 0.63s`
 - Ruff: `All checks passed!`
 - Fingerprint N=21: `fingerprint N=21 exit=0` (21 lines kept: nine existing, C1 to C4)
+
+## Step 1.6 red, C5
+
+Three test functions (five ids) appended, constant `C5`. Red run:
+
+```
+E       TypeError: simulate() got an unexpected keyword argument 'no_bias'   (x5)
+FAILED test_no_bias_control_trades_the_candle_colour_whatever_the_run_says[SHORT-answered]
+FAILED test_no_bias_control_trades_the_candle_colour_whatever_the_run_says[NONE-answered]
+FAILED test_no_bias_control_trades_the_candle_colour_whatever_the_run_says[None-failed]
+FAILED test_no_bias_control_has_no_flip_exit
+FAILED test_no_bias_control_rearms_by_the_trade_side
+5 failed, 92 passed in 1.07s
+```
+
+Ruff: `All checks passed!`
