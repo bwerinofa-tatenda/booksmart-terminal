@@ -4,6 +4,21 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-10-21: "research the eval conditions" was the first step of "make the algo pass"
+
+**What happened.** The operator wrote *"I want these algos to be able to pass funded account evals,
+so research what the evals conditions are for 25/50k accounts with the top 3 firms that offer
+automated trading for futures trading"*. I researched the rules, wrote them up, and offered
+the pass-rate replay as an optional next step. The operator: *"the task was to find optimal
+conditions for the algo to pass evals and secure payouts"*.
+
+**The rule.** When a request states a goal and then a step ("I want X, so do Y"), the goal is the
+task and the step is where it starts. Carry the work as far toward the goal as the rules allow (here,
+a strategy formulated against the rules, stopping before any backtest the operator hasn't called),
+and treat the stated step as the floor of the scope, not its ceiling.
+
+---
+
 ## 2026-09-27: "pause after U17" meant stop at U17, and I planned U18 first
 
 **What happened.** The operator said *"pause after u17 implementation"*. When U17 came back green

@@ -12314,3 +12314,16 @@ with the top 3 firms that offer automated trading for futures trading"*.
   bans automation.
 
 **Destination:** `tasks/prop-eval-rules-2026-10-21.md`.
+
+## 2026-10-21, formulate the eval and payout strategy; pause before the backtest
+
+The operator: *"the task was to find optimal conditions for the algo to pass evals and secure
+payouts. first find the formulate a trading strategy for these algos, then pause before the
+backtesting. switching to xhigh now"*.
+
+- The goal is the conditions under which F1 or F3 passes an evaluation and then draws payouts, not
+  only the firms' rules.
+- First deliverable: a strategy formulated for the evaluation and the funded stage. Stop before any
+  backtest of it; the backtest waits for a go in words.
+
+**Destination:** `tasks/prop-eval-strategy-2026-10-21.md`; the lesson in `tasks/lessons.md`.

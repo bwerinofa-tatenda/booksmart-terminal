@@ -57,30 +57,36 @@ end-of-day variant. Tradeify sells "Growth" and "Select".
 
 | | Topstep XFA 50K | Tradeify | MFFU Rapid 50K | MFFU Rapid EOD 50K |
 |---|---|---|---|---|
-| Max loss | $2,000, trails from the start | not found for funded | **$2,000 intraday trailing from the equity high**, locks at $100 | $2,000 EOD trailing, locks at $100 |
-| Daily loss limit | optional $1,000 | not found | none | none |
-| Payout gate | Standard: 5 winning days of $150+; or 3 traded days at 40% consistency | 10-second rule; Growth 35% consistency (third-party) | $2,100 buffer first; daily, min $500 | $2,100 buffer first; daily |
-| Split | 90/10 | not found | 90/10 | 90/10 |
-| Size | scaling plan by balance | not found | 5 / 50 (live: 3 minis) | 3 / 30 |
+| Max loss | $2,000 EOD trailing from a $0 start, locks at $0 when the balance reaches $2,000 | Select: $2,000 EOD trailing, locks at +$100 when the balance reaches +$2,100 | **$2,000 intraday trailing from the equity high**, locks at $100 | $2,000 EOD trailing, locks at $100 |
+| Daily loss limit | optional $1,000 | Flex none; Daily $1,000 | none | none |
+| Payout gate | Standard: 5 winning days of $150+, up to 50% of balance, cap $2,000; or 3 traded days at 40% consistency, cap $3,000; the MLL goes to $0 after each payout | Select Flex: 5 winning days of $150+, up to 50% of profit, cap $2,500; Select Daily: $2,100 buffer, $1,000 DLL; 10-second rule | $2,100 buffer first; daily, min $500 | $2,100 buffer first; daily |
+| Split | 90/10 | 90/10 | 90/10 | 90/10 |
+| Size | scaling plan by balance | 20 micros, 30 at +$1,500, 40 at +$2,000 | 5 / 50 (live: 3 minis) | 3 / 30 |
 
 Topstep's trading day runs 17:00 CT to 15:10 CT. No firm's flat-by time was found on the pages read.
 
 ## What this means for F1 and F3
 
-From `scripts/bias_backtest.py` and `extend_probe.md` (09-21 to 10-21, start equity $10,000):
+From `scripts/bias_backtest.py`, `extend_probe.md` and
+`tasks/prop-eval-strategy-2026-10-21/facts_probe.py` (09-21 to 10-21). Corrected the same day: the
+first version said F1 and F3 risk $121 a trade and stop the day at $400, which are the C3/C4 and
+account-limit settings, not F1's or F3's, and gave the drawdowns as loose lower bounds.
 
-- **Size fits.** The backtest risks $121 a trade, at most 2 micros an entry (`CONTRACTS`), and
-  stops the day at $400 (`DAY_LIMIT_USD`), under every daily limit above. Peak concurrent micros
-  across GC and NQ with F3's adds is not measured; it matters against the 10-micro 25K caps.
-- **25K is too tight for F3.** F3's max drawdown is 10.7% of a peak of at least $10,000, so at
-  least $1,070 on exit equity, above every 25K account's $1,000. F1's is at least $800 (8.0%).
-  The firms breach on intraday equity, which is deeper than exit equity. 50K's $2,000 leaves room
-  for both.
-- **The target is reachable.** F1 made +40.0% ($4,000 on $10,000) and F3 +46.4% over the month,
-  both above a $3,000 target at this size. Whether the best day stays under 30 to 55% of the profit
-  is not measured.
-- **MFFU's funded news window** needs the bot flat around CPI, NFP and FOMC. The backtest's news
-  guard (`NEWS_GUARD`, 300 s) blocks entries; whether it flattens an open position is not checked.
+- **Size fits the caps.** F1 and F3 trade 2 micros an entry with a 1.5 ATR stop, so the first
+  entry risks a median $111 on GC and $120 on NQ (p90 $171 to $190). The day stops per product after
+  3 losses or -3R. Peak open micros across both products: 4 for F1, 7 for F3.
+- **25K is too tight at this size.** The drawdown on exit equity was $1,210 for F1 and $1,763 for
+  F3, both above a 25K account's $1,000; F3's is 88% of a 50K's $2,000. The firms breach on
+  intraday equity, which is deeper than exit equity.
+- **The target is reachable.** F1 made +$4,000 and F3 +$4,640 over the month, both above a
+  $3,000 target at this size. Whether the best day stays under 30 to 55% of the profit is not
+  measured.
+- **MFFU's funded news window is met.** The backtest exits an open position 300 s before every
+  high-impact USD event and enters nothing within 300 s of one (`NEWS_GUARD`); the calendar holds
+  CPI, NFP and FOMC minutes for the period, but no USD event at all in the week of 09-21, so the
+  guard is only as complete as the calendar.
+- **No hold crosses a flat time.** No F1 or F3 trade was open at 16:10 ET or over a weekend, and
+  one in about 250 closed inside its fill minute, so Tradeify's 10-second rule doesn't bind.
 - **Tradeify's exclusivity** means the same bot can't also run at Topstep or MyFundedFutures.
 - **Topstep's no-VPS rule** fits a bot run from this host; the automation stops at Live Funded.
 - **No order path exists.** The bridge carries market data only (a grep for order placement finds a
@@ -95,11 +101,15 @@ From `scripts/bias_backtest.py` and `extend_probe.md` (09-21 to 10-21, start equ
   [Express Funded Account Parameters](https://help.topstep.com/en/articles/8284215-express-funded-account-parameters),
   [Consistency](https://help.topstep.com/en/articles/8284208-consistency-at-topstep),
   [Daily Loss Limit](https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account),
-  [Pricing](https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions)
+  [Pricing](https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions),
+  [Payout Policy](https://help.topstep.com/en/articles/8284233-topstep-payout-policy),
+  [Commissions and Fees](https://help.topstep.com/en/articles/8284213-topstepx-commissions-and-fees)
 - Tradeify: [Guidelines for Traders](https://intercom.help/tradeify/en/articles/10468318-guidelines-for-traders),
   [Growth Evaluation](https://intercom.help/tradeify/en/articles/10495915-growth-evaluation-accounts),
   [Select Evaluation](https://help.tradeify.co/en/articles/12853921-select-evaluation-accounts),
-  [Pricing Reference](https://help.tradeify.co/en/articles/14369021-tradeify-pricing-reference)
+  [Pricing Reference](https://help.tradeify.co/en/articles/14369021-tradeify-pricing-reference),
+  [Select payouts](https://intercom.help/tradeify/en/articles/12853966) (help.tradeify.co refuses
+  automated fetches; the intercom.help mirror serves the same articles)
 - MyFundedFutures: [Fair Play](https://help.myfundedfutures.com/en/articles/8444599-fair-play-and-prohibited-trading-practices),
   [News Trading Policy](https://help.myfundedfutures.com/en/articles/8230009-news-trading-policy),
   [Rapid 50K](https://help.myfundedfutures.com/en/articles/13134709-rapid-plan-50k-a-comprehensive-look),
