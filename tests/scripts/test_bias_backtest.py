@@ -1104,3 +1104,39 @@ def test_analyse_runs_both_parts_and_render_returns_text():
     assert len(analysis.variant["ES"].trades) == 1
     assert "ES" in analysis.outcomes
     assert isinstance(S.render(analysis, n_perm=20), str)
+
+
+# -- cases C1 to C5 -----------------------------------------------------------
+
+C2 = {"adds": True, "never_loosen": True, "adds_after_tp1": True}
+
+
+def test_adds_after_tp1_refuses_every_add_before_the_first_tp1():
+    result = S.simulate("ES", _ADD_RUNS_A, _add_tape_a(), [], **C2)
+    (trade,) = result.trades
+    assert trade.adds == (), "no add may be taken while the first entry's TP1 is unfilled"
+    assert result.skips["before_tp1"] == 2
+
+
+def test_adds_after_tp1_takes_an_add_once_tp1_has_filled():
+    (trade,) = S.simulate("ES", _ADD_RUNS_D, _add_tape_d(), [], **C2).trades
+    assert trade.legs[0].reason == "tp1"
+    (add,) = trade.adds
+    assert add.fill_time == T0 + 2100
+    assert add.legs[0].price == pytest.approx(100.125)
+    assert trade.net == pytest.approx(-2.375)
+
+
+def _tape_d_tp1_at(epoch):
+    bars = with_bar(_add_tape_d(), T0 + 1320, 102.5, 102.5, 101.5, 102.5)
+    b = next(x for x in bars if x.epoch == epoch)
+    return with_bar(bars, epoch, b.open, 105.5, b.low, b.close)
+
+
+def test_tp1_in_the_add_fill_bar_refuses_the_add():
+    (trade,) = S.simulate("ES", _ADD_RUNS_D, _tape_d_tp1_at(T0 + 2040), [], **C2).trades
+    assert [a.fill_time for a in trade.adds] == [T0 + 2100], "TP1 one bar earlier allows the add"
+    result = S.simulate("ES", _ADD_RUNS_D, _tape_d_tp1_at(T0 + 2100), [], **C2)
+    (trade,) = result.trades
+    assert trade.adds == (), "TP1 inside the add's own fill bar refuses the add"
+    assert result.skips["before_tp1"] == 1

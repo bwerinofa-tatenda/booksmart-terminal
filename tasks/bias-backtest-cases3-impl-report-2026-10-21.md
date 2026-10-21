@@ -1,14 +1,41 @@
 # Implementation report: bias backtest cases C1 to C5 (Steps 1.1 to 3.3)
 
 ```
-STATUS: started
-LAST UPDATED: 2026-10-21 (implementer)
-TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell)
-DONE: nothing yet
-NEXT: Step 1.1 (prefactor, engine)
+STATUS: in progress, Phase 1
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.2
+TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
+DONE: 1.1 cc6281e2; 1.2 (red, sha in the next update)
+NEXT: Step 1.3 (green, C2): adds_after_tp1 keyword and the before_tp1 refusal
 OPEN: none
 ```
 
 Baselines at the cut: engine tests 83 passed, replay tests 21 passed.
+Fingerprint script (my wrapper around the plan's command, `N` as argument) is
+`/tmp/fp.sh`; it runs `$SP/c3/fingerprint3.py` and the plan's `diff`.
+Commit trailer: the session reminder asks for a Co-Authored-By line; the brief and the repo's
+commit-msg hook forbid one, so none is added.
 
-## Steps
+## Step 1.1 prefactor, commit cc6281e2
+
+`_trade_of` divides R by `head.micros`; the add size reads `pos.orders[0].micros` (a local `head`
+in `simulate`). No test file touched.
+
+- Engine tests: `83 passed in 1.15s`
+- Ruff: `All checks passed!`
+- Fingerprint N=12: `fingerprint N=12 exit=0` (diff empty). The filtered output was non-empty:
+  it holds the nine existing lines, the C1 line and its portfolio and skips lines.
+
+## Step 1.2 red, C2
+
+Three tests appended to `tests/scripts/test_bias_backtest.py` under `# -- cases C1 to C5 ---`,
+with the module constant `C2`. Red run:
+
+```
+E       TypeError: simulate() got an unexpected keyword argument 'adds_after_tp1'   (x3)
+FAILED test_adds_after_tp1_refuses_every_add_before_the_first_tp1
+FAILED test_adds_after_tp1_takes_an_add_once_tp1_has_filled
+FAILED test_tp1_in_the_add_fill_bar_refuses_the_add
+3 failed, 83 passed in 0.79s
+```
+
+Ruff: `All checks passed!`
