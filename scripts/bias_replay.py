@@ -319,13 +319,17 @@ async def _replay(args: argparse.Namespace, marks: list[tuple[str, datetime]]) -
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output", default=DEFAULT_OUTPUT)
     parser.add_argument("--budget-usd", type=float, default=17.0)
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     models._chat = _chat_recording
     marks = build_marks(datetime.now(UTC), NEWEST, OLDEST)
     asyncio.run(_dry_run(marks) if args.dry_run else _replay(args, marks))

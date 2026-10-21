@@ -1,11 +1,11 @@
 # Implementation report: bias backtest cases C1 to C5 (Steps 1.1 to 3.3)
 
 ```
-STATUS: in progress, Phase 2
-LAST UPDATED: 2026-10-21 (implementer), after Step 2.2
+STATUS: in progress, Phase 3
+LAST UPDATED: 2026-10-21 (implementer), after Step 3.1
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 (green, sha in the next update)
-NEXT: Step 3.1 (prefactor, replay): extract parse_args from main
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 (prefactor, sha in the next update)
+NEXT: Step 3.2 (red, replay arguments)
 OPEN: none
 ```
 
@@ -159,3 +159,11 @@ Decided where the plan was silent:
   only the in-sample candidates to `confirms`, and the control always.
 - The DC-9 disclosure is printed as a sentence that does not state which case the in-sample block
   names, so it stays true on other data.
+
+## Step 3.1 prefactor, replay
+
+`parse_args(argv)` extracted from `main` with the parser and its four arguments unchanged; `main`
+calls it. No test file touched.
+
+- Replay tests: `21 passed in 2.40s`
+- Ruff: `All checks passed!`
