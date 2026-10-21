@@ -1140,3 +1140,71 @@ def test_tp1_in_the_add_fill_bar_refuses_the_add():
     (trade,) = result.trades
     assert trade.adds == (), "TP1 inside the add's own fill bar refuses the add"
     assert result.skips["before_tp1"] == 1
+
+
+C3 = {"structure_stop": True}
+C4 = {**C2, **C3}
+
+
+def _signal_tape(rng):
+    bars = flat_buckets(T0 - 16 * B, 16, 100.0)
+    bars += bucket(T0, 100.0, 100.5, rng=rng) + bucket(T0 + B, 100.5, 101.0, rng=rng)
+    return bars + flat_buckets(T0 + 2 * B, 10, 101.0)
+
+
+def _stopped():
+    return with_bar(tape(), T0 + 900, 101.0, 101.0, 98.9, 100.0)
+
+
+def test_structure_stop_sits_one_tick_beyond_the_signal_candles():
+    (trade,) = S.simulate("ES", [run(T0 + 600)], _stopped(), [], **C3).trades
+    assert trade.stop_distance == pytest.approx(2.25)
+    legs = [(leg.reason, leg.price, leg.micros) for leg in trade.legs]
+    assert legs == [("stop", 98.75, 5)] * 2
+    assert trade.exit_time == T0 + 960
+    assert trade.net == pytest.approx(-135.0)
+    assert trade.r == pytest.approx(-1.2)
+    (base,) = S.simulate("ES", [run(T0 + 600)], _stopped(), []).trades
+    assert [leg.reason for leg in base.legs] == ["data_end", "data_end"], "the base stop is wider"
+
+
+def test_structure_stop_mirrors_for_a_short():
+    runs = [run(T0 + 600, perm="SHORT")]
+    (trade,) = S.simulate("ES", runs, mirror(_stopped()), [], **C3).trades
+    assert trade.entry == pytest.approx(98.75)
+    assert [(leg.reason, leg.price) for leg in trade.legs] == [("stop", 101.25)] * 2
+    assert trade.net == pytest.approx(-135.0)
+
+
+def test_structure_stop_never_goes_under_eight_ticks():
+    (trade,) = S.simulate("ES", [run(T0 + 600)], _signal_tape(0.5), [], **C3).trades
+    assert trade.stop_distance == pytest.approx(2.0)
+    assert trade.micros == 12
+
+
+def test_structure_stop_never_goes_past_the_base_stop():
+    (trade,) = S.simulate("ES", [run(T0 + 600)], _signal_tape(6.0), [], **C3).trades
+    (base,) = S.simulate("ES", [run(T0 + 600)], _signal_tape(6.0), []).trades
+    assert trade.stop_distance == pytest.approx(base.stop_distance)
+    assert trade.stop_distance == pytest.approx(3.857142857)
+    assert trade.micros == 6
+
+
+def test_structure_stop_takes_the_two_micro_minimum_over_the_risk_target():
+    (trade,) = S.simulate("ES", [run(T0 + 600)], tape(rng=30.0), [], **C3).trades
+    assert trade.stop_distance == pytest.approx(16.25)
+    assert trade.micros == 2
+    assert trade.r == pytest.approx(-4.5 / 162.5)
+
+
+def test_c4_sizes_the_add_on_the_structure_stop():
+    (trade,) = S.simulate("ES", _ADD_RUNS_D, _add_tape_d(), [], **C4).trades
+    first = trade.legs[0]
+    assert (first.reason, first.price, first.micros) == ("tp1", 105.25, 5)
+    (add,) = trade.adds
+    assert add.stop_distance == pytest.approx(2.25)
+    assert [(leg.reason, leg.price, leg.micros) for leg in add.legs] == [("stop", 101.25, 5)] * 2
+    assert trade.micros == 20
+    assert trade.exit_time == T0 + 2460
+    assert trade.net == pytest.approx(-45.0)
+    assert trade.r == pytest.approx(-0.4)

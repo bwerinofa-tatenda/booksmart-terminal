@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress, Phase 1
-LAST UPDATED: 2026-10-21 (implementer), after Step 1.3
+LAST UPDATED: 2026-10-21 (implementer), after Step 1.4
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 (green, sha in the next update)
-NEXT: Step 1.4 (red, C3 and C4)
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 (red, sha in the next update)
+NEXT: Step 1.5 (green, C3 and C4): RISK_USD and structure_stop
 OPEN: none
 ```
 
@@ -49,3 +49,21 @@ the new check is last and returns `"before_tp1"` unless `trade.legs[0].reason ==
 - Engine tests: `86 passed in 0.58s`
 - Ruff: `All checks passed!`
 - Fingerprint N=15: `fingerprint N=15 exit=0` (15 lines kept, none "absent": nine existing, C1, C2)
+
+## Step 1.4 red, C3 and C4
+
+Six tests appended (constants `C3`, `C4`; helpers `_signal_tape`, `_stopped`). Red run:
+
+```
+E       TypeError: simulate() got an unexpected keyword argument 'structure_stop'   (x6)
+FAILED test_structure_stop_sits_one_tick_beyond_the_signal_candles
+FAILED test_structure_stop_mirrors_for_a_short
+FAILED test_structure_stop_never_goes_under_eight_ticks
+FAILED test_structure_stop_never_goes_past_the_base_stop
+FAILED test_structure_stop_takes_the_two_micro_minimum_over_the_risk_target
+FAILED test_c4_sizes_the_add_on_the_structure_stop
+6 failed, 86 passed in 1.16s
+```
+
+Ruff: `All checks passed!`. (The C4 test fails on `structure_stop` too, since `**C4` carries both keywords
+and Python reports the first unknown one in the call; `adds_after_tp1` exists now.)
