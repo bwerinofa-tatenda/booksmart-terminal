@@ -143,3 +143,53 @@ def test_budget_check_refuses_a_start_that_could_pass_the_cap():
     assert replay.may_start(16.93, 17.0, 4) is False
     assert replay.may_start(0.0, 0.08, 4) is True
     assert replay.may_start(0.0, 0.07, 4) is False
+
+
+FORWARD_START = datetime(2026, 10, 21, 0, 0, tzinfo=UTC)
+
+
+def test_marks_take_a_product_list_and_keep_its_order():
+    marks = replay.build_marks(
+        FORWARD_START, date(2026, 10, 20), date(2026, 10, 20), products=("GC", "NQ")
+    )
+    by_product = {p: sum(1 for inst, _ in marks if inst == p) for p in ("GC", "ES", "NQ")}
+    assert by_product == {"GC": 46, "ES": 0, "NQ": 45}, f"marks per product {by_product}"
+    first = marks[0][1]
+    assert [inst for inst, mark in marks[:2] if mark == first] == ["GC", "NQ"]
+
+
+def test_parse_args_defaults_are_todays_constants():
+    args = replay.parse_args([])
+    assert args.newest == NEWEST
+    assert args.oldest == OLDEST
+    assert tuple(args.products) == ("GC", "ES", "NQ")
+    assert args.output == replay.DEFAULT_OUTPUT
+    assert args.budget_usd == 17.0
+
+
+def test_parse_args_reads_the_forward_launch():
+    args = replay.parse_args(
+        ["--oldest", "2026-10-20", "--newest", "2026-10-30", "--products", "GC", "NQ",
+         "--output", "fwd.jsonl", "--budget-usd", "5"]
+    )
+    assert args.oldest == date(2026, 10, 20)
+    assert args.newest == date(2026, 10, 30)
+    assert list(args.products) == ["GC", "NQ"]
+    assert args.output == "fwd.jsonl"
+    assert args.budget_usd == 5.0
+
+
+def test_main_passes_the_dates_and_products_to_the_replay(monkeypatch):
+    seen = []
+
+    async def fake_replay(args, marks):
+        seen.append(marks)
+
+    monkeypatch.setattr(replay.models, "_chat", replay.models._chat)
+    monkeypatch.setattr(replay, "_replay", fake_replay)
+    argv = ["--oldest", "2026-10-20", "--newest", "2026-10-20", "--products", "GC", "NQ"]
+    assert replay.main(argv) == 0
+    (marks,) = seen
+    assert {inst for inst, _ in marks} == {"GC", "NQ"}
+    assert {replay.session_date(mark) for _, mark in marks} == {date(2026, 10, 20)}
+    assert len(marks) == 91

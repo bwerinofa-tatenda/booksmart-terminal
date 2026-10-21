@@ -2,11 +2,11 @@
 
 ```
 STATUS: in progress, Phase 3
-LAST UPDATED: 2026-10-21 (implementer), after Step 3.1
+LAST UPDATED: 2026-10-21 (implementer), after Step 3.2
 TOOLS: git -C <worktree> rev-parse HEAD printed 8f596e642a218280e791edf9723e2becefd2a3f4 (PowerShell) before any edit
-DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 (prefactor, sha in the next update)
-NEXT: Step 3.2 (red, replay arguments)
-OPEN: none
+DONE: 1.1 cc6281e2; 1.2 88af378d; 1.3 7f65786f; 1.4 8683b626; 1.5 2b27f925; 1.6 de5390a6; 1.7 2e349a2f; 2.1 e7dd6222; 2.2 82729a13; 3.1 17a1fd49; 3.2 (red, sha in the next update)
+NEXT: Step 3.3 (green): --newest, --oldest, --products and build_marks(products=)
+OPEN: Step 3.2, test 3 fails with SystemExit 2 where the plan names AttributeError (see Step 3.2)
 ```
 
 Baselines at the cut: engine tests 83 passed, replay tests 21 passed.
@@ -167,3 +167,28 @@ calls it. No test file touched.
 
 - Replay tests: `21 passed in 2.40s`
 - Ruff: `All checks passed!`
+
+## Step 3.2 red, replay arguments
+
+Four tests appended to `tests/scripts/test_bias_replay.py` (constant `FORWARD_START`). Red run:
+
+```
+E  TypeError: build_marks() got an unexpected keyword argument 'products'
+E  AttributeError: 'Namespace' object has no attribute 'newest'
+E  SystemExit: 2     (unrecognized arguments: --oldest 2026-10-20 --newest 2026-10-30 --products GC NQ)
+E  SystemExit: 2     (unrecognized arguments: --oldest 2026-10-20 --newest 2026-10-20 --products GC NQ)
+FAILED test_marks_take_a_product_list_and_keep_its_order
+FAILED test_parse_args_defaults_are_todays_constants
+FAILED test_parse_args_reads_the_forward_launch
+FAILED test_main_passes_the_dates_and_products_to_the_replay
+4 failed, 21 passed in 1.47s
+```
+
+Ruff: `All checks passed!`
+
+Deviation from the plan's text, not a stop: the plan says tests 2 and 3 fail with `AttributeError:
+'Namespace' object has no attribute 'newest'`. Test 3 passes `--oldest ...` on the command line, and
+argparse refuses an unknown option before any attribute is read, so it fails with `SystemExit: 2`
+("unrecognized arguments"), the same as test 4. Only test 2 (no arguments) gives the AttributeError.
+The reason for the red is the one the plan means (the CLI doesn't take the arguments yet); the test
+text is the plan's and was not edited.
