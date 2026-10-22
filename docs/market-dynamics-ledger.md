@@ -8664,3 +8664,27 @@ returned -35.9% against +32.8% with a stop after three losses or -3R.
 *not measured and it matters*: whether this is the market (chop that persists through a session) or
 this entry rule (one that keeps firing into the same range). Nothing here measures the session apart
 from the rule.
+
+## 8.81 A 30-minute bias read from candle shape alone has no edge on gold or the Nasdaq
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/candle-bias-2026-10-22.md` and
+`tasks/candle-bias-2026-10-22/results.md`; the script is `tasks/candle-bias-2026-10-22/candle_bias.py`.
+**Date:** 2026-10-22.
+
+What was tested. A fixed rule, written before any result: at each 30-minute close, take the side the
+30-minute candle's shape leans to, unless the last 4-hour candle leans the other way, the 15-minute
+candle shows the other side in control, or a prior session or cash-session high or low sits within
+one typical 30-minute range in the bias direction. No order book, no delta, no prints. Front-month
+history, 153 sessions: gold from 2026-03-23, the Nasdaq from 2026-06-15.
+
+*measured*, 2026-10-22: the 60-minute move after a bias averaged +0.008 ATR (t +0.17, clustered by
+session); gold -0.041, the Nasdaq +0.090 (t 1.11). Trading it with the two-close entry returned
++0.021R a trade (t +0.53, 948 trades), positive in the first half and negative in the second. No
+30-minute slot of the day stood out (permutation p 0.46 on the move, 0.63 on the trades).
+
+*measured*, 2026-10-22: on the 22 sessions from 2026-09-21, the rule never took the side opposite
+the order-flow model's bias. It said nothing on about two marks in three, mostly where the model had
+a side.
+
+*not measured and it matters*: years of history. The 2018 to 2022 sessions exist on the vendor's
+history service and are not loaded.
