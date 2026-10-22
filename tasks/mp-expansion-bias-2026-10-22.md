@@ -7,22 +7,28 @@ as a proxy for nq"*
 
 ## STATUS
 
-- **STATUS:** done. No edge over 66 sessions: Part A +0.040 ATR (t 0.65), F1 -17.6R, F2 -27.1R,
-  F3 -9.9R. The Part A 30m-slot test passes (p 0.003); that is a candidate for a new holdout, not
-  a result. Numbers in `results.md`; market fact in `docs/market-dynamics-ledger.md` 8.82.
+- **STATUS:** rev 2 done. No edge over 66 sessions. Line live: Part A +0.058 ATR (t 1.24), F1
+  +25.6R (t 1.01), F2 -26.0R, F3 +41.5R (t 1.25); the latest-expansion reading is within a few R of
+  it, because the line is live at 97% of marks. The Part A 30m-slot test passes (p 0.0002), a
+  candidate for a new holdout only. Numbers in `results.md`; ledger 8.83 (8.82 is rev 1).
 - **LAST UPDATED:** 2026-10-22
-- **DONE:** plan, script and results committed together (this commit).
+- **DONE:** rev 1 `07ce6a11` (with the candle filters, superseded); rev 2 plan, script and results
+  (this commit).
 - **NEXT:** none. A re-run is `python tasks/mp-expansion-bias-2026-10-22/mp_bias.py --out tasks/mp-expansion-bias-2026-10-22/results.md`
   from the repo root with `$env:PYTHONPATH="scripts;src;tasks/bias-backtest-optimise-2026-10-21;tasks/candle-bias-2026-10-22"`.
 - **DECIDED:**
-  - "The rest of the rules" means the candle test's steps 2 to 4 (`tasks/candle-bias-2026-10-22.md`)
-    and its F1 to F3 framing, unchanged. Step 1, the 30m candle's lean, is replaced by the direction
-    of the latest Master Pattern expansion on M15.
-  - The bias is the direction of the expansion line in force: the latest expansion emitted at or
-    before the mark, box break or swing break, withdrawn ones included, because a later withdrawal
-    is not known at the mark.
-  - Marks are every 15m close (the bias timeframe), `generated_at = mark + 120 s`; the 15m veto and
-    the room check read the 15m candle that just closed.
+  - **Rev 2 (operator correction, 2026-10-22):** *"by expansion i meant epansion wih a liquidity line
+    above reads as bearish bias. no when i said the rest i meant entry rules, sl, tp. can you run the
+    test again"*. Rev 1 (commit 07ce6a11) wrongly kept the candle rule's 4h, 15m and room filters;
+    rev 2 drops them. "The rest" is the entry, stop and targets of F1 to F3, run as defined (Asia C1,
+    London K1, US off).
+  - The bias is the latest expansion's liquidity side: line above SHORT, below LONG (`replicate.py`
+    puts an up break's line below and a down break's above, so this is the break direction). Two
+    readings of "with a liquidity line" are reported side by side: **line live**, the side only
+    while the line is drawn and untouched (`replicate.py`'s own touch rule, the expansion bar
+    included), NONE otherwise; and **latest expansion**, the side until the next expansion.
+  - Withdrawn expansions count, because a later withdrawal is not known at the mark.
+  - Marks are every 15m close, `generated_at = mark + 120 s`.
   - The proxies are traded with the futures' specs (GC micro and NQ micro point values, $0.50 a
     side): the question is the bias, not the CFD's costs.
   - Three months: sessions 2026-07-21 to 2026-10-20, the last complete session in the proxy files.

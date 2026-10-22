@@ -8706,3 +8706,26 @@ trade (t -0.69, 576 trades), gold -26.1R and the Nasdaq +8.5R.
 
 *observed*, not a result: the 60-minute move differs by 30-minute slot more than chance would give
 (permutation p 0.003). It is a candidate for a held-out window, nothing more.
+
+Superseded in part by 8.83: the filters above were not what the operator asked for.
+
+## 8.83 The 15-minute Master Pattern expansion on its own: still no edge, but no longer losing
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/mp-expansion-bias-2026-10-22.md` (rev 2)
+and its `results.md`. **Date:** 2026-10-22.
+
+What was tested. The same proxies and sessions as 8.82, without the 4-hour, 15-minute and
+room-to-level filters: the bias is short while the latest 15-minute expansion's liquidity line sits
+above price and has not been traded through, long while it sits below. The line is live at about 97%
+of 15-minute closes, so taking the side until the next expansion gives nearly the same numbers.
+
+*measured*, 2026-10-22: the 60-minute move after a bias averaged +0.058 ATR (t +1.24, clustered by
+session), positive in both halves; gold +0.034, the Nasdaq +0.081. With the two-close entry, F1
+returned +0.037R a trade (t +1.01, 686 trades) and F3 +0.066R (t +1.25); F2, which adds to winners,
+lost (-0.045R). None reaches the t 2.0 bar. Against 8.82, dropping the filters turned F1 from
+-17.6R to +25.6R on the same sessions.
+
+*observed*, not a result: the 60-minute move again differs by 30-minute slot (p 0.0002), and it is
+weakest into the close. A candidate for a held-out window only.
+
+*not measured and it matters*: anything longer than three months. The proxy files go back to 2018.
