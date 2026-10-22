@@ -14,9 +14,10 @@
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
      size. The C: source is still there.
 - **NEXT (2026-10-22 08:10Z):** Windows Scheduled Task `BookSmartDockerDiskMove` (one-time,
-  2026-10-22 21:02Z = 23:02 host clock) runs `docker-move.ps1` in a visible window. It doesn't depend
+  2026-10-22 21:02Z = 23:02 host clock) runs `D:\archive-c-drive\docker-move\docker-move.ps1` in a
+  visible window, copied there from the session scratchpad (SHA-256 matched) so it doesn't depend
   on Claude Code. Check with `Get-ScheduledTask BookSmartDockerDiskMove | Get-ScheduledTaskInfo` and
-  `docker-move.log`. After `DONE`, verify Docker runs from D:, then the operator deletes the C:
+  `D:\archive-c-drive\docker-move\docker-move.log`. After `DONE`, verify Docker runs from D:, then the operator deletes the C:
   `docker_data.vhdx` and the task is unregistered. C: was 10.1 GB free at 08:04Z.
 - **Superseded NEXT (2026-10-21 19:00Z):** the Docker move is NOT running again. Claude Code reaped watcher `b8gltksoj`
   on low memory, and the move window PID 33048 was gone at 19:00Z with no log, so it died in its
