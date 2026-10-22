@@ -8,7 +8,7 @@ backtesting."* The firms' rules are in `tasks/prop-eval-rules-2026-10-21.md`.
 
 - **STATUS:** formulated, and paused before the backtest as the operator asked. Nothing is bought,
   built or simulated.
-- **LAST UPDATED:** 2026-10-21
+- **LAST UPDATED:** 2026-10-22 (size-down rule measured, **Size down after a losing day**)
 - **DONE:**
   - `c1ae64eb`: the firms' rules, `tasks/prop-eval-rules-2026-10-21.md`.
   - The commit that adds this file (`git log --oneline -1 -- tasks/prop-eval-strategy-2026-10-21.md`):
@@ -200,6 +200,40 @@ Two settings vary. Everything else is fixed as written above.
 Each cell runs under three drifts: as measured; shrunk to the mean after 10-02 at the firm's fees;
 and no gross edge, where only the fees remain. Size at 3 micros runs once, for the chosen cell, as a
 sensitivity row.
+
+## Size down after a losing day: measured after the grid, a candidate only
+
+Operator, 2026-10-21: *"consider the approach of sizing down after a drawdown day (floor = 1
+micro), how would f1-3 perform from september to now"*. Measured 2026-10-21 with
+`tasks/prop-eval-strategy-2026-10-21/size_down.py` (same `PYTHONPATH` as **NEXT**). The data starts
+09-21, so 23 sessions; bars to 10-21 15:52Z.
+
+A losing day is the account's net for the CME session, GC and NQ together. A 1-micro trade is each
+entry's TP1 leg alone (2 ATR target or the stop, no runner). The trade list is the 2-micro one, so
+the per-product limit of 3 losses or -3R fires where it fired at 2 micros. Drawdown is on day
+closes, so it reads lower than the trade-by-trade figures in Premises.
+
+| Algo | Rule | Days at 1 micro | To 10-02 | After 10-02 | 10-19 on | Total | Worst day | Max DD |
+|---|---|---|---|---|---|---|---|---|
+| F1 | always 2 | 0/23 | +$4,346 | -$343 | -$708 | +$4,002 | -$569 | $1,035 |
+| F1 | back to 2 after a winning day | 6/23 | +$4,002 | -$115 | -$288 | +$3,887 | -$447 | $614 |
+| F1 | back to 2 at a new equity high | 11/23 | +$4,002 | -$297 | -$288 | +$3,705 | -$328 | $614 |
+| F2 | always 2 | 0/23 | +$4,675 | -$1,311 | -$1,050 | +$3,364 | -$790 | $2,077 |
+| F2 | back to 2 after a winning day | 9/23 | +$4,558 | -$795 | -$567 | +$3,763 | -$489 | $1,370 |
+| F2 | back to 2 at a new equity high | 17/23 | +$3,421 | -$1,105 | -$567 | +$2,316 | -$489 | $1,198 |
+| F3 | always 2 | 0/23 | +$5,146 | -$508 | -$953 | +$4,638 | -$640 | $1,503 |
+| F3 | back to 2 after a winning day | 8/23 | +$5,308 | -$484 | -$501 | +$4,824 | -$447 | $889 |
+| F3 | back to 2 at a new equity high | 13/23 | +$4,827 | -$670 | -$501 | +$4,156 | -$328 | $717 |
+
+- "Back to 2 after a winning day" cuts the drawdown 35 to 40% at about the same total.
+- After 10-02 every row is still negative: the rule caps losses and adds no edge.
+- Re-run 2026-10-22 with session 10-22 in progress: it was a strong winning day (2 micros: F1
+  +$516, F2 +$1,427, F3 +$990), traded at 1 micro under both rules because 10-21 lost. After 10-02
+  the rules then trail always-2 (F1 +$39 against +$173, F3 -$51 against +$481). The cost of the rule
+  is sizing down into the rebound; 24 sessions can't say which effect dominates.
+- Both rules were chosen after seeing these 23 sessions, with no holdout. If the backtest gets a
+  go, this enters the grid as a G7 setting (off, after-a-winning-day) and is judged on the forward
+  sessions only.
 
 ## How a variant is chosen
 
