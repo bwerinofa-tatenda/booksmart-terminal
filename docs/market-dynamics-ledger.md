@@ -8688,3 +8688,21 @@ a side.
 
 *not measured and it matters*: years of history. The 2018 to 2022 sessions exist on the vendor's
 history service and are not loaded.
+
+## 8.82 The direction of the latest 15-minute Master Pattern expansion has no edge on gold or the Nasdaq
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/mp-expansion-bias-2026-10-22.md` and
+its `results.md`; the script is `tasks/mp-expansion-bias-2026-10-22/mp_bias.py`. **Date:** 2026-10-22.
+
+What was tested. The bias is the side of the most recent Master Pattern expansion on the 15-minute
+chart (a break out of a contraction box, or a swing break after the other side failed), filtered by
+the same 4-hour, 15-minute and room-to-level checks as 8.81. Prices are the CFD proxies XAUUSD and
+US100, 66 sessions from 2026-07-21 to 10-20; on 15-minute returns they track the futures at
+r 0.997 to 0.999.
+
+*measured*, 2026-10-22: the 60-minute move after a bias averaged +0.040 ATR (t +0.65, clustered by
+session); gold +0.011, the Nasdaq +0.067. Trading it with the two-close entry lost: F1 -0.031R a
+trade (t -0.69, 576 trades), gold -26.1R and the Nasdaq +8.5R.
+
+*observed*, not a result: the 60-minute move differs by 30-minute slot more than chance would give
+(permutation p 0.003). It is a candidate for a held-out window, nothing more.
