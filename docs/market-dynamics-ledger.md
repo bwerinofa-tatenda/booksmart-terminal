@@ -7466,7 +7466,7 @@ is reliably busy from one distorted by a handful of large scheduled-release days
 12:30 to 13:30Z looks the way it does is scheduled US macro.
 
 **Published for the trader as** `Forty-Six Half Hours`,
-<https://claude.ai/code/artifact/e7a4b712-1c6b-4b47-8513-75a3ca03ae8a>. Query sources kept in the
+<https://claude.ai/artifact/2dpbMJq4oxLdFH91oYjZuc>. Query sources kept in the
 session scratchpad as `all3b.sql` (slot profile) and `first2.sql` (first-touch bracket); the second
 needs indexed temp tables and a LATERAL, because the range join against an unindexed CTE is a nested
 loop that does not finish.
