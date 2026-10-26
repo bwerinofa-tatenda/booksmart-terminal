@@ -8729,3 +8729,25 @@ lost (-0.045R). None reaches the t 2.0 bar. Against 8.82, dropping the filters t
 weakest into the close. A candidate for a held-out window only.
 
 *not measured and it matters*: anything longer than three months. The proxy files go back to 2018.
+
+## 8.84 The 30-minute bias earns nothing in the half hours that move the most, and loses its edge when it trades only there
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/slot-filter-2026-10-26.md` and its
+`results.md`. **Date:** 2026-10-26.
+
+What was tested. The model's 30-minute bias backtest (cases C1 to C5 and F1 to F3, GC and NQ,
+sessions 2026-09-21 to 2026-10-23) with entries and adds allowed only from 30 minutes before to the
+end of each product's ten busiest half hours in 8.56: gold 00:00 to 02:00 and 11:30 to 15:30 UTC,
+the Nasdaq 23:30 to 00:30 and 11:30 to 17:00 UTC. The slot ranking predates every session tested.
+
+*measured*, 2026-10-26: every bias case went from a gain to a loss. C1 +24.3R to -17.0R, F1 +35.2R
+to -14.9R, F3 +39.2R to -14.9R; both products and both window blocks lost. In the ungated runs the
+trades that filled inside the windows averaged about zero (C1: gold -0.024R, the Nasdaq -0.038R a
+trade), while the ones outside carried the gain (+0.146R and +0.116R). The no-bias control C5 also
+lost more when gated (-17.2R to -25.3R).
+
+*mechanism*, not measured: 8.56 ranks a slot by how far price travels, not which way, and the
+two-close entry with a 1-ATR stop is stopped out more where the travel is two-sided. The data here
+doesn't separate that from chance.
+
+*observed*, not a result: the gated C1 and F3 runs don't differ by 30-minute slot (p 0.27 and 0.08).
