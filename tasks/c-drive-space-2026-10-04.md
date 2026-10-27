@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** second round, 2026-10-21. C: was back down to 5.1 GB free. The Docker move is
-  scheduled for the 21:00Z break; see NEXT.
-- **LAST UPDATED:** 2026-10-21 16:40Z
+- **STATUS:** third round, 2026-10-27. C: was down to 2.7 GB free; 13.0 GB free at 14:19Z after
+  step 7. The Docker move is re-armed for 2026-10-27 21:02Z; see NEXT.
+- **LAST UPDATED:** 2026-10-27 14:20Z
 - **DONE:** host actions, so there is no sha for the work itself; this file is the record.
   1. Ubuntu-22.04 WSL disk moved to `D:\wsl\Ubuntu-22.04` (7.68 GB).
   2. Temp files older than 7 days deleted, with the scratch folders of idle Claude sessions (2.43 GB).
@@ -12,8 +12,20 @@
   4. Old graphify snapshots and `opencode.db` archived to `D:\archive-c-drive\` (4.76 GB).
   5. 2026-10-21: Temp files older than 7 days deleted again (2.62 GB).
   6. 2026-10-21: `Projects\SMM` copied to `D:\Projects\SMM`, 419 of 419 files matched by path and
-     size. The C: source is still there.
-- **NEXT (2026-10-22 08:10Z):** Windows Scheduled Task `BookSmartDockerDiskMove` (one-time,
+     size. The operator then replaced the C: source with a junction (15.9 GB).
+  7. 2026-10-27: MT4 tester caches (`.fxt` under terminal `2191F4A3...\tester\history`), NVIDIA
+     `DXCache` and `Temp\DockerDesktopUpdates` deleted (10.71 GB). The FBS-Demo MT5 bases (6.16 GB)
+     stay, because the trade journal reads MT5.
+- **NEXT (2026-10-27 14:20Z):** the 2026-10-22 run FAILED and reverted a move that had worked.
+  Docker didn't answer at 21:02Z, so the baseline read `images=0 volumes=0 running=0`; after the
+  switch Docker ran on the D: copy with 410 images and 21 volumes, and the count check against the
+  zero baseline reverted it. Docker has run on C: since, so the D: copy is stale. Fixed in
+  `docker-move.ps1`: the baseline retries for 3 minutes and aborts before touching anything if
+  Docker still doesn't answer; a stale D: copy is overwritten (robocopy `/IS /IT`) and hash-checked
+  instead of aborting the run; the start cutoff is 21:10Z, because the copy took 26 minutes. The
+  task `BookSmartDockerDiskMove` is re-armed, NextRunTime 2026-10-27 23:02 host clock (21:02Z).
+  The PC must be on and logged in then. Check `docker-move.log` the next morning.
+- **Superseded NEXT (2026-10-22 08:10Z):** Windows Scheduled Task `BookSmartDockerDiskMove` (one-time,
   2026-10-22 21:02Z = 23:02 host clock) runs `D:\archive-c-drive\docker-move\docker-move.ps1` in a
   visible window, copied there from the session scratchpad (SHA-256 matched) so it doesn't depend
   on Claude Code. Check with `Get-ScheduledTask BookSmartDockerDiskMove | Get-ScheduledTaskInfo` and
@@ -76,7 +88,9 @@
     hibernate was off and the pagefile was off C:. That was wrong: `Get-Item` on a locked system
     file fails, and `-EA SilentlyContinue` read the failure as absent. A `Get-ChildItem C:\ -Force`
     listing at 18:25Z showed `hiberfil.sys` 6.28 GB and `pagefile.sys` 16.72 GB. RAM was 1.3 GB
-    free, and the pagefile grows under that pressure.
+    free, and the pagefile grows under that pressure. On 2026-10-27 it was 17.55 GB.
+  - 2026-10-27: Edge updated to 156, and the 155.0.4283.62 folders are still on disk. The elevated
+    `edge-old-versions.ps1` reads the installed version itself, so a rerun removes them.
   - Whether Docker Desktop 4.80 offers "Disk image location" on this host. Not verified; the
     settings window was not opened.
   - What a WinSxS cleanup yields. `Dism /Online /Cleanup-Image /AnalyzeComponentStore` needs
