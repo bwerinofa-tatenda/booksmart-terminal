@@ -8792,3 +8792,9 @@ classifier. It fails: net -0.270R and gross +0.010R against +0.034R. It is worse
 and in both periods. It blocks 37% of in-cap setups, but the trade count only falls 4%, so the entries against
 the last 15-minute lean were not the weak ones. On grade A entries it changes nothing beyond noise:
 -0.076R a trade (SE 0.025) against -0.082R.
+
+A second design on the same broker data, measured 2026-10-30: bias from the last 4h Master Pattern expansion,
+entry on a 15m expansion, no entry while the 30m, 1h, 4h or daily chart is in a box, and the stop one cap from
+entry. On the three evaluation products it lost 0.043R a trade (SE 0.023, 3,972 trades): 0.046R before 2025 and
+0.029R after. Five FX pairs with a 30-pip stop lost 0.106R, and lost before costs too. Trades outside the four
+session windows lost 0.183R, with costs about twice those inside them.
