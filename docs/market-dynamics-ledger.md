@@ -8790,4 +8790,5 @@ under 0.10 of the stop, day range used) cuts the spread to 0.11R a trade and los
 both periods): skip a setup when the last closed 15-minute candle leans against it under the same
 classifier. It fails: net -0.270R and gross +0.010R against +0.034R. It is worse on every product
 and in both periods. It blocks 37% of in-cap setups, but the trade count only falls 4%, so the entries against
-the last 15-minute lean were not the weak ones.
+the last 15-minute lean were not the weak ones. On grade A entries it changes nothing beyond noise:
+-0.076R a trade (SE 0.025) against -0.082R.
