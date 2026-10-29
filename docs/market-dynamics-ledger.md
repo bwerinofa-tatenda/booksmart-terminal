@@ -8785,3 +8785,9 @@ under 0.10 of the stop, day range used) cuts the spread to 0.11R a trade and los
 -0.084R before 2025 and -0.079R after. The same grade read off the trades the full rules took was
 +0.045R, so the A entries that the one-position rule and the daily loss limit had skipped did worse. 6% to
 12% of Alpha starts pass, with a median of 42 to 84 trading days.
+
+*measured*, 2026-10-30, a third variant with its bar set before the run (net above 0 pooled and in
+both periods): skip a setup when the last closed 15-minute candle leans against it under the same
+classifier. It fails: net -0.270R and gross +0.010R against +0.034R. It is worse on every product
+and in both periods. It blocks 37% of in-cap setups, but the trade count only falls 4%, so the entries against
+the last 15-minute lean were not the weak ones.
