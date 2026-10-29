@@ -8776,3 +8776,12 @@ spread fell from about 1.4 points to 0.55 in 2025. One year is not a held-out te
 
 *mechanism*, not measured: a 1-minute stop is close to the size of the spread, so a framework with a
 thin gross edge loses most of it to cost before the stop distance or the target matters.
+
+*measured*, 2026-10-30, two variants chosen after the result above (so neither is a holdout;
+`variants-summary.md`). TP1 at 2R of the stop with a 1R trail wins 34.4% instead of 24.9%, but the
+gross edge falls to +0.014R (NY +0.056R) and the net to -0.276R, worse on every product: the gross
+edge sat in the runner. Taking only entries graded A at entry (NY +1, room to the next level, spread
+under 0.10 of the stop, day range used) cuts the spread to 0.11R a trade and loses -0.082R (SE 0.023),
+-0.084R before 2025 and -0.079R after. The same grade read off the trades the full rules took was
++0.045R, so the A entries that the one-position rule and the daily loss limit had skipped did worse. 6% to
+12% of Alpha starts pass, with a median of 42 to 84 trading days.
