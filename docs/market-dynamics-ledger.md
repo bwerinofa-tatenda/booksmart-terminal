@@ -8751,3 +8751,28 @@ two-close entry with a 1-ATR stop is stopped out more where the travel is two-si
 doesn't separate that from chance.
 
 *observed*, not a result: the gated C1 and F3 runs don't differ by 30-minute slot (p 0.27 and 0.08).
+
+## 8.85 A session-bias framework on 1-minute Master Pattern expansions: no gross edge, and the spread loses it
+
+**Manual:** trader. **Evidence:** as marked. **Source:** MasterPattern project
+`tasks/session-framework.md`, `tasks/session-framework/backtest-report.md` and `eval-report.md`.
+**Date:** 2026-10-29.
+
+What was tested. On broker MT5 CFD data (XAUUSD from 2018-10-22, US100 and US500 from 2020-11-23),
+the previous day's candle read by the candle classifier sets the bias for London afternoon and NY;
+the reversed 16:00 to 17:00 New York hour sets it for Asia and the London open. Entry on the bar
+after a 1-minute expansion in the bias direction whose line is within a cap (gold $5, NAS100 50,
+US500 8 points), stop 10% of the cap beyond the line, half off at 2 caps, runner trailed by one cap,
+3 losses per product a day. Every parameter was fixed before the first run.
+
+*measured*, 2026-10-29: 16,622 trades, 24.9% winners, -0.243R a trade net (SE 0.020). Gross of the
+spread it is +0.034R: gold +0.014, NAS100 +0.038, US500 +0.056. The spread costs 0.16R to 0.46R a
+trade because the stops are small (median $1.73 on gold, 3.05 points on US500). TP1 fills on about
+10% of trades. NY is the best window, gross +0.115R, net -0.077R. Through the Alpha 10k evaluation
+rules at 0.5% a trade, 0.6% of 2,068 rolling starts pass, all of them in 2025 or 2026.
+
+*measured*, not a result: 2026 is +0.02R to +0.05R a trade net on every product, and US500's median
+spread fell from about 1.4 points to 0.55 in 2025. One year is not a held-out test.
+
+*mechanism*, not measured: a 1-minute stop is close to the size of the spread, so a framework with a
+thin gross edge loses most of it to cost before the stop distance or the target matters.
