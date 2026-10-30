@@ -12340,5 +12340,7 @@ stopped the Whisper job (MasterPattern `tasks/mp-conditions-research.md`, P0a).
   until Docker is back.** No signals or briefs go out meanwhile. It's not an incident.
 - To restore: start Docker Desktop, `docker compose -p booksmart start` from the repo, then
   `Enable-ScheduledTask -TaskName BookSmartDockerAutoHeal`. Not yet done.
+- Later the same day the operator: *"keep docker down until the research is done"*. Docker stays down
+  until the MasterPattern conditions research (P0 to P5) is finished, not only the transcription.
 
 **Destination:** this entry, and MasterPattern `tasks/mp-conditions-research.md` STATUS.
