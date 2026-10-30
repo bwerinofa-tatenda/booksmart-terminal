@@ -12327,3 +12327,18 @@ backtesting. switching to xhigh now"*.
   backtest of it; the backtest waits for a go in words.
 
 **Destination:** `tasks/prop-eval-strategy-2026-10-21.md`; the lesson in `tasks/lessons.md`.
+
+## 2026-10-30, Docker shut down for now, to free memory for the MasterPattern transcription
+
+The operator: *"shut down docker for now"*. The host had 1.6 GB free and Claude Code's reaper had
+stopped the Whisper job (MasterPattern `tasks/mp-conditions-research.md`, P0a).
+
+- About 06:50Z: `BookSmartDockerAutoHeal` disabled (so it doesn't relaunch Docker), `docker compose
+  -p booksmart stop` (all 8 containers stopped cleanly, timescaledb last), `docker desktop stop`.
+  Free memory went to 6.8 GB.
+- **The tape has a deliberate gap from about 06:50Z on 2026-10-30, a Friday with the market open,
+  until Docker is back.** No signals or briefs go out meanwhile. It's not an incident.
+- To restore: start Docker Desktop, `docker compose -p booksmart start` from the repo, then
+  `Enable-ScheduledTask -TaskName BookSmartDockerAutoHeal`. Not yet done.
+
+**Destination:** this entry, and MasterPattern `tasks/mp-conditions-research.md` STATUS.
